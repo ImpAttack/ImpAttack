@@ -31,3 +31,19 @@ Push the change to GitHub, wait a minute for the site to update, then on the ser
 - A second region later: order another server in the East, run the same setup with another name (for example `playeast.impattack.com`), and add it to the game's region list.
 - Not yet included: accounts. Money and items are still kept on each player's own device, and the server tells each player what they earned. Rankings and public lobbies need accounts first.
 - Local testing: `GAME_DIR=/path/to/game PORT=8130 node server.js` (needs `npm install`, and Chromium from `npx playwright install chromium`).
+
+## Accounts and public rooms
+
+- Players make an account in the game (Online play, Open the server lobby, Create account): a name and a password, no email.
+- Accounts, money and items live in one file, `/opt/impattack/data/impattack.db`. A copy is made every night in `/opt/impattack/data/backups` (14 kept).
+- Only the server changes money and items. Purchases are checked against `econ.json` (prices and limits, made from the game by `mkecon.js`; `update.sh` remakes it every update). Match earnings come from matches the server ran itself, including Solo vs bots, so they cannot be faked.
+- Public rooms need an account. Private rooms by code still work for guests.
+
+Admin (run on the server, from `/opt/impattack/site/server`, as the `impattack` user, with `set -a; . /etc/impattack.env; set +a` first so it finds the data folder):
+
+    sudo -u impattack bash -c 'set -a; . /etc/impattack.env; set +a; node admin.js list'
+    ... node admin.js password <name> <newpassword>   (a forgotten password is reset here)
+    ... node admin.js ban <name>   /   unban <name>
+    ... node admin.js give <name> <amount>
+
+Back up `/opt/impattack/data` somewhere off the server now and then: if the server is lost, so are the accounts.

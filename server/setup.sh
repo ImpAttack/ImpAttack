@@ -30,10 +30,12 @@ if [ -d /opt/impattack/site/.git ]; then git -C /opt/impattack/site pull --ff-on
 chown -R impattack:impattack /opt/impattack
 cd /opt/impattack/site/server
 sudo -u impattack npm install --omit=dev
-mkdir -p /opt/impattack/browsers && chown impattack:impattack /opt/impattack/browsers
+mkdir -p /opt/impattack/browsers /opt/impattack/data && chown impattack:impattack /opt/impattack/browsers /opt/impattack/data
 sudo -u impattack env PLAYWRIGHT_BROWSERS_PATH=/opt/impattack/browsers npx playwright install chromium
 # system libraries chromium needs
 env PLAYWRIGHT_BROWSERS_PATH=/opt/impattack/browsers npx playwright install-deps chromium
+# price table the account system checks purchases against (re-made on every update)
+sudo -u impattack env PLAYWRIGHT_BROWSERS_PATH=/opt/impattack/browsers node mkecon.js
 
 echo "== 5/6 settings"
 if [ ! -f /etc/impattack.env ]; then
@@ -42,10 +44,19 @@ PORT=8080
 GAME_DIR=/opt/impattack/site
 HOST_KEY=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)
 MAX_ROOMS=4
+DATA_DIR=/opt/impattack/data
+START_CASH=1000
 ALLOW_ORIGINS=https://impattack.com,https://www.impattack.com,https://${DOMAIN}
 ENV
   chmod 600 /etc/impattack.env
 fi
+# nightly backup of the accounts database (keeps 14 days)
+cat > /etc/cron.daily/impattack-backup <<'CRON'
+#!/bin/sh
+cd /opt/impattack/site/server && set -a && . /etc/impattack.env && set +a && su -s /bin/sh impattack -c 'node backup.js' >/dev/null 2>&1
+CRON
+chmod +x /etc/cron.daily/impattack-backup
+grep -q '^DATA_DIR=' /etc/impattack.env || printf 'DATA_DIR=/opt/impattack/data\nSTART_CASH=1000\n' >> /etc/impattack.env
 cp /opt/impattack/site/server/impattack.service /etc/systemd/system/impattack.service
 sed "s/play.impattack.com/${DOMAIN}/" /opt/impattack/site/server/Caddyfile > /etc/caddy/Caddyfile
 ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw --force enable >/dev/null

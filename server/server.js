@@ -5,6 +5,7 @@
    - The server itself never reads game messages: it only moves them between the room's players and that page. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const A = require('./accounts');
 
 const PORT = +process.env.PORT || 8080;
 const ROOT = path.resolve(process.env.GAME_DIR || path.join(__dirname, '..'));
@@ -18,7 +19,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 /* ---------- static files ---------- */
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
-  if (u.pathname === '/health') { res.end(JSON.stringify({ ok: true, rooms: rooms.size })); return; }
+  if (u.pathname === '/health') { res.end(JSON.stringify({ ok: true, rooms: rooms.size, online: online.size })); return; }
   let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
   if (/^\/(server|\.git)(\/|$)/.test(p)) { res.statusCode = 404; res.end('not found'); return; }
   const f = path.resolve(path.join(ROOT, p));
@@ -65,20 +66,87 @@ async function launchHostPage(room) {
 }
 function closeRoom(room, why) {
   if (room.closed) return; room.closed = true; rooms.delete(room.code); clearTimeout(room.idle);
-  for (const ws of room.clients.values()) { if (why) ctl(ws, { ctl: 'err', msg: why }); try { ws.close(); } catch (e) {} }
+  for (const ws of room.clients.values()) { ws.room = null; ctl(ws, why ? { ctl: 'err', msg: why, left: 1 } : { ctl: 'left' }); }
   try { if (room.host) room.host.close(); } catch (e) {}
   (async () => { try { if (room.ctx) await room.ctx.close(); } catch (e) {} })();
   LOG('room', room.code, 'closed', why || '');
 }
 function addClient(room, ws) {
   const cid = room.next++; room.clients.set(cid, ws); ws.cid = cid; ws.room = room; clearTimeout(room.idle);
-  ctl(ws, { ctl: 'room', code: room.code, id: cid });
-  toHost(room, cid, 2, JSON.stringify({ join: cid }));
-  LOG('room', room.code, 'player', cid, 'joined', room.clients.size);
+  if (ws.acct) room.accts.set(cid, ws.acct.id);
+  ctl(ws, { ctl: 'room', code: room.code, id: cid, pub: room.pub, solo: room.solo });
+  toHost(room, cid, 2, JSON.stringify({ join: cid, acct: ws.acct ? { name: ws.acct.name, prof: A.profile(ws.acct.id) } : null }));
+  LOG('room', room.code, 'player', cid, ws.acct ? ws.acct.name : '(guest)', 'joined', room.clients.size);
+}
+function leaveRoom(ws) {
+  const room = ws.room; if (!room) return; ws.room = null;
+  if (room.closed) return;
+  room.clients.delete(ws.cid); toHost(room, ws.cid, 2, JSON.stringify({ leave: ws.cid }));
+  LOG('room', room.code, 'player', ws.cid, 'left', room.clients.size);
+  if (!room.clients.size) room.idle = setTimeout(() => closeRoom(room, ''), IDLE_MS);
+}
+function makeRoom(ws, o) {
+  if (rooms.size >= MAX_ROOMS) { ctl(ws, { ctl: 'err', msg: 'The server is full right now. Try again in a few minutes.' }); return null; }
+  const code = newCode(); if (!code) return null;
+  const room = { code, clients: new Map(), accts: new Map(), next: 1, host: null, queue: [], busy: false, closed: false, created: Date.now(), pub: !!o.pub, solo: !!o.solo };
+  rooms.set(code, room); addClient(room, ws); launchHostPage(room); LOG('room', code, 'created', room.pub ? 'public' : room.solo ? 'solo' : 'private'); return room;
+}
+const leaderName = r => { let best = null; for (const [cid, w] of r.clients) if (best === null || cid < best) best = cid; const w = r.clients.get(best); return w && w.acct ? w.acct.name : '...'; };
+function roomList() { const out = []; for (const r of rooms.values()) if (r.pub && !r.closed) out.push({ code: r.code, n: r.clients.size, busy: r.busy, by: leaderName(r) }); return out.sort((a, b) => b.n - a.n); }
+function joinRoom(ws, code) {
+  const room = rooms.get(String(code || '').toUpperCase().trim());
+  if (!room || room.solo) { ctl(ws, { ctl: 'err', msg: 'No room with that code.' }); return false; }
+  if (room.pub && !ws.acct) { ctl(ws, { ctl: 'err', msg: 'Sign in to join public rooms.' }); return false; }
+  if (room.clients.size >= MAX_PLAYERS) { ctl(ws, { ctl: 'err', msg: 'That room is full (8 players).' }); return false; }
+  if (room.busy) { ctl(ws, { ctl: 'err', msg: 'A match is already running in that room. Try again when it ends.' }); return false; }
+  addClient(room, ws); return true;
+}
+/* ---------- accounts over the socket ---------- */
+const online = new Map(); // account id -> socket (one sign-in at a time)
+const fails = new Map();  // ip or name -> {n, until}
+const failed = k => { const f = fails.get(k) || { n: 0, until: 0 }; f.n++; if (f.n >= 8) { f.until = Date.now() + 10 * 60e3; f.n = 0; } fails.set(k, f); };
+const locked = k => { const f = fails.get(k); return f && f.until > Date.now(); };
+setInterval(() => { for (const [k, f] of fails) if (f.until < Date.now() && !f.n) fails.delete(k); }, 60e3).unref();
+function signedIn(ws, who, token) {
+  const old = online.get(who.id); if (old && old !== ws) { ctl(old, { ctl: 'err', msg: 'You signed in somewhere else.' }); try { old.close(); } catch (e) {} }
+  ws.acct = who; online.set(who.id, ws);
+  ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id) });
+}
+async function authMsg(ws, m) {
+  const key = ws.ip + '|' + String(m.name || '').toLowerCase();
+  if (m.ctl === 'logout') { A.logout(m.token); if (ws.acct && online.get(ws.acct.id) === ws) online.delete(ws.acct.id); ws.acct = null; ctl(ws, { ctl: 'auth', name: null }); return; }
+  if (m.ctl === 'resume') { const r = A.resume(m.token); if (r.err) { ctl(ws, { ctl: 'auth', name: null, err: r.err, quiet: true }); return; } signedIn(ws, r, m.token); return; }
+  if (locked(ws.ip) || locked(key)) { ctl(ws, { ctl: 'auth', name: null, err: 'Too many tries. Wait 10 minutes.' }); return; }
+  if (m.ctl === 'register') {
+    if (regs.get(ws.ip) >= 5) { ctl(ws, { ctl: 'auth', name: null, err: 'Too many new accounts from this connection today.' }); return; }
+    const r = await A.register(m.name, m.pass); if (r.err) { ctl(ws, { ctl: 'auth', name: null, err: r.err }); return; }
+    regs.set(ws.ip, (regs.get(ws.ip) || 0) + 1); signedIn(ws, r, A.newToken(r.id)); return;
+  }
+  const r = await A.login(m.name, m.pass); if (r.err) { failed(ws.ip); failed(key); ctl(ws, { ctl: 'auth', name: null, err: r.err }); return; }
+  signedIn(ws, r, A.newToken(r.id));
+}
+const regs = new Map(); setInterval(() => regs.clear(), 24 * 3600e3).unref();
+function lobbyMsg(ws, m) {
+  const need = () => { if (!ws.acct) { ctl(ws, { ctl: 'err', msg: 'Sign in first.', soft: 1 }); return false; } return true; };
+  if (m.ctl === 'list') { ws.watch = true; ctl(ws, { ctl: 'list', rooms: roomList() }); return; }
+  if (m.ctl === 'create') { if (m.pub && !need()) return; makeRoom(ws, { pub: !!m.pub }); return; }
+  if (m.ctl === 'solo') { if (!need()) return; makeRoom(ws, { solo: true }); return; }
+  if (m.ctl === 'join') { joinRoom(ws, m.room); return; }
+  if (m.ctl === 'quick') {
+    if (!need()) return; const open = roomList().filter(r => !r.busy && r.n < MAX_PLAYERS);
+    if (open.length) { joinRoom(ws, open[0].code); return; } makeRoom(ws, { pub: true }); return;
+  }
+  if (m.ctl === 'prof') { if (need()) ctl(ws, { ctl: 'prof', prof: A.profile(ws.acct.id) }); return; }
+  if (m.ctl === 'buy' || m.ctl === 'buylw' || m.ctl === 'look') {
+    if (!need()) return; if (ws.room) return;
+    const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : A.setLook(ws.acct.id, m);
+    ctl(ws, r.err ? { ctl: 'shoperr', msg: r.err, prof: A.profile(ws.acct.id) } : { ctl: 'prof', prof: r.p }); return;
+  }
 }
 
 /* ---------- sockets ---------- */
 const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
+const perIp = new Map();
 server.on('upgrade', (req, sock, head) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/host') {
@@ -87,17 +155,29 @@ server.on('upgrade', (req, sock, head) => {
     wss.handleUpgrade(req, sock, head, ws => onHost(ws, u.searchParams.get('room')));
   } else if (u.pathname === '/ws') {
     if (ORIGINS.length && !ORIGINS.includes(req.headers.origin || '')) { sock.destroy(); return; }
-    wss.handleUpgrade(req, sock, head, ws => onClient(ws));
+    const ra = req.socket.remoteAddress || '', ip = /127\.0\.0\.1|::1/.test(ra) && req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : ra;
+    if ((perIp.get(ip) || 0) >= 12) { sock.destroy(); return; }
+    wss.handleUpgrade(req, sock, head, ws => { ws.ip = ip; perIp.set(ip, (perIp.get(ip) || 0) + 1); onClient(ws); });
   } else sock.destroy();
 });
 function onHost(ws, code) {
   const room = rooms.get(code); if (!room) { ws.close(); return; }
-  room.host = ws; LOG('room', code, 'engine ready');
+  room.host = ws; ws.isHost = true; LOG('room', code, 'engine ready');
   for (const f of room.queue.splice(0)) ws.send(f, { binary: true });
   ws.on('message', (d, bin) => {
     if (!bin || d.length < 3) return;
     const buf = Buffer.isBuffer(d) ? d : Buffer.from(d), cid = buf.readUInt16BE(0), kind = buf.readUInt8(2), payload = buf.subarray(3);
-    if (kind === 3) { try { const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') room.busy = c.busy; if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); } } catch (e) {} return; }
+    if (kind === 3) {
+      try {
+        const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
+        if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); }
+        if (Array.isArray(c.result)) for (const r of c.result) { // match finished: pay the accounts
+          const id = room.accts.get(r.cid); if (!id) continue;
+          const p = A.applyResult(id, r.earn, r.inv); LOG('room', room.code, 'paid account', id, r.earn);
+          const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p });
+        }
+      } catch (e) { LOG('host ctl error', e.message); } return;
+    }
     if (cid === 0xFFFF) { for (const w of room.clients.values()) send(w, payload, kind === 1); }
     else send(room.clients.get(cid), payload, kind === 1);
   });
@@ -110,33 +190,24 @@ function onClient(ws) {
     if (bin) return;
     if (++ws.msgs > 300) return; // simple flood limit
     const txt = d.toString();
-    if (!ws.room) { // first message must choose a room
+    if (txt.charCodeAt(2) === 99 && txt.startsWith('{"ctl"') || !ws.room) { // control message (game messages start with {"t")
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
-      if (m.ctl === 'create') {
-        if (rooms.size >= MAX_ROOMS) { ctl(ws, { ctl: 'err', msg: 'The server is full right now. Try again in a few minutes.' }); return; }
-        const code = newCode(); if (!code) return;
-        const room = { code, clients: new Map(), next: 1, host: null, queue: [], busy: false, closed: false, created: Date.now() };
-        rooms.set(code, room); addClient(room, ws); launchHostPage(room); LOG('room', code, 'created');
-      } else if (m.ctl === 'join') {
-        const room = rooms.get(String(m.room || '').toUpperCase().trim());
-        if (!room) { ctl(ws, { ctl: 'err', msg: 'No room with that code.' }); return; }
-        if (room.clients.size >= MAX_PLAYERS) { ctl(ws, { ctl: 'err', msg: 'That room is full (8 players).' }); return; }
-        if (room.busy) { ctl(ws, { ctl: 'err', msg: 'A match is already running in that room. Try again when it ends.' }); return; }
-        addClient(room, ws);
-      }
-      return;
+      if (!m || typeof m.ctl !== 'string') return;
+      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); } return; }
+      if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
+      try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;
     }
     toHost(ws.room, ws.cid, 0, txt);
   });
   ws.on('close', () => {
-    clearInterval(rl); const room = ws.room; if (!room || room.closed) return;
-    room.clients.delete(ws.cid); toHost(room, ws.cid, 2, JSON.stringify({ leave: ws.cid }));
-    LOG('room', room.code, 'player', ws.cid, 'left', room.clients.size);
-    if (!room.clients.size) room.idle = setTimeout(() => closeRoom(room, ''), IDLE_MS);
+    clearInterval(rl); perIp.set(ws.ip, Math.max(0, (perIp.get(ws.ip) || 1) - 1));
+    if (ws.acct && online.get(ws.acct.id) === ws) online.delete(ws.acct.id);
+    leaveRoom(ws);
   });
   ws.on('error', () => {});
 }
-setInterval(() => { for (const ws of wss.clients) { if (ws.isAlive === false) { ws.terminate(); continue; } if (ws.room) { ws.isAlive = false; try { ws.ping(); } catch (e) {} } } }, 20000);
+setInterval(() => { const l = JSON.stringify({ ctl: 'list', rooms: roomList() }); for (const ws of wss.clients) if (ws.watch && !ws.room) send(ws, l); }, 3000).unref();
+setInterval(() => { for (const ws of wss.clients) { if (ws.isHost) continue; if (ws.isAlive === false) { ws.terminate(); continue; } ws.isAlive = false; try { ws.ping(); } catch (e) {} } }, 20000);
 
 server.listen(PORT, () => LOG('Imp Attack server on port', PORT, 'serving', ROOT, 'max rooms', MAX_ROOMS));
 process.on('SIGTERM', () => { for (const r of rooms.values()) closeRoom(r, 'The server is restarting.'); setTimeout(() => process.exit(0), 500); });

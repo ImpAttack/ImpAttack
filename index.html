@@ -3858,6 +3858,8 @@ const ONL={role:null,peers:[],onmsg:null};
   document.getElementById('optb').insertAdjacentHTML('afterend',' <button id="onb" style="cursor:pointer">Online play (beta)</button>');
   document.getElementById('onb').onclick=()=>{onlRender();el.classList.add('on');};
   el.addEventListener('click',e=>{const t=e.target.closest('[data-o]');if(!t){if(e.target===el)el.classList.remove('on');return;}onlAct(t.dataset.o,+t.dataset.i,t);});})();
+document.getElementById('onl').addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-oc]');if(!t)return;const a=t.dataset.oc,v=t.type=='checkbox'?t.checked:+t.value;
+  if(a=='srvsn')SRV.soloN=v;else if(a=='srvch')srvSend({ctl:'look',ch:v});else if(a=='srvcol')srvSend({ctl:'look',colr:v});else if(a=='srvpub')srvSend({ctl:'pub',v});});
 const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const unb64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u;};
@@ -3887,9 +3889,27 @@ async function onlAct(a,i,t){
   const body=document.getElementById('onbody');
   if(a=='close'){document.getElementById('onl').classList.remove('on');return;}
   if(a=='ostart'){const sel=document.getElementById('onn');ONM.n=sel?+sel.value:4;onmStart(ONM.n);return;}
-  if(a=='leave'){for(const p of ONL.peers){clearInterval(p.iv);try{p.pc.close();}catch(e){}}srvClose();SRV.err='';SRV.busy=0;ONL.peers=[];ONL.role=null;onlRender();return;}
-  if(a=='srvnew'||a=='srvjoin'){const si=document.getElementById('onsrv');if(si&&si.value&&si.value.trim()!==srvUrl()){try{localStorage.setItem('impServer',si.value.trim());}catch(e){}}
-    if(a=='srvnew')srvConnect({ctl:'create'});else{const c=((document.getElementById('onroom')||{}).value||'').trim().toUpperCase();if(c.length!=4){SRV.err='Type the 4-letter room code.';onlRender();return;}srvConnect({ctl:'join',room:c});}onlRender();return;}
+  if(a=='leave'){
+    if(ONL.role=='srv'&&SRV.room){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu('You left the match.');srvSend({ctl:'leave'});srvToLobby();return;}
+    for(const p of ONL.peers){clearInterval(p.iv);try{p.pc&&p.pc.close();}catch(e){}}srvClose();SRV.err='';SRV.busy=0;ONL.peers=[];ONL.role=null;onlRender();return;}
+  if(a=='srvopen'){const si=document.getElementById('onsrv');if(si&&si.value&&si.value.trim()!==srvUrl()){try{localStorage.setItem('impServer',si.value.trim());}catch(e){}}srvConnect(null);onlRender();return;}
+  if(a.startsWith('srv')&&a!='srvstart'){
+    const val=id=>((document.getElementById(id)||{}).value||'');
+    const si=document.getElementById('onsrv');if(si&&si.value&&si.value.trim()!==srvUrl()){try{localStorage.setItem('impServer',si.value.trim());}catch(e){}}
+    if(a=='srvlogin'||a=='srvreg'){const n=val('onu').trim(),pw=val('onp');if(!n||!pw){SRV.err='Type a name and a password.';onlRender();return;}SRV.err='';SRV.busy=1;srvSend({ctl:a=='srvreg'?'register':'login',name:n,pass:pw});onlRender();return;}
+    if(a=='srvout'){srvSend({ctl:'logout',token:srvTok()});try{localStorage.removeItem('impTok');}catch(e){}SRV.acct=null;SRV.prof=null;SRV.view='home';onlRender();return;}
+    if(a=='srvshop'){SRV.view='shop';SRV.shopErr='';onlRender();return;}
+    if(a=='srvhome'){SRV.view='home';onlRender();return;}
+    if(a=='srvbuy'){srvSend({ctl:'buy',k:t.dataset.k});return;}
+    if(a=='srvlw'){srvSend({ctl:'buylw',k:t.dataset.k});return;}
+    if(a=='srveq'){srvSend({ctl:'look',sel:{[t.dataset.ty]:t.dataset.k}});return;}
+    if(a=='srvquick'){SRV.err='';SRV.busy=1;srvSend({ctl:'quick'});onlRender();return;}
+    if(a=='srvsolo'){SRV.err='';SRV.busy=1;SRV.soloN=+val('onsn')||4;srvSend({ctl:'solo'});onlRender();return;}
+    if(a=='srvnewpub'){SRV.err='';SRV.busy=1;srvSend({ctl:'create',pub:true});onlRender();return;}
+    if(a=='srvnew'){SRV.err='';SRV.busy=1;srvSend({ctl:'create'});onlRender();return;}
+    if(a=='srvjoinr'){SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:t.dataset.c});onlRender();return;}
+    if(a=='srvjoin'){const c=val('onroom').trim().toUpperCase();if(c.length!=4){SRV.err='Type the 4-letter room code.';onlRender();return;}SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:c});onlRender();return;}
+    return;}
   if(a=='srvstart'){const sel=document.getElementById('onn'),p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:sel?+sel.value:4},true);return;}
   if(!window.RTCPeerConnection){const R=window.webkitRTCPeerConnection||window.mozRTCPeerConnection;if(R)window.RTCPeerConnection=R;}
   {let why='';if(!window.RTCPeerConnection)why='RTCPeerConnection is missing';else{try{const t=new RTCPeerConnection({iceServers:ICE});t.close();}catch(e){why='creating a connection failed: '+(e&&e.name||e)+' '+(e&&e.message||'');}}
@@ -3906,8 +3926,8 @@ function onlRender(){const body=document.getElementById('onbody');if(!body)retur
   const TA='style="width:100%;box-sizing:border-box;height:70px;font:11px monospace;background:#0f0b14;color:#cfc6e0;border:1px solid #4a3a5e;border-radius:6px"';
   const lk=p=>p.link?' · '+p.link:'';let h='';
   if(!ONL.role)h='<p style="line-height:1.5">Play with friends over the internet. One player <b>hosts</b>, up to 7 friends <b>join</b>. There is no server: you swap two short codes by message (text, chat, anything). Once connected, the game will run on the host\'s device.</p><p style="color:#a99bc0">This is the connection test for now: it shows whether you can connect and how fast.</p><button data-o="host">Host a game</button> <button data-o="join">Join a game</button>';
-  if(!ONL.role)h=srvHtml()+'<div style="color:#a99bc0;margin:6px 0">Or connect directly with friends (no server):</div>'+h;
-  else if(ONL.role=='srv')h=srvLobbyHtml()+'<div style="margin-top:8px"><small style="color:#a99bc0">Match is run by the server. Your money and items are saved on this device after each match.</small></div>';
+  if(!ONL.role)h=(SRV.err?'<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>':'')+srvBox('<b>Play on the server</b> (easiest: accounts, public rooms, solo matches that earn money)<div style="margin:8px 0"><button data-o="srvopen">Open the server lobby</button></div><details><summary style="cursor:pointer;color:#a99bc0">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"></details>')+'<div style="color:#a99bc0;margin:6px 0">Or connect directly with friends (no server):</div>'+h;
+  else if(ONL.role=='srv')h=(SRV.room?srvLobbyHtml():SRV.view=='shop'&&SRV.acct?srvShopHtml():srvHomeHtml())+'<div style="margin-top:8px"><small style="color:#a99bc0">'+(SRV.acct?'The server runs the match. Money and items are kept on your account.':'Playing as a guest: money and items are saved on this device after each match.')+'</small></div>';
   else if(ONL.role=='host'){h='<b>You are hosting.</b> For each friend: they press Join, copy their code to you, you paste it below and send back the reply.';
     for(const p of ONL.peers){h+='<div style="margin:10px 0;padding:8px;border:1px solid #3a2d4a;border-radius:8px"><b>Friend '+p.n+'</b> ';
       if(p.st=='wait')h+='<br>1. Paste their code:<textarea id="onin_'+p.n+'" '+TA+'></textarea><button data-o="accept" data-i="'+p.n+'">Make reply</button>';
@@ -3987,7 +4007,7 @@ function onmSnap(first,only){
   if(small.length||fx!='[]'){const m=mk(small,fx);oSendMany(peers,m,false);}}
 /* ---------- host: messages from friends ---------- */
 function onmFromGuest(p,m){
-  if(m.t=='hello'){p.prof=m.prof;p.ver=m.prof&&m.prof.b;if(window.dedLob)dedLob();else onlRender();return true;}
+  if(m.t=='hello'){if(!p.trusted){p.prof=m.prof;p.ver=m.prof&&m.prof.b;}if(window.dedLob)dedLob();else onlRender();return true;}
   if(m.t=='sstart'&&window.dedStart){dedStart(p,m);return true;}
   if(!ONM.host||p.slot==null||!G)return false;
   if(m.t=='i'&&m.v){const s=G.ps[p.slot];if(!s||!s.human)return true;const v=m.v,k=KEYS[p.slot];ONV[p.slot]={x:+v.x||0,y:+v.y||0,m:+v.m||0,t:performance.now()};
@@ -4054,16 +4074,19 @@ function onmEnd(){
   const _ol=ONL.onmsg;ONL.onmsg=function(p,m){
     if(m.t=='start'&&(ONL.role=='guest'||ONL.role=='srv')){onmGuestStart(m);return;}
     if(m.t=='s'&&ONM.guest){onmApply(m);return;}
-    if(m.t=='end'&&ONM.guest){if(!ONM.applied&&typeof m.earn=='number'){ONM.applied=1;try{S.w[0]=Math.max(0,(S.w[0]||0)+m.earn);if(m.inv&&typeof m.inv=='object')S.inv[0]=m.inv;ONM.save();}catch(e){}}try{_sr(m.rs,m.m);}catch(e){}return;}
+    if(m.t=='end'&&ONM.guest){if(!ONM.applied&&typeof m.earn=='number'){ONM.applied=1;if(ONL.role=='srv'&&SRV.acct){}else try{S.w[0]=Math.max(0,(S.w[0]||0)+m.earn);if(m.inv&&typeof m.inv=='object')S.inv[0]=m.inv;ONM.save();}catch(e){}}try{_sr(m.rs,m.m);}catch(e){}return;}
     if(m.t=='bye'&&ONM.guest){showMenu('The host ended the match.');return;}
     if(ONL.role=='host'&&onmFromGuest(p,m))return;
     if(_ol)_ol(p,m);};
 })();
 
 /* ======== § SERVER PLAY: join or create a room on the dedicated server; or (when this page is the server's match engine) run the match ======== */
-const SRV={ws:null,id:null,room:null,lob:null,err:'',busy:0};
+const SRV={ws:null,id:null,room:null,lob:null,err:'',busy:0,acct:null,prof:null,list:[],view:'home',pub:false,solo:false,soloN:4,started:0,shopErr:''};
 function srvUrl(){try{const q=new URLSearchParams(location.search).get('server');if(q)return q;const l=localStorage.getItem('impServer');if(l)return l;}catch(e){}return 'wss://play.impattack.com/ws';}
-function srvClose(){const w=SRV.ws;SRV.ws=null;SRV.room=null;SRV.lob=null;SRV.id=null;if(w){try{w.onclose=null;w.close();}catch(e){}}}
+const srvTok=()=>{try{return localStorage.getItem('impTok')||'';}catch(e){return '';}};
+function srvSend(o){try{if(SRV.ws&&SRV.ws.readyState==1)SRV.ws.send(JSON.stringify(o));}catch(e){}}
+function srvClose(){const w=SRV.ws;SRV.ws=null;SRV.room=null;SRV.lob=null;SRV.id=null;SRV.acct=null;SRV.prof=null;SRV.list=[];SRV.view='home';if(w){try{w.onclose=null;w.close();}catch(e){}}}
+function srvToLobby(){SRV.room=null;SRV.lob=null;SRV.id=null;SRV.started=0;SRV.solo=false;const p=ONL.peers[0];if(p)p.st='make';onlRender();}
 function srvConnect(first){
   srvClose();SRV.err='';SRV.busy=1;
   let ws;try{ws=new WebSocket(srvUrl());}catch(e){SRV.err='That server address does not work.';SRV.busy=0;onlRender();return;}
@@ -4071,31 +4094,67 @@ function srvConnect(first){
   const peer={n:0,st:'make',rtt:null,link:'dedicated server',u:null,r:null};
   const ch={readyState:'open',send:d=>{try{if(ws.readyState==1)ws.send(d);}catch(e){}}};peer.u=ch;peer.r=ch;ONL.peers=[peer];
   let opened=false;
-  ws.onopen=()=>{opened=true;ws.send(JSON.stringify(first));};
+  ws.onopen=()=>{opened=true;const t=srvTok();if(t)ws.send(JSON.stringify({ctl:'resume',token:t}));else SRV.busy=0;if(first)ws.send(JSON.stringify(first));ws.send(JSON.stringify({ctl:'list'}));onlRender();};
   ws.onmessage=e=>{if(typeof e.data!='string'){onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(()=>{});return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
   ws.onerror=()=>{if(!opened)SRV.err='Could not reach the server. Check your internet, or try again later.';};
   ws.onclose=()=>{if(SRV.ws!==ws)return;SRV.ws=null;SRV.busy=0;peer.st='closed';
-    if(ONM.active&&ONM.guest){showMenu('Lost the connection to the server.');}
-    SRV.err=SRV.err||'Disconnected from the server.';ONL.role=null;ONL.peers=[];SRV.room=null;SRV.lob=null;onlRender();};}
+    if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenu('Lost the connection to the server.');}
+    SRV.err=SRV.err||'Disconnected from the server.';ONL.role=null;ONL.peers=[];SRV.room=null;SRV.lob=null;SRV.acct=null;SRV.prof=null;onlRender();};}
 function srvMsg(m){
-  if(m.ctl=='room'){SRV.room=m.code;SRV.id=m.id;SRV.busy=0;const p=ONL.peers[0];if(p){p.st='open';try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}onlRender();return;}
-  if(m.ctl=='err'){SRV.err=m.msg||'Server error.';SRV.busy=0;srvClose();ONL.role=null;ONL.peers=[];onlRender();return;}
+  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};SRV.prof=m.prof;SRV.err='';if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
+    else{SRV.acct=null;SRV.prof=null;SRV.view='home';if(m.quiet){try{localStorage.removeItem('impTok');}catch(e){}}else if(m.err)SRV.err=m.err;else try{localStorage.removeItem('impTok');}catch(e){}}
+    onlRender();return;}
+  if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
+  if(m.ctl=='prof'){SRV.prof=m.prof;SRV.shopErr='';onlRender();return;}
+  if(m.ctl=='shoperr'){SRV.shopErr=m.msg;if(m.prof)SRV.prof=m.prof;onlRender();return;}
+  if(m.ctl=='pub'){SRV.pub=m.v;onlRender();return;}
+  if(m.ctl=='room'){SRV.room=m.code;SRV.id=m.id;SRV.busy=0;SRV.pub=!!m.pub;SRV.solo=!!m.solo;SRV.started=0;SRV.err='';const p=ONL.peers[0];if(p){p.st='open';try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}onlRender();return;}
+  if(m.ctl=='left'){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu('');srvToLobby();return;}
+  if(m.ctl=='err'){SRV.err=m.msg||'Server error.';SRV.busy=0;
+    if(/signed in somewhere else/.test(SRV.err)){srvClose();ONL.role=null;ONL.peers=[];}
+    else if(m.left){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu(SRV.err);srvToLobby();return;}
+    onlRender();return;}
   if(m.ctl)return;
-  if(m.t=='lob'){SRV.lob=m;onlRender();return;}
+  if(m.t=='lob'){SRV.lob=m;if(SRV.solo&&!SRV.started&&!m.busy&&m.leader==SRV.id){SRV.started=1;const p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:SRV.soloN},true);}onlRender();return;}
   const p=ONL.peers[0];if(p&&ONL.onmsg)ONL.onmsg(p,m);}
-function srvHtml(){
-  const lob=SRV.lob;let h='<div style="margin:12px 0;padding:10px;border:1px solid #3d6a4a;border-radius:8px;background:#102016"><b>Play on the server</b> (easiest: no codes to swap)';
+const SRVB='display:inline-block;margin:3px 4px 3px 0';
+const srvBox=h=>'<div style="margin:10px 0;padding:10px;border:1px solid #3d6a4a;border-radius:8px;background:#102016">'+h+'</div>';
+function srvAcctHtml(){
+  if(SRV.acct&&SRV.prof)return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><span>Signed in as <b style="color:#7dff9a">'+SRV.acct.name+'</b> &nbsp; <b style="color:#ffd23f">$'+SRV.prof.w+'</b></span><span><button data-o="srvshop">Shop &amp; look</button> <button data-o="srvout">Sign out</button></span></div>';
+  const inp='style="font:14px sans-serif;width:42%;box-sizing:border-box;margin-right:4px"';
+  return '<b>Account</b> <small style="color:#a99bc0">keeps your money and items safe on the server, and lets you play public rooms</small><div style="margin:8px 0"><input id="onu" placeholder="name" maxlength="16" autocomplete="username" '+inp+'><input id="onp" type="password" placeholder="password" autocomplete="current-password" '+inp+'></div><button data-o="srvlogin">Sign in</button> <button data-o="srvreg">Create account</button><div style="margin-top:6px;font-size:12px;color:#a99bc0">There is no email, so write your password down: it can only be reset by the server owner. Solo and online matches on the server earn money for your account.</div>';}
+function srvHomeHtml(){
+  let h='';
   if(SRV.err)h+='<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>';
-  if(SRV.busy)h+='<div style="color:#ffd23f;margin:8px 0">Connecting... the first room can take about 10 seconds to start.</div>';
-  else h+='<div style="margin:8px 0"><button data-o="srvnew">Create a room</button> &nbsp; or room code: <input id="onroom" maxlength="4" size="5" style="text-transform:uppercase;font:bold 15px monospace"> <button data-o="srvjoin">Join</button></div><details><summary style="cursor:pointer;color:#a99bc0">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"><small style="color:#a99bc0">Leave this as it is unless you run your own server.</small></details>';
-  return h+'</div>';}
+  if(SRV.busy)h+='<div style="color:#ffd23f;margin:6px 0">Connecting...</div>';
+  h+=srvBox(srvAcctHtml());
+  if(SRV.acct){
+    let o='';for(let n=2;n<=8;n++)o+='<option value="'+n+'"'+(n==SRV.soloN?' selected':'')+'>'+n+'</option>';
+    h+=srvBox('<b>Play</b><div style="margin:8px 0"><button data-o="srvquick" style="'+SRVB+'">Quick play (public)</button> <button data-o="srvsolo" style="'+SRVB+'">Solo vs bots</button> <select id="onsn" data-oc="srvsn" title="Imps in a solo match">'+o+'</select><div style="font-size:12px;color:#a99bc0">Solo runs on the server so your earnings count. Imps = you plus bots.</div></div><div><button data-o="srvnewpub" style="'+SRVB+'">Create public room</button> <button data-o="srvnew" style="'+SRVB+'">Create private room</button></div>');
+    const L=SRV.list||[];
+    h+=srvBox('<b>Public rooms</b> <small style="color:#a99bc0">('+L.length+')</small>'+(L.length?'<div style="margin-top:6px">'+L.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid #1d3a28"><span><b style="font:bold 15px monospace;color:#7dff9a">'+r.code+'</b> &nbsp; '+r.n+'/8 players &middot; '+r.by+(r.busy?' &middot; <span style="color:#ffd23f">match running</span>':'')+'</span><button data-o="srvjoinr" data-c="'+r.code+'"'+(r.busy||r.n>=8?' disabled':'')+'>Join</button></div>').join('')+'</div>':'<div style="margin:6px 0;color:#a99bc0">No public rooms right now. Press Quick play to start one.</div>'));
+  }
+  h+=srvBox('Private room code: <input id="onroom" maxlength="4" size="5" style="text-transform:uppercase;font:bold 15px monospace"> <button data-o="srvjoin">Join</button>'+(SRV.acct?'':' <button data-o="srvnew">Create room (no account)</button>')+'<details style="margin-top:6px"><summary style="cursor:pointer;color:#a99bc0">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"><small style="color:#a99bc0">Leave this as it is unless you run your own server.</small></details>');
+  return h;}
+function srvShopHtml(){
+  const P=SRV.prof;if(!P)return '';const own=k=>P.inv[k]||0;
+  const row=t=>{const o=own(t.k),on=t.t&&t.t!='up'&&P.sel[t.t]==t.k,cap=capOf(t.k),ic=window.ICO&&ICO[t.k]?'<img src="'+ICO[t.k]+'" alt="" style="width:28px;height:28px;vertical-align:middle;margin-right:6px">':'';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 0;border-top:1px solid #2e2438"><span style="flex:1;min-width:0">'+ic+'<b>'+t.n+'</b> <small style="color:#a99bc0">have '+o+'/'+cap+'</small><br><small style="color:#8f84a3">'+(t.d||'').replace(/</g,'&lt;').slice(0,110)+'</small></span><span style="white-space:nowrap"><button data-o="srvbuy" data-k="'+t.k+'"'+(P.w<t.c||o>=cap?' disabled':'')+'>$'+t.c+'</button>'+(t.t&&t.t!='up'&&o>0?' <button data-o="srveq" data-k="'+t.k+'" data-ty="'+t.t+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>':'')+'</span></div>';};
+  const grp=(n,l)=>'<div style="margin:10px 0 2px;color:#ffd23f"><b>'+n+'</b></div>'+l.map(row).join('');
+  const opt=(arr,sel)=>arr.map((x,i)=>'<option value="'+i+'"'+(i==sel?' selected':'')+'>'+x+'</option>').join('');
+  return '<div style="display:flex;justify-content:space-between;align-items:center"><button data-o="srvhome">&larr; Back</button><span><b>'+SRV.acct.name+'</b> &nbsp; <b style="color:#ffd23f">$'+P.w+'</b></span></div>'+(SRV.shopErr?'<div style="color:#ff8a8a;margin:6px 0">'+SRV.shopErr+'</div>':'')
+   +'<div style="margin:10px 0">Imp <select data-oc="srvch">'+opt(CHARS.map(c=>c.n),P.ch)+'</select> Colour <select data-oc="srvcol">'+opt(PAL.map(c=>c[1]),P.colr)+'</select></div>'
+   +grp('Upgrades',UPG)+grp('Main weapons',WEAPONS.filter(t=>t.t=='main'))+grp('Secondary weapons',WEAPONS.filter(t=>t.t=='sec'))+grp('Buffs',WEAPONS.filter(t=>t.t=='buff'))
+   +'<div style="margin:10px 0 2px;color:#ffd23f"><b>Lair walls</b></div><div>'+LWK.map(w=>{const o=w.c==0||P.lw.own[w.k],on=P.lw.sel==w.k;return '<button data-o="srvlw" data-k="'+w.k+'" style="margin:3px 4px 3px 0"'+(on||(!o&&P.w<w.c)?' disabled':'')+'>'+w.n+' '+(on?'(using)':o?'(use)':'$'+w.c)+'</button>';}).join('')+'</div>';}
 function srvLobbyHtml(){
-  const lob=SRV.lob;let h='<div style="padding:10px;border:1px solid #3d6a4a;border-radius:8px;background:#102016"><div style="font-size:13px;color:#a99bc0">Room code (tell your friends)</div><div style="font:bold 34px monospace;letter-spacing:6px;color:#7dff9a">'+SRV.room+'</div>';
-  if(!lob)return h+'<div style="margin:8px 0;color:#ffd23f">Starting the match engine...</div></div>';
+  const lob=SRV.lob;let h='<div style="padding:10px;border:1px solid #3d6a4a;border-radius:8px;background:#102016"><div style="font-size:13px;color:#a99bc0">'+(SRV.solo?'Solo match':SRV.pub?'Public room':'Private room')+(SRV.solo?'':' &middot; code (tell your friends)')+'</div>'+(SRV.solo?'':'<div style="font:bold 34px monospace;letter-spacing:6px;color:#7dff9a">'+SRV.room+'</div>');
+  if(SRV.err)h+='<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>';
+  if(!lob)return h+'<div style="margin:8px 0;color:#ffd23f">Starting the match engine... the first room can take about 10 seconds.</div></div>';
   h+='<div style="margin:8px 0"><b>Players ('+lob.players.length+'/8)</b><br>'+lob.players.map(q=>'<span style="display:inline-block;margin:2px 8px 2px 0">'+(q.cid==lob.leader?'&#9733; ':'')+q.name+(q.cid==SRV.id?' (you)':'')+'</span>').join('')+'</div>';
-  if(ONM.active)return h+'<p style="color:#7dff9a">A match is running.</p></div>';
+  if(ONM.active||lob.busy)return h+'<p style="color:#7dff9a">A match is running.</p></div>';
+  if(SRV.solo)return h+'<div style="color:#ffd23f">Starting your match...</div></div>';
   if(lob.leader==SRV.id){const hn=lob.players.length;let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==Math.max(4,hn)?' selected':'')+'>'+n+'</option>';
-    h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="srvstart" style="margin-left:6px">Start match</button>';}
+    h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="srvstart" style="margin-left:6px">Start match</button>'+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub"'+(SRV.pub?' checked':'')+'> Public (listed in the lobby)</label></div>':'');}
   else h+='<div style="color:#ffd23f">Waiting for the room leader (&#9733;) to start the match...</div>';
   return h+'</div>';}
 /* ---------- dedicated engine: this page is the host ---------- */
@@ -4103,7 +4162,7 @@ const DED=new URLSearchParams(location.search).get('dedicated');
 var dedSend=null;
 function dedLeader(){const o=ONL.peers.filter(p=>p.st=='open'&&p.prof);return o.length?o.reduce((a,b)=>a.n<b.n?a:b):null;}
 function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='open'),L=dedLeader();
-  const players=pl.map(p=>({cid:p.n,name:p.prof?CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n:'...'}));
+  const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted}));
   for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active},true);}
 function dedStart(p,m){
   if(ONM.active||p!==dedLeader())return;const live=ONL.peers.filter(q=>q.st=='open'&&q.prof);if(!live.length)return;
@@ -4115,8 +4174,8 @@ function dedStart(p,m){
   live.forEach(q=>{const pr=q.prof,i=q.slot;S.inv[i]=pr.inv||{};S.sel[i]=pr.sel||{};if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;});
   S.fog=0;S.ch=Math.min(7,Math.max(0,live[0].prof.ch|0));S.colr=Math.min(14,Math.max(0,live[0].prof.colr|0));
   assignChars(true);
-  live.forEach(q=>{if(q.slot==0)return;const pr=q.prof,ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
-  assignChars(false);
+  live.forEach(q=>{if(q.slot==0)return;const pr=q.prof,ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:pr.name||CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
+  assignChars(false);if(live[0].prof.name)NAMES[0]=live[0].prof.name;
   newGame(n,h);
   const ros={fs:FLOORSTYLE,fp:FLOORPAL,lw:LWS.slice(),W,H,chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v)),n,h};
   for(const q of live)oSend(q,{t:'start',me:q.slot,ros},true);
@@ -4133,13 +4192,13 @@ if(DED){(function(){
   const key=new URLSearchParams(location.search).get('key'),ws=new WebSocket('ws://127.0.0.1:'+location.port+'/host?room='+DED+'&key='+key);ws.binaryType='arraybuffer';
   const enc=new TextEncoder(),dec=new TextDecoder();
   dedSend=(cid,d,kind)=>{if(ws.readyState!=1)return;const body=typeof d=='string'?enc.encode(d):new Uint8Array(d);const f=new Uint8Array(3+body.length);f[0]=cid>>8;f[1]=cid&255;f[2]=kind!==undefined?kind:(typeof d=='string'?0:1);f.set(body,3);ws.send(f);};
-  const mkPeer=cid=>{const ch={readyState:'open',send:d=>dedSend(cid,d)};return{n:cid,st:'open',slot:null,u:ch,r:ch,prof:null,rtt:null};};
+  const mkPeer=(cid,acct)=>{const ch={readyState:'open',send:d=>dedSend(cid,d)};return{n:cid,st:'open',slot:null,u:ch,r:ch,prof:acct&&acct.prof?Object.assign({},acct.prof,{b:ONBUILD,name:acct.name}):null,trusted:!!(acct&&acct.prof),rtt:null};};
   ws.onmessage=e=>{const b=new Uint8Array(e.data),cid=(b[0]<<8)|b[1],kind=b[2],txt=dec.decode(b.subarray(3));let m;try{m=JSON.parse(txt);}catch(x){return;}
-    if(kind==2){if(m.join!==undefined){ONL.peers.push(mkPeer(m.join));dedLob();}
+    if(kind==2){if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct));dedLob();}
       else if(m.leave!==undefined){const p=ONL.peers.find(q=>q.n==m.leave);if(p){p.st='closed';if(!ONM.active)ONL.peers=ONL.peers.filter(q=>q!==p);}dedLob();}return;}
     const p=ONL.peers.find(q=>q.n==cid);if(p&&ONL.onmsg)ONL.onmsg(p,m);};
   ws.onclose=()=>{try{window.close();}catch(e){}};
-  const _sr2=showResults;showResults=function(rs,m){_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
+  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted)res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{}});if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
 })();}
 
 function drawBlastFx(list){const now=performance.now()/1000;
