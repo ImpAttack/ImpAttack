@@ -1965,6 +1965,7 @@ function draw(){
     for(const[w,c]of[[9,b.c1||'rgba(125,249,255,.25)'],[4,b.c2||'#7df9ff'],[1.6,'#fff']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();}
     g.restore();}
   for(const p of G.ps)if(p.alive&&p.ug&&(p.human||vs(p.x,p.y))){const cx=p.x*T+20,cy=p.y*T+24,t=performance.now()/1000;ell(cx,cy+4,16,9,'rgba(0,0,0,.35)');ell(cx,cy,15,10,'#6b4a2a');ell(cx,cy-3,11,7,'#8a6238');ell(cx-3,cy-5,4,2.5,'#a9783f');for(let k=0;k<3;k++)ell(cx+Math.cos(t*6+k*2.1)*13,cy+Math.sin(t*6+k*2.1)*6,2,2,'#b88a50');ell(cx+10,cy+6,3.4,3.4,COL[p.i]);}
+  try{dgDeaths();}catch(e){}
   for(const p of G.ps){if(!p.alive||p.ug||(p.inv>0&&Math.floor(p.inv*10)%2)||(!p.human&&!vs(p.x,p.y)))continue;
     {const hid=p.cn>0&&!p.human;g.globalAlpha=p.cn>0?(p.human?.35:.08):1;if(p.chk>0)drawChicken(p);else drawImp(g,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),p.i,(p.free&&p.fvx!==undefined?p.fvx:p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[0]:p.fx),(p.free&&p.fvy!==undefined?p.fvy:(p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[1]:p.fy)),undefined,performance.now()/1000-(p.mt||-9)<.22);g.globalAlpha=1;if(hid)continue;fxRings(p);}
     const bx0=(p.rx===undefined?p.x:p.rx)*T+lgo(p,0),by0=(p.ry===undefined?p.y:p.ry)*T+lgo(p,1);
@@ -3954,7 +3955,7 @@ function onlRender(){const body=document.getElementById('onbody');if(!body)retur
    and draw it with the normal drawing code. Their own settings (camera, quality, controls) stay local. */
 const ONM={host:false,guest:false,active:false,me:0,q:0,sent:{},acc:0,kf:0,fx:[],inp:null,ia:0,bak:null,kbak:null,bad:{},endSent:0,kq:{},n:4,bytes:0,msgs:0,pend:null,kb:{}};
 var ONV=[];
-const ONBUILD='2026-12-12-c',ONSKIP={cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1};
+const ONBUILD='2026-12-12-d',ONSKIP={cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1};
 const onFake=i=>({u:'N'+i+'u',d:'N'+i+'d',l:'N'+i+'l',r:'N'+i+'r',b:'N'+i+'b',f:'N'+i+'f',c:'N'+i+'c',z:'N'+i+'z',w:'N'+i+'w'});
 const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
 function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
@@ -4972,7 +4973,7 @@ var DGDEF={Diggler:{dir:'diggler',stride:1.0,h:.9,fb:0.886,fw:0.34},Skrrt:{dir:'
 function dgOfName(n){if(!DGDEF||!DGS)return null;/* menu loop starts before this block has run */const d=DGDEF[n];if(!d)return null;return DGS[n]||(DGS[n]={name:n,dir:d.dir,STRIDE:d.stride,H:d.h||1,FB:d.fb||.88,FW:d.fw||.36,MY:d.my||0,img:null,ok:false,ND:24,NW:8,S:160,gl:null,mt:0,trk:{}});}
 function dgOf(i){const c=CHARS[CHR[i]];return c?dgOfName(c.n):null;}
 function dgPhase(DG,i,x,y,mv,stridePx){const s=DG.trk[i]||(DG.trk[i]={x:x,y:y,ph:0});if(mv){const d=Math.hypot(x-s.x,y-s.y);if(d<T*1.5)s.ph+=d/stridePx;}s.x=x;s.y=y;return s.ph;}
-function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */DG.ok=true;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}};im.onerror=()=>{DG.ok=false;};im.src=DG.dir+'/walk.webp';DG.img=im;const dm=new Image();dm.onload=()=>{DG.dok=true;};dm.src=DG.dir+'/dig.webp';DG.dimg=dm;/* arms-only digging sheet: 8 facings x 8 frames */}
+function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */DG.ok=true;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}};im.onerror=()=>{DG.ok=false;};im.src=DG.dir+'/walk.webp';DG.img=im;const dm=new Image();dm.onload=()=>{DG.dok=true;DG.dN=Math.round(dm.naturalWidth/128)-1;DG.dND=Math.round(dm.naturalHeight/128);};dm.src=DG.dir+'/dig.webp';DG.dimg=dm;const km=new Image();km.onload=()=>{DG.kok=true;};km.src=DG.dir+'/kick.webp';DG.kimg=km;const tm_=new Image();tm_.onload=()=>{DG.tok=true;};tm_.src=DG.dir+'/death.webp';DG.timg=tm_;/* new 16-facing sheets (128 px): dig 12 frames, kick 10 frames, death 12 frames *//* arms-only digging sheet: 8 facings x 8 frames */}
 for(const n in DGDEF)dgLoad(dgOfName(n));
 const dgIs=i=>!!dgOf(i);
 function dgFrame(DG,c,dir,fr,dx,dy,w,h){dir=((dir%DG.ND)+DG.ND)%DG.ND;c.drawImage(DG.img,fr*DG.S,dir*DG.S,DG.S,DG.S,dx,dy,w,h);}
@@ -5006,15 +5007,22 @@ function dgDraw(c,x,y,i,fx,fy,tm,mv){
   const rX=isIc?15*SZ+3:Math.max(15*SZ+3,(DG.FW||.36)*D2*.5*1.15),rY=isIc?6.5*SZ+1.5:rX*.43,cyR=isIc?fyG:fyG+((DG.FB||.88)-.844)*D2;
   c.save();c.fillStyle='rgba(0,0,0,.34)';c.beginPath();c.ellipse(x,cyR,rX-1,rY-.5,0,0,7);c.fill();
   c.strokeStyle=COL[i]||'#fff';c.lineWidth=2;c.globalAlpha=(c.globalAlpha||1)*.85;c.beginPath();c.ellipse(x,cyR,rX,rY,0,0,7);c.stroke();c.globalAlpha=Math.min(1,c.globalAlpha/.85);
-  const pp=G&&G.ps&&G.ps[i],nw=performance.now(),dig=!!(DG.dok&&pp&&pp.digT&&pp.digF&&nw-pp.digT<420&&!(A?A.mov:mv));
-  c.translate(x,fyG);c.imageSmoothingQuality='high';/* small icon canvases (menu icon, logo) keep the normal size so the taller sprite is not cropped *//* DG.H: per-character height scale (Skrrt is 25% taller), feet stay on the ground */
+  const pp=G&&G.ps&&G.ps[i],nw=performance.now();
+  if(A&&pp){const dn=pp.digN||0,kn=pp.kickN||0;if(A.dn===undefined){A.dn=dn;A.kn=kn;}else{if(dn!==A.dn){const g=nw-(A.dT||0);A.dI=(g<600)?((A.dI||g/1000)*.6+g/1000*.4):.22;A.dT=nw;A.dn=dn;A.dp=(A.dp||0)+1;}if(kn!==A.kn){A.kT=nw;A.kn=kn;}}}
+  const dig=!!(DG.dok&&A&&pp&&A.dT&&pp.digF&&nw-A.dT<420&&!A.mov),kk=!!(DG.kok&&A&&A.kT&&nw-A.kT<460&&!A.mov&&!dig);
+  c.translate(x,fyG);c.imageSmoothingQuality='high';/* small icon canvases (menu icon, logo) keep the normal size so the taller sprite is not cropped */
   const base=c.globalAlpha,k=D2/100;
-  if(dig){/* one swing per pickaxe hit: the strike lands on the frame where the damage happens, the body lunges into the block, then recoils */
-    const dd=((Math.round(Math.atan2(pp.digF[0],pp.digF[1])/(Math.PI*2)*8)%8)+8)%8,per=Math.min(.34,Math.max(.14,pp.digI||.2)),since=(nw-pp.digT)/1000,u=Math.min(1.85,.85+since/per*1),ff=((u%1)*8+8)%8,d0=Math.floor(ff)%8,d1=(d0+1)%8,db=ff-Math.floor(ff);
+  if(dig){/* 16-facing full-body dig: the strike lands on the frame where the damage happens (the arms alternate each hit), the body lunges into the block, then recoils */
+    const ND=DG.dND||16,NF=DG.dN||12,dd=((Math.round(Math.atan2(pp.digF[0],pp.digF[1])/(Math.PI*2)*ND)%ND)+ND)%ND,per=Math.min(.34,Math.max(.14,A.dI||.2)),since=(nw-A.dT)/1000;
+    const ph=(((A.dp||0)*.5+.2+Math.min(1.3,since/per)*.5)%1+1)%1,ff=ph*NF,d0=Math.floor(ff)%NF,d1=(d0+1)%NF,db=ff-Math.floor(ff);
     const ln=Math.max(0,1-since/.14),lx=pp.digF[0]*3.2*k*ln,ly=pp.digF[1]*2.2*k*ln,rc=Math.max(0,1-Math.abs(since-.1)/.1)*.02;
     c.translate(lx,ly+rc*D2*.4);
-    c.drawImage(DG.dimg,d0*DG.S,dd*DG.S,DG.S,DG.S,-D2/2,-.844*D2,D2,D2);
-    if(db>.04){c.globalAlpha=base*db;c.drawImage(DG.dimg,d1*DG.S,dd*DG.S,DG.S,DG.S,-D2/2,-.844*D2,D2,D2);c.globalAlpha=base;}}
+    c.drawImage(DG.dimg,d0*128,dd*128,128,128,-D2/2,-.844*D2,D2,D2);
+    if(db>.04){c.globalAlpha=base*db;c.drawImage(DG.dimg,d1*128,dd*128,128,128,-D2/2,-.844*D2,D2,D2);c.globalAlpha=base;}}
+  else if(kk){/* bomb kick: wind-up, strike, follow-through (10 frames over ~0.45 s) */
+    const kd=((Math.round(A.yaw/(Math.PI*2)*16)%16)+16)%16,ff=Math.min(9.0,(nw-A.kT)/460*10),k0=Math.floor(ff),k1=Math.min(9,k0+1),kb=ff-k0;
+    c.drawImage(DG.kimg,k0*128,kd*128,128,128,-D2/2,-.844*D2,D2,D2);
+    if(kb>.04&&k1!==k0){c.globalAlpha=base*kb;c.drawImage(DG.kimg,k1*128,kd*128,128,128,-D2/2,-.844*D2,D2,D2);c.globalAlpha=base;}}
   else if(!A){dgFrame(DG,c,dir,DG.NW,-D2/2,-.844*D2,D2,D2);}
   else{
     const run=Math.min(1,A.v/110),st=Math.cos(4*Math.PI*A.ph),bob=-(1-st)/2*3.2*k*run*(1-A.sf),sway=Math.sin(2*Math.PI*A.ph)*.03*run*(1-A.sf);
@@ -5023,9 +5031,18 @@ function dgDraw(c,x,y,i,fx,fy,tm,mv){
     if(A.sf<.985){dgFrame(DG,c,dir,i0,-D2/2,-.844*D2,D2,D2);if(fb>.03){c.globalAlpha=base*fb;dgFrame(DG,c,dir,i1,-D2/2,-.844*D2,D2,D2);c.globalAlpha=base;}}
     if(A.sf>.015){c.globalAlpha=base*Math.min(1,A.sf);dgFrame(DG,c,dir,DG.NW,-D2/2,-.844*D2,D2,D2);c.globalAlpha=base;}}
   c.restore();}
-{const _hit=hit;hit=function(x,y,d,o,dig){if(dig&&o&&o.i!==undefined){const n=performance.now(),gap=(n-(o.digT||0))/1000;if(n-(o.digT||0)>450)o.digS=n;else if(gap>.05)o.digI=(o.digI||gap)*.6+gap*.4;o.digT=n;o.digF=[x-o.x,y-o.y];
+{const _hit=hit;hit=function(x,y,d,o,dig){if(dig&&o&&o.i!==undefined){const n=performance.now(),gap=(n-(o.digT||0))/1000;if(n-(o.digT||0)>450)o.digS=n;else if(gap>.05)o.digI=(o.digI||gap)*.6+gap*.4;if(gap>.05)o.digN=(o.digN||0)+1;o.digT=n;o.digF=[x-o.x,y-o.y];
   try{const cc=G.grid[y][x],col=cc==3?'150,150,158':cc==6?'214,178,70':'176,146,96';for(let q=0;q<2;q++)if(DUST.length<140)DUST.push({x:x-(o.x-x)*.0+(Math.random()-.5)*.7-(x-o.x)*.35,y:y+(Math.random()-.5)*.7-(y-o.y)*.35,t:n,life:380,r:4,a:.5,c:col});}catch(e){}}
   return _hit.apply(this,arguments);};}
+{const _kk=kick;kick=function(p){const r=_kk.apply(this,arguments);if(r&&p&&typeof p==='object')p.kickN=(p.kickN||0)+1;return r;};}/* counter (synced online) so every screen plays the bomb-kick animation */
+function dgDeaths(){/* falling-down animation for an imp that just died (16 facings x 12 frames), drawn where it fell, then it fades; the ghost rises meanwhile */
+  if(!G||!G.ps)return;const M=G._dth||(G._dth={}),nw=performance.now();
+  for(const p of G.ps){const DG=dgOf(p.i);if(!DG||!DG.tok)continue;let s=M[p.i];if(!s){M[p.i]={al:p.alive,t:0};continue;}
+    if(s.al&&!p.alive){const a=DG.trk[p.i];s.t=nw;s.x=(p.rx===undefined?p.x:p.rx);s.y=(p.ry===undefined?p.y:p.ry);s.yaw=a?a.yaw:0;s.i=p.i;}
+    s.al=p.alive;if(p.alive||!s.t)continue;const age=nw-s.t;if(age>2700||p.chk>0||!vs(Math.round(s.x),Math.round(s.y)))continue;
+    const P=CHARS[CHR[p.i]],V=VAR[p.i],SZ=P.sz*V.sz,D2=Math.round(68*SZ)*DG.H*DGBIG,ff=Math.min(11,age/95),f0=Math.floor(ff),f1=Math.min(11,f0+1),fb=ff-f0,kd=((Math.round(s.yaw/(Math.PI*2)*16)%16)+16)%16,al=age>2100?Math.max(0,1-(age-2100)/600):1;
+    const x=s.x*T+20,y=s.y*T+20+11;g.save();g.globalAlpha=al;g.fillStyle='rgba(0,0,0,.34)';g.beginPath();g.ellipse(x,y+((DG.FB||.88)-.844)*D2,Math.max(15*SZ+3,(DG.FW||.36)*D2*.5*1.15)-1,(Math.max(15*SZ+3,(DG.FW||.36)*D2*.5*1.15))*.4,0,0,7);g.fill();g.translate(x,y);g.imageSmoothingQuality='high';
+    g.drawImage(DG.timg,f0*128,kd*128,128,128,-D2/2,-.844*D2,D2,D2);if(fb>.04&&f1!==f0){g.globalAlpha=al*fb;g.drawImage(DG.timg,f1*128,kd*128,128,128,-D2/2,-.844*D2,D2,D2);}g.restore();}}
 {const _di=drawImp;drawImp=function(c,x,y,i,fx,fy,tm,mv){const DG=dgOf(i);if(DG&&DG.ok){dgDraw(c,x,y,i,fx,fy,tm,mv);return;}_di(c,x,y,i,fx,fy,tm,mv);};}
 /* ---- live 3D (menu) ---- */
 const DGVS='attribute vec3 aP;attribute vec2 aU;attribute vec4 aJ;attribute vec4 aW;uniform vec4 uB[96];uniform mat3 uV;uniform vec3 uS;varying vec2 vU;varying vec3 vC0;varying vec3 vC1;varying vec3 vC2;'
