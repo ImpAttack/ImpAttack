@@ -3912,7 +3912,7 @@ async function onlAct(a,i,t){
     if(a=='srvjoinr'){SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:t.dataset.c});onlRender();return;}
     if(a=='srvjoin'){const c=val('onroom').trim().toUpperCase();if(c.length!=4){SRV.err='Type the 4-letter room code.';onlRender();return;}SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:c});onlRender();return;}
     return;}
-  if(a=='srvstart'){const sel=document.getElementById('onn'),p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:sel?+sel.value:4},true);return;}
+  if(a=='srvstart'){const sel=document.getElementById('onn'),p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:sel?+sel.value:4,o:srvOpts()},true);return;}
   if(!window.RTCPeerConnection){const R=window.webkitRTCPeerConnection||window.mozRTCPeerConnection;if(R)window.RTCPeerConnection=R;}
   {let why='';if(!window.RTCPeerConnection)why='RTCPeerConnection is missing';else{try{const t=new RTCPeerConnection({iceServers:ICE});t.close();}catch(e){why='creating a connection failed: '+(e&&e.name||e)+' '+(e&&e.message||'');}}
    if(why){let fr='?';try{fr=window.self!==window.top?'yes':'no';}catch(e){fr='yes';}
@@ -4117,7 +4117,7 @@ function srvMsg(m){
     else if(m.left){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu(SRV.err);srvToLobby();return;}
     onlRender();return;}
   if(m.ctl)return;
-  if(m.t=='lob'){SRV.lob=m;if(SRV.solo&&!SRV.started&&!m.busy&&m.leader==SRV.id){SRV.started=1;const p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:SRV.soloN},true);}onlRender();return;}
+  if(m.t=='lob'){SRV.lob=m;if(SRV.solo&&!SRV.started&&!m.busy&&m.leader==SRV.id){SRV.started=1;const p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:SRV.soloN,o:srvOpts()},true);}onlRender();return;}
   const p=ONL.peers[0];if(p&&ONL.onmsg)ONL.onmsg(p,m);}
 const SRVB='display:inline-block;margin:3px 4px 3px 0';
 const srvBox=h=>'<div style="margin:10px 0;padding:10px;border:1px solid #3d6a4a;border-radius:8px;background:#102016">'+h+'</div>';
@@ -4167,7 +4167,8 @@ function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='o
   const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted}));
   for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active},true);}
 function dedStart(p,m){
-  if(ONM.active||p!==dedLeader())return;const live=ONL.peers.filter(q=>q.st=='open'&&q.prof);if(!live.length)return;
+  if(ONM.active||p!==dedLeader())return;try{if(m.o&&typeof m.o=='object')for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])S[k]=m.o[k]?1:0;}catch(e){}
+  const live=ONL.peers.filter(q=>q.st=='open'&&q.prof);if(!live.length)return;
   const h=live.length,n=Math.max(h,Math.min(8,(m.n|0)||4));ONM.n=n;ONM.bak=JSON.stringify({w:[]});ONM.kbak=KEYS[1];
   ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
   live.forEach((q,k)=>{q.slot=k;});
@@ -4201,6 +4202,75 @@ if(DED){(function(){
     const p=ONL.peers.find(q=>q.n==cid);if(p&&ONL.onmsg)ONL.onmsg(p,m);};
   ws.onclose=()=>{try{window.close();}catch(e){}};
   const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted)res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{}});if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
+})();}
+
+/* ======== § SIGN-IN GATE: everyone signs in on the main screen; Start runs a solo match on the server so earnings are real ======== */
+const NOGATE=!!DED||/[?&]nogate=1/.test(location.search);
+function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;return o;}
+if(!NOGATE){(function(){
+  const st=document.createElement('style');
+  st.textContent='body.gated #shop{display:none}#gate{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 30%,#2a1b36,#100b16 70%);display:flex;align-items:center;justify-content:center;color:#eee;font:15px sans-serif;padding:14px;box-sizing:border-box}#gate .gc{width:min(420px,94vw);background:#1b1520;border:1px solid #5a4670;border-radius:12px;padding:18px;text-align:center}#gate input{font:16px sans-serif;width:100%;box-sizing:border-box;margin:5px 0;padding:8px;border-radius:6px;border:1px solid #4a3a5e;background:#0f0b14;color:#eee}#gate button{font:bold 15px sans-serif;padding:10px 16px;margin:6px 4px 0;cursor:pointer}#acctbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 10px;margin:4px 0;border:1px solid #3d6a4a;border-radius:8px;background:#102016}';
+  document.head.appendChild(st);document.body.classList.add('gated');
+  const gate=document.createElement('div');gate.id='gate';document.body.appendChild(gate);
+  const bar=document.createElement('div');bar.id='acctbar';document.getElementById('hero').after(bar);
+  let gkey='',bkey='',lastTry=0;
+  const go=document.getElementById('go'),cb=document.getElementById('campb'),msgEl=document.getElementById('msg');
+  function gateHtml(){
+    const conn=SRV.ws&&SRV.ws.readyState==1;
+    let h='<div class="gc"><h1 style="margin:0 0 4px;color:#ffb21a">Imp Attack</h1><div style="color:#a99bc0;margin-bottom:10px">Sign in to play. Your money and items are saved on your account.</div>';
+    if(SRV.err)h+='<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>';
+    if(!conn)h+='<div style="color:#ffd23f;margin:8px 0">'+(SRV.busy?'Connecting to the server...':'Could not reach the server. Trying again...')+'</div><button data-g="retry">Try now</button>';
+    else if(SRV.busy)h+='<div style="color:#ffd23f;margin:8px 0">One moment...</div>';
+    else h+='<input id="gu" placeholder="name" maxlength="16" autocomplete="username"><input id="gp" type="password" placeholder="password" autocomplete="current-password"><div><button data-g="login">Sign in</button><button data-g="reg">Create account</button></div><div style="margin-top:10px;font-size:12px;color:#a99bc0">New here? Pick a name and password and press Create account. There is no email, so write your password down.</div>';
+    return h+'</div>';}
+  function barHtml(){const P=SRV.prof;return SRV.acct&&P?'<span>Signed in as <b style="color:#7dff9a">'+SRV.acct.name+'</b> &nbsp; <b style="color:#ffd23f">$'+P.w+'</b></span><button data-g="shop">Shop &amp; look</button><button data-g="out">Sign out</button>':'';}
+  gate.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const a=b.dataset.g;
+    if(a=='retry'){lastTry=0;return;}
+    const n=(document.getElementById('gu')||{}).value||'',p=(document.getElementById('gp')||{}).value||'';
+    if(!n.trim()||!p){SRV.err='Type a name and a password.';gkey='';return;}
+    SRV.err='';SRV.busy=1;gkey='';srvSend({ctl:a=='reg'?'register':'login',name:n.trim(),pass:p});});
+  gate.addEventListener('keydown',e=>{if(e.key=='Enter'){const b=gate.querySelector('[data-g=login]');if(b)b.click();}});
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;
+    if(b.dataset.g=='shop'){SRV.view='shop';SRV.shopErr='';onlRender();document.getElementById('onl').classList.add('on');}
+    if(b.dataset.g=='out')onlAct('srvout');});
+  /* Start = solo match on the server (so earnings can't be faked). Campaign waits until it runs on the server too. */
+  go.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();if(!SRV.acct||ONM.active)return;
+    audio();SRV.err='';SRV.soloN=+document.getElementById('n').value||4;
+    if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}
+    SRV.busy=1;srvSend({ctl:'solo'});msgEl.textContent='Starting your match on the server... the first one can take about 10 seconds.';go.disabled=true;setTimeout(()=>{go.disabled=false;},12000);},true);
+  cb.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();msgEl.textContent='Campaign is moving onto the server so its earnings count on your account. Coming soon. Solo matches and online rooms work now.';},true);
+  /* The imp card, loadout pickers and lair walls on the main screen now show and change the ACCOUNT: purchases go to the server. */
+  let lastProf=null;
+  function mirror(){const P=SRV.prof;if(!P||P===lastProf||ONM.active)return;lastProf=P;
+    try{const chg=(S.ch|0)!==P.ch||(S.colr|0)!==P.colr;
+      S.w=S.w||[];S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];
+      S.w[0]=P.w;S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.ch=P.ch;S.colr=P.colr;
+      if(chg)assignChars(true);
+      try{renderImp();}catch(e){}try{shop();}catch(e){}try{renderLair();}catch(e){}try{renderMenu();}catch(e){}try{walletUpd();}catch(e){}
+      if(pickEl.classList.contains('on')&&PK)try{renderPick();}catch(e){}
+    }catch(e){errBanner(e);}}
+  const stop=e=>{e.stopPropagation();e.preventDefault();};
+  document.addEventListener('click',e=>{if(!SRV.acct||!SRV.prof)return;const t=e.target;if(!t.closest)return;
+    const pk=t.closest('#pick');
+    if(pk){const b=t.closest('button');if(!b||b.disabled||!PK)return;const d=b.dataset;if(d.p=='x')return;
+      if(d.k){stop(e);srvSend({ctl:'buy',k:d.k});return;}
+      if(d.eq){stop(e);const w=WEAPONS.find(x=>x.k==d.eq);if(w)srvSend({ctl:'look',sel:{[w.t]:d.eq}});return;}
+      if(d.pl||d.rm){stop(e);msgEl.textContent='Lair building is not part of accounts yet.';closePick();}return;}
+    const ci=t.closest('#scrI');
+    if(ci){const b=t.closest('[data-ch],[data-col]');if(!b)return;stop(e);
+      if(b.dataset.ch)srvSend({ctl:'look',ch:(((SRV.prof.ch|0)+(+b.dataset.ch))%8+8)%8});else srvSend({ctl:'look',colr:+b.dataset.col});
+      if(b.dataset.ch){I3.yaw=0;I3.rest=performance.now()/1000+1.5;}return;}
+    const lr=t.closest('#lair');
+    if(lr){const w=t.closest('[data-lw]');if(w){stop(e);srvSend({ctl:'buylw',k:w.dataset.lw});return;}
+      if(t.closest('[data-c]')){stop(e);msgEl.textContent='Lair building is not part of accounts yet. You can pick lair walls here.';}}},true);
+  setInterval(()=>{try{
+    mirror();const gated=!SRV.acct&&!ONM.active;gate.style.display=gated?'flex':'none';
+    if(!SRV.ws&&!SRV.busy&&Date.now()-lastTry>4000){lastTry=Date.now();srvConnect(null);}
+    else if(!SRV.ws&&SRV.busy&&Date.now()-lastTry>9000){SRV.busy=0;}
+    if(gated){const k=[SRV.ws&&SRV.ws.readyState,SRV.busy,SRV.err].join('|');if(k!=gkey){gkey=k;const u=(document.getElementById('gu')||{}).value,p=(document.getElementById('gp')||{}).value;gate.innerHTML=gateHtml();const a=document.getElementById('gu'),b=document.getElementById('gp');if(a&&u)a.value=u;if(b&&p)b.value=p;}}
+    const k2=SRV.acct?SRV.acct.name+'|'+(SRV.prof?SRV.prof.w:''):'';if(k2!=bkey){bkey=k2;bar.innerHTML=barHtml();bar.style.display=k2?'flex':'none';}
+    if(SRV.err&&!document.getElementById('menu').classList.contains('hide')&&SRV.acct&&!SRV.room){msgEl.textContent=SRV.err;go.disabled=false;}
+  }catch(e){}},400);
 })();}
 
 function drawBlastFx(list){const now=performance.now()/1000;
