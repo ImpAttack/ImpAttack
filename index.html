@@ -1643,7 +1643,7 @@ function ai(p){CB=p;
   if(free(p.x+r[0],p.y+r[1])&&!d.has((p.x+r[0])+','+(p.y+r[1])))move(p,...r);}
 /* ======== § FOG OF WAR ======== */
 function updateFog(){
-  const hs=G.ps.filter(p=>p.human&&inGame(p));
+  const hs=(ONM.active&&!DED)?[G.ps[ONM.guest?ONM.me:0]].filter(p=>p&&p.human&&inGame(p)):G.ps.filter(p=>p.human&&inGame(p));
   G.fogOn=!!G.fog&&hs.length>0&&!G.over;
   if(!G.fogOn)return;
   for(const r of G.vis)r.fill(0);
@@ -3632,7 +3632,7 @@ function nwUpdate(dt){if(!G||G.over)return;nwInit();
   for(const p of G.ps){if(p.soe>0){if(!p.alive)p.soe=0;else p.soe=Math.max(0,p.soe-dt);}}}
 (function(){const _u=update;update=function(dt){_u(dt);try{nwUpdate(dt);}catch(e){}};})();
 (function(){const _f=updateFog;updateFog=function(){_f();if(!G)return;if(!G.soeT||G.soeT.length!==H)G.soeT=Array.from({length:H},()=>new Uint8Array(W));else for(const r of G.soeT)r.fill(0);if(!G.fogOn)return;
-  for(const s of G.ps){if(!s.human||!(s.soe>0)||!s.alive)continue;const R=10;
+  for(const s of ((ONM.active&&!DED)?[G.ps[ONM.guest?ONM.me:0]||{}]:G.ps)){if(!s.human||!(s.soe>0)||!s.alive)continue;const R=10;
     for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R*R+R)continue;const x=s.x+dx,y=s.y+dy;
       if(x<0||y<0||x>=W||y>=H||G.lairs.some(l=>l.i!==s.i&&Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2))continue;
       if(!G.vis[y][x])G.soeT[y][x]=1;G.vis[y][x]=1;G.exp[y][x]=1;G.mc[y][x]=G.grid[y][x];G.mh[y][x]=G.hp[y][x];}}};})();
@@ -3954,7 +3954,7 @@ function onlRender(){const body=document.getElementById('onbody');if(!body)retur
    and draw it with the normal drawing code. Their own settings (camera, quality, controls) stay local. */
 const ONM={host:false,guest:false,active:false,me:0,q:0,sent:{},acc:0,kf:0,fx:[],inp:null,ia:0,bak:null,kbak:null,bad:{},endSent:0,kq:{},n:4,bytes:0,msgs:0,pend:null,kb:{}};
 var ONV=[];
-const ONBUILD='2026-12-12-b',ONSKIP={cam:1,spec:1};
+const ONBUILD='2026-12-12-c',ONSKIP={cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1};
 const onFake=i=>({u:'N'+i+'u',d:'N'+i+'d',l:'N'+i+'l',r:'N'+i+'r',b:'N'+i+'b',f:'N'+i+'f',c:'N'+i+'c',z:'N'+i+'z',w:'N'+i+'w'});
 const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
 function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
@@ -3969,7 +3969,7 @@ function onmStart(n){
   for(let i=1;i<8;i++)KEYS[i]=onFake(i);
   S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];S.w=S.w||[];live.forEach(p=>{if(typeof S.w[p.slot]!='number')S.w[p.slot]=0;});
   live.forEach(p=>{const pr=p.prof||{},i=p.slot;S.inv[i]=pr.inv||{};S.sel[i]=pr.sel||{};S.lw[i]=pr.lw||undefined;S.flSel[i]=pr.fl==null?null:pr.fl;});
-  S.fog=0;
+  
   assignChars(true);
   live.forEach(p=>{const pr=p.prof||{},ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));if(ci===(S.colr|0))ci=(ci+4)%15;
     BOT[p.slot]={ch,col:ci,name:CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
@@ -4036,6 +4036,7 @@ function onmApply(m){
   for(const k in d){if(k=='ps'||ONSKIP[k])continue;if((ONM.kq[k]||0)>m.q)continue;ONM.kq[k]=m.q;G[k]=d[k];}
   if(d.ps){for(const o of G.ps)onmRes(o);}
   for(const k in d){if(k=='ps'||ONSKIP[k])continue;if(d[k]&&typeof d[k]=='object')G[k]=onmRes(G[k]);}
+  if(G.grid&&!G.fogInit){G.fogInit=1;G.fog=S.fog?1:0;G.vis=G.grid.map(r=>r.map(()=>0));G.exp=G.grid.map(r=>r.map(()=>0));G.mc=G.grid.map(r=>r.slice());G.mh=(G.hp||G.grid).map(r=>r.slice());G.soeT=null;}
   if(!G.cam)G.cam={x:0,y:0};if(!ONM.camSet&&G.ps[ONM.me]){ONM.camSet=1;try{follow(true);}catch(e){}}
   if(m.x&&m.x.length){for(const f of m.x){try{if(f[0]=='D'){const o=f[1];DUST.push(Object.assign({},o,{t:performance.now()}));}
       else{const fn=window[f[0]];if(typeof fn=='function'){const a=f.slice(1).map(x=>x&&typeof x=='object'&&x.$p!==undefined?G.ps[x.$p]:x);fn.apply(null,a);}}}catch(e){}}}}
@@ -4048,6 +4049,7 @@ function onmGuestTick(dt){
   const hp=ONL.peers[0];
   if(!G){return;}
   try{follow(false);}catch(e){}
+  if(G.fogInit)try{updateFog();}catch(e){}
   ONM.ia+=dt;if(ONM.ia<.033)return;
   const v=onmVec(),o=ONM.inp,same=o&&o.x==v.x&&o.y==v.y&&o.m==v.m;
   if(!same||ONM.ia>.2){ONM.ia=0;ONM.inp=v;if(hp)oSend(hp,{t:'i',v},false);}}
