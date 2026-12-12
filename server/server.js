@@ -103,27 +103,29 @@ function joinRoom(ws, code) {
 }
 /* ---------- accounts over the socket ---------- */
 const online = new Map(); // account id -> socket (one sign-in at a time)
-const fails = new Map();  // ip or name -> {n, until}
-const failed = k => { const f = fails.get(k) || { n: 0, until: 0 }; f.n++; if (f.n >= 8) { f.until = Date.now() + 10 * 60e3; f.n = 0; } fails.set(k, f); };
-const locked = k => { const f = fails.get(k); return f && f.until > Date.now(); };
-setInterval(() => { for (const [k, f] of fails) if (f.until < Date.now() && !f.n) fails.delete(k); }, 60e3).unref();
+const tries = new Map(); // ip or name -> {n, last, until}: attempts are counted when they START, so parallel guesses cannot slip past the limit
+function take(k, limit) { const now = Date.now(); let f = tries.get(k); if (!f || (now - f.last > 600e3 && f.until < now)) f = { n: 0, last: now, until: 0 }; f.last = now; tries.set(k, f);
+  if (f.until > now) return false; if (++f.n > limit) { f.until = now + 600e3; f.n = 0; return false; } return true; }
+setInterval(() => { const now = Date.now(); for (const [k, f] of tries) if (now - f.last > 900e3 && f.until < now) tries.delete(k); }, 60e3).unref();
+const REG_LIMIT = +process.env.REG_LIMIT || 5, IP_TRIES = +process.env.IP_TRIES || 30;
 function signedIn(ws, who, token) {
   const old = online.get(who.id); if (old && old !== ws) { ctl(old, { ctl: 'err', msg: 'You signed in somewhere else.' }); try { old.close(); } catch (e) {} }
   ws.acct = who; online.set(who.id, ws);
   ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id) });
 }
 async function authMsg(ws, m) {
-  const key = ws.ip + '|' + String(m.name || '').toLowerCase();
+  const key = 'n|' + String(m.name || '').toLowerCase().slice(0, 40);
   if (m.ctl === 'logout') { A.logout(m.token); if (ws.acct && online.get(ws.acct.id) === ws) online.delete(ws.acct.id); ws.acct = null; ctl(ws, { ctl: 'auth', name: null }); return; }
   if (m.ctl === 'resume') { const r = A.resume(m.token); if (r.err) { ctl(ws, { ctl: 'auth', name: null, err: r.err, quiet: true }); return; } signedIn(ws, r, m.token); return; }
-  if (locked(ws.ip) || locked(key)) { ctl(ws, { ctl: 'auth', name: null, err: 'Too many tries. Wait 10 minutes.' }); return; }
   if (m.ctl === 'register') {
-    if (regs.get(ws.ip) >= 5) { ctl(ws, { ctl: 'auth', name: null, err: 'Too many new accounts from this connection today.' }); return; }
+    if (!take('ip|' + ws.ip, IP_TRIES)) { ctl(ws, { ctl: 'auth', name: null, err: 'Too many tries. Wait 10 minutes.' }); return; }
+    if ((regs.get(ws.ip) || 0) >= REG_LIMIT) { ctl(ws, { ctl: 'auth', name: null, err: 'Too many new accounts from this connection today.' }); return; }
     const r = await A.register(m.name, m.pass); if (r.err) { ctl(ws, { ctl: 'auth', name: null, err: r.err }); return; }
     regs.set(ws.ip, (regs.get(ws.ip) || 0) + 1); signedIn(ws, r, A.newToken(r.id)); return;
   }
-  const r = await A.login(m.name, m.pass); if (r.err) { failed(ws.ip); failed(key); ctl(ws, { ctl: 'auth', name: null, err: r.err }); return; }
-  signedIn(ws, r, A.newToken(r.id));
+  if (!take('ip|' + ws.ip, IP_TRIES) || !take(key, 8)) { ctl(ws, { ctl: 'auth', name: null, err: 'Too many tries. Wait 10 minutes.' }); return; }
+  const r = await A.login(m.name, m.pass); if (r.err) { ctl(ws, { ctl: 'auth', name: null, err: r.err }); return; }
+  tries.delete(key); signedIn(ws, r, A.newToken(r.id));
 }
 const regs = new Map(); setInterval(() => regs.clear(), 24 * 3600e3).unref();
 function lobbyMsg(ws, m) {
