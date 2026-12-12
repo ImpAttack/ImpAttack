@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# One-time setup for an Ubuntu 22.04 / 24.04 server. Run as root:  bash setup.sh play.impattack.com
+# Safe to run again. Needs internet access on the server.
+set -euo pipefail
+DOMAIN="${1:-play.impattack.com}"
+REPO="${REPO:-https://github.com/ImpAttack/ImpAttack.git}"
+[ "$(id -u)" = 0 ] || { echo "Run as root (sudo -i)."; exit 1; }
+
+echo "== 1/6 packages"
+apt-get update -y
+apt-get install -y curl git ufw ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https
+
+echo "== 2/6 Node.js 22"
+if ! command -v node >/dev/null || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 20 ]; then
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  apt-get install -y nodejs
+fi
+
+echo "== 3/6 Caddy (HTTPS)"
+if ! command -v caddy >/dev/null; then
+  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
+  apt-get update -y && apt-get install -y caddy
+fi
+
+echo "== 4/6 game files and server"
+id impattack >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt/impattack --shell /usr/sbin/nologin impattack
+mkdir -p /opt/impattack
+if [ -d /opt/impattack/site/.git ]; then git -C /opt/impattack/site pull --ff-only; else git clone "$REPO" /opt/impattack/site; fi
+chown -R impattack:impattack /opt/impattack
+cd /opt/impattack/site/server
+sudo -u impattack npm install --omit=dev
+mkdir -p /opt/impattack/browsers && chown impattack:impattack /opt/impattack/browsers
+sudo -u impattack env PLAYWRIGHT_BROWSERS_PATH=/opt/impattack/browsers npx playwright install chromium
+# system libraries chromium needs
+env PLAYWRIGHT_BROWSERS_PATH=/opt/impattack/browsers npx playwright install-deps chromium
+
+echo "== 5/6 settings"
+if [ ! -f /etc/impattack.env ]; then
+  cat > /etc/impattack.env <<ENV
+PORT=8080
+GAME_DIR=/opt/impattack/site
+HOST_KEY=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 32)
+MAX_ROOMS=4
+ALLOW_ORIGINS=https://impattack.com,https://www.impattack.com,https://${DOMAIN}
+ENV
+  chmod 600 /etc/impattack.env
+fi
+cp /opt/impattack/site/server/impattack.service /etc/systemd/system/impattack.service
+sed "s/play.impattack.com/${DOMAIN}/" /opt/impattack/site/server/Caddyfile > /etc/caddy/Caddyfile
+ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw --force enable >/dev/null
+
+echo "== 6/6 start"
+systemctl daemon-reload
+systemctl enable --now impattack
+systemctl restart caddy
+sleep 3
+curl -s http://127.0.0.1:8080/health && echo
+echo "Done. Open https://${DOMAIN}/health in a browser (the DNS record for ${DOMAIN} must point at this server)."

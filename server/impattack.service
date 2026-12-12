@@ -1,0 +1,19 @@
+[Unit]
+Description=Imp Attack match server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=impattack
+WorkingDirectory=/opt/impattack/site/server
+EnvironmentFile=/etc/impattack.env
+Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/impattack/browsers
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+# the hidden browsers need some memory: restart the whole service rather than let the machine thrash
+MemoryMax=3200M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
