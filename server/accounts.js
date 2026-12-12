@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY, name TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, acct INTEGER NOT NULL, created INTEGER, seen INTEGER);
 CREATE TABLE IF NOT EXISTS profiles(acct INTEGER PRIMARY KEY, json TEXT NOT NULL, updated INTEGER);`);
 const ECON = JSON.parse(fs.readFileSync(path.join(__dirname, 'econ.json'), 'utf8'));
-const ITEM = new Map(ECON.items.map(t => [t.k, t])), LW = new Map(ECON.lw.map(t => [t.k, t]));
+const ITEM = new Map(ECON.items.map(t => [t.k, t])), LW = new Map(ECON.lw.map(t => [t.k, t])), LAIR = new Map(ECON.lair.map(t => [t.k, t]));
 const START_CASH = +process.env.START_CASH || 1000, MAX_CASH = 1e8, MAX_EARN = 20000, SESSION_DAYS = 60;
 const q = {
   byName: db.prepare('SELECT * FROM accounts WHERE name_lc=?'), byId: db.prepare('SELECT * FROM accounts WHERE id=?'),
@@ -27,7 +27,8 @@ const q = {
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const scrypt = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => e ? rej(e) : res(k.toString('hex'))));
 const int = (v, lo, hi, d) => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-function fresh() { return { w: START_CASH, inv: {}, sel: {}, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0 }; }
+function fresh() { return { w: START_CASH, inv: {}, sel: {}, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply' } }; }
+const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
 /* Make any profile safe: only known items, counts within caps, valid selections. */
 function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh();
@@ -37,6 +38,7 @@ function clean(p) {
   const own = {}; for (const [k, t] of LW) if (t.c > 0 && p.lw && p.lw.own && p.lw.own[k]) own[k] = 1;
   const ls = p.lw && p.lw.sel; o.lw = { own, sel: ls == 'slate' || own[ls] ? ls : 'slate' };
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
+  if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
   return o;
 }
 const profile = id => { const r = q.pGet.get(id); try { return clean(JSON.parse(r.json)); } catch (e) { return fresh(); } };
@@ -85,6 +87,17 @@ function setLook(id, m) {
   const p = profile(id), n = clean(Object.assign({}, p, { sel: Object.assign({}, p.sel, m.sel || {}), ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
   saveProfile(id, n); return { p: n };
 }
+function lairPut(id, cell, k) {
+  if (!cellOk(cell)) return { err: 'That tile is not part of your lair.' };
+  const p = profile(id), lay = p.lair, cur = lay[cell], cost = x => (LAIR.get(x) || { c: 0 }).c;
+  if (k === 'erase') { if (!cur) return { err: 'Nothing to remove there.' }; p.w += cost(cur); delete lay[cell]; saveProfile(id, p); return { p }; }
+  const t = LAIR.get(k); if (!t) return { err: 'Unknown trap.' }; if (cur === k) return { err: 'It is already there.' };
+  let rm = null, extra = 0; if (t.ward) for (const c in lay) if (c !== cell && LAIR.get(lay[c]).ward) { rm = c; extra = cost(lay[c]); }
+  const nT = Object.values(lay).filter(v => LAIR.get(v).kind == 'trap').length, wasT = cur && LAIR.get(cur).kind == 'trap';
+  if (t.kind == 'trap' && !wasT && nT >= 4) return { err: 'A lair holds at most 4 traps.' };
+  const refund = cur ? cost(cur) : 0; if (p.w + refund + extra < t.c) return { err: 'Not enough money.' };
+  p.w += refund + extra - t.c; lay[cell] = k; if (rm) delete lay[rm]; saveProfile(id, p); return { p };
+}
 /* ---- results of a match the server ran ---- */
 function applyResult(id, earn, inv) {
   const p = profile(id); earn = int(earn, -MAX_EARN, MAX_EARN, 0);
@@ -92,4 +105,4 @@ function applyResult(id, earn, inv) {
   q.stat.run(Math.max(0, earn), id); return p;
 }
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { register, login, newToken, resume, logout, profile, saveProfile, buy, buyLw, setLook, applyResult, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { register, login, newToken, resume, logout, profile, saveProfile, buy, buyLw, setLook, lairPut, applyResult, clean, db, q, scrypt, DATA_DIR, fresh };

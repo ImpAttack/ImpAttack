@@ -137,9 +137,9 @@ function lobbyMsg(ws, m) {
     if (open.length) { joinRoom(ws, open[0].code); return; } makeRoom(ws, { pub: true }); return;
   }
   if (m.ctl === 'prof') { if (need()) ctl(ws, { ctl: 'prof', prof: A.profile(ws.acct.id) }); return; }
-  if (m.ctl === 'buy' || m.ctl === 'buylw' || m.ctl === 'look') {
+  if (m.ctl === 'buy' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair') {
     if (!need()) return; if (ws.room) return;
-    const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : A.setLook(ws.acct.id, m);
+    const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : m.ctl === 'lair' ? A.lairPut(ws.acct.id, String(m.cell), String(m.put)) : A.setLook(ws.acct.id, m);
     ctl(ws, r.err ? { ctl: 'shoperr', msg: r.err, prof: A.profile(ws.acct.id) } : { ctl: 'prof', prof: r.p }); return;
   }
 }

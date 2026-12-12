@@ -37,6 +37,7 @@ Push the change to GitHub, wait a minute for the site to update, then on the ser
 - Players make an account in the game (Online play, Open the server lobby, Create account): a name and a password, no email.
 - Accounts, money and items live in one file, `/opt/impattack/data/impattack.db`. A copy is made every night in `/opt/impattack/data/backups` (14 kept).
 - Only the server changes money and items. Purchases are checked against `econ.json` (prices and limits, made from the game by `mkecon.js`; `update.sh` remakes it every update). Match earnings come from matches the server ran itself, including Solo vs bots, so they cannot be faked.
+- Your lair (traps and districts) is part of the account too: the server checks every placement, refund and the limits (4 traps, one ward).
 - Public rooms need an account. Private rooms by code still work for guests.
 
 Admin (run on the server, from `/opt/impattack/site/server`, as the `impattack` user, with `set -a; . /etc/impattack.env; set +a` first so it finds the data folder):

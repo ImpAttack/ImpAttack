@@ -4173,8 +4173,8 @@ function dedStart(p,m){
   ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
   live.forEach((q,k)=>{q.slot=k;});
   for(let i=0;i<8;i++)KEYS[i]=onFake(i);
-  S.inv=[];S.sel=[];S.lw=[];S.flSel=[];S.w=[];
-  live.forEach(q=>{const pr=q.prof,i=q.slot;S.inv[i]=pr.inv||{};S.sel[i]=pr.sel||{};if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;});
+  S.inv=[];S.sel=[];S.lw=[];S.flSel=[];S.w=[];S.lair=[];
+  live.forEach(q=>{const pr=q.prof,i=q.slot;S.lair[i]=pr.lair?JSON.parse(JSON.stringify(pr.lair)):{};S.inv[i]=pr.inv||{};S.sel[i]=pr.sel||{};if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;});
   S.fog=0;S.ch=Math.min(7,Math.max(0,live[0].prof.ch|0));S.colr=Math.min(14,Math.max(0,live[0].prof.colr|0));
   assignChars(true);
   live.forEach(q=>{if(q.slot==0)return;const pr=q.prof,ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:pr.name||CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
@@ -4244,7 +4244,7 @@ if(!NOGATE){(function(){
   function mirror(){const P=SRV.prof;if(!P||P===lastProf||ONM.active)return;lastProf=P;
     try{const chg=(S.ch|0)!==P.ch||(S.colr|0)!==P.colr;
       S.w=S.w||[];S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];
-      S.w[0]=P.w;S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.ch=P.ch;S.colr=P.colr;
+      S.w[0]=P.w;S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.lair=S.lair||[{},{}];S.lair[0]=JSON.parse(JSON.stringify(P.lair||{}));S.ch=P.ch;S.colr=P.colr;
       if(chg)assignChars(true);
       try{renderImp();}catch(e){}try{shop();}catch(e){}try{renderLair();}catch(e){}try{renderMenu();}catch(e){}try{walletUpd();}catch(e){}
       if(pickEl.classList.contains('on')&&PK)try{renderPick();}catch(e){}
@@ -4255,14 +4255,15 @@ if(!NOGATE){(function(){
     if(pk){const b=t.closest('button');if(!b||b.disabled||!PK)return;const d=b.dataset;if(d.p=='x')return;
       if(d.k){stop(e);srvSend({ctl:'buy',k:d.k});return;}
       if(d.eq){stop(e);const w=WEAPONS.find(x=>x.k==d.eq);if(w)srvSend({ctl:'look',sel:{[w.t]:d.eq}});return;}
-      if(d.pl||d.rm){stop(e);msgEl.textContent='Lair building is not part of accounts yet.';closePick();}return;}
+      if(d.pl){stop(e);srvSend({ctl:'lair',cell:PK.arg,put:d.pl});closePick();return;}
+      if(d.rm){stop(e);srvSend({ctl:'lair',cell:PK.arg,put:'erase'});closePick();return;}return;}
     const ci=t.closest('#scrI');
     if(ci){const b=t.closest('[data-ch],[data-col]');if(!b)return;stop(e);
       if(b.dataset.ch)srvSend({ctl:'look',ch:(((SRV.prof.ch|0)+(+b.dataset.ch))%8+8)%8});else srvSend({ctl:'look',colr:+b.dataset.col});
       if(b.dataset.ch){I3.yaw=0;I3.rest=performance.now()/1000+1.5;}return;}
     const lr=t.closest('#lair');
     if(lr){const w=t.closest('[data-lw]');if(w){stop(e);srvSend({ctl:'buylw',k:w.dataset.lw});return;}
-      if(t.closest('[data-c]')){stop(e);msgEl.textContent='Lair building is not part of accounts yet. You can pick lair walls here.';}}},true);
+      }},true);
   setInterval(()=>{try{
     mirror();const gated=!SRV.acct&&!ONM.active;gate.style.display=gated?'flex':'none';
     if(!SRV.ws&&!SRV.busy&&Date.now()-lastTry>4000){lastTry=Date.now();srvConnect(null);}
