@@ -3940,7 +3940,7 @@ function onmStart(n){
   ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
   live.forEach((p,k)=>{p.slot=k+1;});
   for(let i=1;i<8;i++)KEYS[i]=onFake(i);
-  S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];
+  S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];S.w=S.w||[];live.forEach(p=>{if(typeof S.w[p.slot]!='number')S.w[p.slot]=0;});
   live.forEach(p=>{const pr=p.prof||{},i=p.slot;S.inv[i]=pr.inv||{};S.sel[i]=pr.sel||{};S.lw[i]=pr.lw||undefined;S.flSel[i]=pr.fl==null?null:pr.fl;});
   S.fog=0;
   assignChars(true);
@@ -3991,7 +3991,7 @@ function onmFromGuest(p,m){
   return false;}
 /* ---------- friend: start, receive, send controls ---------- */
 function onmGuestStart(m){
-  const r=m.ros;ONM.guest=true;ONM.host=false;ONM.active=true;ONM.me=m.me;ONM.kq={};ONM.inp=null;ONM.endSent=0;audio();
+  const r=m.ros;ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.inp=null;ONM.endSent=0;audio();
   ONM.kbak=KEYS[1];for(let i=1;i<8;i++)KEYS[i]=onFake(i);
   const L=[FLOORPALS,SLABPALS,ASHPALS][r.fs],R0=Math.random;if(L)Math.random=()=>(r.fp+.5)/L.length;try{setFloor(r.fs);}finally{Math.random=R0;}
   W=r.W;H=r.H;lwApply(r.lw);
@@ -4028,7 +4028,7 @@ function onmAct(n,c){const hp=ONL.peers[0];if(!hp||!G||G.over)return;const a=n==
 function onmEnd(){
   if(!ONM.active)return;
   const was=ONM.host;
-  if(ONM.host){oSendAll({t:'bye'},true);try{const b=JSON.parse(ONM.bak);for(const k in b)S[k]=b[k];}catch(e){}}
+  if(ONM.host){oSendAll({t:'bye'},true);try{const b=JSON.parse(ONM.bak);for(const k of['inv','sel','lw','flSel','w']){const cur=S[k],bk=b[k];if(Array.isArray(bk)){const o=bk.slice();if(Array.isArray(cur)&&cur[0]!==undefined)o[0]=cur[0];S[k]=o;}else if(Array.isArray(cur))S[k]=[cur[0]];}S.fog=b.fog;S.ch=b.ch;S.colr=b.colr;}catch(e){}}
   else{const hp=ONL.peers[0];if(hp)oSend(hp,{t:'quit'},true);G=null;}
   try{KEYS[1]=ONM.kbak;KEYS.length=2;}catch(e){}
   ONM.active=ONM.host=ONM.guest=false;ONM.camSet=0;ONV=[];ONM.sent={};ONM.fx=[];
@@ -4037,17 +4037,18 @@ function onmEnd(){
 /* ---------- hooks into the base game ---------- */
 (function(){
   const _u=update;update=function(dt){if(ONM.guest){try{onmGuestTick(dt);}catch(e){errBanner(e);}return;}_u(dt);if(ONM.host){try{onmHostTick(dt);}catch(e){errBanner(e);}}};
-  const _sv=save;save=function(){if(ONM.active)return;return _sv.apply(this,arguments);};
+  const _sv=save;ONM.save=_sv;save=function(){if(ONM.active)return;return _sv.apply(this,arguments);};
   const _sm=showMenu;showMenu=function(m){try{onmEnd();}catch(e){}return _sm.apply(this,arguments);};
-  const _sr=showResults;showResults=function(rs,m){if(ONM.host&&!ONM.endSent){ONM.endSent=1;m=(m||'')+' (Online match: earnings are not saved yet.)';oSendAll({t:'end',rs,m},true);}return _sr.call(this,rs,m);};
+  const _sr=showResults;showResults=function(rs,m){if(ONM.host&&!ONM.endSent){ONM.endSent=1;let ow=[];try{ow=JSON.parse(ONM.bak).w||[];}catch(e){}for(const p of ONL.peers){if(p.slot==null||p.st!='open')continue;const sl=p.slot;oSend(p,{t:'end',rs,m,earn:Math.round((S.w[sl]||0)-(ow[sl]||0)),inv:S.inv[sl]||{}},true);}}return _sr.call(this,rs,m);};
   ['baseUse','cycleBase','slot'].forEach(n=>{const f=window[n];if(typeof f!='function')return;window[n]=function(p,c){if(ONM.guest){onmAct(n,c);return;}return f.apply(this,arguments);};});
   ['sfx','caveSfx','chestSfx','chickSfx','coinSfx','creepSfx','dieSfx','gasSfx','goldSfx','heartSfx','hurtSfx','knightSfx','laughSfx','lavaSfx','mushSfx','respSfx','stepSfx','workSfx','zapSfx'].forEach(n=>{const f=window[n];if(typeof f!='function')return;
     window[n]=function(){if(ONM.host&&G&&ONM.fx.length<50){try{const b=Array.prototype.map.call(arguments,x=>x&&typeof x=='object'?(G.ps.includes(x)?{$p:x.i}:null):x);ONM.fx.push([n].concat(b));}catch(e){}}return f.apply(this,arguments);};});
   const _dp=DUST.push;DUST.push=function(){if(ONM.host&&ONM.fx.length<50){try{for(const o of arguments)ONM.fx.push(['D',o]);}catch(e){}}return _dp.apply(this,arguments);};
+  setInterval(()=>{try{if(ONL.role=='guest'&&!ONM.active){const p=ONL.peers[0];if(p&&p.st=='open')oSend(p,{t:'hello',prof:onmProf()},true);}}catch(e){}},4000);
   const _ol=ONL.onmsg;ONL.onmsg=function(p,m){
     if(m.t=='start'&&ONL.role=='guest'){onmGuestStart(m);return;}
     if(m.t=='s'&&ONM.guest){onmApply(m);return;}
-    if(m.t=='end'&&ONM.guest){try{_sr(m.rs,m.m);}catch(e){}return;}
+    if(m.t=='end'&&ONM.guest){if(!ONM.applied&&typeof m.earn=='number'){ONM.applied=1;try{S.w[0]=Math.max(0,(S.w[0]||0)+m.earn);if(m.inv&&typeof m.inv=='object')S.inv[0]=m.inv;ONM.save();}catch(e){}}try{_sr(m.rs,m.m);}catch(e){}return;}
     if(m.t=='bye'&&ONM.guest){showMenu('The host ended the match.');return;}
     if(ONL.role=='host'&&onmFromGuest(p,m))return;
     if(_ol)_ol(p,m);};
