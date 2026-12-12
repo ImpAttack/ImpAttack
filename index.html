@@ -1009,7 +1009,7 @@ jz.onpointerdown=e=>{e.preventDefault();audio();if(joyId!==null)return;joyId=e.p
 jz.onpointermove=e=>{if(e.pointerId===joyId)joyMove(e);};
 jz.onpointerup=jz.onpointercancel=e=>{if(e.pointerId===joyId)joyRelease();};
 touchEl.querySelectorAll('.tb').forEach(b=>{
-  b.onpointerdown=e=>{e.preventDefault();audio();const p=G&&G.ps[0];if(!G||G.over||!p||!p.human)return;const a=b.dataset.a;
+  b.onpointerdown=e=>{e.preventDefault();audio();const p=MYP();if(!G||G.over||!p||!p.human)return;const a=b.dataset.a;
     if(a=='r'){cycleBase(p);b.style.transform='scale(.92)';return;}
     if(a=='b'&&p.base=='slap'){baseUse(p);b.style.transform='scale(.92)';return;}
     if(a=='b'){const now=performance.now(),lb=p.lb;
@@ -1023,7 +1023,7 @@ function resizeView(){const m=S.view.mode;const tc=document.body.classList.conta
   document.body.classList.toggle('fill',m=='fill');applyFit();hiDpi();if(G)follow(true);}
 var QL=0;let LAND=false,TCH=true;let KS=1;function hiDpi(){const cw=cv.clientWidth;if(!cw)return;let k=Math.min(3,Math.max(1,Math.round(cw/VW*(window.devicePixelRatio||1)*4)/4));k=Math.min(k,Math.sqrt((QL>=2?2.2e6:QL>=1?3.8e6:5.5e6)/(VW*VH)));k=Math.max(1,k);const tw=Math.round(VW*k),th=Math.round(VH*k);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}KS=cv.width/VW;}
 addEventListener('resize',resizeView);addEventListener('orientationchange',()=>setTimeout(resizeView,250));
-function touchRefresh(){const p=G&&G.ps[0];if(!p||!p.human||!p.sel)return;
+function touchRefresh(){const p=MYP();if(!p||!p.human||!p.sel)return;
   touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span');
     if(a=='r')return;
     if(a=='b'){const k=p.base=='slap'?'slap':'bomb';if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):Math.max(0,p.max-p.bombs);b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
@@ -1683,7 +1683,7 @@ function fogLayer(x0,x1,y0,y1){
     if(S2&&S2.path){g.save();g.fillStyle='rgba(0,0,0,.45)';g.fill(S2.path);g.restore();}}}
 /* ======== § MAIN UPDATE ======== */
 const inGame=p=>p.alive||p.rt>0;
-function listener(){const h=G.ps.find(q=>q.human&&q.alive);if(h)return h;
+function listener(){if(ONM.guest){const m=G.ps[ONM.me];if(m&&m.alive)return m;}const h=G.ps.find(q=>q.human&&q.alive);if(h)return h;
   const al=G.ps.filter(q=>q.alive);
   if(al.length){let t=G.ps[G.spec];if(!t||!t.alive){t=al[0];G.spec=t.i;}return t;}
   return G.ps.find(q=>q.human&&inGame(q))||G.ps[0];}
@@ -3208,12 +3208,12 @@ function padPoll(){
   const mv=!!(dx||dy);
   const open=!document.getElementById('menu').classList.contains('hide'),ovl=optEl.classList.contains('on')||resEl.classList.contains('on')||!!PK;
   const playing=G&&!G.over&&!open&&!ovl&&!paused&&G.ps[0]&&G.ps[0].human;
-  if(playing&&mv&&G.ps[0].alive){PADV={x:dx,y:dy,m};}else PADV=null;
+  if(playing&&mv&&(MYP()||G.ps[0]).alive){PADV={x:dx,y:dy,m};}else PADV=null;
   const want={u:playing&&dy<-.5,d:playing&&dy>.5,l:playing&&dx<-.5,r:playing&&dx>.5};
   for(const d of ['u','d','l','r']){const v=want[d]?1:0;if(v!==padDir[d]){padDir[d]=v;down[KEYS[0][d]]=!!v;}}
   /* buttons */
   if(edge(9)&&G&&!G.over&&!open&&G.ps.filter(p=>p.human).length===1&&!optEl.classList.contains('on')&&!resEl.classList.contains('on')){if(paused)pauseClose();else pauseOpen();}
-  else if(playing){const p=G.ps[0];
+  else if(playing){const p=MYP()||G.ps[0];
     if(p.alive){if(edge(S.pad.map.b))baseUse(p);if(edge(S.pad.map.w))cycleBase(p);if(edge(S.pad.map.c))slot(p,'main');if(edge(S.pad.map.f))slot(p,'sec');if(edge(S.pad.map.z))slot(p,'buff');}}
   if(G&&!G.over&&!open&&!ovl&&!paused&&!G.ps.some(p=>p.human&&p.alive)){if(edge(4)||edge(14))specCycle(-1);if(edge(5)||edge(15))specCycle(1);}
   padPrev=bt;
@@ -3483,7 +3483,8 @@ function freeStep(p,dt){
   p.free=true;
   if(p.px===undefined||Math.round(p.px)!==p.x||Math.round(p.py)!==p.y){p.px=p.x;p.py=p.y;p.vx=0;p.vy=0;}
   const k=KEYS[p.i];let ix=(down[k.r]?1:0)-(down[k.l]?1:0),iy=(down[k.d]?1:0)-(down[k.u]?1:0),mag=0;
-  if(JOYV&&Math.hypot(JOYV.x,JOYV.y)>.2){ix=JOYV.x;iy=JOYV.y;const L=Math.hypot(ix,iy);mag=Math.max(.5,Math.min(1,(L-.2)/.55));ix/=L;iy/=L;}
+  if(ONM.host&&p.i>0&&ONV[p.i]&&ONV[p.i].m>0){const v=ONV[p.i],L=Math.hypot(v.x,v.y)||1;ix=v.x/L;iy=v.y/L;mag=v.m;}
+  else if(JOYV&&(p.i==0)&&Math.hypot(JOYV.x,JOYV.y)>.2){ix=JOYV.x;iy=JOYV.y;const L=Math.hypot(ix,iy);mag=Math.max(.5,Math.min(1,(L-.2)/.55));ix/=L;iy/=L;}
   else if(PADV&&p.i==0){ix=PADV.x;iy=PADV.y;const L=Math.hypot(ix,iy)||1;mag=PADV.m;ix/=L;iy/=L;}
   else if(ix||iy){const L=Math.hypot(ix,iy);ix/=L;iy/=L;mag=1;}
   if(p.rev>0){ix=-ix;iy=-iy;}
@@ -3864,13 +3865,17 @@ async function oEnc(o){const j=JSON.stringify(o);try{const cs=new CompressionStr
 async function oDec(s){s=(s||'').replace(/\s+/g,'');if(!s)throw 0;const k=s[0],u=unb64(s.slice(1));if(k=='T')return JSON.parse(new TextDecoder().decode(u));
   const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u);w.close();return JSON.parse(new TextDecoder().decode(new Uint8Array(await new Response(ds.readable).arrayBuffer())));}
 function oIce(pc){return new Promise(r=>{if(pc.iceGatheringState=='complete')return r();const f=()=>{if(pc.iceGatheringState=='complete'){pc.removeEventListener('icegatheringstatechange',f);r();}};pc.addEventListener('icegatheringstatechange',f);setTimeout(r,4500);});}
-function oSend(p,m,rel){const ch=rel?p.r:p.u;if(ch&&ch.readyState=='open'){try{ch.send(typeof m=='string'?m:JSON.stringify(m));return true;}catch(e){}}return false;}
+function oSend(p,m,rel){const ch=rel?p.r:p.u;if(ch&&ch.readyState=='open'){try{ch.send(typeof m=='string'||m instanceof ArrayBuffer?m:JSON.stringify(m));return true;}catch(e){}}return false;}
+async function onZip(str){const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(new TextEncoder().encode(str));w.close();return await new Response(cs.readable).arrayBuffer();}
+async function onUnzip(buf){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(new Uint8Array(buf));w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer());}
+function oSendMany(ps,str,rel){if(!ps.length)return;if(str.length<400||typeof CompressionStream=='undefined'){for(const p of ps)oSend(p,str,rel);return;}onZip(str).then(b=>{ONM.bytes+=b.byteLength*ps.length;for(const p of ps)oSend(p,b,rel);}).catch(()=>{for(const p of ps)oSend(p,str,rel);});}
+function oSendBig(p,str,rel){if(str.length<400||typeof CompressionStream=='undefined'){oSend(p,str,rel);return;}onZip(str).then(b=>{ONM.bytes+=b.byteLength;oSend(p,b,rel);}).catch(()=>oSend(p,str,rel));}
 function oSendAll(m,rel){for(const p of ONL.peers)oSend(p,m,rel);}
-function oWire(p){const hook=ch=>{ch.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
+function oWire(p){const hook=ch=>{ch.binaryType='arraybuffer';ch.onmessage=e=>{if(typeof e.data!='string'){onUnzip(e.data).then(t=>{let m;try{m=JSON.parse(t);}catch(x){return;}if(ONL.onmsg)ONL.onmsg(p,m);}).catch(()=>{});return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}
       if(m.t=='p'){oSend(p,{t:'q',s:m.s});return;}
       if(m.t=='q'){const d=performance.now()-m.s;p.rtt=p.rtt==null?d:p.rtt*.7+d*.3;const el=document.getElementById('onr_'+p.n);if(el)el.textContent=Math.round(p.rtt)+' ms';return;}
       if(ONL.onmsg)ONL.onmsg(p,m);};
-    ch.onopen=()=>{if(p.u&&p.u.readyState=='open'&&p.r&&p.r.readyState=='open'&&p.st!='open'){p.st='open';oStats(p);p.iv=setInterval(()=>{oSend(p,{t:'p',s:performance.now()});},1000);onlRender();}};
+    ch.onopen=()=>{if(p.u&&p.u.readyState=='open'&&p.r&&p.r.readyState=='open'&&p.st!='open'){p.st='open';oStats(p);if(ONL.role=='guest'){try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}p.iv=setInterval(()=>{oSend(p,{t:'p',s:performance.now()});},1000);onlRender();}};
     ch.onclose=()=>{if(p.st=='open'){p.st='closed';clearInterval(p.iv);onlRender();}};};
   if(p.u)hook(p.u);if(p.r)hook(p.r);
   p.pc.ondatachannel=e=>{if(e.channel.label=='u')p.u=e.channel;else p.r=e.channel;hook(e.channel);};
@@ -3881,13 +3886,14 @@ function oNewPeer(){const n=ONL.peers.length?Math.max(...ONL.peers.map(p=>p.n))+
 async function onlAct(a,i,t){
   const body=document.getElementById('onbody');
   if(a=='close'){document.getElementById('onl').classList.remove('on');return;}
+  if(a=='ostart'){const sel=document.getElementById('onn');ONM.n=sel?+sel.value:4;onmStart(ONM.n);return;}
   if(a=='leave'){for(const p of ONL.peers){clearInterval(p.iv);try{p.pc.close();}catch(e){}}ONL.peers=[];ONL.role=null;onlRender();return;}
   if(!window.RTCPeerConnection){const R=window.webkitRTCPeerConnection||window.mozRTCPeerConnection;if(R)window.RTCPeerConnection=R;}
   {let why='';if(!window.RTCPeerConnection)why='RTCPeerConnection is missing';else{try{const t=new RTCPeerConnection({iceServers:ICE});t.close();}catch(e){why='creating a connection failed: '+(e&&e.name||e)+' '+(e&&e.message||'');}}
    if(why){let fr='?';try{fr=window.self!==window.top?'yes':'no';}catch(e){fr='yes';}
      body.innerHTML='<p style="color:#ff8a8a"><b>Online play cannot start on this device.</b></p><p style="line-height:1.5">The page where the game runs is not allowed to make direct peer connections here. This often happens inside an app\'s built-in viewer. Try opening the game in a regular browser (Chrome, Safari or Firefox) and tell me if it still fails.</p><p style="font:11px monospace;color:#a99bc0;word-break:break-all">'+[why,'secure page: '+(window.isSecureContext?'yes':'no'),'inside a frame: '+fr,'WebSocket: '+(window.WebSocket?'yes':'no'),'browser: '+navigator.userAgent].join('<br>').replace(/</g,'&lt;').replace(/&lt;br>/g,'<br>')+'</p>';ONL.role=null;return;}}
   if(a=='host'){ONL.role='host';ONL.peers=[];oNewPeer();onlRender();return;}
-  if(a=='add'){if(ONL.peers.filter(p=>p.st!='closed'&&p.st!='fail').length>=3)return;oNewPeer();onlRender();return;}
+  if(a=='add'){if(ONL.peers.filter(p=>p.st!='closed'&&p.st!='fail').length>=7)return;oNewPeer();onlRender();return;}
   if(a=='accept'){const p=ONL.peers.find(q=>q.n==i),ta=body.querySelector('#onin_'+i);try{const off=await oDec(ta.value);oWire(p);await p.pc.setRemoteDescription({type:'offer',sdp:off.s});const ans=await p.pc.createAnswer();await p.pc.setLocalDescription(ans);await oIce(p.pc);p.code=await oEnc({s:p.pc.localDescription.sdp});p.st='ans';}catch(e){p.err='That code did not work. Ask them for a new one.';}onlRender();return;}
   if(a=='join'){ONL.role='guest';ONL.peers=[];const p=oNewPeer();p.st='make';onlRender();
     try{p.u=p.pc.createDataChannel('u',{ordered:false,maxRetransmits:0});p.r=p.pc.createDataChannel('r');oWire(p);const off=await p.pc.createOffer();await p.pc.setLocalDescription(off);await oIce(p.pc);p.code=await oEnc({s:p.pc.localDescription.sdp});p.st='code';}catch(e){p.st='fail';}onlRender();return;}
@@ -3896,7 +3902,7 @@ async function onlAct(a,i,t){
 function onlRender(){const body=document.getElementById('onbody');if(!body)return;const lv=document.getElementById('onleave');if(lv)lv.style.display=ONL.role?'':'none';
   const TA='style="width:100%;box-sizing:border-box;height:70px;font:11px monospace;background:#0f0b14;color:#cfc6e0;border:1px solid #4a3a5e;border-radius:6px"';
   const lk=p=>p.link?' · '+p.link:'';let h='';
-  if(!ONL.role)h='<p style="line-height:1.5">Play with friends over the internet. One player <b>hosts</b>, up to 3 friends <b>join</b>. There is no server: you swap two short codes by message (text, chat, anything). Once connected, the game will run on the host\'s device.</p><p style="color:#a99bc0">This is the connection test for now: it shows whether you can connect and how fast.</p><button data-o="host">Host a game</button> <button data-o="join">Join a game</button>';
+  if(!ONL.role)h='<p style="line-height:1.5">Play with friends over the internet. One player <b>hosts</b>, up to 7 friends <b>join</b>. There is no server: you swap two short codes by message (text, chat, anything). Once connected, the game will run on the host\'s device.</p><p style="color:#a99bc0">This is the connection test for now: it shows whether you can connect and how fast.</p><button data-o="host">Host a game</button> <button data-o="join">Join a game</button>';
   else if(ONL.role=='host'){h='<b>You are hosting.</b> For each friend: they press Join, copy their code to you, you paste it below and send back the reply.';
     for(const p of ONL.peers){h+='<div style="margin:10px 0;padding:8px;border:1px solid #3a2d4a;border-radius:8px"><b>Friend '+p.n+'</b> ';
       if(p.st=='wait')h+='<br>1. Paste their code:<textarea id="onin_'+p.n+'" '+TA+'></textarea><button data-o="accept" data-i="'+p.n+'">Make reply</button>';
@@ -3904,15 +3910,148 @@ function onlRender(){const body=document.getElementById('onbody');if(!body)retur
       else if(p.st=='open')h+='<span style="color:#7dff9a">connected</span> · ping <b id="onr_'+p.n+'">'+(p.rtt==null?'...':Math.round(p.rtt)+' ms')+'</b>'+lk(p);
       else h+='<span style="color:#ff8a8a">'+(p.st=='closed'?'disconnected':'could not connect')+'</span>';
       if(p.err)h+='<div style="color:#ff8a8a">'+p.err+'</div>';h+='</div>';}
-    if(ONL.peers.filter(p=>p.st!='closed'&&p.st!='fail').length<3)h+='<button data-o="add">Add another friend</button>';}
+    if(ONL.peers.filter(p=>p.st!='closed'&&p.st!='fail').length<7)h+='<button data-o="add">Add another friend</button>';
+    {const lv=ONL.peers.filter(p=>p.st=='open').length;if(lv&&!ONM.active){const hn=lv+1;let o='';for(let n=hn;n<=8;n++)o+='<option value="'+n+'"'+(n==Math.max(hn,ONM.n)?' selected':'')+'>'+n+'</option>';h+='<div style="margin-top:12px;padding:10px;border:1px solid #6a5a2a;border-radius:8px;background:#241d10"><b>Ready to play</b> ('+hn+' players connected)<br>Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="ostart" style="margin-left:6px">Start online match</button>'+ONL.peers.filter(p=>p.st=="open"&&p.ver&&p.ver!==ONBUILD).map(p=>'<div style="color:#ffb86b">Friend '+p.n+' has a different game version. Ask them to reload the page.</div>').join('')+'</div>';}else if(ONM.active)h+='<p style="color:#7dff9a">A match is running.</p>';}}
   else{const p=ONL.peers[0];h='<b>Joining a game.</b> ';
     if(p.st=='make')h+='Making your code...';
     else if(p.st=='code'||p.st=='link')h+='<br>1. Send this code to the host:<textarea id="onout_0" readonly '+TA+'>'+p.code+'</textarea><button data-o="copy" data-i="0">Copy code</button><br><br>2. Paste their reply:<textarea id="onin_0" '+TA+'></textarea><button data-o="connect">Connect</button>'+(p.st=='link'?' <span style="color:#a99bc0">Connecting...</span>':'');
-    else if(p.st=='open')h+='<span style="color:#7dff9a">Connected to the host</span> · ping <b id="onr_'+p.n+'">'+(p.rtt==null?'...':Math.round(p.rtt)+' ms')+'</b>'+lk(p);
+    else if(p.st=='open')h+='<span style="color:#7dff9a">Connected to the host</span> <div style="margin:8px 0;color:#ffd23f">Waiting for the host to start the match...</div> · ping <b id="onr_'+p.n+'">'+(p.rtt==null?'...':Math.round(p.rtt)+' ms')+'</b>'+lk(p);
     else h+='<span style="color:#ff8a8a">'+(p.st=='closed'?'The host disconnected.':'Could not connect. Try again with new codes.')+'</span>';
     if(p.err)h+='<div style="color:#ff8a8a">'+p.err+'</div>';}
   const keep={};body.querySelectorAll('textarea[id^=onin_]').forEach(t=>keep[t.id]=t.value);body.innerHTML=h;for(const k in keep){const t=body.querySelector('#'+k);if(t)t.value=keep[k];}}
 
+
+/* ======== § ONLINE MATCH (step 2): the host runs the whole match, friends send controls and see the host's game ======== */
+/* Host: runs the normal simulation. Each friend is a normal "human" imp (slot 1-3) driven by that friend's controls.
+   Friends: do not simulate. They receive the host's game state about 30 times a second (only the parts that changed), plus the sounds and dust,
+   and draw it with the normal drawing code. Their own settings (camera, quality, controls) stay local. */
+const ONM={host:false,guest:false,active:false,me:0,q:0,sent:{},acc:0,kf:0,fx:[],inp:null,ia:0,bak:null,kbak:null,bad:{},endSent:0,kq:{},n:4,bytes:0,msgs:0,pend:null,kb:{}};
+var ONV=[];
+const ONBUILD='2026-12-12-a',ONSKIP={cam:1,spec:1};
+const onFake=i=>({u:'N'+i+'u',d:'N'+i+'d',l:'N'+i+'l',r:'N'+i+'r',b:'N'+i+'b',f:'N'+i+'f',c:'N'+i+'c',z:'N'+i+'z',w:'N'+i+'w'});
+const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
+function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
+  return{b:ONBUILD,ch:S.ch|0,colr:S.colr|0,inv:JSON.parse(JSON.stringify(S.inv[0]||{})),sel:{main:e('main'),sec:e('sec'),buff:e('buff')},lw:S.lw&&S.lw[0]?JSON.parse(JSON.stringify(S.lw[0])):null,fl:S.flSel&&S.flSel[0]!=null?S.flSel[0]:null};}
+/* ---------- host: start ---------- */
+function onmStart(n){
+  const live=ONL.peers.filter(p=>p.st=='open');if(!live.length||ONM.active||!window.G&&false)return;
+  const h=1+live.length;n=Math.max(h,Math.min(8,n|0||4));ONM.n=n;
+  ONM.bak=JSON.stringify({inv:S.inv,sel:S.sel,lw:S.lw,flSel:S.flSel,w:S.w,fog:S.fog,ch:S.ch,colr:S.colr});ONM.kbak=KEYS[1];
+  ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
+  live.forEach((p,k)=>{p.slot=k+1;});
+  for(let i=1;i<8;i++)KEYS[i]=onFake(i);
+  S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];
+  live.forEach(p=>{const pr=p.prof||{},i=p.slot;S.inv[i]=pr.inv||{};S.sel[i]=pr.sel||{};S.lw[i]=pr.lw||undefined;S.flSel[i]=pr.fl==null?null:pr.fl;});
+  S.fog=0;
+  assignChars(true);
+  live.forEach(p=>{const pr=p.prof||{},ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));if(ci===(S.colr|0))ci=(ci+4)%15;
+    BOT[p.slot]={ch,col:ci,name:CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
+  assignChars(false);
+  audio();resizeView();newGame(n,h);
+  const ros={fs:FLOORSTYLE,fp:FLOORPAL,lw:LWS.slice(),W,H,chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v)),n,h};
+  document.getElementById('menu').classList.add('hide');cv.style.display='';document.getElementById('onl').classList.remove('on');musicNext();touchUpdate();
+  for(const p of live){oSend(p,{t:'start',me:p.slot,ros},true);}
+  onmSnap(true,live);}
+/* ---------- host: per-frame ---------- */
+const ONTH=.35;
+function onmHostTick(dt){
+  if(!G||!ONM.active)return;
+  const now=performance.now();
+  for(const p of ONL.peers){if(p.slot==null)continue;const s=G.ps[p.slot];if(!s)continue;const k=KEYS[p.slot];
+    if(p.st!='open'&&s.human){s.human=false;ONV[p.slot]=null;if(k)for(const a of'udlr')down[k[a]]=false;try{note(s.x,s.y,NAMES[s.i]+' left','#ff6b6b');}catch(e){}continue;}
+    const v=ONV[p.slot];if(v&&now-v.t>600){ONV[p.slot]=null;for(const a of'udlr')down[k[a]]=false;}}
+  ONM.acc+=dt;{const np=ONL.peers.filter(p=>p.st=='open'&&p.slot!=null).length;if(ONM.acc<(np<=3?.032:np<=5?.05:.066))return;}ONM.acc=0;
+  onmSnap(false);
+  if(G.over&&!ONM.endSent&&!G.resShown){}}
+function onmPackKeys(){const ps=new Set(G.ps),rep=()=>{let first=true;return function(k,v){if(typeof v=='number')return Number.isInteger(v)?v:Math.round(v*100)/100;if(v&&typeof v=='object'){if(first){first=false;return v;}if(ps.has(v))return{$p:v.i};}return v;};};
+  const out=[];
+  for(const k of Object.keys(G)){if(ONSKIP[k])continue;const v=G[k];if(typeof v=='function'||v===undefined)continue;let s;
+    try{s=k=='ps'?'['+v.map(p=>JSON.stringify(p,rep())).join(',')+']':JSON.stringify(v,rep());}catch(e){if(!ONM.bad[k]){ONM.bad[k]=1;try{console.warn('online: cannot send',k,e&&e.message);}catch(x){}}continue;}
+    if(s===undefined)continue;out.push([k,s]);}
+  return out;}
+function onmSnap(first,only){
+  ONM.q++;const all=onmPackKeys(),kfNow=first||(ONM.kf+=1)>=30;if(kfNow&&!first)ONM.kf=0;
+  const big=[],small=[];
+  for(const[k,s]of all){const ch=ONM.sent[k]!==s;if(ch)ONM.sent[k]=s;if(ch||kfNow&&s.length<=1500)ONM.kb[k]=(ONM.kb[k]||0)+s.length;
+    if(first){big.push('"'+k+'":'+s);continue;}
+    if(s.length>1500){if(ch)big.push('"'+k+'":'+s);}else if(ch||kfNow)small.push('"'+k+'":'+s);}
+  const fx=ONM.fx.length?JSON.stringify(ONM.fx.splice(0,50)):'[]';ONM.fx.length=0;
+  const mk=(d,x)=>'{"t":"s","q":'+ONM.q+',"d":{'+d.join(',')+'},"x":'+x+'}';
+  const peers=only||ONL.peers.filter(p=>p.st=='open'&&p.slot!=null);
+  if(big.length){const m=mk(big,'[]');oSendMany(peers,m,true);}
+  if(small.length||fx!='[]'){const m=mk(small,fx);oSendMany(peers,m,false);}}
+/* ---------- host: messages from friends ---------- */
+function onmFromGuest(p,m){
+  if(m.t=='hello'){p.prof=m.prof;p.ver=m.prof&&m.prof.b;onlRender();return true;}
+  if(!ONM.host||p.slot==null||!G)return false;
+  if(m.t=='i'&&m.v){const s=G.ps[p.slot];if(!s||!s.human)return true;const v=m.v,k=KEYS[p.slot];ONV[p.slot]={x:+v.x||0,y:+v.y||0,m:+v.m||0,t:performance.now()};
+    down[k.l]=v.x<-ONTH;down[k.r]=v.x>ONTH;down[k.u]=v.y<-ONTH;down[k.d]=v.y>ONTH;return true;}
+  if(m.t=='a'){const s=G.ps[p.slot];if(!s||!s.human||!s.alive||G.over)return true;try{({b:()=>baseUse(s),w:()=>cycleBase(s),c:()=>slot(s,'main'),f:()=>slot(s,'sec'),z:()=>slot(s,'buff')})[m.a]();}catch(e){}return true;}
+  if(m.t=='quit'){const s=G.ps[p.slot];if(s)s.human=false;return true;}
+  return false;}
+/* ---------- friend: start, receive, send controls ---------- */
+function onmGuestStart(m){
+  const r=m.ros;ONM.guest=true;ONM.host=false;ONM.active=true;ONM.me=m.me;ONM.kq={};ONM.inp=null;ONM.endSent=0;audio();
+  ONM.kbak=KEYS[1];for(let i=1;i<8;i++)KEYS[i]=onFake(i);
+  const L=[FLOORPALS,SLABPALS,ASHPALS][r.fs],R0=Math.random;if(L)Math.random=()=>(r.fp+.5)/L.length;try{setFloor(r.fs);}finally{Math.random=R0;}
+  W=r.W;H=r.H;lwApply(r.lw);
+  for(let i=0;i<8;i++){CHR[i]=r.chr[i];COL[i]=r.col[i];NAMES[i]=r.nm[i];BODY[i]=r.body[i];Object.assign(VAR[i],r.v[i]);}
+  for(let i=0;i<8;i++){IMP[i]=mkImpIcon(i);const[cc,cx]=mk(48,48);drawWay(cx,24,26,COL[i],0);WAYI[i]=cc.toDataURL();}
+  buildLairSpr();G=null;
+  document.getElementById('menu').classList.add('hide');cv.style.display='';document.getElementById('onl').classList.remove('on');resizeView();musicNext();touchUpdate();}
+function onmRes(v){if(v&&typeof v=='object'){if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(x&&typeof x=='object')v[i]=onmRes(x);}return v;}
+    if(v.$p!==undefined&&Object.keys(v).length==1)return G.ps[v.$p]||null;for(const k in v){const x=v[k];if(x&&typeof x=='object')v[k]=onmRes(x);}}return v;}
+function onmApply(m){
+  const d=m.d||{};
+  if(!G){if(!d.grid||!d.ps)return;G={cam:{x:0,y:0},spec:-1,ps:[]};}
+  if(d.ps){const ps=G.ps;d.ps.forEach((pd,i)=>{let o=ps[i];if(!o)o=ps[i]={};for(const k in o)delete o[k];Object.assign(o,pd);});ps.length=d.ps.length;}
+  for(const k in d){if(k=='ps'||ONSKIP[k])continue;if((ONM.kq[k]||0)>m.q)continue;ONM.kq[k]=m.q;G[k]=d[k];}
+  if(d.ps){for(const o of G.ps)onmRes(o);}
+  for(const k in d){if(k=='ps'||ONSKIP[k])continue;if(d[k]&&typeof d[k]=='object')G[k]=onmRes(G[k]);}
+  if(!G.cam)G.cam={x:0,y:0};if(!ONM.camSet&&G.ps[ONM.me]){ONM.camSet=1;try{follow(true);}catch(e){}}
+  if(m.x&&m.x.length){for(const f of m.x){try{if(f[0]=='D'){const o=f[1];DUST.push(Object.assign({},o,{t:performance.now()}));}
+      else{const fn=window[f[0]];if(typeof fn=='function'){const a=f.slice(1).map(x=>x&&typeof x=='object'&&x.$p!==undefined?G.ps[x.$p]:x);fn.apply(null,a);}}}catch(e){}}}}
+function onmVec(){const k=KEYS[0];let ix=(down[k.r]?1:0)-(down[k.l]?1:0),iy=(down[k.d]?1:0)-(down[k.u]?1:0),mag=0;
+  if(JOYV&&Math.hypot(JOYV.x,JOYV.y)>.2){ix=JOYV.x;iy=JOYV.y;const L=Math.hypot(ix,iy);mag=Math.max(.5,Math.min(1,(L-.2)/.55));ix/=L;iy/=L;}
+  else if(PADV){ix=PADV.x;iy=PADV.y;const L=Math.hypot(ix,iy)||1;mag=PADV.m;ix/=L;iy/=L;}
+  else if(ix||iy){const L=Math.hypot(ix,iy);ix/=L;iy/=L;mag=1;}
+  return{x:+ix.toFixed(3),y:+iy.toFixed(3),m:+mag.toFixed(3)};}
+function onmGuestTick(dt){
+  const hp=ONL.peers[0];
+  if(!G){return;}
+  try{follow(false);}catch(e){}
+  ONM.ia+=dt;if(ONM.ia<.033)return;
+  const v=onmVec(),o=ONM.inp,same=o&&o.x==v.x&&o.y==v.y&&o.m==v.m;
+  if(!same||ONM.ia>.2){ONM.ia=0;ONM.inp=v;if(hp)oSend(hp,{t:'i',v},false);}}
+function onmAct(n,c){const hp=ONL.peers[0];if(!hp||!G||G.over)return;const a=n=='baseUse'?'b':n=='cycleBase'?'w':c=='main'?'c':c=='sec'?'f':'z';oSend(hp,{t:'a',a},true);}
+/* ---------- leaving ---------- */
+function onmEnd(){
+  if(!ONM.active)return;
+  const was=ONM.host;
+  if(ONM.host){oSendAll({t:'bye'},true);try{const b=JSON.parse(ONM.bak);for(const k in b)S[k]=b[k];}catch(e){}}
+  else{const hp=ONL.peers[0];if(hp)oSend(hp,{t:'quit'},true);G=null;}
+  try{KEYS[1]=ONM.kbak;KEYS.length=2;}catch(e){}
+  ONM.active=ONM.host=ONM.guest=false;ONM.camSet=0;ONV=[];ONM.sent={};ONM.fx=[];
+  for(const k of Object.keys(down))if(/^N\d/.test(k))delete down[k];
+  if(was){try{save();}catch(e){}}}
+/* ---------- hooks into the base game ---------- */
+(function(){
+  const _u=update;update=function(dt){if(ONM.guest){try{onmGuestTick(dt);}catch(e){errBanner(e);}return;}_u(dt);if(ONM.host){try{onmHostTick(dt);}catch(e){errBanner(e);}}};
+  const _sv=save;save=function(){if(ONM.active)return;return _sv.apply(this,arguments);};
+  const _sm=showMenu;showMenu=function(m){try{onmEnd();}catch(e){}return _sm.apply(this,arguments);};
+  const _sr=showResults;showResults=function(rs,m){if(ONM.host&&!ONM.endSent){ONM.endSent=1;m=(m||'')+' (Online match: earnings are not saved yet.)';oSendAll({t:'end',rs,m},true);}return _sr.call(this,rs,m);};
+  ['baseUse','cycleBase','slot'].forEach(n=>{const f=window[n];if(typeof f!='function')return;window[n]=function(p,c){if(ONM.guest){onmAct(n,c);return;}return f.apply(this,arguments);};});
+  ['sfx','caveSfx','chestSfx','chickSfx','coinSfx','creepSfx','dieSfx','gasSfx','goldSfx','heartSfx','hurtSfx','knightSfx','laughSfx','lavaSfx','mushSfx','respSfx','stepSfx','workSfx','zapSfx'].forEach(n=>{const f=window[n];if(typeof f!='function')return;
+    window[n]=function(){if(ONM.host&&G&&ONM.fx.length<50){try{const b=Array.prototype.map.call(arguments,x=>x&&typeof x=='object'?(G.ps.includes(x)?{$p:x.i}:null):x);ONM.fx.push([n].concat(b));}catch(e){}}return f.apply(this,arguments);};});
+  const _dp=DUST.push;DUST.push=function(){if(ONM.host&&ONM.fx.length<50){try{for(const o of arguments)ONM.fx.push(['D',o]);}catch(e){}}return _dp.apply(this,arguments);};
+  const _ol=ONL.onmsg;ONL.onmsg=function(p,m){
+    if(m.t=='start'&&ONL.role=='guest'){onmGuestStart(m);return;}
+    if(m.t=='s'&&ONM.guest){onmApply(m);return;}
+    if(m.t=='end'&&ONM.guest){try{_sr(m.rs,m.m);}catch(e){}return;}
+    if(m.t=='bye'&&ONM.guest){showMenu('The host ended the match.');return;}
+    if(ONL.role=='host'&&onmFromGuest(p,m))return;
+    if(_ol)_ol(p,m);};
+})();
 
 function drawBlastFx(list){const now=performance.now()/1000;
   for(const f of list){if(!f.t0)f.t0=Math.max(f.t,.2);f.k=Math.max(0,Math.min(1,f.t/f.t0));f.sd=f.sd||((f.x*73856093^f.y*19349663)%997)/997;}
