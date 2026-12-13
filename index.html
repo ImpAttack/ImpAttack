@@ -1194,7 +1194,7 @@ function newGame(n,h){setFloor(Math.floor(Math.random()*FLOORS.length));
 /* ======== § AUDIO ======== */
 const rv=()=>[25,25,25,50,50,75,100][Math.floor(Math.random()*7)];
 let AC=null,muted=false,NB=null,FXG=null;const lastT={};
-function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const real=AC.destination;FXG=AC.createGain();FXG.connect(real);Object.defineProperty(AC,'destination',{get:()=>FXG});applyVol();}if(AC.state=='suspended')AC.resume();loadSteps();loadCoins();loadHurt();loadDie();loadDigs();loadStones();loadHeart();loadResp();loadWets();loadMush();loadSlap();loadBub();loadCave();loadBomb();loadZap();loadCreep();loadChick();loadWork();loadGas();loadGold();loadLava();loadKnight();loadChest();}catch(e){}return AC;}
+function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const real=AC.destination;FXG=AC.createGain();FXG.connect(real);Object.defineProperty(AC,'destination',{get:()=>FXG});applyVol();}if(AC.state=='suspended')AC.resume();loadSteps();loadCoins();loadHurt();loadDie();loadDigs();loadStones();loadHeart();loadResp();loadWets();loadMush();loadSlap();loadBub();loadCave();loadBomb();loadZap();loadCreep();loadChick();loadWork();loadGas();loadGold();loadLava();loadKnight();loadChest();loadArm();}catch(e){}return AC;}
 const IMPIMG=[];const impImg=i=>IMPIMG[i]||(IMPIMG[i]=Object.assign(new Image(),{src:IMP[i]}));/* per-imp icon image, kept outside the player object so it is never sent over the network or wiped by a snapshot */
 let STEPS=[],COINS=[],HURT=[],DIE=[],DIGS=[],STONES=[];
 let RESP=null;
@@ -1362,7 +1362,7 @@ function blast(x,y,r,pi,o){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y
 function armOn(p){return !!(p&&p.human&&p.lo&&!p.ug&&G&&G.dist&&G.dist.some(q=>q.k=='armoury'&&q.o===p&&q.x==p.x&&q.y==p.y));}
 function armCycle(p){p.lc=((p.lc|0)+1)%3;const s=p.lo[p.lc];p.sel=s;const v=(S.inv&&S.inv[p.i])||{};p.carry=p.carry||{};
   for(const c in s){const k=s[c];if(p.carry[k]===undefined){const n=c=='buff'?capOf(k):Math.min(capOf(k),v[k]||0);p.ammo[k]=p.load[k]=p.carry[k]=n;}}
-  const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:k;};note(p.x,p.y,'Loadout '+(p.lc+1)+': '+nm(s.main)+' / '+nm(s.sec)+' / '+nm(s.buff),'#ff8a7a');try{workSfx(p.x,p.y);}catch(e){}}
+  const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:k;};note(p.x,p.y,'Loadout '+(p.lc+1)+': '+nm(s.main)+' / '+nm(s.sec)+' / '+nm(s.buff),'#ff8a7a');try{armSfx(p.x,p.y);}catch(e){}}
 function cycleBase(p){if(!p)return;if(armOn(p)){armCycle(p);return;}p.base=p.base=='slap'?'bomb':'slap';note(p.x,p.y,p.base=='slap'?'Base: Slap':'Base: Bomb','#ffd23f');}
 function hasBack(p){return p&&p.human&&((S.inv[p.i]||{}).backspin>0)&&!(S.bsOff&&S.bsOff[p.i]);}
 function flLvl(i){const o=Math.min(CAP.fatleg,(S.inv[i]||{}).fatleg||0),c=S.flSel&&S.flSel[i];return c==null?o:Math.max(0,Math.min(o,c));}
@@ -1470,6 +1470,14 @@ function workSfx(x,y){
   const f=listener(),v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2);
   if(v<.015)return;
   const s=AC.createBufferSource(),e=AC.createGain();s.buffer=WRK;e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
+let ARS=null;
+function loadArm(){if(ARS!==null||!AC)return;ARS=0;fetch('armoury/open.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{ARS=d;}).catch(()=>{});}
+function armSfx(x,y){
+  if(muted||!AC||!G)return;
+  if(!ARS){workSfx(x,y);return;}
+  const f=listener(),v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2);
+  if(v<.015)return;
+  const s=AC.createBufferSource(),e=AC.createGain();s.buffer=ARS;e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
 let CHK=[];
 function loadChick(){if(CHK.length||!AC)return;CHK=[0,0,0,0,0];[1,2,3,4,5].forEach((n,i)=>{fetch('chick/c'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{CHK[i]=d;}).catch(()=>{});});}
 function chickSfx(x,y){
@@ -1816,7 +1824,7 @@ function update(dt){
     if(p.armH&&!armOn(p))p.armH=0;
     for(const q of G.dist)if(q.o===p&&q.x==p.x&&q.y==p.y&&!p.ug){
       if(q.k=='heal'){if(q.ch===undefined)q.ch=3;if(p.hp<100&&q.ch>=1){if(!(p.hacc>0))bubStart(p);p.hacc=(p.hacc||0)+dt;q.pr=Math.min(1,p.hacc/3);if(p.hacc>=3){p.hacc=0;q.pr=0;bubStop(p);const am=100-p.hp;p.hp=100;q.ch--;chickSfx(p.x,p.y);note(p.x,p.y,'Healed +'+Math.round(am),'#7dffa8');}}else{p.hacc=0;q.pr=0;bubStop(p);}}
-      else if(q.k=='armoury'){if(!p.armH){p.armH=1;note(p.x,p.y,'Armoury: press the switch key to change loadout','#ff8a7a');}}
+      else if(q.k=='armoury'){if(!p.armH){p.armH=1;note(p.x,p.y,'Armoury: press the switch key to change loadout','#ff8a7a');armSfx(p.x,p.y);}}
       else if(q.k=='supply'){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(p.wsk!==q){p.wsk=q;workSfx(p.x,p.y);}if(rf)note(p.x,p.y,'Restocked!','#9fe870');}}
     const ml=G.lairs[p.i];
     if(ml&&p.x==ml.x&&p.y==ml.y&&G.time<=15&&!p.ug){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(rf){note(p.x,p.y,'Portal restock!','#9fe870');workSfx(p.x,p.y);}}
