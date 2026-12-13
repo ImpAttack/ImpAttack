@@ -48,3 +48,6 @@ Admin (run on the server, from `/opt/impattack/site/server`, as the `impattack` 
     ... node admin.js give <name> <amount>
 
 Back up `/opt/impattack/data` somewhere off the server now and then: if the server is lost, so are the accounts.
+
+## Automatic updates
+The live server follows the GitHub branch `live` (not `main`). Every 5 minutes a cron job (`autoupdate.sh`) checks whether `live` moved and, if no match is running, runs `update.sh`. Log: `/var/log/impattack-update.log`. To release a change: move `live` to the commit you want (`git push origin main:live`). To roll back: point `live` at an older commit.
