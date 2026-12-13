@@ -39,14 +39,14 @@ const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
 const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
 const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' || t.t == 'sec') cap[k] = -1; /* new players start with capacity 0 on primary and secondary weapons */
-  return { v: 2, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' } }; }
+  return { v: 2, nc: 1, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' } }; }
 const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
 /* Make any profile safe: only known items, counts within caps, valid selections. */
 function clean(p) {
-  p = p && typeof p == 'object' ? p : {}; const o = fresh();
+  p = p && typeof p == 'object' ? p : {}; const o = fresh(); o.cap = {}; /* a profile only keeps capacity 0 if it says so itself (nc marks the new-start rules; older rows never had capacity 0 as a start) */
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
-  for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e) o.cap[k] = e; }
+  for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
   o.bp = {}; for (const [k, t] of ITEM) if (isWeapon(t) && p.bp && p.bp[k] && (o.cap[k] || 0) >= 0) o.bp[k] = 1;
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
