@@ -1831,7 +1831,7 @@ function update(dt){
     G.ps.forEach(p=>{p.pen=0;if(!inGame(p)){p.pen=Math.floor(Math.max(0,p.cash)/2);p.cash-=p.pen;if(p.pen>0)note(p.x,p.y,'Fully dead: -$'+p.pen,'#ff6b6b');}});
     if(G.ps.filter(inGame).length>1){const live=G.ps.filter(inGame),top=Math.max(...live.map(p=>p.cash)),ws=live.filter(p=>p.cash===top);w=ws.length==1?ws[0]:null;why=(tOut?'Time is up. ':'All treasure is gone. ')+(w?'Most cash: $'+top+'. ':'Tied on cash. ');}
     let m=why+(w?NAMES[w.i]+' (Player '+(w.i+1)+') wins!':why?'It is a draw.':'Draw - nobody survived.')+sm;
-    if(w&&w.human&&!G.camp)xpAdd(w,100);
+    if(w&&!G.camp)xpAdd(w,100);
     G.ps.filter(p=>p.human).forEach(p=>{const e=p.cash+(p===w?200:0);S.w[p.i]+=e;if(!(typeof SRV!=='undefined'&&SRV&&SRV.acct)&&!G.camp){S.xp=S.xp||[];const _x=p.xpe|0;S.xp[p.i]=(S.xp[p.i]|0)+_x;p.xpg=_x;}for(const k in p.carry)S.inv[p.i][k]=Math.max(0,(S.inv[p.i][k]||0)-p.carry[k]+(p.ammo[k]||0));m+=' P'+(p.i+1)+' earned $'+e+'.'+(p.pen>0?' (Fully dead: half of your banked cash, $'+p.pen+', was lost.)':'')+(p.bag>0?' ($'+p.bag+' left in the bag was lost.)':'');});
     save();const rs=buildResults(w);setTimeout(()=>showResults(rs,m),900);}}
 /* ======== § DRAW: CHARACTERS, KNIGHT SUN HOLE, TERRAIN & MAIN DRAW ======== */
@@ -2190,7 +2190,7 @@ function drawNpcs(){const t=performance.now()/1000;
 /* ===== Cave creatures ===== */
 const MON={rat:{hp:25,rw:10,xp:2,nm:'Cave Rat'},bee:{hp:25,rw:15,xp:2,nm:'Bomb Beetle'},spi:{hp:25,rw:25,xp:5,nm:'Spitter Spider'},bat:{hp:25,rw:25,xp:5,nm:'Gas Bat'},mol:{hp:25,rw:60,xp:5,nm:'Mole Digger'},gol:{hp:150,rw:150,xp:10,nm:'Rock Golem'}};
 /* XP earned in a match is kept on the imp (p.xpe) and paid out when the match ends */
-function xpAdd(p,n){if(!p||!p.human||!(n>0))return;p.xpe=(p.xpe|0)+n;try{note(p.x,p.y,'+'+n+' XP','#7dd3ff');}catch(e){}}
+function xpAdd(p,n){if(!p||!(n>0))return;p.xpe=(p.xpe|0)+n;if(p.human)try{note(p.x,p.y,'+'+n+' XP','#7dd3ff');}catch(e){}}/* bots collect it too, only so the results screen can compare; only humans are paid */
 const monAt=(x,y)=>G&&G.mons&&G.mons.some(m=>m.alive&&m.k!='bat'&&!(m.k=='mol'&&m.st!='up')&&m.x==x&&m.y==y);
 function monInit(){G.mons=[];const c=W*H/1435,N={rat:Math.round(6*c),bee:Math.round(4*c),spi:Math.round(3*c),bat:Math.round(3*c),mol:Math.max(2,Math.round(2*c)),gol:Math.max(1,Math.round(1.5*c))},taken=[];
   for(const k in N)for(let n=0;n<N[k];n++){let sp=null;
@@ -2459,7 +2459,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
   else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k),z0=t.t=='buff'||capOf(t.k)<2;return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(capP(i,t.k),capOf(t.k),1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<0||(cu==0&&(z0||own1>0))||(cu>0&&own1>cu)?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(cu<0?(ptsFree(i)<1?' disabled':''):(ptsFree(i)<1||cu>=mx?' disabled':''))+'>+</button></span>';};
-    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq=""'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
+    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
   pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;}
 
@@ -2478,7 +2478,7 @@ pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target=
   if(d.al){const a=d.al.split(':');allocLocal(i,a[0],a[1],+a[2]);renderPick();renderImp();shop();return;}
   if(d.pl){placeCell(PK.arg,d.pl);closePick();shop();renderLair();return;}
   if(d.rm){placeCell(PK.arg,'erase');closePick();shop();renderLair();return;}
-  if(d.eq){const w=WEAPONS.find(x=>x.k==d.eq);eq(i,w.t);S.sel[i][w.t]=d.eq;save();closePick();shop();return;}
+  if(d.eq){const w=WEAPONS.find(x=>x.k==d.eq);eq(i,w.t);S.sel[i][w.t]=d.eq;save();closePick();shop();renderImp();return;}
   if(d.sell)return; /* selling needs a 2 second hold: see sellHold */
   if(d.k){const t=ITEMS.find(x=>x.k==d.k);if(!PTUP(d.k)&&S.w[i]>=t.c&&own0(i,d.k)<capP(i,d.k)){S.w[i]-=t.c;S.inv[i][d.k]=own0(i,d.k)+1;save();shop();renderLair();}}};
 const own0=(i,k)=>S.inv[i][k]||0;
@@ -5330,6 +5330,27 @@ setInterval(()=>{try{const mn=document.getElementById('menu');if(mn&&!mn.classLi
     let x=document.getElementById('rxp');if(!x){x=document.createElement('div');x.id='rxp';x.style.cssText='margin-top:6px;font-weight:700;color:#ffb64a';el.parentNode.insertBefore(x,el);}
     x.innerHTML='+'+gain+' XP'+(L1>L0?' &middot; <span style="color:#9fe870">LEVEL UP! Level '+L1+' ('+(L1-L0)+' new point'+(L1-L0>1?'s':'')+' to spend)</span>':' &middot; Level '+L1);};
   show();setTimeout(show,2500);setTimeout(show,6000);}catch(e){}};}
+
+
+/* results screen: XP earned by everyone (bar graph), plus a level bar for the human players that fills, levels up and carries on */
+function xpGraph(rs){try{if(typeof G!=='undefined'&&G&&G.camp)return;const rows=rs&&rs.rows||[];if(!rows.some(r=>(r.xp|0)>0))return;
+  const rsk=document.getElementById('rsk'),card=rsk&&rsk.closest('.card');if(!card||document.getElementById('rxpg'))return;
+  const mx=Math.max(25,...rows.map(r=>r.xp|0)),guest=typeof ONM!=='undefined'&&ONM&&ONM.guest;
+  const lv=guest?[]:rows.filter(r=>r.human&&S.xp&&(r.xp|0)>=0);
+  const box=document.createElement('div');box.id='rxpg';box.style.cssText='margin-top:14px;border-top:1px solid #3b3431;padding-top:8px';
+  box.innerHTML='<div style="font-weight:700;color:#7dd3ff;margin-bottom:4px">XP earned this match</div>'
+   +rows.map(r=>'<div class="rrow"><img src="'+IMP[r.i]+'" width="28" height="28" alt=""><div class="rnm" style="width:80px"><b style="color:'+COL[r.i]+'">'+r.name+'</b><small>'+(r.human?'Player '+(r.i+1):'Bot')+'</small></div><div class="rbar"><div class="rfill" id="xg'+r.i+'" style="width:0;background:linear-gradient(#7dd3ff,#2f8fc9);transition:width .9s ease-out"></div></div><div class="rval" style="width:70px;text-align:right">+'+(r.xp|0)+' XP</div></div>').join('')
+   +lv.map(r=>'<div id="xl'+r.i+'" style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:.85rem"><b id="xlt'+r.i+'" style="color:#ffd23f"></b><span id="xlm'+r.i+'" style="color:#9fe870;font-weight:700"></span></div><div style="height:12px;border-radius:6px;background:#1d1511;border:1px solid #3a2a20;overflow:hidden;margin:2px 0"><div id="xlf'+r.i+'" style="height:100%;width:0;background:linear-gradient(#ffb64a,#d9741a)"></div></div><div id="xlx'+r.i+'" style="font-size:.75rem;color:#a39a93;text-align:right"></div></div>').join('');
+  card.insertBefore(box,rsk.parentNode);
+  const start=()=>{rows.forEach(r=>{const e=document.getElementById('xg'+r.i);if(e)e.style.width=Math.round((r.xp|0)/mx*100)+'%';});
+    lv.forEach(r=>{const i=r.i,gain=r.xp|0,now=S.xp[i]|0,b=(i==0&&typeof __xpSeen!=='undefined'&&__xpSeen!==null)?__xpSeen:Math.max(0,now-gain),a=b+gain;
+      const T=document.getElementById('xlt'+i),M=document.getElementById('xlm'+i),F=document.getElementById('xlf'+i),X=document.getElementById('xlx'+i);if(!T)return;
+      const segs=[];let L=lvlOf(b),cur=b;for(;;){const lo=xpCum(L),hi=L>=100?lo+1:xpCum(L+1),top=Math.min(a,hi),up=L<100&&a>=hi;segs.push({L,lo,hi,p0:(cur-lo)/(hi-lo)*100,p1:(top-lo)/(hi-lo)*100,up});if(!up)break;cur=hi;L++;}
+      let k=0;const step=()=>{const s=segs[k];if(!document.getElementById('xlf'+i))return;T.textContent='Level '+s.L;X.textContent='XP '+Math.round(Math.max(s.lo,Math.min(b,s.hi)))+' / '+s.hi;F.style.transition='none';F.style.width=Math.max(0,s.p0)+'%';void F.offsetWidth;F.style.transition='width '+(s.up?.8:1)+'s ease-out';F.style.width=Math.max(0,Math.min(100,s.p1))+'%';
+        setTimeout(()=>{const e=document.getElementById('xlf'+i);if(!e)return;X.textContent=(s.up?'':'XP '+Math.min(a,s.hi)+' / '+s.hi);if(s.up){k++;M.innerHTML='LEVEL UP! Level '+segs[k].L;F.style.transition='none';setTimeout(step,650);}else{if(!M.innerHTML)M.innerHTML=gain>0?'+'+gain+' XP':'';T.textContent='Level '+s.L;}},s.up?900:1100);};
+      if(gain>0&&a>b)step();else{const s=segs[0];T.textContent='Level '+s.L;F.style.width=Math.max(0,s.p0)+'%';X.textContent='XP '+b+' / '+s.hi;}});};
+  const tm=setInterval(()=>{const g=document.getElementById('rgo');if(!g){clearInterval(tm);return;}if(!g.disabled){clearInterval(tm);start();}},200);}catch(e){}}
+{const _sr5=showResults;showResults=function(rs,m){_sr5.call(this,rs,m);xpGraph(rs);};}
 
 /* test aid for offline play: add ?xptest=700 to the address to set your XP (and ?gold=5000 for gold) */
 try{const _q=new URLSearchParams(location.search),_x=_q.get('xptest'),_g=_q.get('gold');if(_x!==null&&/^\d+$/.test(_x)){S.xp=S.xp||[];S.xp[0]=Math.min(1e6,+_x);save();}if(_g!==null&&/^\d+$/.test(_g)){S.w[0]=Math.min(1e7,+_g);save();}try{renderImp();shop();}catch(e){}}catch(e){}
