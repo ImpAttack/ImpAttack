@@ -4043,30 +4043,13 @@ const ONL={role:null,peers:[],onmsg:null};
   el.addEventListener('click',e=>{const t=e.target.closest('[data-o]');if(!t){if(e.target===el)el.classList.remove('on');return;}onlAct(t.dataset.o,+t.dataset.i,t);});})();
 document.getElementById('onl').addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-oc]');if(!t)return;const a=t.dataset.oc,v=t.type=='checkbox'?t.checked:+t.value;
   if(a=='srvsn')SRV.soloN=v;else if(a=='srvch')srvSend({ctl:'look',ch:v});else if(a=='srvcol')srvSend({ctl:'look',colr:v});else if(a=='srvpub')srvSend({ctl:'pub',v});});
-const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
 const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const unb64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u;};
-async function oEnc(o){const j=JSON.stringify(o);try{const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(new TextEncoder().encode(j));w.close();return 'Z'+b64(new Uint8Array(await new Response(cs.readable).arrayBuffer()));}catch(e){return 'T'+b64(new TextEncoder().encode(j));}}
-async function oDec(s){s=(s||'').replace(/\s+/g,'');if(!s)throw 0;const k=s[0],u=unb64(s.slice(1));if(k=='T')return JSON.parse(new TextDecoder().decode(u));
-  const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u);w.close();return JSON.parse(new TextDecoder().decode(new Uint8Array(await new Response(ds.readable).arrayBuffer())));}
-function oIce(pc){return new Promise(r=>{if(pc.iceGatheringState=='complete')return r();const f=()=>{if(pc.iceGatheringState=='complete'){pc.removeEventListener('icegatheringstatechange',f);r();}};pc.addEventListener('icegatheringstatechange',f);setTimeout(r,4500);});}
 function oSend(p,m,rel){const ch=rel?p.r:p.u;if(ch&&ch.readyState=='open'){try{ch.send(typeof m=='string'||m instanceof ArrayBuffer?m:JSON.stringify(m));return true;}catch(e){}}return false;}
 async function onZip(str){const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(new TextEncoder().encode(str));w.close();return await new Response(cs.readable).arrayBuffer();}
 async function onUnzip(buf){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(new Uint8Array(buf));w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer());}
 function oSendMany(ps,str,rel){if(!ps.length)return;if(str.length<400||typeof CompressionStream=='undefined'){for(const p of ps)oSend(p,str,rel);return;}onZip(str).then(b=>{ONM.bytes+=b.byteLength*ps.length;for(const p of ps)oSend(p,b,rel);}).catch(()=>{for(const p of ps)oSend(p,str,rel);});}
 function oSendAll(m,rel){for(const p of ONL.peers)oSend(p,m,rel);}
-function oWire(p){const hook=ch=>{ch.binaryType='arraybuffer';ch.onmessage=e=>{if(typeof e.data!='string'){onUnzip(e.data).then(t=>{let m;try{m=JSON.parse(t);}catch(x){return;}if(ONL.onmsg)ONL.onmsg(p,m);}).catch(()=>{});return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}
-      if(m.t=='p'){oSend(p,{t:'q',s:m.s});return;}
-      if(m.t=='q'){const d=performance.now()-m.s;p.rtt=p.rtt==null?d:p.rtt*.7+d*.3;const el=document.getElementById('onr_'+p.n);if(el)el.textContent=Math.round(p.rtt)+' ms';return;}
-      if(ONL.onmsg)ONL.onmsg(p,m);};
-    ch.onopen=()=>{if(p.u&&p.u.readyState=='open'&&p.r&&p.r.readyState=='open'&&p.st!='open'){p.st='open';oStats(p);if(ONL.role=='guest'){try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}p.iv=setInterval(()=>{oSend(p,{t:'p',s:performance.now()});},1000);onlRender();}};
-    ch.onclose=()=>{if(p.st=='open'){p.st='closed';clearInterval(p.iv);onlRender();}};};
-  if(p.u)hook(p.u);if(p.r)hook(p.r);
-  p.pc.ondatachannel=e=>{if(e.channel.label=='u')p.u=e.channel;else p.r=e.channel;hook(e.channel);};
-  p.pc.onconnectionstatechange=()=>{const s=p.pc.connectionState;if(s=='failed'||s=='disconnected'||s=='closed'){if(p.st!='closed'){p.st=s=='failed'?'fail':'closed';clearInterval(p.iv);onlRender();}}};}
-async function oStats(p){try{const st=await p.pc.getStats();let pair=null;st.forEach(r=>{if(r.type=='candidate-pair'&&r.state=='succeeded'&&(r.nominated||!pair))pair=r;});
-    if(pair){const lc=st.get(pair.localCandidateId),rc=st.get(pair.remoteCandidateId),t=(lc&&lc.candidateType)||'',t2=(rc&&rc.candidateType)||'';p.link=(t=='relay'||t2=='relay')?'relayed':(t=='host'&&t2=='host')?'same network (direct)':'internet (direct)';onlRender();}}catch(e){}}
-function oNewPeer(){const n=ONL.peers.length?Math.max(...ONL.peers.map(p=>p.n))+1:1,p={n,pc:new RTCPeerConnection({iceServers:ICE}),st:'wait',rtt:null,link:''};ONL.peers.push(p);return p;}
 async function onlAct(a,i,t){
   const body=document.getElementById('onbody');
   if(a=='close'){document.getElementById('onl').classList.remove('on');return;}
@@ -4093,38 +4076,11 @@ async function onlAct(a,i,t){
     if(a=='srvjoin'){const c=val('onroom').trim().toUpperCase();if(c.length!=4){SRV.err='Type the 4-letter room code.';onlRender();return;}SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:c});onlRender();return;}
     return;}
   if(a=='srvstart'){const sel=document.getElementById('onn'),p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:sel?+sel.value:4,o:srvOpts()},true);return;}
-  if(!window.RTCPeerConnection){const R=window.webkitRTCPeerConnection||window.mozRTCPeerConnection;if(R)window.RTCPeerConnection=R;}
-  {let why='';if(!window.RTCPeerConnection)why='RTCPeerConnection is missing';else{try{const t=new RTCPeerConnection({iceServers:ICE});t.close();}catch(e){why='creating a connection failed: '+(e&&e.name||e)+' '+(e&&e.message||'');}}
-   if(why){let fr='?';try{fr=window.self!==window.top?'yes':'no';}catch(e){fr='yes';}
-     body.innerHTML='<p style="color:#ff8a8a"><b>Online play cannot start on this device.</b></p><p style="line-height:1.5">The page where the game runs is not allowed to make direct peer connections here. This often happens inside an app\'s built-in viewer. Try opening the game in a regular browser (Chrome, Safari or Firefox) and tell me if it still fails.</p><p style="font:11px monospace;color:#c8b49a;word-break:break-all">'+[why,'secure page: '+(window.isSecureContext?'yes':'no'),'inside a frame: '+fr,'WebSocket: '+(window.WebSocket?'yes':'no'),'browser: '+navigator.userAgent].join('<br>').replace(/</g,'&lt;').replace(/&lt;br>/g,'<br>')+'</p>';ONL.role=null;return;}}
-  if(a=='host'){ONL.role='host';ONL.peers=[];oNewPeer();onlRender();return;}
-  if(a=='add'){if(ONL.peers.filter(p=>p.st!='closed'&&p.st!='fail').length>=7)return;oNewPeer();onlRender();return;}
-  if(a=='accept'){const p=ONL.peers.find(q=>q.n==i),ta=body.querySelector('#onin_'+i);try{const off=await oDec(ta.value);oWire(p);await p.pc.setRemoteDescription({type:'offer',sdp:off.s});const ans=await p.pc.createAnswer();await p.pc.setLocalDescription(ans);await oIce(p.pc);p.code=await oEnc({s:p.pc.localDescription.sdp});p.st='ans';}catch(e){p.err='That code did not work. Ask them for a new one.';}onlRender();return;}
-  if(a=='join'){ONL.role='guest';ONL.peers=[];const p=oNewPeer();p.st='make';onlRender();
-    try{p.u=p.pc.createDataChannel('u',{ordered:false,maxRetransmits:0});p.r=p.pc.createDataChannel('r');oWire(p);const off=await p.pc.createOffer();await p.pc.setLocalDescription(off);await oIce(p.pc);p.code=await oEnc({s:p.pc.localDescription.sdp});p.st='code';}catch(e){p.st='fail';}onlRender();return;}
-  if(a=='connect'){const p=ONL.peers[0],ta=body.querySelector('#onin_0');try{const ans=await oDec(ta.value);await p.pc.setRemoteDescription({type:'answer',sdp:ans.s});p.st='link';p.err='';}catch(e){p.err='That code did not work. Check you pasted the whole reply.';}onlRender();return;}
-  if(a=='copy'){const ta=body.querySelector('#onout_'+i);if(ta){ta.select();try{await navigator.clipboard.writeText(ta.value);t.textContent='Copied';}catch(e){document.execCommand&&document.execCommand('copy');t.textContent='Copied';}}return;}}
+}
 function onlRender(){const body=document.getElementById('onbody');if(!body)return;const lv=document.getElementById('onleave');if(lv)lv.style.display=ONL.role?'':'none';
-  const TA='style="width:100%;box-sizing:border-box;height:70px;font:11px monospace;background:#120c09;color:#cfc6e0;border:2px solid #050303;box-shadow:inset 0 0 0 1px #6a5646;border-radius:6px"';
-  const lk=p=>p.link?' · '+p.link:'';let h='';
-  if(!ONL.role)h='<p style="line-height:1.5">Play with friends over the internet. One player <b>hosts</b>, up to 7 friends <b>join</b>. There is no server: you swap two short codes by message (text, chat, anything). Once connected, the game will run on the host\'s device.</p><p style="color:#c8b49a">This is the connection test for now: it shows whether you can connect and how fast.</p><button data-o="host">Host a game</button> <button data-o="join">Join a game</button>';
+  let h='';
   if(!ONL.role)h=(SRV.err?'<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>':'')+srvBox('Every match is hosted on the server: accounts, public rooms, and solo matches that earn money.<div style="margin:8px 0"><button data-o="srvopen">Open the server lobby</button></div><details><summary style="cursor:pointer;color:#c8b49a">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"></details>');
   else if(ONL.role=='srv')h=(SRV.room?srvLobbyHtml():SRV.view=='shop'&&SRV.acct?srvShopHtml():srvHomeHtml())+'<div style="margin-top:8px"><small style="color:#c8b49a">'+(SRV.acct?'The server runs the match. Money and items are kept on your account.':'Playing as a guest: money and items are saved on this device after each match.')+'</small></div>';
-  else if(ONL.role=='host'){h='<b>You are hosting.</b> For each friend: they press Join, copy their code to you, you paste it below and send back the reply.';
-    for(const p of ONL.peers){h+='<div style="margin:10px 0;padding:8px;border:1px solid #3a2a20;border-radius:8px"><b>Friend '+p.n+'</b> ';
-      if(p.st=='wait')h+='<br>1. Paste their code:<textarea id="onin_'+p.n+'" '+TA+'></textarea><button data-o="accept" data-i="'+p.n+'">Make reply</button>';
-      else if(p.st=='ans')h+='<br>2. Send them this reply, then wait:<textarea id="onout_'+p.n+'" readonly '+TA+'>'+p.code+'</textarea><button data-o="copy" data-i="'+p.n+'">Copy reply</button> <span style="color:#c8b49a">Waiting for them to connect...</span>';
-      else if(p.st=='open')h+='<span style="color:#7dff9a">connected</span> · ping <b id="onr_'+p.n+'">'+(p.rtt==null?'...':Math.round(p.rtt)+' ms')+'</b>'+lk(p);
-      else h+='<span style="color:#ff8a8a">'+(p.st=='closed'?'disconnected':'could not connect')+'</span>';
-      if(p.err)h+='<div style="color:#ff8a8a">'+p.err+'</div>';h+='</div>';}
-    if(ONL.peers.filter(p=>p.st!='closed'&&p.st!='fail').length<7)h+='<button data-o="add">Add another friend</button>';
-    {const lv=ONL.peers.filter(p=>p.st=='open').length;if(lv&&!ONM.active){const hn=lv+1;let o='';for(let n=hn;n<=8;n++)o+='<option value="'+n+'"'+(n==Math.max(hn,ONM.n)?' selected':'')+'>'+n+'</option>';h+='<div style="margin-top:12px;padding:10px;border:1px solid #6a5a2a;border-radius:8px;background:#241d10"><b>Ready to play</b> ('+hn+' players connected)<br>Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="ostart" style="margin-left:6px">Start online match</button>'+ONL.peers.filter(p=>p.st=="open"&&p.ver&&p.ver!==ONBUILD).map(p=>'<div style="color:#ffb86b">Friend '+p.n+' has a different game version. Ask them to reload the page.</div>').join('')+'</div>';}else if(ONM.active)h+='<p style="color:#7dff9a">A match is running.</p>';}}
-  else{const p=ONL.peers[0];h='<b>Joining a game.</b> ';
-    if(p.st=='make')h+='Making your code...';
-    else if(p.st=='code'||p.st=='link')h+='<br>1. Send this code to the host:<textarea id="onout_0" readonly '+TA+'>'+p.code+'</textarea><button data-o="copy" data-i="0">Copy code</button><br><br>2. Paste their reply:<textarea id="onin_0" '+TA+'></textarea><button data-o="connect">Connect</button>'+(p.st=='link'?' <span style="color:#c8b49a">Connecting...</span>':'');
-    else if(p.st=='open')h+='<span style="color:#7dff9a">Connected to the host</span> <div style="margin:8px 0;color:#ffd23f">Waiting for the host to start the match...</div> · ping <b id="onr_'+p.n+'">'+(p.rtt==null?'...':Math.round(p.rtt)+' ms')+'</b>'+lk(p);
-    else h+='<span style="color:#ff8a8a">'+(p.st=='closed'?'The host disconnected.':'Could not connect. Try again with new codes.')+'</span>';
-    if(p.err)h+='<div style="color:#ff8a8a">'+p.err+'</div>';}
   const keep={};body.querySelectorAll('textarea[id^=onin_]').forEach(t=>keep[t.id]=t.value);body.innerHTML=h;for(const k in keep){const t=body.querySelector('#'+k);if(t)t.value=keep[k];}}
 
 
