@@ -68,7 +68,7 @@ function clean(p) {
 }
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
 function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw); return a || b; }
-/* one-time move to the new-start rules (nc): every primary and secondary weapon goes to capacity 0. Each unit of capacity taken is refunded $500 in cash,
+/* one-time move to the new-start rules (nc): every primary and secondary weapon goes to capacity 0. Each unit of capacity taken is refunded $250 in cash,
    and anything held of those weapons is refunded at its price. Capacity points that were spent come back as free points by themselves. */
 function migrateNc(raw) {
   if (raw.nc) return false;
@@ -78,7 +78,7 @@ function migrateNc(raw) {
     const n = int(raw.inv[k], 0, 999, 0); if (n > 0) { refund += n * t.c; delete raw.inv[k]; }
     raw.cap[k] = -1;
   }
-  refund += taken * 500; raw.bp = {}; raw.nc = 1;
+  refund += taken * 250; raw.bp = {}; raw.nc = 1;
   raw.w = int((+raw.w || 0) + refund, 0, MAX_CASH, 0); return true;
 }
 function migrate1(raw) {
