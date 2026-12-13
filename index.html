@@ -2263,6 +2263,26 @@ function drawNpcBars(){
   for(const m of G.mons||[]){if(!m.alive||!vs(m.x,m.y)||(m.k=='mol'&&m.st!='up'))continue;const big=m.k=='gol';npcBar(m.rx*T+20,m.ry*T+(big?-2:2),m.hp,m.max,big?38:28,big?'#d0883a':m.k=='mol'?'#c9a26a':'#d9534f');}
   for(const m of G.mimics||[]){if(!m.alive||!vs(m.x,m.y))continue;npcBar(m.rx*T+20,m.ry*T+2,m.hp,m.max,28,'#e3b341');}
 }
+var NPS={gol:{u:'golem/walk.webp',S:160,D:104,fb:.89,st:.62,sh:[17,5]},spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]}};
+var NPT=null;
+function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;
+  if(!c.img){c.img=new Image();c.img.onload=()=>{c.ok=1;c.nw=Math.round(c.img.width/c.S)-1;};c.img.src=c.u;}
+  if(!c.ok)return false;
+  const dx=m.rx-(m.lx===undefined?m.rx:m.lx),dy=m.ry-(m.ly===undefined?m.ry:m.ly);m.lx=m.rx;m.ly=m.ry;
+  const d=Math.hypot(dx,dy);
+  if(d>.0008&&d<2){m.sfx=dx/d;m.sfy=dy/d;m.dph=(m.dph||0)+d/c.st;m.mvT=performance.now();}
+  else if(m.sfx===undefined){m.sfx=m.fx||1;m.sfy=m.fy||0;}
+  if(m.fx<0)g.scale(-1,1);
+  const moving=performance.now()-(m.mvT||0)<160;
+  const ND=16,row=((Math.round(Math.atan2(m.sfx,m.sfy)/(2*Math.PI)*ND)%ND)+ND)%ND;
+  const col=moving?Math.floor(((m.dph%1)+1)%1*c.nw)%c.nw:c.nw,S=c.S,D=c.D;
+  ell(0,12,c.sh[0],c.sh[1],'rgba(0,0,0,.42)');
+  const x=-D/2,y=12-c.fb*D;
+  if(fl){if(!NPT){NPT=document.createElement('canvas');}if(NPT.width!=S||NPT.height!=S){NPT.width=S;NPT.height=S;}
+    const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,col*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;
+    g.drawImage(NPT,0,0,S,S,x,y,D,D);}
+  else g.drawImage(c.img,col*S,row*S,S,S,x,y,D,D);
+  return true;}
 function drawMons(){const T0=performance.now()/1000;
   for(const m of G.mons||[]){if(!m.alive&&m.dead<=0)continue;
     if(m.k=='bat'){for(const q of m.tr){if(!vs(Math.round(q.x),Math.round(q.y)))continue;const a=Math.min(1,q.t/3.2)*.35;g.fillStyle='rgba(150,220,60,'+a.toFixed(2)+')';g.beginPath();g.arc(q.x*T+20+Math.sin(q.t*5)*3,q.y*T+20,10+(3.2-q.t)*2.5,0,7);g.fill();}}
@@ -2285,7 +2305,8 @@ function drawMons(){const T0=performance.now()/1000;
       continue;}
     const al=m.alive?1:Math.max(0,m.dead/.6);g.save();g.globalAlpha=al;const fl=m.fl>0,cx=m.rx*T+20,by=m.ry*T+22;g.translate(cx,by);if(m.fx<0)g.scale(-1,1);{const k=m.wu>0?1-m.wu/.28:m.fz>0?1-m.fz/.7:m.web>0?1-m.web/.7:m.sw>0?1-m.sw/.7:0;if(k>0){if(m.k=='gol')g.scale(1-.1*k,1+.18*k);else g.scale(1+.18*k,1-.22*k);if(k>.55&&Math.floor(performance.now()/90)%2){g.fillStyle='rgba(255,60,40,.28)';g.beginPath();g.arc(0,-4,16,0,7);g.fill();}}}
     const col=(a)=>fl?'#fff':a;
-    if(m.k=='rat'){const lg=Math.sin(m.t*20)*2;ell(0,11,9,3,'rgba(0,0,0,.4)');
+    if(npcSpr(m,fl)){}
+    else if(m.k=='rat'){const lg=Math.sin(m.t*20)*2;ell(0,11,9,3,'rgba(0,0,0,.4)');
       g.strokeStyle='#d9a0a0';g.lineWidth=2;g.beginPath();g.moveTo(-8,3);g.quadraticCurveTo(-16,6+lg,-15,-2);g.stroke();
       g.fillStyle=col('#6e5d4e');g.beginPath();g.ellipse(-1,3,9,6,0,0,7);g.fill();g.fillStyle=col('#85715d');g.beginPath();g.ellipse(7,1,5.5,4.5,0,0,7);g.fill();
       g.fillStyle=col('#a88e8e');g.beginPath();g.arc(4,-3,2.6,0,7);g.arc(8,-3.5,2.4,0,7);g.fill();g.fillStyle='#ff3b30';g.beginPath();g.arc(8,0,1.3,0,7);g.fill();g.fillStyle='#e8a0a0';g.beginPath();g.arc(12,2,1.4,0,7);g.fill();
@@ -4614,10 +4635,12 @@ function wormPlan(){const w=G.worm,sd=Math.floor(Math.random()*4);w.v=sd<2;w.s=s
 function wormBody(w){const out=[],n=w.e.length;for(let i=Math.max(0,n-WORM.len);i<n;i++)out.push(w.e[i]);return out;}
 function wormKeys(w){const set=new Set();for(const[a,c]of wormBody(w)){if(a<1||a>w.amax)continue;for(let k=-2;k<=1;k++){const[x,y]=wormTile(w,a,c+k);if(x>=1&&y>=1&&x<=W-2&&y<=H-2)set.add(x+','+y);}}return set;}
 function wormCarve(w,a,c){let n=0;if(a<1||a>w.amax)return;for(let k=-2;k<=1;k++){const[x,y]=wormTile(w,a,c+k);if(x<1||y<1||x>W-2||y>H-2||wormForbid(x,y))continue;
-    if(G.grid[y][x]>=2&&G.grid[y][x]!==4){G.grid[y][x]=0;G.hp[y][x]=0;n++;if(G.mim)G.mim.delete(x+','+y);if(DUST.length<140)for(let q=0;q<2;q++)DUST.push({x:x+Math.random()-.5,y:y+Math.random()-.5,t:performance.now(),life:700,r:6,a:.55,c:'176,146,96'});}
+    if(G.grid[y][x]>=2&&G.grid[y][x]!==4){if(G.grid[y][x]==6){w.vein=(w.vein||0)+1;if(w.vein%3==1)note(x,y,'Gold vein devoured!','#ffd23f');}G.grid[y][x]=0;G.hp[y][x]=0;n++;if(G.mim)G.mim.delete(x+','+y);if(DUST.length<140)for(let q=0;q<2;q++)DUST.push({x:x+Math.random()-.5,y:y+Math.random()-.5,t:performance.now(),life:700,r:6,a:.55,c:'176,146,96'});}
     const mn=(G.mines||[]);G.mines=mn.filter(m=>!(m.x==x&&m.y==y));}
   return n;}
 function wormKill(w){const set=wormKeys(w),has=(x,y)=>set.has(x+','+y);
+  {let eaten=0,val=0,fx=null;G.tr=G.tr.filter(t=>{if(!has(t.x,t.y))return true;eaten++;val+=t.v||0;if(!fx)fx=t;return false;});
+   if(eaten){w.gob=(w.gob||0)+val;note(fx.x,fx.y,'Gobbled $'+val+'!','#ffd23f');sfx('dirt',fx.x,fx.y,true);try{if(DUST.length<140)for(let q=0;q<4;q++)DUST.push({x:fx.x+Math.random()-.5,y:fx.y+Math.random()-.5,t:performance.now(),life:800,r:7,a:.6,c:'255,210,70'});}catch(e){}}}
   for(const p of G.ps)if(p.alive&&has(p.x,p.y)){if(p.ug)p.ug=null;note(p.x,p.y,'Eaten by the Sand Worm!','#e9c27a');kill(p,null);}
   for(const b of G.bosses||[])if(b.alive&&has(b.x,b.y)){b.hp=0;b.alive=false;b.dead=2.5;note(b.x,b.y,'Knight swallowed!','#e9c27a');sfx('boom',b.x,b.y,true);}
   for(const m of G.mons||[])if(m.alive&&has(m.x,m.y))monKill(m,null,false);
