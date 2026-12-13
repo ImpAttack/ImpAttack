@@ -57,6 +57,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff}
 #impw{position:relative;width:100%;max-width:300px}
 .arr{position:absolute;top:38%;width:38px;height:60px;padding:0;font-size:1.8rem;line-height:1;background:rgba(0,0,0,.55);cursor:pointer}.arr.l{left:-4px}.arr.r{right:-4px}.arr:hover{border-color:var(--lamp)}
 .dia{display:flex;justify-content:center;align-self:center;gap:3px;margin:2px auto;width:100%;font-size:15px;line-height:1}.dia i{font-style:normal;color:#5a4a40}.dia i.f{color:#5fe3ff;text-shadow:0 0 5px #2aa9d6}.dia i.g{color:#6b625c;opacity:.7}.dia i.o{color:#ffd23f;text-shadow:0 0 7px #ffb000,0 0 2px #fff3a0}.bd{color:#5fe3ff;text-shadow:0 0 5px #2aa9d6;margin-right:3px}
+.mx{border-radius:50%;background:radial-gradient(circle,rgba(255,214,70,.6) 0,rgba(255,170,20,.32) 45%,rgba(255,170,20,0) 72%);box-shadow:0 0 14px 3px rgba(255,190,40,.35)}
 .dia i.r{color:#ff3b3b;text-shadow:0 0 6px #c00}
 .alc{display:inline-flex;gap:6px;align-items:center}.alc button{min-width:34px;font-weight:700}
 .ldt{display:flex;gap:4px;justify-content:center;width:100%;margin-top:6px}.ldt button{flex:1 1 0;min-width:0;padding:5px 2px;border-radius:8px;border:1px solid #4a3a30;background:#241a16;color:#cdbfae;font:600 12px system-ui,sans-serif;cursor:pointer}.ldt button.on{background:#6a3a14;border-color:#ff9a3a;color:#fff;box-shadow:0 0 8px #ff8a2a66}.ldt+.hint{margin-top:2px}
@@ -2422,7 +2423,8 @@ let PK=null;const pickEl=document.createElement('div');pickEl.id='pick';pickEl.c
 function openPick(kind,arg){PK={kind,arg};renderPick();pickEl.classList.add('on');}
 function closePick(){PK=null;pickEl.classList.remove('on');}
 function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;let title='',sub='',body='';
-  const card=(t,btn,on)=>'<div class="item'+(on?' eqd':'')+'"><img src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+(t.d||'')+'</small>'+btn+'</div>';
+  const mxd=k=>{const w=WEAPONS.find(x=>x.k==k);return w&&w.t!='base'&&((((S.cap||[])[i])||{})[k]|0)+1>=capOf(k);};
+  const card=(t,btn,on)=>'<div class="item'+(on?' eqd':'')+'"><img'+(mxd(t.k)?' class="mx"':'')+' src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+(t.d||'')+'</small>'+btn+'</div>';
   if(PK.kind=='cell'){const lay=S.lair[i]||{},cur=lay[PK.arg],ct=cur&&ALLP.find(x=>x.k==cur);
     title='Lair tile';sub=ct?'Now: '+ct.n+'. Pick something else to swap it (you get the old one refunded).':'This tile is empty. You pay when you build, and the layout is kept for every match.';
     const pc=t=>{const q=placeInfo(PK.arg,t.k),on=cur==t.k;return card(t,'<span>$'+t.c+'</span><button data-pl="'+t.k+'"'+(on||!q.ok?' disabled':'')+'>'+(on?'Built here':'Build')+'</button>',on);};
@@ -2444,8 +2446,8 @@ pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target=
   if(d.eq){const w=WEAPONS.find(x=>x.k==d.eq);eq(i,w.t);S.sel[i][w.t]=d.eq;save();closePick();shop();return;}
   if(d.k){const t=ITEMS.find(x=>x.k==d.k);if(!PTUP(d.k)&&S.w[i]>=t.c&&own0(i,d.k)<capP(i,d.k)){S.w[i]-=t.c;S.inv[i][d.k]=own0(i,d.k)+1;save();shop();renderLair();}}};
 const own0=(i,k)=>S.inv[i][k]||0;
-function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');if(!el)return;const cd=CHARS[CHR[0]],bw=WEAPONS.find(w=>w.k==cd.buff);{const w=document.getElementById('impw');if(w)w.classList.toggle('big',cd.n!=='Diggler');w.style.setProperty('--ms',cd.n==='Grudge'?1.44:(cd.n==='Galvic'||cd.n==='Glutt')?1.0:1.2);}/* menu model is drawn 20% bigger, except Diggler */
-  const slots=[['main','c','Primary'],['sec','f','Secondary'],['buff','z','Buff']].map(([c,kk,lb])=>{const k=eq(i,c),w=WEAPONS.find(x=>x.k==k),n=c=='buff'?capP(i,k):Math.min(capP(i,k),S.inv[i][k]||0);return '<button class="slot" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><img src="'+ICO[k]+'" alt=""><b>'+w.n+'</b><span>x'+n+'</span>'+dia(((((S.cap||[])[i])||{})[k]|0)+1,capOf(k),1)+'<em>'+(c=='buff'?'built in: always full':'tap to change')+'</em></button>';}).join('');
+function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');if(!el)return;const cd=CHARS[CHR[0]],bw=WEAPONS.find(w=>w.k==cd.buff);{const w=document.getElementById('impw');if(w)w.classList.add('big');w.style.setProperty('--ms',cd.n==='Diggler'?.7:cd.n==='Grudge'?1.44:(cd.n==='Galvic'||cd.n==='Glutt')?1.0:1.2);}/* menu model is drawn 20% bigger, except Diggler */
+  const slots=[['main','c','Primary'],['sec','f','Secondary'],['buff','z','Buff']].map(([c,kk,lb])=>{const k=eq(i,c),w=WEAPONS.find(x=>x.k==k),n=c=='buff'?capP(i,k):Math.min(capP(i,k),S.inv[i][k]||0);return '<button class="slot" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><img'+(w.t!='base'&&((((S.cap||[])[i])||{})[k]|0)+1>=capOf(k)?' class="mx"':'')+' src="'+ICO[k]+'" alt=""><b>'+w.n+'</b><span>x'+n+'</span>'+dia(((((S.cap||[])[i])||{})[k]|0)+1,capOf(k),1)+'<em>'+(c=='buff'?'built in: always full':'tap to change')+'</em></button>';}).join('');
   const up=UPG.map(u=>'<span>'+u.n+': '+(S.inv[i][u.k]||0)+'</span>').join('');
   const sw=PAL.map((p,k)=>'<button class="sw'+(k==(S.colr|0)?' on':'')+'" data-col="'+k+'" title="'+p[1]+'" aria-label="'+p[1]+'" style="background:'+p[0]+'"></button>').join('');
   loOf(i);const lcur=S.lc[i]|0,tabs='<div class="ldt">'+[0,1,2].map(k=>'<button data-ld="'+k+'" class="'+(k==lcur?'on':'')+'">Loadout '+(k+1)+'</button>').join('')+'</div><div class="hint" style="font-size:11px">Armoury in your lair swaps between these in a match</div>';
