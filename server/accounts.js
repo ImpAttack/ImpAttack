@@ -42,7 +42,16 @@ function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' 
   return { v: 2, nc: 1, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' } }; }
 const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
 /* Make any profile safe: only known items, counts within caps, valid selections. */
+/* the old internal weapon names are renamed to the in-game names; saved profiles are converted when they load */
+const RNK = {"big":"cave_in","cluster":"word_of_power","rocket":"boulder","mine":"lava_trap","laser":"lightning_strike","mush":"flesh_mushroom","slug":"cluster_slug","creeper":"silent_creeper","breath":"dragon_breath","plague":"disease","web":"spider_web","stone":"stoneskin","arms":"call_to_arms","armag":"armageddon","drain":"drain_life","sight":"sight_of_evil","spike":"spike_trap","stalac":"stalactite_rain","bone":"bone_spear","gaze":"gargoyle_gaze","fang":"wyrm_fang","egg":"rotten_egg","spore":"fungal_spores","tar":"tar_pit","wail":"banshee_wail","chain":"soul_chain","maw":"magma_maw","bats":"bat_swarm","idol":"cursed_idol","stomp":"quake_stomp","pact":"blood_pact","gloom":"gloom_shroud","spider":"crypt_spider","fatleg":"fat_leg"};
+function remapKeys(p) {
+  if (!p || typeof p != 'object') return p; const o = Object.assign({}, p);
+  for (const f of ['inv', 'cap', 'bp']) if (o[f] && typeof o[f] == 'object') { const r = {}; for (const k of Object.keys(o[f])) r[RNK[k] || k] = o[f][k]; o[f] = r; }
+  const sv = s => { if (!s || typeof s != 'object') return s; const r = {}; for (const k of Object.keys(s)) r[k] = RNK[s[k]] || s[k]; return r; };
+  if (o.sel) o.sel = sv(o.sel); if (Array.isArray(o.lo)) o.lo = o.lo.map(sv); return o;
+}
 function clean(p) {
+  p = remapKeys(p);
   p = p && typeof p == 'object' ? p : {}; const o = fresh(); o.cap = {}; /* a profile only keeps capacity 0 if it says so itself (nc marks the new-start rules; older rows never had capacity 0 as a start) */
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
@@ -87,7 +96,7 @@ function migrate1(raw) {
   for (const [k, t] of ITEM) { const n = int(raw.inv[k], 0, 999, 0); if (isWeapon(t) && n > 1) { refund += (n - 1) * t.c; raw.inv[k] = 1; } else if (isPtUp(t) && n > 0) { refund += n * t.c; delete raw.inv[k]; } }
   raw.w = int((+raw.w || 0) + refund, 0, MAX_CASH, 0); raw.v = 2; raw.xp = raw.xp || 0; raw.cap = raw.cap || {}; return true;
 }
-const profile = id => { const r = q.pGet.get(id); try { const raw = JSON.parse(r.json); const m = migrate(raw); const p = clean(raw); if (m) q.pSet.run(id, JSON.stringify(p), Date.now()); return p; } catch (e) { return fresh(); } };
+const profile = id => { const r = q.pGet.get(id); try { const raw = remapKeys(JSON.parse(r.json)); const m = migrate(raw) || r.json.indexOf('"rocket"') >= 0 || r.json.indexOf('"fatleg"') >= 0; const p = clean(raw); if (m) q.pSet.run(id, JSON.stringify(p), Date.now()); return p; } catch (e) { return fresh(); } };
 const saveProfile = (id, p) => q.pSet.run(id, JSON.stringify(clean(p)), Date.now());
 const NAME_RE = /^[A-Za-z0-9_-]{3,16}$/;
 const BAD = /(fuck|shit|cunt|nigg|fagg|rape|nazi|hitler)/i;

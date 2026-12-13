@@ -207,7 +207,9 @@ body:has(#menu.hide) #bgfx{display:none}
 #cmsg,#chold{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(86vw,440px)!important;max-width:none}#cmsg{top:auto!important;bottom:10px!important;transform:translateX(-50%)!important;padding:8px 12px!important;font-size:.82rem!important}@media(max-height:520px){#chold{width:min(60vw,400px)!important}#cmsg{width:min(46vw,360px)!important;font-size:.68rem!important;padding:4px 8px!important;bottom:6px!important}}
 .tb.hl{box-shadow:0 0 0 4px #ffd23f,0 0 26px 10px #ffd23f!important;animation:hlp .6s infinite alternate;z-index:60}@keyframes hlp{to{box-shadow:0 0 0 8px #fff,0 0 38px 16px #ffd23f}}
 #camptoast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#000c;border:2px solid #e8832f;color:#fff;padding:8px 16px;border-radius:8px;display:none;pointer-events:none}
-#bigrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%;margin:4px 0}#bigrow button{font-size:1rem;font-weight:bold;padding:12px 18px;min-height:46px;border:2px solid #e8832f;background:#2a1a0c;color:#ffd27a;border-radius:10px}#bigrow #campb{background:#e8832f;color:#1a0d02}</style></head><body>
+#bigrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%;margin:4px 0}#bigrow button{font-size:1rem;font-weight:bold;padding:12px 18px;min-height:46px;border:2px solid #e8832f;background:#2a1a0c;color:#ffd27a;border-radius:10px}#bigrow #campb{background:#e8832f;color:#1a0d02}#loadp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;display:none;padding:14px 26px;background:#1a0c08;border:2px solid #ff7a2e;border-radius:10px;color:#ffd9b0;font:700 18px/1 sans-serif;letter-spacing:.2em;box-shadow:0 0 22px rgba(255,110,30,.35);pointer-events:none}#loadp.on{display:block}#loadp i{font-style:normal;display:inline-block;animation:ldp 1s infinite}#loadp i:nth-child(2){animation-delay:.2s}#loadp i:nth-child(3){animation-delay:.4s}@keyframes ldp{0%,100%{opacity:.2}50%{opacity:1}}
+</style></head><body>
+<div id="loadp" class="on">LOADING<i>.</i><i>.</i><i>.</i></div>
 <div id="bgfx"></div>
 <div id="wrap"><canvas id="c" width="600" height="520" style="display:none"></canvas>
 <div id="touch"><div id="joy"><div id="knob"></div></div><div id="tbtns"><button class="tb" data-a="c"><img alt=""><span></span></button><button class="tb" data-a="f"><img alt=""><span></span></button><button class="tb" data-a="z"><img alt=""><span></span></button><button class="tb big" data-a="b"><img alt=""><span></span></button><button class="tb mini" data-a="r"><b>&#x27F3;</b></button></div></div>
@@ -291,36 +293,36 @@ body:has(#menu.hide) #bgfx{display:none}
 let W=41,H=35;const T=40,cv=document.getElementById('c');let g=cv.getContext('2d');const g0=g;let Z=.5,VW=600,VH=520;
 const COL=['#4cc9f0','#f72585','#b5e48c','#ffd166','#c77dff','#ff7b00','#cfd6e0','#2ec4b6'];
 const CHARS=[
- {n:'Diggler',type:'Digger',body:'#6b4a2a',buff:'mush',shape:'classic',info:'Very small, but can DIG through tiles with EASE!',tag:'Very small, but can DIG through tiles with EASE!',sz:.85,bx:13,by:11,hx:10,hy:9.5,hl:1,horn:.53,ear:1,tail:1,d3:{k:1,br:1.05,hr:.92,hy:1.55,ly:-1.12,hn:1,hs:.2,ear:1,tl:1,al:1}},
+ {n:'Diggler',type:'Digger',body:'#6b4a2a',buff:'flesh_mushroom',shape:'classic',info:'Very small, but can DIG through tiles with EASE!',tag:'Very small, but can DIG through tiles with EASE!',sz:.85,bx:13,by:11,hx:10,hy:9.5,hl:1,horn:.53,ear:1,tail:1,d3:{k:1,br:1.05,hr:.92,hy:1.55,ly:-1.12,hn:1,hs:.2,ear:1,tl:1,al:1}},
  {n:'Skrrt',type:'Lanky',body:'#3f5f2e',buff:'frenzy',shape:'lanky',info:'Tall and lanky, fast nimble, BURST SPEED',tag:'Tall and lanky, fast nimble, BURST SPEED',sz:1.02,bx:15.5,by:7.5,hx:8.5,hy:8,hl:1.55,horn:.3,ear:1.2,tail:1.6,d3:{k:1,br:.78,hr:.72,hy:1.95,ly:-1.55,hn:1.3,hs:.12,ear:1.1,tl:1.6,al:1.35}},
  {n:'Glutt',type:'Glutton',body:'#d19a1c',buff:'greed',shape:'round',info:'The GREEDIEST type of IMP, ever to have EXISTED',tag:'The GREEDIEST type of IMP, ever to have EXISTED',sz:1.05,bx:15,by:14,hx:9.5,hy:9.5,hl:.5,horn:.5,ear:.8,tail:.7,belly:1,d3:{k:1,br:1.4,hr:.8,hy:1.35,ly:-1.3,hn:.5,hs:.28,ear:.8,tl:.7,al:.8,belly:1}},
  {n:'Grudge',type:'Brute',body:'#7a2e2a',buff:'rage',shape:'brute',info:'Always ANGRY and packs an extra PUNCH',tag:'Always ANGRY and packs an extra PUNCH',sz:1.14,bx:14,by:14,hx:12,hy:11,hl:1.9,horn:.85,ear:1,tail:.6,spots:1,d3:{k:1.12,br:1.15,hr:1,hy:1.7,ly:-1.15,hn:1.8,hs:.3,ear:1,tl:.6,al:1.1,pads:1}},
  {n:'Sett',type:'Tiny',body:'#4a3a52',buff:'burrow',shape:'tiny',info:'Prefers to be in NARROW spaces, digs HOLES to travel.',tag:'Prefers to be in NARROW spaces, digs HOLES to travel.',sz:.8,bx:13,by:11,hx:11.5,hy:10.5,hl:.9,horn:.53,ear:1.1,tail:1,spikes:1,d3:{k:.8,br:1,hr:1.12,hy:1.5,ly:-1.12,hn:.9,hs:.2,ear:1.1,tl:1,al:.9,spikes:1}},
  {n:'Swoop',type:'Winged',body:'#556b2f',buff:'haste',shape:'winged',info:'Easily frightened, uses WING\'S, to get AWAY with SPEED',tag:'Easily frightened, uses WING\'S, to get AWAY with SPEED',sz:.95,bx:12,by:9,hx:9.5,hy:9,hl:1.1,horn:.53,ear:1.3,tail:1.3,wings:1,d3:{k:.95,br:.85,hr:.85,hy:1.55,ly:-1.12,hn:1,hs:.18,ear:1.3,tl:1.3,al:1,wings:1}},
- {n:'Panzer',type:'Slime',body:'#2f6a5a',buff:'stone',shape:'blob',info:'Massive creature with extra SHELL SCALES',tag:'Massive creature with extra SHELL SCALES',sz:1.05,bx:14,by:13,hx:10,hy:9.5,hl:0,horn:0,ear:.4,tail:.7,blob:1,d3:{k:1,br:1.3,hr:.88,hy:1.2,ly:-1.2,hn:0,hs:.2,ear:.4,tl:.7,al:.8,blob:1}},
+ {n:'Panzer',type:'Slime',body:'#2f6a5a',buff:'stoneskin',shape:'blob',info:'Massive creature with extra SHELL SCALES',tag:'Massive creature with extra SHELL SCALES',sz:1.05,bx:14,by:13,hx:10,hy:9.5,hl:0,horn:0,ear:.4,tail:.7,blob:1,d3:{k:1,br:1.3,hr:.88,hy:1.2,ly:-1.2,hn:0,hs:.2,ear:.4,tl:.7,al:.8,blob:1}},
  {n:'Galvic',type:'Demon',body:'#b8501e',buff:'magnet',shape:'bunny',info:'It is ATTRACTED to PRECIOUS METALS, and metals to IT.',tag:'It is ATTRACTED to PRECIOUS METALS, and metals to IT.',sz:.92,bx:12,by:10,hx:9,hy:9,hl:.6,horn:.4,ear:2.3,tail:.5,d3:{k:.95,br:.9,hr:.85,hy:1.5,ly:-1.2,hn:.4,hs:.14,ear:2.6,tl:.5,al:1,bunny:1}}];
 const PAL=[['#4cc9f0','Cyan'],['#f72585','Hot pink'],['#b5e48c','Lime'],['#ffd166','Gold'],['#c77dff','Violet'],['#ff7b00','Orange'],['#cfd6e0','Silver'],['#2ec4b6','Teal'],['#ff3b3b','Red'],['#3a6df0','Blue'],['#2fbf4a','Green'],['#d100d1','Magenta'],['#c08a5a','Tan'],['#ffffff','White'],['#ffb3c7','Blush']];
 const VAR=Array.from({length:8},()=>({sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0})),CHR=[0,1,2,3,4,5,6,7],BODY=CHARS.map(c=>c.body),NAMES=CHARS.map(c=>c.n);
 const SP=[[1,1],[39,33],[39,1],[1,33],[20,1],[20,33],[1,17],[39,17]];
 const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const KEYS=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',b:'Space',f:'KeyE',c:'KeyQ',z:'ShiftLeft',w:'Digit2'},{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',b:'Enter',f:'Slash',c:'Period',z:'ShiftRight',w:''}];
-const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fatleg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'}];
+const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'}];
 const WEAPONS=[
- {k:'big',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. 1 second cooldown.'},
- {k:'cluster',t:'sec',n:'Word of Power',c:200,d:'Five delayed bursts in a cross pattern. 5 second cooldown.'},
- {k:'rocket',t:'main',n:'Boulder',c:250,d:'A slow boulder rolls the way you face, shoving imps ahead of it. Pinned imps are pushed aside or squished. It stops at the first block and stays as a stone wall. 2 second cooldown.'},
- {k:'mine',t:'sec',n:'Lava Trap',c:150,d:'Armed after 1 second. Erupts when an enemy steps on it, then leaves a 3 by 3 pool of lava that burns anyone in it (20 per tick) for 8 seconds. 5 second cooldown.'},
- {k:'laser',t:'main',n:'Lightning Strike',c:300,d:'A thin bolt of lightning: 10 tiles, stops at the first block and cracks it, 35 damage. 3 second cooldown. It skips the tile right in front of you.'},
- {k:'mush',t:'buff',n:'Flesh Mushroom',c:100,d:'Eat it for 7 seconds of digging at double damage on blocks (80 per hit).'},
- {k:'slug',t:'sec',n:'Cluster Slug',c:200,d:'Drop a slug with a 2 second fuse. It blows up like a Small Bomb, then bounces 1 to 4 tiles away and blows up again, 4 to 5 bounces in all. Holds 2 charges, and each one recharges in 5 seconds.'},
- {k:'creeper',t:'sec',n:'Silent Creeper',c:180,d:'Poison gas seeps out behind you for the next 5 tiles you move to, even over water. Each cloud lasts 3 seconds and hurts anyone in it for 15 per tick, same as the Poison Gas Trap. It hurts you too if you walk back through it. 5 second cooldown after the trail ends.'},
+ {k:'cave_in',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. 1 second cooldown.'},
+ {k:'word_of_power',t:'sec',n:'Word of Power',c:200,d:'Five delayed bursts in a cross pattern. 5 second cooldown.'},
+ {k:'boulder',t:'main',n:'Boulder',c:250,d:'A slow boulder rolls the way you face, shoving imps ahead of it. Pinned imps are pushed aside or squished. It stops at the first block and stays as a stone wall. 2 second cooldown.'},
+ {k:'lava_trap',t:'sec',n:'Lava Trap',c:150,d:'Armed after 1 second. Erupts when an enemy steps on it, then leaves a 3 by 3 pool of lava that burns anyone in it (20 per tick) for 8 seconds. 5 second cooldown.'},
+ {k:'lightning_strike',t:'main',n:'Lightning Strike',c:300,d:'A thin bolt of lightning: 10 tiles, stops at the first block and cracks it, 35 damage. 3 second cooldown. It skips the tile right in front of you.'},
+ {k:'flesh_mushroom',t:'buff',n:'Flesh Mushroom',c:100,d:'Eat it for 7 seconds of digging at double damage on blocks (80 per hit).'},
+ {k:'cluster_slug',t:'sec',n:'Cluster Slug',c:200,d:'Drop a slug with a 2 second fuse. It blows up like a Small Bomb, then bounces 1 to 4 tiles away and blows up again, 4 to 5 bounces in all. Holds 2 charges, and each one recharges in 5 seconds.'},
+ {k:'silent_creeper',t:'sec',n:'Silent Creeper',c:180,d:'Poison gas seeps out behind you for the next 5 tiles you move to, even over water. Each cloud lasts 3 seconds and hurts anyone in it for 15 per tick, same as the Poison Gas Trap. It hurts you too if you walk back through it. 5 second cooldown after the trail ends.'},
  {k:'frenzy',t:'buff',n:'Frenzy',c:120,d:'Charge 3 tiles in a straight line, smashing any dirt or stone in your way. Carry at most 5. 4 second cooldown.'},
  {k:'burrow',t:'buff',n:'Burrow',c:200,d:'Dig underground and move freely for 5 seconds, then press again to surface on open floor. Your two holes become a teleport link anyone can use, as long as they are at least 4 tiles apart (closer ones fill back in). Stay under too long and you are sent back and the hole fills. Not usable while carrying a heart. Carry at most 1.'}];
 WEAPONS.push(
- {k:'breath',t:'main',n:'Dragon Breath',c:250,d:'Roar a cone of fire: 1 tile ahead, then 3 wide, 4 tiles deep. Burns anyone in it for 30 and scorches blocks for 30. Each lane stops at its first block. 4 second cooldown.'},
+ {k:'dragon_breath',t:'main',n:'Dragon Breath',c:250,d:'Roar a cone of fire: 1 tile ahead, then 3 wide, 4 tiles deep. Burns anyone in it for 30 and scorches blocks for 30. Each lane stops at its first block. 4 second cooldown.'},
  {k:'chicken',t:'main',n:'Chicken',c:300,d:'A bolt of range 8 that turns the first imp it hits into a chicken for 6 seconds: 10% faster than normal, but unable to dig, drop bombs or use weapons. Any other imp can stomp it dead by running onto it. Carry at most 1. 8 second cooldown.'},
- {k:'plague',t:'main',n:'Disease',c:280,d:'Throw a vial that rolls forward at the speed of a Boulder and shatters on the first block, imp or bomb into a 1 tile poison cloud (15 per tick for 3 seconds, like the Poison Gas Trap). An imp it hits directly also catches Disease: 5 damage a second for 8 seconds, passed on to any imp next to it. 6 second cooldown.'},
- {k:'web',t:'sec',n:'Spider Web',c:160,d:'Spin webs on your tile and the 2 tiles behind you (3 in a row). The first enemy to walk into each one is stuck for 3 seconds. They last 30 seconds. 2 second cooldown.'},
+ {k:'disease',t:'main',n:'Disease',c:280,d:'Throw a vial that rolls forward at the speed of a Boulder and shatters on the first block, imp or bomb into a 1 tile poison cloud (15 per tick for 3 seconds, like the Poison Gas Trap). An imp it hits directly also catches Disease: 5 damage a second for 8 seconds, passed on to any imp next to it. 6 second cooldown.'},
+ {k:'spider_web',t:'sec',n:'Spider Web',c:160,d:'Spin webs on your tile and the 2 tiles behind you (3 in a row). The first enemy to walk into each one is stuck for 3 seconds. They last 30 seconds. 2 second cooldown.'},
  
  );
 WEAPONS.push(
@@ -330,37 +332,37 @@ WEAPONS.push(
  {k:'greed',t:'buff',n:'Greed',c:120,d:'For 10 seconds all treasure and gold you pick up is worth 50% more. Carry at most 5.'});
 WEAPONS.push(
  {k:'haste',t:'buff',n:'Haste',c:120,d:'For 6 seconds you run about 40% faster. Carry at most 5.'},
- {k:'stone',t:'buff',n:'Stoneskin',c:140,d:'For 8 seconds you take half damage from bombs, fire and poison. Carry at most 5.'},
+ {k:'stoneskin',t:'buff',n:'Stoneskin',c:140,d:'For 8 seconds you take half damage from bombs, fire and poison. Carry at most 5.'},
  {k:'magnet',t:'buff',n:'Magnet',c:120,d:'For 8 seconds treasure within 3 tiles of you slides toward you. Carry at most 5.'});
 WEAPONS.push(
- {k:'arms',t:'main',n:'Call to Arms',c:200,d:'Blow the war horn: every enemy imp within 6 tiles is dragged up to 2 tiles toward you and dazed for 1.5 seconds. Wild monsters nearby are yanked toward you too. 7 second cooldown.'},
- {k:'armag',t:'main',n:'Armageddon',c:300,d:'Seven fireballs fall on random tiles within 5 tiles of you (never right next to you). Each shows a warning ring for about a second, then hits for 45. It can burn you too. Carry at most 3. 10 second cooldown.'},
- {k:'drain',t:'main',n:'Drain Life',c:250,d:'A dark bolt, range 6. It steals 25 health from the first imp or monster it hits and gives it to you. 5 second cooldown.'},
+ {k:'call_to_arms',t:'main',n:'Call to Arms',c:200,d:'Blow the war horn: every enemy imp within 6 tiles is dragged up to 2 tiles toward you and dazed for 1.5 seconds. Wild monsters nearby are yanked toward you too. 7 second cooldown.'},
+ {k:'armageddon',t:'main',n:'Armageddon',c:300,d:'Seven fireballs fall on random tiles within 5 tiles of you (never right next to you). Each shows a warning ring for about a second, then hits for 45. It can burn you too. Carry at most 3. 10 second cooldown.'},
+ {k:'drain_life',t:'main',n:'Drain Life',c:250,d:'A dark bolt, range 6. It steals 25 health from the first imp or monster it hits and gives it to you. 5 second cooldown.'},
  {k:'meteor',t:'main',n:'Meteor',c:300,d:'A target ring appears up to 5 tiles ahead, and 1.5 seconds later a meteor crashes down: 60 damage on the tile and 40 on the four tiles around it, and it cracks blocks. The tiles it hits stay split by glowing fissures for 10 seconds that burn for 10 per tick. Carry at most 10. Half a second cooldown.'},
- {k:'sight',t:'sec',n:'Sight of Evil',c:150,d:'For 6 seconds you see everything within 10 tiles, even through walls: every imp, monster and block. 8 second cooldown.'},
- {k:'spike',t:'sec',n:'Spike Trap',c:150,d:'A hidden trap on your tile, armed after 1 second. The first enemy to step on it takes 30 damage and is rooted for 1 second. Only you can see it. Lasts 60 seconds. 5 second cooldown.'});
+ {k:'sight_of_evil',t:'sec',n:'Sight of Evil',c:150,d:'For 6 seconds you see everything within 10 tiles, even through walls: every imp, monster and block. 8 second cooldown.'},
+ {k:'spike_trap',t:'sec',n:'Spike Trap',c:150,d:'A hidden trap on your tile, armed after 1 second. The first enemy to step on it takes 30 damage and is rooted for 1 second. Only you can see it. Lasts 60 seconds. 5 second cooldown.'});
 WEAPONS.push(
- {k:'stalac',t:'main',n:'Stalactite Rain',c:220,d:'Pick a 3 by 3 patch about 4 tiles ahead. A dark shadow grows on it for about a second, then stalactites crash down: 35 damage to any imp or monster on those tiles (never you), and 35 to every dirt or stone block in the patch. 6 second cooldown.'},
- {k:'bone',t:'main',n:'Bone Spear',c:200,d:'Hurl a bone spear down the lane: 7 tiles, 30 damage to every imp and monster in its path (it pierces them). It stops at the first block without cracking it. 3 second cooldown.'},
- {k:'gaze',t:'main',n:'Gargoyle Gaze',c:260,d:'A stony beam, range 8. The first imp it hits turns to a statue for 2 seconds: it cannot move, but it takes half damage. A monster it hits is frozen too. A Shield absorbs it. Carry at most 3. 9 second cooldown.'},
- {k:'fang',t:'main',n:'Wyrm Fang',c:240,d:'Rear back for half a second, then a huge fang stabs the 2 tiles in front of you for 45 damage, harder than a Slap. It cracks the first block it meets. 2 second cooldown.'},
- {k:'egg',t:'main',n:'Rotten Egg',c:280,d:'Lob an egg that lands up to 4 tiles ahead. 2 seconds later it hatches into 3 beetles that chase the nearest enemy imp for 5 seconds, stinging for 8 every half second. They never hurt you. Carry at most 5. 10 second cooldown.'},
- {k:'spore',t:'sec',n:'Fungal Spores',c:200,d:'A 3 wide cloud of spores drifts about 6 tiles ahead for 3 seconds. Any enemy imp it touches has reversed controls for 3 seconds. It never affects you. 8 second cooldown.'},
- {k:'tar',t:'sec',n:'Tar Pit',c:180,d:'A cross-shaped pool of tar 3 tiles ahead. Imps standing in it move at half speed. It lasts 6 seconds, but any fire that touches it sets the whole pool ablaze (25 per tick for 3 seconds). 6 second cooldown.'},
- {k:'wail',t:'sec',n:'Banshee Wail',c:220,d:'A shriek: every enemy imp within 3 tiles is flung 2 tiles away from you and cannot use weapons for 1.5 seconds. Carry at most 5. 8 second cooldown.'},
- {k:'chain',t:'sec',n:'Soul Chain',c:240,d:'A ghostly chain, range 7. The first imp it hits is dragged up to 3 tiles toward you and held stunned for half a second. 7 second cooldown.'},
- {k:'maw',t:'sec',n:'Magma Maw',c:300,d:'A slow fireball rolls the way you face and melts up to 3 dirt or stone blocks in a line. It bursts on a wall, a water tile, or the first imp or monster it meets, leaving a 3 by 3 lava puddle that burns for 5 seconds (20 per tick). Carry at most 5. 9 second cooldown.'});
+ {k:'stalactite_rain',t:'main',n:'Stalactite Rain',c:220,d:'Pick a 3 by 3 patch about 4 tiles ahead. A dark shadow grows on it for about a second, then stalactites crash down: 35 damage to any imp or monster on those tiles (never you), and 35 to every dirt or stone block in the patch. 6 second cooldown.'},
+ {k:'bone_spear',t:'main',n:'Bone Spear',c:200,d:'Hurl a bone spear down the lane: 7 tiles, 30 damage to every imp and monster in its path (it pierces them). It stops at the first block without cracking it. 3 second cooldown.'},
+ {k:'gargoyle_gaze',t:'main',n:'Gargoyle Gaze',c:260,d:'A stony beam, range 8. The first imp it hits turns to a statue for 2 seconds: it cannot move, but it takes half damage. A monster it hits is frozen too. A Shield absorbs it. Carry at most 3. 9 second cooldown.'},
+ {k:'wyrm_fang',t:'main',n:'Wyrm Fang',c:240,d:'Rear back for half a second, then a huge fang stabs the 2 tiles in front of you for 45 damage, harder than a Slap. It cracks the first block it meets. 2 second cooldown.'},
+ {k:'rotten_egg',t:'main',n:'Rotten Egg',c:280,d:'Lob an egg that lands up to 4 tiles ahead. 2 seconds later it hatches into 3 beetles that chase the nearest enemy imp for 5 seconds, stinging for 8 every half second. They never hurt you. Carry at most 5. 10 second cooldown.'},
+ {k:'fungal_spores',t:'sec',n:'Fungal Spores',c:200,d:'A 3 wide cloud of spores drifts about 6 tiles ahead for 3 seconds. Any enemy imp it touches has reversed controls for 3 seconds. It never affects you. 8 second cooldown.'},
+ {k:'tar_pit',t:'sec',n:'Tar Pit',c:180,d:'A cross-shaped pool of tar 3 tiles ahead. Imps standing in it move at half speed. It lasts 6 seconds, but any fire that touches it sets the whole pool ablaze (25 per tick for 3 seconds). 6 second cooldown.'},
+ {k:'banshee_wail',t:'sec',n:'Banshee Wail',c:220,d:'A shriek: every enemy imp within 3 tiles is flung 2 tiles away from you and cannot use weapons for 1.5 seconds. Carry at most 5. 8 second cooldown.'},
+ {k:'soul_chain',t:'sec',n:'Soul Chain',c:240,d:'A ghostly chain, range 7. The first imp it hits is dragged up to 3 tiles toward you and held stunned for half a second. 7 second cooldown.'},
+ {k:'magma_maw',t:'sec',n:'Magma Maw',c:300,d:'A slow fireball rolls the way you face and melts up to 3 dirt or stone blocks in a line. It bursts on a wall, a water tile, or the first imp or monster it meets, leaving a 3 by 3 lava puddle that burns for 5 seconds (20 per tick). Carry at most 5. 9 second cooldown.'});
 WEAPONS.push(
- {k:'bats',t:'main',n:'Bat Swarm',c:240,d:'Release 5 bats that flutter down the lane in a loose fan for about 7 tiles. Each bat bites every imp or monster it flies over for 12 damage, so a swarm can do up to 60. They are stopped by blocks. 5 second cooldown.'},
- {k:'idol',t:'sec',n:'Cursed Idol',c:220,d:'Plant a cursed idol up to 2 tiles ahead. For 7 seconds it pulses every second, hurting every enemy imp and monster within 3 tiles for 7 damage. It never hurts you. Any fire on its tile shatters it. Carry at most 5. 9 second cooldown.'},
- {k:'stomp',t:'sec',n:'Quake Stomp',c:260,d:'Slam the ground: every enemy imp and monster within 3 tiles takes 25 damage and is stunned for 0.8 seconds, and every dirt or stone block within 2 tiles takes 40. Carry at most 5. 9 second cooldown.'},
- {k:'pact',t:'sec',n:'Blood Pact',c:200,d:'Pay 30 of your own health (you need more than 30) to gain Rage and Haste for 8 seconds: stronger, farther bombs and about 40% more speed. Carry at most 5. 12 second cooldown.'},
- {k:'gloom',t:'sec',n:'Gloom Shroud',c:200,d:'A churning black cloud settles up to 3 tiles ahead for 6 seconds. Any enemy imp in the 3 by 3 cloud is blinded: a human goes nearly dark and a bot stumbles about at random, for 1.5 seconds after leaving it too. It never affects you. Carry at most 5. 9 second cooldown.'},
- {k:'spider',t:'sec',n:'Crypt Spider',c:240,d:'Loose a venomous spider that scuttles after the nearest enemy imp for 8 seconds. Each bite (every 0.9 seconds) does 10 damage and roots the victim briefly. Fire on its tile kills it. It never bites you. Carry at most 5. 9 second cooldown.'});
+ {k:'bat_swarm',t:'main',n:'Bat Swarm',c:240,d:'Release 5 bats that flutter down the lane in a loose fan for about 7 tiles. Each bat bites every imp or monster it flies over for 12 damage, so a swarm can do up to 60. They are stopped by blocks. 5 second cooldown.'},
+ {k:'cursed_idol',t:'sec',n:'Cursed Idol',c:220,d:'Plant a cursed idol up to 2 tiles ahead. For 7 seconds it pulses every second, hurting every enemy imp and monster within 3 tiles for 7 damage. It never hurts you. Any fire on its tile shatters it. Carry at most 5. 9 second cooldown.'},
+ {k:'quake_stomp',t:'sec',n:'Quake Stomp',c:260,d:'Slam the ground: every enemy imp and monster within 3 tiles takes 25 damage and is stunned for 0.8 seconds, and every dirt or stone block within 2 tiles takes 40. Carry at most 5. 9 second cooldown.'},
+ {k:'blood_pact',t:'sec',n:'Blood Pact',c:200,d:'Pay 30 of your own health (you need more than 30) to gain Rage and Haste for 8 seconds: stronger, farther bombs and about 40% more speed. Carry at most 5. 12 second cooldown.'},
+ {k:'gloom_shroud',t:'sec',n:'Gloom Shroud',c:200,d:'A churning black cloud settles up to 3 tiles ahead for 6 seconds. Any enemy imp in the 3 by 3 cloud is blinded: a human goes nearly dark and a bot stumbles about at random, for 1.5 seconds after leaving it too. It never affects you. Carry at most 5. 9 second cooldown.'},
+ {k:'crypt_spider',t:'sec',n:'Crypt Spider',c:240,d:'Loose a venomous spider that scuttles after the nearest enemy imp for 8 seconds. Each bite (every 0.9 seconds) does 10 damage and roots the victim briefly. Fire on its tile kills it. It never bites you. Carry at most 5. 9 second cooldown.'});
 const ITEMS=UPG.concat(WEAPONS);
-const BUFF={haste:p=>p.spd>0,stone:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,mush:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,creeper:p=>p.cr>0},BUFFCD=4;
-WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
-const CD={arms:7,armag:10,drain:5,meteor:.5,sight:8,spike:5,big:1,cluster:5,creeper:5,frenzy:4,laser:3,mine:5,rocket:2,breath:4,chicken:8,plague:6,web:2,tele:15,slap:.5,minion:4},CH={slug:2},CAP={backspin:1,arms:5,armag:3,meteor:10,haste:5,stone:5,magnet:5,frenzy:5,burrow:1,fatleg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5},capOf=k=>CAP[k]||10;
+const BUFF={haste:p=>p.spd>0,stoneskin:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,flesh_mushroom:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,silent_creeper:p=>p.cr>0},BUFFCD=4;
+WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{silent_creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
+const CD={call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2},CAP={backspin:1,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5},capOf=k=>CAP[k]||10;
 /* ---- XP, level points, weapon capacity ---- */
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
@@ -674,24 +676,24 @@ function drawImp(c,x,y,i,fx,fy,tm,mv){
   c.restore();}
 const ICD={
  haste:c=>{Pc(c,[6,8,22,8,36,24,22,40,6,40,20,24],'#7df9ff');Pc(c,[18,14,26,14,34,24,26,34,18,34,26,24],'#1d9cc4');Pc(c,[30,8,42,8,42,40,30,40,38,24],'#cfeeff');},
- stone:c=>{Pc(c,[24,4,41,13,43,32,31,44,16,44,5,31,7,13],'#8a8f9a');Pc(c,[24,10,35,17,37,30,28,38,19,38,12,29,14,17],'#5c616c');c.strokeStyle='#33363d';c.lineWidth=2;c.beginPath();c.moveTo(20,12);c.lineTo(24,22);c.lineTo(19,30);c.moveTo(24,22);c.lineTo(32,26);c.stroke();},
+ stoneskin:c=>{Pc(c,[24,4,41,13,43,32,31,44,16,44,5,31,7,13],'#8a8f9a');Pc(c,[24,10,35,17,37,30,28,38,19,38,12,29,14,17],'#5c616c');c.strokeStyle='#33363d';c.lineWidth=2;c.beginPath();c.moveTo(20,12);c.lineTo(24,22);c.lineTo(19,30);c.moveTo(24,22);c.lineTo(32,26);c.stroke();},
  magnet:c=>{c.lineWidth=9;c.strokeStyle='#d6322e';c.lineCap='butt';c.beginPath();c.moveTo(10,38);c.lineTo(10,22);c.arc(24,22,14,Math.PI,0);c.lineTo(38,38);c.stroke();c.fillStyle='#e8ecf3';c.fillRect(5.5,34,9,8);c.fillRect(33.5,34,9,8);c.strokeStyle='#7df9ff';c.lineWidth=1.5;c.beginPath();c.moveTo(24,4);c.lineTo(24,0);c.moveTo(14,6);c.lineTo(11,2);c.moveTo(34,6);c.lineTo(37,2);c.stroke();},
  bomb:c=>{Ec(c,22,28,13,13,'#15171c');Ec(c,18,23,4,3,'#59606e');c.strokeStyle='#b08a4a';c.lineWidth=3;c.beginPath();c.moveTo(28,17);c.lineTo(34,9);c.stroke();Ec(c,35,8,5,5,'#ffb020');Ec(c,35,8,2.4,2.4,'#fff3c4');},
  range:c=>{Pc(c,[24,3,29,19,45,24,29,29,24,45,19,29,3,24,19,19],'#ff8a1f');Pc(c,[24,12,27,21,36,24,27,27,24,36,21,27,12,24,21,21],'#ffd23f');},
  boots:c=>{Pc(c,[14,6,27,6,27,26,41,32,41,41,10,41,10,30],'#8a5a2b');c.fillStyle='#3a2410';c.fillRect(10,40,32,5);c.strokeStyle='#cfe8ff';c.lineWidth=2;for(let k=0;k<3;k++){c.beginPath();c.moveTo(2,16+k*8);c.lineTo(9,16+k*8);c.stroke();}},
  shield:c=>{Pc(c,[24,4,42,10,40,28,24,44,8,28,6,10],'#4da3ff');Pc(c,[24,10,36,14,34,27,24,37,14,27,12,14],'#2a6fd6');c.fillStyle='#e8f4ff';c.fillRect(22,14,4,18);c.fillRect(16,21,16,4);},
- big:c=>{Pc(c,[6,4,20,3,25,15,14,21,5,16],'#7b7f8c');Pc(c,[26,6,41,5,43,20,31,25],'#666a76');Pc(c,[13,26,31,24,37,38,22,45,9,40],'#8f94a0');Ec(c,24,45,19,3,'rgba(205,190,165,.6)');c.strokeStyle='#3d4048';c.lineWidth=1.5;c.beginPath();c.moveTo(14,6);c.lineTo(17,14);c.moveTo(34,8);c.lineTo(36,18);c.moveTo(22,28);c.lineTo(26,38);c.stroke();},
- cluster:c=>{c.strokeStyle='#c77dff';c.lineWidth=3;c.beginPath();c.arc(24,24,19,0,7);c.stroke();c.beginPath();for(let k=0;k<5;k++){const a=-Math.PI/2+k*4*Math.PI/5;c[k?'lineTo':'moveTo'](24+15*Math.cos(a),24+15*Math.sin(a));}c.closePath();c.stroke();Ec(c,24,24,4,4,'#fff3c4');},
- rocket:c=>{Ec(c,28,24,16,16,'#7a756e');Ec(c,23,19,6,5,'#a39d95');c.strokeStyle='#4a4641';c.lineWidth=1.5;c.beginPath();c.moveTo(28,10);c.lineTo(32,22);c.lineTo(27,30);c.stroke();c.strokeStyle='#a39a93';c.lineWidth=2;for(let k=0;k<3;k++){c.beginPath();c.moveTo(2,14+k*9);c.lineTo(10,14+k*9);c.stroke();}},
- mine:c=>{Ec(c,24,32,21,12,'#4a1006');Ec(c,24,32,17,9,'#e8431a');Ec(c,20,30,7,3.5,'#ff9a2f');Ec(c,31,34,4,2,'#ffd23f');Pc(c,[24,4,28,14,34,12,30,22,18,22,15,12,21,14],'#ff9a2f');Pc(c,[24,11,26,17,22,17],'#ffd23f');},
- laser:c=>{c.shadowColor='#7df9ff';c.shadowBlur=8;Pc(c,[29,2,10,26,22,26,16,46,38,18,26,18,35,2],'#ffe94d');}
+ cave_in:c=>{Pc(c,[6,4,20,3,25,15,14,21,5,16],'#7b7f8c');Pc(c,[26,6,41,5,43,20,31,25],'#666a76');Pc(c,[13,26,31,24,37,38,22,45,9,40],'#8f94a0');Ec(c,24,45,19,3,'rgba(205,190,165,.6)');c.strokeStyle='#3d4048';c.lineWidth=1.5;c.beginPath();c.moveTo(14,6);c.lineTo(17,14);c.moveTo(34,8);c.lineTo(36,18);c.moveTo(22,28);c.lineTo(26,38);c.stroke();},
+ word_of_power:c=>{c.strokeStyle='#c77dff';c.lineWidth=3;c.beginPath();c.arc(24,24,19,0,7);c.stroke();c.beginPath();for(let k=0;k<5;k++){const a=-Math.PI/2+k*4*Math.PI/5;c[k?'lineTo':'moveTo'](24+15*Math.cos(a),24+15*Math.sin(a));}c.closePath();c.stroke();Ec(c,24,24,4,4,'#fff3c4');},
+ boulder:c=>{Ec(c,28,24,16,16,'#7a756e');Ec(c,23,19,6,5,'#a39d95');c.strokeStyle='#4a4641';c.lineWidth=1.5;c.beginPath();c.moveTo(28,10);c.lineTo(32,22);c.lineTo(27,30);c.stroke();c.strokeStyle='#a39a93';c.lineWidth=2;for(let k=0;k<3;k++){c.beginPath();c.moveTo(2,14+k*9);c.lineTo(10,14+k*9);c.stroke();}},
+ lava_trap:c=>{Ec(c,24,32,21,12,'#4a1006');Ec(c,24,32,17,9,'#e8431a');Ec(c,20,30,7,3.5,'#ff9a2f');Ec(c,31,34,4,2,'#ffd23f');Pc(c,[24,4,28,14,34,12,30,22,18,22,15,12,21,14],'#ff9a2f');Pc(c,[24,11,26,17,22,17],'#ffd23f');},
+ lightning_strike:c=>{c.shadowColor='#7df9ff';c.shadowBlur=8;Pc(c,[29,2,10,26,22,26,16,46,38,18,26,18,35,2],'#ffe94d');}
 };
-ICD.spike=c=>{c.fillStyle='#3a3f4b';c.fillRect(6,34,36,8);for(let k=0;k<5;k++)Pc(c,[8+k*7.5,34,12+k*7.5,10,16+k*7.5,34],'#c5ccd8');};
-ICD.mush=c=>{c.fillStyle='#e8a89a';c.beginPath();c.moveTo(18,26);c.quadraticCurveTo(16,38,11,44);c.lineTo(37,44);c.quadraticCurveTo(32,38,30,26);c.closePath();c.fill();c.fillStyle='#d48a7c';c.fillRect(27,30,3,13);
+ICD.spike_trap=c=>{c.fillStyle='#3a3f4b';c.fillRect(6,34,36,8);for(let k=0;k<5;k++)Pc(c,[8+k*7.5,34,12+k*7.5,10,16+k*7.5,34],'#c5ccd8');};
+ICD.flesh_mushroom=c=>{c.fillStyle='#e8a89a';c.beginPath();c.moveTo(18,26);c.quadraticCurveTo(16,38,11,44);c.lineTo(37,44);c.quadraticCurveTo(32,38,30,26);c.closePath();c.fill();c.fillStyle='#d48a7c';c.fillRect(27,30,3,13);
   Ec(c,24,22,20,14,'#8f2a40');Ec(c,24,20,18,12,'#d4586f');Ec(c,22,16,10,5,'#e67a8d');
   Ec(c,15,19,3.2,2.6,'#f6c3cb');Ec(c,27,12,3.6,3,'#f6c3cb');Ec(c,34,20,2.6,2.2,'#f6c3cb');Ec(c,23,24,2.4,2,'#f6c3cb');
   c.strokeStyle='#7a1f33';c.lineWidth=1.5;c.beginPath();c.moveTo(12,24);c.quadraticCurveTo(18,20,20,26);c.moveTo(36,23);c.quadraticCurveTo(30,18,29,25);c.moveTo(21,36);c.quadraticCurveTo(24,32,22,28);c.stroke();};
-ICD.slug=c=>{Ec(c,24,41,19,4,'rgba(0,0,0,.35)');Ec(c,22,30,18,11,'#4f9f26');Ec(c,20,27,15,8,'#7fd03d');Ec(c,34,25,8,7,'#6bbf30');
+ICD.cluster_slug=c=>{Ec(c,24,41,19,4,'rgba(0,0,0,.35)');Ec(c,22,30,18,11,'#4f9f26');Ec(c,20,27,15,8,'#7fd03d');Ec(c,34,25,8,7,'#6bbf30');
   Ec(c,14,34,3,2.2,'#3a7a1a');Ec(c,24,36,2.6,2,'#3a7a1a');Ec(c,28,29,2.4,1.8,'#3a7a1a');
   c.strokeStyle='#3a7a1a';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.moveTo(36,21);c.lineTo(40,10);c.moveTo(31,20);c.lineTo(31,9);c.stroke();
   Ec(c,40,9,3.6,3.6,'#fff');Ec(c,31,8,3.6,3.6,'#fff');Ec(c,40.8,9,1.5,1.5,'#111');Ec(c,31.5,8,1.5,1.5,'#111');
@@ -702,7 +704,7 @@ ICD.burrow=c=>{Ec(c,24,38,21,7,'#3b2a1c');Ec(c,24,32,18,12,'#8a6238');Ec(c,24,26
   Ec(c,11,34,2,1.5,'#5b3e22');Ec(c,37,35,2.4,1.6,'#5b3e22');Ec(c,15,25,2,1.4,'#c79a5e');
   Pc(c,[24,16,32,6,27,6,27,2,21,2,21,6,16,6],'#e8d3a0');};
 ICD.gas=c=>{Ec(c,24,38,17,6,'#3b4a30');[[16,28,13],[32,27,14],[24,16,13],[36,36,10],[12,16,9]].forEach(([x,y,r])=>{const gr=c.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(180,240,120,.95)');gr.addColorStop(.6,'rgba(110,190,70,.6)');gr.addColorStop(1,'rgba(80,150,50,0)');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,7);c.fill();});};
-ICD.creeper=c=>{Ec(c,24,41,19,4,'rgba(0,0,0,.3)');[[36,28,10],[23,22,12],[11,30,9]].forEach(([x,y,r],k)=>{Ec(c,x,y,r,r*.8,'rgba(110,200,70,'+(.95-k*.2)+')');Ec(c,x-3,y-3,r*.4,r*.3,'rgba(225,255,195,.6)');});Ec(c,6,17,3,3,'rgba(130,220,90,.5)');Ec(c,14,10,2.2,2.2,'rgba(130,220,90,.4)');Ec(c,40,36,3,5,'#6b4a2a');Ec(c,33,43,3,4.5,'#6b4a2a');};
+ICD.silent_creeper=c=>{Ec(c,24,41,19,4,'rgba(0,0,0,.3)');[[36,28,10],[23,22,12],[11,30,9]].forEach(([x,y,r],k)=>{Ec(c,x,y,r,r*.8,'rgba(110,200,70,'+(.95-k*.2)+')');Ec(c,x-3,y-3,r*.4,r*.3,'rgba(225,255,195,.6)');});Ec(c,6,17,3,3,'rgba(130,220,90,.5)');Ec(c,14,10,2.2,2.2,'rgba(130,220,90,.4)');Ec(c,40,36,3,5,'#6b4a2a');Ec(c,33,43,3,4.5,'#6b4a2a');};
 ICD.heal=c=>{Ec(c,24,40,18,5,'rgba(0,0,0,.3)');const gr=c.createRadialGradient(24,22,2,24,22,20);gr.addColorStop(0,'#9cf5b8');gr.addColorStop(1,'#1f8f4e');c.fillStyle=gr;c.beginPath();c.arc(24,22,19,0,7);c.fill();c.strokeStyle='#d8ffe6';c.lineWidth=2;c.stroke();c.fillStyle='#fff';c.fillRect(20,11,8,22);c.fillRect(13,18,22,8);};
 ICD.supply=c=>{Ec(c,24,41,19,4,'rgba(0,0,0,.3)');c.fillStyle='#7a5226';c.fillRect(7,18,34,22);c.fillStyle='#a8743a';c.fillRect(7,18,34,6);c.strokeStyle='#4a2f12';c.lineWidth=2;c.strokeRect(7,18,34,22);c.beginPath();c.moveTo(24,18);c.lineTo(24,40);c.stroke();[[15,10],[24,8],[33,10]].forEach(([x,y])=>{c.fillStyle='#ffd23f';c.fillRect(x-3,y,6,12);Ec(c,x,y,3,3,'#ffb020');});Ec(c,16,30,3,3,'#ffd23f');Ec(c,33,30,3,3,'#ffd23f');};
 ICD.heal=c=>{Ec(c,24,43,20,4,'rgba(0,0,0,.35)');
@@ -724,7 +726,7 @@ ICD.supply=c=>{Ec(c,24,43,20,3.5,'rgba(0,0,0,.35)');
   Pc(c,[5,3,15,0,21,8,11,12],'#aab2c6');Pc(c,[5,3,11,5,10,12,6,9],'#7d859a');
   [[30,10,2.2],[36,15,1.6],[27,6,1.5],[40,9,1.4]].forEach(([x,y,r])=>{Ec(c,x,y,r+1.5,r+1.5,'rgba(255,170,40,.35)');Ec(c,x,y,r,r,'#ffd23f');});};
 ICD.bolt=c=>{Ec(c,24,40,14,5,'#2b2f3a');c.fillStyle='#4a5160';c.fillRect(21,16,6,24);Ec(c,24,13,9,9,'#7df9ff');Ec(c,24,13,4,4,'#fff');c.strokeStyle='#bff9ff';c.lineWidth=2;c.beginPath();c.moveTo(14,10);c.lineTo(9,14);c.lineTo(13,17);c.moveTo(34,10);c.lineTo(39,14);c.lineTo(35,17);c.stroke();};
-ICD.breath=c=>{Ec(c,24,43,20,3.5,'rgba(0,0,0,.3)');
+ICD.dragon_breath=c=>{Ec(c,24,43,20,3.5,'rgba(0,0,0,.3)');
   [['#d93a0b',[17,16,46,3,46,44,17,28]],['#ff7a1a',[17,18,44,10,44,38,17,27]],['#ffc93a',[17,20,40,16,40,32,17,26]],['#fff3b0',[17,22,32,20,32,28,17,25]]].forEach(([col,p])=>Pc(c,p,col));
   c.fillStyle='#7a1f1f';c.beginPath();c.moveTo(2,16);c.quadraticCurveTo(8,8,17,12);c.lineTo(19,30);c.quadraticCurveTo(8,36,2,28);c.closePath();c.fill();
   Pc(c,[8,12,6,3,13,10],'#d9c9a0');Pc(c,[12,11,12,2,17,10],'#d9c9a0');
@@ -736,7 +738,7 @@ ICD.chicken=c=>{Ec(c,24,43,17,3.5,'rgba(0,0,0,.3)');
   Ec(c,23,28,15,11,'#f7f7f4');Ec(c,20,25,9,6,'#fff');Ec(c,19,31,8,5,'#dcdcd6');
   Ec(c,35,16,8,8,'#f7f7f4');Pc(c,[31,10,33,3,36,8,39,3,41,10],'#d63a2f');
   Pc(c,[41,15,47,17,41,20],'#f0a020');Pc(c,[40,20,42,26,38,22],'#d63a2f');Ec(c,37,15,1.8,1.8,'#111');};
-ICD.plague=c=>{Ec(c,24,44,15,3,'rgba(0,0,0,.3)');
+ICD.disease=c=>{Ec(c,24,44,15,3,'rgba(0,0,0,.3)');
   c.fillStyle='#8a5a2b';c.fillRect(18,3,12,5);c.fillStyle='#cfe8e0';c.fillRect(19,8,10,9);
   c.fillStyle='rgba(210,240,230,.3)';c.beginPath();c.moveTo(19,16);c.lineTo(29,16);c.lineTo(40,36);c.quadraticCurveTo(40,44,32,44);c.lineTo(16,44);c.quadraticCurveTo(8,44,8,36);c.closePath();c.fill();
   const gr=c.createRadialGradient(22,32,2,24,34,16);gr.addColorStop(0,'#d4f56e');gr.addColorStop(1,'#4d8a1a');c.fillStyle=gr;
@@ -744,7 +746,7 @@ ICD.plague=c=>{Ec(c,24,44,15,3,'rgba(0,0,0,.3)');
   c.strokeStyle='#e8f6f0';c.lineWidth=1.6;c.beginPath();c.moveTo(19,16);c.lineTo(8.6,34);c.moveTo(29,16);c.lineTo(39.4,34);c.stroke();
   Ec(c,24,34,5.6,5,'#f2f2e8');Ec(c,21.8,33.5,1.5,1.7,'#1b3a0c');Ec(c,26.2,33.5,1.5,1.7,'#1b3a0c');c.fillStyle='#f2f2e8';c.fillRect(21.5,37,5,2.6);c.fillStyle='#1b3a0c';c.fillRect(23.4,37,.8,2.6);
   Ec(c,14,22,2.6,2.6,'rgba(166,226,46,.7)');Ec(c,34,18,2,2,'rgba(166,226,46,.6)');Ec(c,38,26,1.6,1.6,'rgba(166,226,46,.6)');};
-ICD.web=c=>{c.strokeStyle='#dfe6ef';c.lineWidth=1.4;c.lineCap='round';
+ICD.spider_web=c=>{c.strokeStyle='#dfe6ef';c.lineWidth=1.4;c.lineCap='round';
   for(let k=0;k<8;k++){const a=k*Math.PI/4;c.beginPath();c.moveTo(24,24);c.lineTo(24+Math.cos(a)*21,24+Math.sin(a)*21);c.stroke();}
   for(const r of[6,11,16,21]){c.beginPath();for(let k=0;k<8;k++){const a0=k*Math.PI/4,a1=(k+1)*Math.PI/4,am=(a0+a1)/2;if(!k)c.moveTo(24+Math.cos(a0)*r,24+Math.sin(a0)*r);c.quadraticCurveTo(24+Math.cos(am)*r*.8,24+Math.sin(am)*r*.8,24+Math.cos(a1)*r,24+Math.sin(a1)*r);}c.stroke();}
   c.strokeStyle='#1a1a22';c.lineWidth=1.6;[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]].forEach(([s,k])=>{c.beginPath();c.moveTo(35,33);c.lineTo(35+s*6,33+k*5-2);c.stroke();});
@@ -794,40 +796,41 @@ ICD.wwat=c=>{Ec(c,24,43,19,3.5,'rgba(0,0,0,.35)');c.fillStyle='#2b5d9c';c.beginP
   c.strokeStyle='#bfe6ff';c.lineWidth=1.5;c.beginPath();c.arc(24,27,15,.2,1.2);c.stroke();c.beginPath();c.arc(24,27,15,3.4,4.4);c.stroke();};
 ICD.wlav=c=>{Ec(c,24,43,19,3.5,'rgba(0,0,0,.35)');Ec(c,24,28,20,12,'#6b5a45');Ec(c,24,28,17,9.5,'#2a1f14');const gr=c.createRadialGradient(24,29,1,24,29,14);gr.addColorStop(0,'#000');gr.addColorStop(1,'#1a1410');c.fillStyle=gr;c.beginPath();c.ellipse(24,29,14,7.5,0,0,7);c.fill();
   c.strokeStyle='#8f7a5c';c.lineWidth=2;c.beginPath();c.ellipse(24,28,18,10.5,0,3.3,6.1);c.stroke();c.fillStyle='rgba(255,140,50,.5)';c.fillRect(21,18,6,3);};
-ICD.fatleg=c=>{Ec(c,24,43,18,3.5,'rgba(0,0,0,.35)');Pc(c,[14,6,26,6,27,26,38,32,40,40,12,40,12,30],'#8a5a2b');Pc(c,[14,6,26,6,26,14,14,14],'#a8743a');
+ICD.fat_leg=c=>{Ec(c,24,43,18,3.5,'rgba(0,0,0,.35)');Pc(c,[14,6,26,6,27,26,38,32,40,40,12,40,12,30],'#8a5a2b');Pc(c,[14,6,26,6,26,14,14,14],'#a8743a');
   c.fillStyle='#3a2410';c.fillRect(12,38,29,4);c.fillStyle='#d9b36a';c.fillRect(14,15,12,2);c.fillRect(14,19,12,2);
   c.strokeStyle='#ffd23f';c.lineWidth=2.5;c.beginPath();c.moveTo(30,14);c.lineTo(42,14);c.stroke();Pc(c,[46,14,39,9,39,19],'#ffd23f');};
-ICD.arms=c=>{Ec(c,24,44,15,3,'rgba(0,0,0,.3)');c.fillStyle='#e0b13a';c.strokeStyle='#6b4a10';c.lineWidth=1.6;c.beginPath();c.moveTo(6,29);c.lineTo(28,22);c.quadraticCurveTo(38,14,43,9);c.lineTo(43,38);c.quadraticCurveTo(38,33,28,28);c.lineTo(6,33);c.closePath();c.fill();c.stroke();c.fillStyle='#8a5a14';c.fillRect(3,28,5,6);c.strokeStyle='#fff3b0';c.lineWidth=1.6;c.beginPath();c.moveTo(12,29);c.lineTo(30,24);c.stroke();c.strokeStyle='#ffb020';c.lineWidth=1.8;for(const a of[7,12]){c.beginPath();c.arc(43,23.5,a,-.9,.9);c.stroke();}};
-ICD.armag=c=>{for(const[x,y,r]of[[14,20,6],[30,12,5],[34,30,7]]){c.strokeStyle='rgba(255,140,40,.55)';c.lineWidth=r*.9;c.lineCap='round';c.beginPath();c.moveTo(x-r*1.8,y-r*3);c.lineTo(x-1,y-1);c.stroke();const gr=c.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'#fff6b0');gr.addColorStop(.5,'#ff9a2a');gr.addColorStop(1,'#d8321a');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,7);c.fill();}c.fillStyle='rgba(60,20,10,.7)';Ec(c,24,44,18,3,'rgba(255,90,30,.35)');};
-ICD.drain=c=>{Ec(c,24,44,13,3,'rgba(0,0,0,.3)');const gr=c.createLinearGradient(0,8,0,40);gr.addColorStop(0,'#ff6a7a');gr.addColorStop(1,'#8a0f2a');c.fillStyle=gr;c.strokeStyle='#3a0612';c.lineWidth=1.6;c.beginPath();c.moveTo(24,6);c.quadraticCurveTo(38,24,36,31);c.quadraticCurveTo(34,41,24,41);c.quadraticCurveTo(14,41,12,31);c.quadraticCurveTo(10,24,24,6);c.fill();c.stroke();c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.arc(22,31,6,2.4,4.2);c.stroke();c.strokeStyle='#b57dff';c.lineWidth=1.6;c.beginPath();c.arc(24,27,5,0,5);c.stroke();};
+ICD.call_to_arms=c=>{Ec(c,24,44,15,3,'rgba(0,0,0,.3)');c.fillStyle='#e0b13a';c.strokeStyle='#6b4a10';c.lineWidth=1.6;c.beginPath();c.moveTo(6,29);c.lineTo(28,22);c.quadraticCurveTo(38,14,43,9);c.lineTo(43,38);c.quadraticCurveTo(38,33,28,28);c.lineTo(6,33);c.closePath();c.fill();c.stroke();c.fillStyle='#8a5a14';c.fillRect(3,28,5,6);c.strokeStyle='#fff3b0';c.lineWidth=1.6;c.beginPath();c.moveTo(12,29);c.lineTo(30,24);c.stroke();c.strokeStyle='#ffb020';c.lineWidth=1.8;for(const a of[7,12]){c.beginPath();c.arc(43,23.5,a,-.9,.9);c.stroke();}};
+ICD.armageddon=c=>{for(const[x,y,r]of[[14,20,6],[30,12,5],[34,30,7]]){c.strokeStyle='rgba(255,140,40,.55)';c.lineWidth=r*.9;c.lineCap='round';c.beginPath();c.moveTo(x-r*1.8,y-r*3);c.lineTo(x-1,y-1);c.stroke();const gr=c.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'#fff6b0');gr.addColorStop(.5,'#ff9a2a');gr.addColorStop(1,'#d8321a');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,7);c.fill();}c.fillStyle='rgba(60,20,10,.7)';Ec(c,24,44,18,3,'rgba(255,90,30,.35)');};
+ICD.drain_life=c=>{Ec(c,24,44,13,3,'rgba(0,0,0,.3)');const gr=c.createLinearGradient(0,8,0,40);gr.addColorStop(0,'#ff6a7a');gr.addColorStop(1,'#8a0f2a');c.fillStyle=gr;c.strokeStyle='#3a0612';c.lineWidth=1.6;c.beginPath();c.moveTo(24,6);c.quadraticCurveTo(38,24,36,31);c.quadraticCurveTo(34,41,24,41);c.quadraticCurveTo(14,41,12,31);c.quadraticCurveTo(10,24,24,6);c.fill();c.stroke();c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.arc(22,31,6,2.4,4.2);c.stroke();c.strokeStyle='#b57dff';c.lineWidth=1.6;c.beginPath();c.arc(24,27,5,0,5);c.stroke();};
 ICD.meteor=c=>{c.strokeStyle='rgba(255,150,40,.6)';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(4,4);c.lineTo(24,24);c.stroke();c.strokeStyle='rgba(255,220,120,.7)';c.lineWidth=4;c.beginPath();c.moveTo(8,3);c.lineTo(26,21);c.stroke();const gr=c.createRadialGradient(31,31,2,31,31,13);gr.addColorStop(0,'#c9885a');gr.addColorStop(1,'#4a2a18');c.fillStyle=gr;c.strokeStyle='#2a140a';c.lineWidth=1.5;c.beginPath();c.arc(31,31,12,0,7);c.fill();c.stroke();c.fillStyle='rgba(0,0,0,.3)';for(const[x,y,r]of[[27,28,3],[35,34,2.4],[33,26,1.8]]){c.beginPath();c.arc(x,y,r,0,7);c.fill();}};
-ICD.sight=c=>{Ec(c,24,26,20,12,'#f4ecd8');c.strokeStyle='#3a1a1a';c.lineWidth=1.8;c.beginPath();c.moveTo(3,24);c.quadraticCurveTo(24,4,45,24);c.quadraticCurveTo(24,44,3,24);c.stroke();const gr=c.createRadialGradient(24,24,1,24,24,9);gr.addColorStop(0,'#ff4a2a');gr.addColorStop(1,'#a01010');c.fillStyle=gr;c.beginPath();c.arc(24,24,9,0,7);c.fill();c.fillStyle='#000';c.beginPath();c.ellipse(24,24,2.6,7,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.arc(21,20,1.8,0,7);c.fill();};
-ICD.spike=c=>{Ec(c,24,40,19,5,'rgba(0,0,0,.35)');c.fillStyle='#6a6e78';c.strokeStyle='#2a2d33';c.lineWidth=1.4;c.fillRect(6,34,36,6);c.strokeRect(6,34,36,6);for(let k=0;k<5;k++){const x=9+k*7.5;const gr=c.createLinearGradient(x-4,0,x+4,0);gr.addColorStop(0,'#cfd3da');gr.addColorStop(1,'#7a7f8a');c.fillStyle=gr;c.beginPath();c.moveTo(x-4,34);c.lineTo(x,10+(k%2)*5);c.lineTo(x+4,34);c.closePath();c.fill();c.stroke();}};
+ICD.sight_of_evil=c=>{Ec(c,24,26,20,12,'#f4ecd8');c.strokeStyle='#3a1a1a';c.lineWidth=1.8;c.beginPath();c.moveTo(3,24);c.quadraticCurveTo(24,4,45,24);c.quadraticCurveTo(24,44,3,24);c.stroke();const gr=c.createRadialGradient(24,24,1,24,24,9);gr.addColorStop(0,'#ff4a2a');gr.addColorStop(1,'#a01010');c.fillStyle=gr;c.beginPath();c.arc(24,24,9,0,7);c.fill();c.fillStyle='#000';c.beginPath();c.ellipse(24,24,2.6,7,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.arc(21,20,1.8,0,7);c.fill();};
+ICD.spike_trap=c=>{Ec(c,24,40,19,5,'rgba(0,0,0,.35)');c.fillStyle='#6a6e78';c.strokeStyle='#2a2d33';c.lineWidth=1.4;c.fillRect(6,34,36,6);c.strokeRect(6,34,36,6);for(let k=0;k<5;k++){const x=9+k*7.5;const gr=c.createLinearGradient(x-4,0,x+4,0);gr.addColorStop(0,'#cfd3da');gr.addColorStop(1,'#7a7f8a');c.fillStyle=gr;c.beginPath();c.moveTo(x-4,34);c.lineTo(x,10+(k%2)*5);c.lineTo(x+4,34);c.closePath();c.fill();c.stroke();}};
 ICD.backspin=c=>{Ec(c,24,41,17,4,'rgba(0,0,0,.3)');Ec(c,22,29,13,12,'#2b2f3a');Ec(c,18,24,5,4,'rgba(255,255,255,.22)');
   c.strokeStyle='#d9c08a';c.lineWidth=3;c.beginPath();c.moveTo(26,17);c.quadraticCurveTo(30,11,35,8);c.stroke();Ec(c,36,7,3,3,'#ffd23f');
   c.strokeStyle='#7df9ff';c.lineWidth=3.2;c.lineCap='round';c.beginPath();c.arc(24,27,19,-.35,1.2);c.stroke();c.fillStyle='#7df9ff';c.beginPath();c.moveTo(24,50-3);c.lineTo(15,40);c.lineTo(26,38);c.closePath();c.fill();
   c.strokeStyle='rgba(125,249,255,.55)';c.lineWidth=2;c.beginPath();c.moveTo(3,22);c.lineTo(9,22);c.moveTo(2,29);c.lineTo(8,29);c.moveTo(4,36);c.lineTo(9,36);c.stroke();};
-ICD.stalac=c=>{c.fillStyle='#5a5148';c.fillRect(3,3,42,7);Pc(c,[6,9,22,9,14,36],'#9a9084');Pc(c,[18,9,34,9,26,45],'#b9ad9c');Pc(c,[32,9,44,9,39,29],'#8a8074');c.strokeStyle='#3d362e';c.lineWidth=1.2;c.beginPath();c.moveTo(6,9);c.lineTo(14,36);c.lineTo(22,9);c.moveTo(18,9);c.lineTo(26,45);c.lineTo(34,9);c.stroke();Pc(c,[21,11,24,11,25,30],'rgba(255,255,255,.25)');};
-ICD.bone=c=>{c.lineCap='round';c.strokeStyle='#4a4033';c.lineWidth=8;c.beginPath();c.moveTo(8,40);c.lineTo(32,16);c.stroke();c.strokeStyle='#f1e8cf';c.lineWidth=5.5;c.beginPath();c.moveTo(8,40);c.lineTo(32,16);c.stroke();Ec(c,8,41,5,5,'#f1e8cf');Ec(c,5,38,4,4,'#f1e8cf');Pc(c,[30,10,44,4,38,18],'#dcd2b6');c.strokeStyle='#4a4033';c.lineWidth=1.2;c.beginPath();c.moveTo(30,10);c.lineTo(44,4);c.lineTo(38,18);c.closePath();c.stroke();};
-ICD.gaze=c=>{Ec(c,24,25,20,13,'#9aa0ac');Ec(c,24,25,17,10,'#c8cdd8');Ec(c,24,25,8,8,'#e8ecf4');Ec(c,24,25,3.6,5,'#2a2f3a');c.strokeStyle='#4a505c';c.lineWidth=1.6;c.beginPath();c.moveTo(4,25);c.quadraticCurveTo(24,5,44,25);c.quadraticCurveTo(24,45,4,25);c.stroke();c.beginPath();c.moveTo(14,12);c.lineTo(18,20);c.lineTo(13,26);c.moveTo(35,36);c.lineTo(31,30);c.lineTo(36,25);c.stroke();};
-ICD.fang=c=>{Ec(c,24,44,13,3,'rgba(0,0,0,.3)');c.fillStyle='#f6efd9';c.strokeStyle='#6b5a3a';c.lineWidth=1.8;c.beginPath();c.moveTo(12,4);c.lineTo(36,4);c.quadraticCurveTo(34,26,25,45);c.quadraticCurveTo(14,26,12,4);c.closePath();c.fill();c.stroke();c.fillStyle='rgba(200,170,110,.45)';c.beginPath();c.moveTo(26,6);c.lineTo(35,6);c.quadraticCurveTo(33,24,26,40);c.closePath();c.fill();c.fillStyle='#9a2a2a';c.fillRect(11,2,26,5);};
-ICD.egg=c=>{Ec(c,24,44,15,3,'rgba(0,0,0,.3)');Ec(c,24,26,15,18,'#8f9a4a');Ec(c,24,25,13,16,'#a8a85a');Ec(c,19,17,4,6,'rgba(255,255,255,.25)');for(const[a,b,r]of[[19,26,2.4],[29,22,2.8],[25,33,2],[30,32,1.6]])Ec(c,a,b,r,r,'#5f6a2a');c.fillStyle='#1d1a12';for(const[a,b]of[[40,10],[7,14],[43,24]])Ec(c,a,b,2.4,1.8,'#1d1a12');};
-ICD.spore=c=>{for(const[x,y,r]of[[15,28,12],[31,26,13],[23,15,12],[36,38,8],[11,14,7]]){const gr=c.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(225,195,255,.95)');gr.addColorStop(1,'rgba(150,90,220,.55)');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,7);c.fill();}c.fillStyle='#fff';for(const[a,b]of[[12,32],[28,20],[34,32],[20,14],[24,38]])Ec(c,a,b,1.6,1.6,'#fff');};
-ICD.tar=c=>{Ec(c,24,32,21,12,'#0d0a08');Ec(c,24,30,18,10,'#1d1813');Ec(c,17,26,8,3,'rgba(120,108,92,.6)');Ec(c,31,34,5,2,'rgba(100,90,76,.5)');c.fillStyle='#16120f';c.beginPath();c.moveTo(21,8);c.quadraticCurveTo(25,16,24,22);c.quadraticCurveTo(21,18,21,8);c.fill();Ec(c,23,6,3.4,3.4,'#16120f');};
-ICD.wail=c=>{Ec(c,24,44,13,3,'rgba(0,0,0,.3)');Pc(c,[12,38,10,18,18,6,30,6,38,18,36,38,30,34,24,40,18,34],'#e8f0ff');c.strokeStyle='#6a7a9a';c.lineWidth=1.4;c.beginPath();c.moveTo(12,38);c.lineTo(10,18);c.lineTo(18,6);c.lineTo(30,6);c.lineTo(38,18);c.lineTo(36,38);c.stroke();Ec(c,19,18,3,4,'#2a3350');Ec(c,29,18,3,4,'#2a3350');Ec(c,24,28,5,7,'#2a3350');c.strokeStyle='rgba(183,212,255,.8)';c.lineWidth=2;for(const r of[8,14]){c.beginPath();c.arc(44,22,r,2.4,3.9);c.stroke();c.beginPath();c.arc(4,22,r,-.75,.75);c.stroke();}};
-ICD.chain=c=>{c.lineWidth=4.5;for(let k=0;k<4;k++){const x=8+k*9,y=38-k*9;c.save();c.translate(x,y);c.rotate(k%2?Math.PI/4:-Math.PI/4);c.strokeStyle='#4a525e';c.lineWidth=6;c.beginPath();c.ellipse(0,0,9,5,0,0,7);c.stroke();c.strokeStyle='#c4ccd8';c.lineWidth=3.2;c.beginPath();c.ellipse(0,0,9,5,0,0,7);c.stroke();c.restore();}Ec(c,40,8,5,5,'rgba(160,255,200,.55)');};
-ICD.maw=c=>{Ec(c,24,26,19,19,'#7a1608');const gr=c.createRadialGradient(24,26,2,24,26,18);gr.addColorStop(0,'#fff6b0');gr.addColorStop(.45,'#ff9a2a');gr.addColorStop(1,'#d8321a');c.fillStyle=gr;c.beginPath();c.arc(24,26,17,0,7);c.fill();c.fillStyle='#2a0a04';c.beginPath();c.moveTo(9,25);c.quadraticCurveTo(24,40,39,25);c.quadraticCurveTo(24,32,9,25);c.fill();c.fillStyle='#fff3d0';for(let k=0;k<4;k++){c.beginPath();c.moveTo(12+k*7,26);c.lineTo(15.5+k*7,32);c.lineTo(19+k*7,27);c.closePath();c.fill();}Ec(c,17,19,2.6,3,'#2a0a04');Ec(c,31,19,2.6,3,'#2a0a04');};
-ICD.bats=c=>{Pc(c,[24,24,5,10,9,27,15,22,19,31,24,28],'#3a2350');Pc(c,[24,24,43,10,39,27,33,22,29,31,24,28],'#3a2350');Ec(c,24,28,5.5,8,'#24142f');Pc(c,[19,22,20,13,23,20],'#24142f');Pc(c,[29,22,28,13,25,20],'#24142f');Ec(c,22,26,1.5,1.5,'#ff4a5a');Ec(c,26,26,1.5,1.5,'#ff4a5a');};
-ICD.idol=c=>{Ec(c,24,44,14,3,'rgba(0,0,0,.3)');Pc(c,[14,42,17,19,31,19,34,42],'#7d7466');Pc(c,[18,42,20,22,28,22,30,42],'#968c7c');Ec(c,24,14,10.5,9,'#a79d8c');Ec(c,20,13,2.6,3,'#c477ff');Ec(c,28,13,2.6,3,'#c477ff');Ec(c,24,31,3,6,'#c477ff');c.strokeStyle='rgba(196,119,255,.6)';c.lineWidth=1.6;c.beginPath();c.ellipse(24,36,20,9,0,0,7);c.stroke();};
-ICD.stomp=c=>{Ec(c,24,30,20,12,'rgba(60,46,30,.7)');c.strokeStyle='#e0c28a';c.lineWidth=3;c.lineCap='round';c.lineJoin='round';for(const a of[[24,30,8,20,4,22],[24,30,40,22,44,18],[24,30,12,40,8,44],[24,30,38,40,42,43],[24,30,24,44,22,47]]){c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[2],a[3]);c.lineTo(a[4],a[5]);c.stroke();}Pc(c,[16,6,32,6,30,22,18,22],'#8d8272');Pc(c,[18,22,30,22,33,28,15,28],'#6a6154');};
-ICD.pact=c=>{c.fillStyle='#b3122a';c.strokeStyle='#4d0710';c.lineWidth=2;c.beginPath();c.moveTo(24,4);c.bezierCurveTo(26,16,38,24,38,32);c.bezierCurveTo(38,41,31,45,24,45);c.bezierCurveTo(17,45,10,41,10,32);c.bezierCurveTo(10,24,22,16,24,4);c.fill();c.stroke();Ec(c,18,30,3,6,'rgba(255,255,255,.35)');c.strokeStyle='#f2d9a0';c.lineWidth=2.4;c.beginPath();c.moveTo(24,26);c.lineTo(24,40);c.moveTo(18,33);c.lineTo(30,33);c.stroke();};
-ICD.gloom=c=>{for(const[x,y,r,a]of[[16,28,13,'#241238'],[32,28,13,'#2a1642'],[24,18,13,'#1a0c2a'],[24,34,12,'#1f1030']])Ec(c,x,y,r,r*.85,a);Ec(c,19,26,2.6,3.2,'#c8a8ff');Ec(c,29,26,2.6,3.2,'#c8a8ff');Ec(c,19,26,1,2,'#12081c');Ec(c,29,26,1,2,'#12081c');};
-ICD.spider=c=>{c.strokeStyle='#1c1a10';c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';for(let k=0;k<4;k++)for(const sd of[-1,1]){const y=18+k*5;c.beginPath();c.moveTo(24,28);c.lineTo(24+sd*12,y-8);c.lineTo(24+sd*20,y+4);c.stroke();}Ec(c,24,31,8,10,'#2b2916');Ec(c,24,19,6,5.5,'#34321c');Ec(c,24,32,3,4.5,'#b6c04a');Ec(c,21.5,17.5,1.8,1.8,'#ff4a3a');Ec(c,26.5,17.5,1.8,1.8,'#ff4a3a');};
+ICD.stalactite_rain=c=>{c.fillStyle='#5a5148';c.fillRect(3,3,42,7);Pc(c,[6,9,22,9,14,36],'#9a9084');Pc(c,[18,9,34,9,26,45],'#b9ad9c');Pc(c,[32,9,44,9,39,29],'#8a8074');c.strokeStyle='#3d362e';c.lineWidth=1.2;c.beginPath();c.moveTo(6,9);c.lineTo(14,36);c.lineTo(22,9);c.moveTo(18,9);c.lineTo(26,45);c.lineTo(34,9);c.stroke();Pc(c,[21,11,24,11,25,30],'rgba(255,255,255,.25)');};
+ICD.bone_spear=c=>{c.lineCap='round';c.strokeStyle='#4a4033';c.lineWidth=8;c.beginPath();c.moveTo(8,40);c.lineTo(32,16);c.stroke();c.strokeStyle='#f1e8cf';c.lineWidth=5.5;c.beginPath();c.moveTo(8,40);c.lineTo(32,16);c.stroke();Ec(c,8,41,5,5,'#f1e8cf');Ec(c,5,38,4,4,'#f1e8cf');Pc(c,[30,10,44,4,38,18],'#dcd2b6');c.strokeStyle='#4a4033';c.lineWidth=1.2;c.beginPath();c.moveTo(30,10);c.lineTo(44,4);c.lineTo(38,18);c.closePath();c.stroke();};
+ICD.gargoyle_gaze=c=>{Ec(c,24,25,20,13,'#9aa0ac');Ec(c,24,25,17,10,'#c8cdd8');Ec(c,24,25,8,8,'#e8ecf4');Ec(c,24,25,3.6,5,'#2a2f3a');c.strokeStyle='#4a505c';c.lineWidth=1.6;c.beginPath();c.moveTo(4,25);c.quadraticCurveTo(24,5,44,25);c.quadraticCurveTo(24,45,4,25);c.stroke();c.beginPath();c.moveTo(14,12);c.lineTo(18,20);c.lineTo(13,26);c.moveTo(35,36);c.lineTo(31,30);c.lineTo(36,25);c.stroke();};
+ICD.wyrm_fang=c=>{Ec(c,24,44,13,3,'rgba(0,0,0,.3)');c.fillStyle='#f6efd9';c.strokeStyle='#6b5a3a';c.lineWidth=1.8;c.beginPath();c.moveTo(12,4);c.lineTo(36,4);c.quadraticCurveTo(34,26,25,45);c.quadraticCurveTo(14,26,12,4);c.closePath();c.fill();c.stroke();c.fillStyle='rgba(200,170,110,.45)';c.beginPath();c.moveTo(26,6);c.lineTo(35,6);c.quadraticCurveTo(33,24,26,40);c.closePath();c.fill();c.fillStyle='#9a2a2a';c.fillRect(11,2,26,5);};
+ICD.rotten_egg=c=>{Ec(c,24,44,15,3,'rgba(0,0,0,.3)');Ec(c,24,26,15,18,'#8f9a4a');Ec(c,24,25,13,16,'#a8a85a');Ec(c,19,17,4,6,'rgba(255,255,255,.25)');for(const[a,b,r]of[[19,26,2.4],[29,22,2.8],[25,33,2],[30,32,1.6]])Ec(c,a,b,r,r,'#5f6a2a');c.fillStyle='#1d1a12';for(const[a,b]of[[40,10],[7,14],[43,24]])Ec(c,a,b,2.4,1.8,'#1d1a12');};
+ICD.fungal_spores=c=>{for(const[x,y,r]of[[15,28,12],[31,26,13],[23,15,12],[36,38,8],[11,14,7]]){const gr=c.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(225,195,255,.95)');gr.addColorStop(1,'rgba(150,90,220,.55)');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,7);c.fill();}c.fillStyle='#fff';for(const[a,b]of[[12,32],[28,20],[34,32],[20,14],[24,38]])Ec(c,a,b,1.6,1.6,'#fff');};
+ICD.tar_pit=c=>{Ec(c,24,32,21,12,'#0d0a08');Ec(c,24,30,18,10,'#1d1813');Ec(c,17,26,8,3,'rgba(120,108,92,.6)');Ec(c,31,34,5,2,'rgba(100,90,76,.5)');c.fillStyle='#16120f';c.beginPath();c.moveTo(21,8);c.quadraticCurveTo(25,16,24,22);c.quadraticCurveTo(21,18,21,8);c.fill();Ec(c,23,6,3.4,3.4,'#16120f');};
+ICD.banshee_wail=c=>{Ec(c,24,44,13,3,'rgba(0,0,0,.3)');Pc(c,[12,38,10,18,18,6,30,6,38,18,36,38,30,34,24,40,18,34],'#e8f0ff');c.strokeStyle='#6a7a9a';c.lineWidth=1.4;c.beginPath();c.moveTo(12,38);c.lineTo(10,18);c.lineTo(18,6);c.lineTo(30,6);c.lineTo(38,18);c.lineTo(36,38);c.stroke();Ec(c,19,18,3,4,'#2a3350');Ec(c,29,18,3,4,'#2a3350');Ec(c,24,28,5,7,'#2a3350');c.strokeStyle='rgba(183,212,255,.8)';c.lineWidth=2;for(const r of[8,14]){c.beginPath();c.arc(44,22,r,2.4,3.9);c.stroke();c.beginPath();c.arc(4,22,r,-.75,.75);c.stroke();}};
+ICD.soul_chain=c=>{c.lineWidth=4.5;for(let k=0;k<4;k++){const x=8+k*9,y=38-k*9;c.save();c.translate(x,y);c.rotate(k%2?Math.PI/4:-Math.PI/4);c.strokeStyle='#4a525e';c.lineWidth=6;c.beginPath();c.ellipse(0,0,9,5,0,0,7);c.stroke();c.strokeStyle='#c4ccd8';c.lineWidth=3.2;c.beginPath();c.ellipse(0,0,9,5,0,0,7);c.stroke();c.restore();}Ec(c,40,8,5,5,'rgba(160,255,200,.55)');};
+ICD.magma_maw=c=>{Ec(c,24,26,19,19,'#7a1608');const gr=c.createRadialGradient(24,26,2,24,26,18);gr.addColorStop(0,'#fff6b0');gr.addColorStop(.45,'#ff9a2a');gr.addColorStop(1,'#d8321a');c.fillStyle=gr;c.beginPath();c.arc(24,26,17,0,7);c.fill();c.fillStyle='#2a0a04';c.beginPath();c.moveTo(9,25);c.quadraticCurveTo(24,40,39,25);c.quadraticCurveTo(24,32,9,25);c.fill();c.fillStyle='#fff3d0';for(let k=0;k<4;k++){c.beginPath();c.moveTo(12+k*7,26);c.lineTo(15.5+k*7,32);c.lineTo(19+k*7,27);c.closePath();c.fill();}Ec(c,17,19,2.6,3,'#2a0a04');Ec(c,31,19,2.6,3,'#2a0a04');};
+ICD.bat_swarm=c=>{Pc(c,[24,24,5,10,9,27,15,22,19,31,24,28],'#3a2350');Pc(c,[24,24,43,10,39,27,33,22,29,31,24,28],'#3a2350');Ec(c,24,28,5.5,8,'#24142f');Pc(c,[19,22,20,13,23,20],'#24142f');Pc(c,[29,22,28,13,25,20],'#24142f');Ec(c,22,26,1.5,1.5,'#ff4a5a');Ec(c,26,26,1.5,1.5,'#ff4a5a');};
+ICD.cursed_idol=c=>{Ec(c,24,44,14,3,'rgba(0,0,0,.3)');Pc(c,[14,42,17,19,31,19,34,42],'#7d7466');Pc(c,[18,42,20,22,28,22,30,42],'#968c7c');Ec(c,24,14,10.5,9,'#a79d8c');Ec(c,20,13,2.6,3,'#c477ff');Ec(c,28,13,2.6,3,'#c477ff');Ec(c,24,31,3,6,'#c477ff');c.strokeStyle='rgba(196,119,255,.6)';c.lineWidth=1.6;c.beginPath();c.ellipse(24,36,20,9,0,0,7);c.stroke();};
+ICD.quake_stomp=c=>{Ec(c,24,30,20,12,'rgba(60,46,30,.7)');c.strokeStyle='#e0c28a';c.lineWidth=3;c.lineCap='round';c.lineJoin='round';for(const a of[[24,30,8,20,4,22],[24,30,40,22,44,18],[24,30,12,40,8,44],[24,30,38,40,42,43],[24,30,24,44,22,47]]){c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[2],a[3]);c.lineTo(a[4],a[5]);c.stroke();}Pc(c,[16,6,32,6,30,22,18,22],'#8d8272');Pc(c,[18,22,30,22,33,28,15,28],'#6a6154');};
+ICD.blood_pact=c=>{c.fillStyle='#b3122a';c.strokeStyle='#4d0710';c.lineWidth=2;c.beginPath();c.moveTo(24,4);c.bezierCurveTo(26,16,38,24,38,32);c.bezierCurveTo(38,41,31,45,24,45);c.bezierCurveTo(17,45,10,41,10,32);c.bezierCurveTo(10,24,22,16,24,4);c.fill();c.stroke();Ec(c,18,30,3,6,'rgba(255,255,255,.35)');c.strokeStyle='#f2d9a0';c.lineWidth=2.4;c.beginPath();c.moveTo(24,26);c.lineTo(24,40);c.moveTo(18,33);c.lineTo(30,33);c.stroke();};
+ICD.gloom_shroud=c=>{for(const[x,y,r,a]of[[16,28,13,'#241238'],[32,28,13,'#2a1642'],[24,18,13,'#1a0c2a'],[24,34,12,'#1f1030']])Ec(c,x,y,r,r*.85,a);Ec(c,19,26,2.6,3.2,'#c8a8ff');Ec(c,29,26,2.6,3.2,'#c8a8ff');Ec(c,19,26,1,2,'#12081c');Ec(c,29,26,1,2,'#12081c');};
+ICD.crypt_spider=c=>{c.strokeStyle='#1c1a10';c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';for(let k=0;k<4;k++)for(const sd of[-1,1]){const y=18+k*5;c.beginPath();c.moveTo(24,28);c.lineTo(24+sd*12,y-8);c.lineTo(24+sd*20,y+4);c.stroke();}Ec(c,24,31,8,10,'#2b2916');Ec(c,24,19,6,5.5,'#34321c');Ec(c,24,32,3,4.5,'#b6c04a');Ec(c,21.5,17.5,1.8,1.8,'#ff4a3a');Ec(c,26.5,17.5,1.8,1.8,'#ff4a3a');};
 ICD.armoury=c=>{Ec(c,24,43,20,4,'rgba(0,0,0,.35)');
   Pc(c,[6,41,42,41,40,36,8,36],'#3b2a1a');c.fillStyle='#5a3f26';c.fillRect(8,12,32,24);c.fillStyle='#3a281a';c.fillRect(8,12,32,3);c.fillRect(8,33,32,3);
   c.strokeStyle='#c9ced9';c.lineWidth=3.2;c.lineCap='round';c.beginPath();c.moveTo(12,32);c.lineTo(35,9);c.moveTo(36,32);c.lineTo(13,9);c.stroke();
   c.strokeStyle='#8a5a2a';c.lineWidth=4;c.beginPath();c.moveTo(11,34);c.lineTo(15,30);c.moveTo(37,34);c.lineTo(33,30);c.stroke();
   Pc(c,[24,14,32,17,31,27,24,33,17,27,16,17],'#b83a2a');Pc(c,[24,14,32,17,31,27,24,33],'#d9503a');c.fillStyle='#ffd23f';c.beginPath();c.arc(24,23,2.6,0,7);c.fill();};
+ICD.spike=ICD.spike_trap;/* the lair spike trap uses the same picture as the Spike Trap weapon */
 const ICO={};for(const k in ICD){const[cc,cx]=mk(48,48);ICD[k](cx);ICO[k]=cc.toDataURL();}
 const ICI={};for(const k in ICO){const im=new Image();im.src=ICO[k];ICI[k]=im;}
 /* ======== § LAIR TRAPS, DISTRICTS & MENU UI ======== */
@@ -883,7 +886,13 @@ function writeStore(str){let ok=false;try{if(DESK){DESK.writeSave(str);ok=true;}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 let S={w:[2000,2000],inv:[{},{}]};
 let FRESH=true;
+/* one-time rename of the old internal weapon names (rocket, big, mush ...) to the in-game names, in saved data */
+const RNK={"big":"cave_in","cluster":"word_of_power","rocket":"boulder","mine":"lava_trap","laser":"lightning_strike","mush":"flesh_mushroom","slug":"cluster_slug","creeper":"silent_creeper","breath":"dragon_breath","plague":"disease","web":"spider_web","stone":"stoneskin","arms":"call_to_arms","armag":"armageddon","drain":"drain_life","sight":"sight_of_evil","spike":"spike_trap","stalac":"stalactite_rain","bone":"bone_spear","gaze":"gargoyle_gaze","fang":"wyrm_fang","egg":"rotten_egg","spore":"fungal_spores","tar":"tar_pit","wail":"banshee_wail","chain":"soul_chain","maw":"magma_maw","bats":"bat_swarm","idol":"cursed_idol","stomp":"quake_stomp","pact":"blood_pact","gloom":"gloom_shroud","spider":"crypt_spider","fatleg":"fat_leg"};
+function renObj(o){if(!o||typeof o!='object')return;for(const k of Object.keys(o))if(RNK[k]){if(o[RNK[k]]===undefined)o[RNK[k]]=o[k];delete o[k];}}
+function renVals(o){if(!o||typeof o!='object')return;for(const k in o)if(RNK[o[k]])o[k]=RNK[o[k]];}
+function renSave(S){for(const f of['inv','cap','bp'])(S[f]||[]).forEach(renObj);(S.sel||[]).forEach(renVals);(S.lo||[]).forEach(a=>(a||[]).forEach(renVals));}
 try{const r=JSON.parse(readStore());if(r&&r.w&&r.inv){S=r;FRESH=false;}}catch(e){}
+try{renSave(S);}catch(e){}
 /* ======== § LAIR WALL STYLES ======== */
 /* Players can buy lair wall materials in the lair tab (kept on the account, re-selectable). Bots roll a random one at match start.
    Textures come from realTex(kind); the player colour is still the outline. 'slate' is the original flat look. */
@@ -997,9 +1006,9 @@ const tw=document.getElementById('tw'),kw=document.getElementById('kw');tw.value
 const tileURL=(src,sx,sy)=>{const[c,x]=mk(40,40);x.drawImage(src,sx,sy,40,40,0,0,40,40);return c.toDataURL();};
 const HRT=(()=>{const[c,x]=mk(48,48);x.scale(2,2);heart(x,12,10,'#ff6b8a');return c.toDataURL();})();
 const TUT=[
- {t:'Digging',im:[tileURL(DIRTTEX,40,40),SPR[3][6].toDataURL(),ICO.bomb,ICO.mush],b:['Walk into dirt or stone to chip it. Every hit does 40: dirt takes 3 hits and stone takes 6.','Drop a Small Bomb with Space. Its blast does 40 and breaks through 2 blocks, and it hurts you as well. Face a bomb and press the same key to kick it up to 5 tiles.','Your base weapon is free and unlimited. Your bomb key starts as the Slap. Press 2 (or the small round arrow button on a phone) to switch it between the Slap and the Small Bomb, which hits the tile you stand on, the tile in front and both front corners for 20 damage to enemies (never to you, and never to dirt or rock) and knocks imps back. The Slap has a half second cooldown.','Bots dig too, so tunnels open up fast. The black border with the red line can never be broken.','Octagon tiles: hold two direction keys (or push the touch stick diagonally) to move at an angle. You cannot squeeze between two blocks that touch at a corner, a diagonal step takes 1.4 times as long so nobody gets faster, and Small Bomb blasts also reach the four diagonal tiles beside them. Weapons, kicks and bombs follow the way you face, diagonals included. Press the bomb key again while standing on a bomb you just placed to kick it the way you face. Turn it off in Options.']},
+ {t:'Digging',im:[tileURL(DIRTTEX,40,40),SPR[3][6].toDataURL(),ICO.bomb,ICO.flesh_mushroom],b:['Walk into dirt or stone to chip it. Every hit does 40: dirt takes 3 hits and stone takes 6.','Drop a Small Bomb with Space. Its blast does 40 and breaks through 2 blocks, and it hurts you as well. Face a bomb and press the same key to kick it up to 5 tiles.','Your base weapon is free and unlimited. Your bomb key starts as the Slap. Press 2 (or the small round arrow button on a phone) to switch it between the Slap and the Small Bomb, which hits the tile you stand on, the tile in front and both front corners for 20 damage to enemies (never to you, and never to dirt or rock) and knocks imps back. The Slap has a half second cooldown.','Bots dig too, so tunnels open up fast. The black border with the red line can never be broken.','Octagon tiles: hold two direction keys (or push the touch stick diagonally) to move at an angle. You cannot squeeze between two blocks that touch at a corner, a diagonal step takes 1.4 times as long so nobody gets faster, and Small Bomb blasts also reach the four diagonal tiles beside them. Weapons, kicks and bombs follow the way you face, diagonals included. Press the bomb key again while standing on a bomb you just placed to kick it the way you face. Turn it off in Options.']},
  {t:'Loot',im:[TRI[25],TRI[50],TRI[75],TRI[100]],b:['Treasure is always visible: gold bars $25, amulets $50, pots of gold $75 and idols $100. The richest sits in pockets inside the stone.','Each kill pays $150. Treasure and gold you pick up goes in your purse and is stuck on you. The purse holds $1250 at most, and every $100 in it slows your walking by 3%, up to 30%; the purse bar shows it. Walk onto your own waypoint to bank it. Only banked money reaches your wallet when the match ends, and the winner gets a $200 bonus. If you die, your bag drops as a gold chest that anyone can grab, including you once you are back. If you are still dead when the match ends, you lose half of your banked cash.','Gold veins hide inside the biggest stone clusters, 6 to 10 per cluster. They look like stone with gold flecks, have the same health as stone, and pay $10 for every hit you land on them, into your bag.','Spend your wallet in the menu shop on upgrades, weapons, lair traps and districts.']},
- {t:'Weapons',im:[ICO.big,ICO.rocket,ICO.laser,ICO.cluster,ICO.mine,ICO.slug,ICO.creeper,ICO.breath,ICO.chicken,ICO.plague,ICO.web,ICO.mush,ICO.frenzy,ICO.burrow,ICO.slap,ICO.minion,ICO.rage,ICO.greed],b:['Bring one primary weapon (Q), one secondary (E) and one buff (Left Shift). Equip them in the shop.','You can bring up to 10 of each. Some weapons have a cooldown or limited charges, shown on the slot at the bottom of the screen.','Upgrades (extra Small Bomb, longer blasts, shield) are used up when the next match starts.','More Dungeon Keeper spells: Dragon Breath, Chicken, Disease and Slap (main), Spider Web and Minion (secondary), Rage and Greed (buffs). Read each one in the shop.']},
+ {t:'Weapons',im:[ICO.cave_in,ICO.boulder,ICO.lightning_strike,ICO.word_of_power,ICO.lava_trap,ICO.cluster_slug,ICO.silent_creeper,ICO.dragon_breath,ICO.chicken,ICO.disease,ICO.spider_web,ICO.flesh_mushroom,ICO.frenzy,ICO.burrow,ICO.slap,ICO.minion,ICO.rage,ICO.greed],b:['Bring one primary weapon (Q), one secondary (E) and one buff (Left Shift). Equip them in the shop.','You can bring up to 10 of each. Some weapons have a cooldown or limited charges, shown on the slot at the bottom of the screen.','Upgrades (extra Small Bomb, longer blasts, shield) are used up when the next match starts.','More Dungeon Keeper spells: Dragon Breath, Chicken, Disease and Slap (main), Spider Web and Minion (secondary), Rage and Greed (buffs). Read each one in the shop.']},
  {t:'Lairs',im:[WAYI[0],IMP[0]],b:['Every imp starts in its own Lair: a 5x5 room marked by a waypoint, with walls outlined in your color.','Only you can break your Lair walls, and only by digging into them. Weapons and bombs never hurt them.','Build a Workshop in your Lair to refill your weapons for free. Each imp has 2 respawns, and they come back at their Lair.']},
  {t:'Traps',im:[ICO.spike,ICO.gas,ICO.bolt],b:['In the menu, tap a floor tile in your lair and place traps for cash: Spike, Poison Gas and Lightning. Every lair holds at most 4 traps.','They only trigger on enemies and stay set up for every match. Bots start with 3 free random traps (4 is the limit for every lair).','Lure raiders into your Lair, or just keep treasure out of reach.','Districts are a second tier of lair upgrades: the Propeller Root, Water Mote and Bottomless Pit each keep one hazard (gas, water or lava) out of your lair, and you can only build one of them; a Hatchery fully heals you after you stand on it for 3 seconds (3 charges, 1 regained every minute), and a Workshop refills your weapons while you stand on it. Only you benefit, and bots build both.']},
  {t:'Hearts',im:[HRT,WAYI[1]],b:['Touch an enemy waypoint to steal their heart. You move at half speed while you carry it.','Carry it back to your own waypoint alive to take half of that imp\'s match gold, and they lose a respawn. If you die with it, the heart is lost.','Bots will chase whoever holds their heart.','Halfway through the match (never later than 60 seconds before the end) Knights crash in through sunlit holes in the ceiling, one for every 3 imps still alive. He walks half as fast as you and sweeps his sword across the front, the front corners and both sides. One hit and you are out for good, respawns and all. His sweep also smashes every dirt, stone and boulder tile it flashes over. He has 500 health, and bombs, lightning, lava, gas, boulders and Cave In all hurt him. Killing him pays $500.']}
@@ -1162,7 +1171,7 @@ function buildTraps(){G.traps=[];G.dist=[];
 function heart(c,x,y,col){c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y+6);c.bezierCurveTo(x-10,y-1,x-5,y-8,x,y-3);c.bezierCurveTo(x+5,y-8,x+10,y-1,x,y+6);c.fill();c.stroke();}
 function note(x,y,txt,c){G.notes.push({x,y,txt,c,t:1.5});}
 function applySteals(){let s='';for(const st of G.steals){const a=G.ps[st.from],b=G.ps[st.to],amt=Math.floor(a.cash/2);if(amt>0){a.cash-=amt;b.cash+=amt;a.hsOut=(a.hsOut||0)+amt;b.hsIn=(b.hsIn||0)+amt;s+=' '+NAMES[st.to]+' stole $'+amt+' from '+NAMES[st.from]+'.';}}return s;}
-function newGame(n,h){setFloor(Math.floor(Math.random()*FLOORS.length));
+function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.length));
   lwApply(Array.from({length:8},(_,i)=>i<h?lwSel(i):LWK[Math.floor(Math.random()*LWK.length)].k));
   const mk3=Math.sqrt(n/3)*1.155;W=Math.max(33,Math.round(41*mk3)|1);H=Math.max(29,Math.round(35*mk3)|1);
   const grid=[],hp=[];
@@ -1366,9 +1375,9 @@ function armCycle(p){p.lc=((p.lc|0)+1)%3;const s=p.lo[p.lc];p.sel=s;const v=(S.i
   const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:k;};note(p.x,p.y,'Loadout '+(p.lc+1)+': '+nm(s.main)+' / '+nm(s.sec)+' / '+nm(s.buff),'#ff8a7a');try{armSfx(p.x,p.y);}catch(e){}}
 function cycleBase(p){if(!p)return;if(armOn(p)){armCycle(p);return;}p.base=p.base=='slap'?'bomb':'slap';note(p.x,p.y,p.base=='slap'?'Base: Slap':'Base: Bomb','#ffd23f');}
 function hasBack(p){return p&&p.human&&((S.inv[p.i]||{}).backspin>0)&&!(S.bsOff&&S.bsOff[p.i]);}
-function flLvl(i){const o=Math.min(CAP.fatleg,(S.inv[i]||{}).fatleg||0),c=S.flSel&&S.flSel[i];return c==null?o:Math.max(0,Math.min(o,c));}
-function bsBtn(i,t){if(t.k=='fatleg'&&((S.inv[i]||{}).fatleg>0)){const o=S.inv[i].fatleg;return '<span class="flsel">Active level: <button data-fl="-1:'+i+'">-</button> <b>'+flLvl(i)+'</b> / '+o+' <button data-fl="1:'+i+'">+</button></span>';}return t.k=='backspin'&&((S.inv[i]||{}).backspin>0)?'<button data-bs="'+i+'">'+((S.bsOff&&S.bsOff[i])?'Equip':'Equipped - click to unequip')+'</button>':'';}
-document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('[data-fl]');if(f){const[d,pi]=f.dataset.fl.split(':').map(Number);S.flSel=S.flSel||[null,null];S.flSel[pi]=Math.max(0,Math.min(S.inv[pi].fatleg||0,flLvl(pi)+d));try{save();}catch(x){}try{shop();renderLair();}catch(x){}return;}const b=e.target.closest&&e.target.closest('[data-bs]');if(!b)return;const i=+b.dataset.bs;S.bsOff=S.bsOff||[0,0];S.bsOff[i]=S.bsOff[i]?0:1;try{save();}catch(x){}try{shop();renderLair();}catch(x){}});
+function flLvl(i){const o=Math.min(CAP.fat_leg,(S.inv[i]||{}).fat_leg||0),c=S.flSel&&S.flSel[i];return c==null?o:Math.max(0,Math.min(o,c));}
+function bsBtn(i,t){if(t.k=='fat_leg'&&((S.inv[i]||{}).fat_leg>0)){const o=S.inv[i].fat_leg;return '<span class="flsel">Active level: <button data-fl="-1:'+i+'">-</button> <b>'+flLvl(i)+'</b> / '+o+' <button data-fl="1:'+i+'">+</button></span>';}return t.k=='backspin'&&((S.inv[i]||{}).backspin>0)?'<button data-bs="'+i+'">'+((S.bsOff&&S.bsOff[i])?'Equip':'Equipped - click to unequip')+'</button>':'';}
+document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('[data-fl]');if(f){const[d,pi]=f.dataset.fl.split(':').map(Number);S.flSel=S.flSel||[null,null];S.flSel[pi]=Math.max(0,Math.min(S.inv[pi].fat_leg||0,flLvl(pi)+d));try{save();}catch(x){}try{shop();renderLair();}catch(x){}return;}const b=e.target.closest&&e.target.closest('[data-bs]');if(!b)return;const i=+b.dataset.bs;S.bsOff=S.bsOff||[0,0];S.bsOff[i]=S.bsOff[i]?0:1;try{save();}catch(x){}try{shop();renderLair();}catch(x){}});
 function baseUse(p){if(hasBack(p)){const sb=G.bombs.find(b=>b.sl&&(b.sl.kb===p||b.sl.ig===p));if(sb){sb.sl=null;sb.ox=sb.oy=0;note(p.x,p.y,'Backspin!','#7df9ff');sfx('stone',sb.x,sb.y,false);return;}}if(p.base=='slap'){if(!p.alive||G.over||p.chk>0||p.dash||p.ug||p.sc>0)return;if(slapHit(p))p.sc=CD.slap;return;}if(!kick(p))place(p);}
 function bombOut(p){if(p.human&&p.base=='bomb'&&!G.camp&&!G.hold){p.base='slap';note(p.x,p.y,'Out of bombs: Slap','#ffd23f');}}
 function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&p.bombs>=Math.min(5,p.max)){bombOut(p);return false;}if(!p.alive||p.ug||p.chk>0||bombAt(p.x,p.y)||G.water[p.y][p.x])return false;
@@ -1509,31 +1518,31 @@ function detonate(bx,by,r,d,pi,o,big,lava,tier){if(lava)lavaSfx(bx,by);else sfx(
       }
     const q=bombAt(x,y);if(q)q.t=0;}}
 function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p.w],inv=p.ammo;if(!(inv[w.k]>0)||(p.cdw&&p.cdw[w.k]>0)||(CH[w.k]&&(p.chg&&p.chg[w.k]!==undefined?p.chg[w.k]:CH[w.k])<=0))return;let ok=false;
-  if(w.k=='big'){ok=caveIn(p);}
-  else if(w.k=='cluster'){for(const[ox,oy]of[[0,0],[2,0],[-2,0],[0,2],[0,-2]]){const x=p.x+ox,y=p.y+oy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!bombAt(x,y)){G.bombs.push({x,y,ox:(Math.random()-.5)*.6,oy:(Math.random()-.5)*.6,t:1.8+Math.random()*.8,r:p.r,free:1,o:p});ok=true;}}}
-  else if(w.k=='rocket'){const a=p.x+p.fx,b=p.y+p.fy;if(G.grid[b][a]===0&&!bombAt(a,b)&&!(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy))&&!G.prj.some(r=>r.x==a&&r.y==b)){G.prj.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,life:20});sfx('stone',p.x,p.y,true);ok=true;}}
+  if(w.k=='cave_in'){ok=caveIn(p);}
+  else if(w.k=='word_of_power'){for(const[ox,oy]of[[0,0],[2,0],[-2,0],[0,2],[0,-2]]){const x=p.x+ox,y=p.y+oy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!bombAt(x,y)){G.bombs.push({x,y,ox:(Math.random()-.5)*.6,oy:(Math.random()-.5)*.6,t:1.8+Math.random()*.8,r:p.r,free:1,o:p});ok=true;}}}
+  else if(w.k=='boulder'){const a=p.x+p.fx,b=p.y+p.fy;if(G.grid[b][a]===0&&!bombAt(a,b)&&!(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy))&&!G.prj.some(r=>r.x==a&&r.y==b)){G.prj.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,life:20});sfx('stone',p.x,p.y,true);ok=true;}}
   else if(w.k=='frenzy'){const a=p.x+p.fx,b=p.y+p.fy;if(!p.dash&&!p.ug&&(p.fx||p.fy)&&G.grid[b][a]!==1&&!(G.grid[b][a]==4&&G.own[b][a]!==p.i)){p.dash={dx:p.fx,dy:p.fy,n:3,cd:0};sfx('frenzy',p.x,p.y,true);ok=true;}}
   else if(w.k=='burrow'){if(startBurrow(p))ok=true;}
-  else if(w.k=='slug'){if(!bombAt(p.x,p.y)&&!G.water[p.y][p.x]){G.bombs.push({x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2,r:p.r,o:p,free:1,sg:1,slug:4+Math.floor(Math.random()*2)});sfx('slug',p.x,p.y);ok=true;}}
-  else if(w.k=='creeper'){if(!(p.cr>0)){p.cr=5;note(p.x,p.y,'Silent Creeper!','#9fe870');ok=true;}}
-  else if(w.k=='breath'){ok=breath(p);}
+  else if(w.k=='cluster_slug'){if(!bombAt(p.x,p.y)&&!G.water[p.y][p.x]){G.bombs.push({x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2,r:p.r,o:p,free:1,sg:1,slug:4+Math.floor(Math.random()*2)});sfx('slug',p.x,p.y);ok=true;}}
+  else if(w.k=='silent_creeper'){if(!(p.cr>0)){p.cr=5;note(p.x,p.y,'Silent Creeper!','#9fe870');ok=true;}}
+  else if(w.k=='dragon_breath'){ok=breath(p);}
   else if(w.k=='chicken'){ok=hexChicken(p);}
-  else if(w.k=='plague'){ok=plagueShot(p);}
-  else if(w.k=='web'){ok=webTrap(p);}
+  else if(w.k=='disease'){ok=plagueShot(p);}
+  else if(w.k=='spider_web'){ok=webTrap(p);}
   else if(w.k=='tele'){ok=teleStart(p);}
   else if(w.k=='slap'){ok=slapHit(p);}
   else if(w.k=='minion'){ok=summonMinion(p);}
   else if(w.k=='rage'){if(!(p.rg>0)){p.rg=8;sfx('rage',p.x,p.y,true);note(p.x,p.y,'RAGE!','#ff5a2a');ok=true;}}
   else if(w.k=='greed'){if(!(p.gd>0)){p.gd=10;sfx('greed',p.x,p.y,true);note(p.x,p.y,'Greed!','#ffe27a');ok=true;}}
-  else if(w.k=='stone'){if(!(p.prt>0)){p.prt=8;sfx('ward',p.x,p.y,true);note(p.x,p.y,'Stoneskin','#b9bec9');ok=true;}}
+  else if(w.k=='stoneskin'){if(!(p.prt>0)){p.prt=8;sfx('ward',p.x,p.y,true);note(p.x,p.y,'Stoneskin','#b9bec9');ok=true;}}
   else if(w.k=='magnet'){if(!(p.mg>0)){p.mg=8;sfx('greed',p.x,p.y,true);note(p.x,p.y,'Magnet!','#ff6b6b');ok=true;}}
   else if(w.k=='haste'){if(!(p.spd>0)){p.spd=6;sfx('haste',p.x,p.y,true);note(p.x,p.y,'Speed!','#7df9ff');ok=true;}}
   else if(w.k=='ward'){if(!(p.prt>0)){p.prt=8;sfx('ward',p.x,p.y,true);note(p.x,p.y,'Protected!','#ffd23f');ok=true;}}
   else if(w.k=='cloak'){if(!(p.cn>0)){p.cn=8;sfx('cloak',p.x,p.y,true);note(p.x,p.y,'Concealed','#b7a0ff');ok=true;}}
-  else if(w.k=='mush'){if(!(p.dig>0)){p.dig=7;mushSfx(p);note(p.x,p.y,'Digging x2!','#ff8fa3');ok=true;}}
-  else if(w.k=='mine'){if(!G.mines.some(m=>m.x==p.x&&m.y==p.y)&&!G.water[p.y][p.x]){G.mines.push({x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,o:p,arm:1});ok=true;}}
+  else if(w.k=='flesh_mushroom'){if(!(p.dig>0)){p.dig=7;mushSfx(p);note(p.x,p.y,'Digging x2!','#ff8fa3');ok=true;}}
+  else if(w.k=='lava_trap'){if(!G.mines.some(m=>m.x==p.x&&m.y==p.y)&&!G.water[p.y][p.x]){G.mines.push({x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,o:p,arm:1});ok=true;}}
   else if(NEWW[w.k]){ok=NEWW[w.k](p);}
-  else if(w.k=='laser'){const cells=[];let x=p.x,y=p.y,n=0;
+  else if(w.k=='lightning_strike'){const cells=[];let x=p.x,y=p.y,n=0;
     for(let k=1;k<=10;k++){x+=p.fx;y+=p.fy;if(G.grid[y][x]==1||G.grid[y][x]==4)break;if(k==1){if(G.grid[y][x]>=2)break;continue;}cells.push([x,y]);if(G.grid[y][x]>=2)break;}
     cells.forEach(([a,b])=>{G.fl.push({x:a,y:b,t:.35,o:p,d:35,nv:1});if(G.grid[b][a]>=2)hit(a,b,35,p);});
     if(cells.length){const e=cells[cells.length-1];G.bolts.push({x0:(p.rx===undefined?p.x:p.rx)*T+20+p.fx*T*1.5,y0:(p.ry===undefined?p.y:p.ry)*T+20+p.fy*T*1.5,x1:e[0]*T+20+p.fx*T*.4,y1:e[1]*T+20+p.fy*T*.4,t:.35,sx:p.x,sy:p.y,tx:e[0],ty:e[1]});zapSfx(p.x,p.y);}
@@ -1595,20 +1604,20 @@ function botWeapon(p){
   const dx=foe.x-p.x,dy=foe.y-p.y,md=Math.abs(dx)+Math.abs(dy),al=dx==0||dy==0||(OCT()&&Math.abs(dx)==Math.abs(dy));
   const have=k=>(p.ammo[k]||0)>0;
   const esc=(r,pi)=>{const d2=danger([{x:p.x,y:p.y,r,pi,o:p}]);return !!bfs(p,(x,y)=>!d2.has(x+','+y),8,null);};
-  p.wsee=false;const UTIL={tele:1,cloak:1,ward:1,greed:1,rage:1,haste:1,stone:1,magnet:1};
+  p.wsee=false;const UTIL={tele:1,cloak:1,ward:1,greed:1,rage:1,haste:1,stoneskin:1,magnet:1};
   const use=k=>{if(!UTIL[k]){p.wsee=true;if(!p.wd)p.wd=now+.5;if(now<p.wd)return false;}p.w=WEAPONS.findIndex(w=>w.k==k);if(al){p.fx=Math.sign(dx);p.fy=Math.sign(dy);}const before=p.ammo[k];fire(p);if(p.ammo[k]<before){p.wn=now+1.3;p.wd=0;return true;}return false;};
   const li=(()=>{if(!al)return null;const sx=Math.sign(dx),sy=Math.sign(dy),n=Math.max(Math.abs(dx),Math.abs(dy));let blocks=0;for(let k=1;k<n;k++){const c=G.grid[p.y+sy*k][p.x+sx*k];if(c==1||c==4)return null;if(c>=2)blocks++;}return blocks;})();
-  if(have('mine')&&md<=5&&Math.random()<.5&&use('mine'))return true;
-  if(have('rocket')&&li===0&&md>=3&&md<=14&&use('rocket'))return true;
-  if(have('laser')&&li===0&&md>=2&&md<=9&&use('laser'))return true;
-  if(have('big')&&al&&md>=2&&md<=7&&use('big'))return true;
-  if(have('cluster')&&md<=4&&esc(p.r,2)&&use('cluster'))return true;
-  if(have('slug')&&md<=5&&esc(p.r,2)&&use('slug'))return true;
-  if(have('creeper')&&!(p.cr>0)&&md>=2&&md<=9&&use('creeper'))return true;
-  if(have('breath')&&li===0&&md<=4&&use('breath'))return true;
+  if(have('lava_trap')&&md<=5&&Math.random()<.5&&use('lava_trap'))return true;
+  if(have('boulder')&&li===0&&md>=3&&md<=14&&use('boulder'))return true;
+  if(have('lightning_strike')&&li===0&&md>=2&&md<=9&&use('lightning_strike'))return true;
+  if(have('cave_in')&&al&&md>=2&&md<=7&&use('cave_in'))return true;
+  if(have('word_of_power')&&md<=4&&esc(p.r,2)&&use('word_of_power'))return true;
+  if(have('cluster_slug')&&md<=5&&esc(p.r,2)&&use('cluster_slug'))return true;
+  if(have('silent_creeper')&&!(p.cr>0)&&md>=2&&md<=9&&use('silent_creeper'))return true;
+  if(have('dragon_breath')&&li===0&&md<=4&&use('dragon_breath'))return true;
   if(have('chicken')&&li===0&&md>=2&&md<=8&&use('chicken'))return true;
-  if(have('plague')&&li===0&&md>=2&&md<=8&&use('plague'))return true;
-  if(have('web')&&md<=3&&Math.random()<.4&&use('web'))return true;
+  if(have('disease')&&li===0&&md>=2&&md<=8&&use('disease'))return true;
+  if(have('spider_web')&&md<=3&&Math.random()<.4&&use('spider_web'))return true;
   if(have('tele')&&!(p.tp>0)&&!p.hearts.length&&(p.hp<30||(p.bag||0)>=80)&&Math.hypot(p.x-G.lairs[p.i].x,p.y-G.lairs[p.i].y)>8&&use('tele'))return true;
   if(have('slap')&&md==1&&use('slap'))return true;
   if(have('minion')&&li!==null&&li>=1&&md<=10&&use('minion'))return true;
@@ -1617,24 +1626,24 @@ function botWeapon(p){
   if(have('ward')&&!(p.prt>0)&&md<=5&&use('ward'))return true;
   if(have('cloak')&&!(p.cn>0)&&md>=3&&md<=12&&Math.random()<.35&&use('cloak'))return true;
   if(have('haste')&&!(p.spd>0)&&(md<=8||p.hp<50)&&Math.random()<.25&&use('haste'))return true;
-  if(have('stone')&&!(p.prt>0)&&md<=5&&use('stone'))return true;
+  if(have('stoneskin')&&!(p.prt>0)&&md<=5&&use('stoneskin'))return true;
   if(have('magnet')&&!(p.mg>0)&&G.tr.some(t=>Math.abs(t.x-p.x)<=3&&Math.abs(t.y-p.y)<=3)&&use('magnet'))return true;
-  if(have('bone')&&li===0&&md>=2&&md<=7&&use('bone'))return true;
-  if(have('stalac')&&al&&li===0&&md>=3&&md<=5&&use('stalac'))return true;
-  if(have('gaze')&&li===0&&md>=2&&md<=8&&use('gaze'))return true;
-  if(have('fang')&&al&&li===0&&md<=2&&use('fang'))return true;
-  if(have('egg')&&al&&li===0&&md>=3&&md<=6&&use('egg'))return true;
-  if(have('spore')&&al&&li===0&&md>=2&&md<=6&&use('spore'))return true;
-  if(have('tar')&&al&&li===0&&md>=2&&md<=4&&use('tar'))return true;
-  if(have('wail')&&md<=2&&use('wail'))return true;
-  if(have('chain')&&al&&li===0&&md>=3&&md<=7&&use('chain'))return true;
-  if(have('maw')&&al&&li!==null&&li<=3&&md>=2&&md<=9&&use('maw'))return true;
-  if(have('bats')&&al&&li===0&&md>=2&&md<=6&&use('bats'))return true;
-  if(have('idol')&&md<=3&&use('idol'))return true;
-  if(have('stomp')&&md<=2&&use('stomp'))return true;
-  if(have('pact')&&p.hp>60&&!(p.rg>0)&&md<=6&&use('pact'))return true;
-  if(have('gloom')&&md<=4&&use('gloom'))return true;
-  if(have('spider')&&md>=3&&md<=12&&use('spider'))return true;
+  if(have('bone_spear')&&li===0&&md>=2&&md<=7&&use('bone_spear'))return true;
+  if(have('stalactite_rain')&&al&&li===0&&md>=3&&md<=5&&use('stalactite_rain'))return true;
+  if(have('gargoyle_gaze')&&li===0&&md>=2&&md<=8&&use('gargoyle_gaze'))return true;
+  if(have('wyrm_fang')&&al&&li===0&&md<=2&&use('wyrm_fang'))return true;
+  if(have('rotten_egg')&&al&&li===0&&md>=3&&md<=6&&use('rotten_egg'))return true;
+  if(have('fungal_spores')&&al&&li===0&&md>=2&&md<=6&&use('fungal_spores'))return true;
+  if(have('tar_pit')&&al&&li===0&&md>=2&&md<=4&&use('tar_pit'))return true;
+  if(have('banshee_wail')&&md<=2&&use('banshee_wail'))return true;
+  if(have('soul_chain')&&al&&li===0&&md>=3&&md<=7&&use('soul_chain'))return true;
+  if(have('magma_maw')&&al&&li!==null&&li<=3&&md>=2&&md<=9&&use('magma_maw'))return true;
+  if(have('bat_swarm')&&al&&li===0&&md>=2&&md<=6&&use('bat_swarm'))return true;
+  if(have('cursed_idol')&&md<=3&&use('cursed_idol'))return true;
+  if(have('quake_stomp')&&md<=2&&use('quake_stomp'))return true;
+  if(have('blood_pact')&&p.hp>60&&!(p.rg>0)&&md<=6&&use('blood_pact'))return true;
+  if(have('gloom_shroud')&&md<=4&&use('gloom_shroud'))return true;
+  if(have('crypt_spider')&&md>=3&&md<=12&&use('crypt_spider'))return true;
   if(!p.wsee)p.wd=0;
   return false;}
 function magnetUpdate(dt){if(!G||G.over)return;for(const p of G.ps){if(!p.alive||!(p.mg>0)||p.ug)continue;p.mgt=(p.mgt||0)-dt;if(p.mgt>0)continue;p.mgt=.12;
@@ -1660,7 +1669,7 @@ function ai(p){CB=p;
     if(tgt&&!d.has(tgt.x+','+tgt.y)){if(p.x==tgt.x&&p.y==tgt.y){if(wantH)return;}else{const gs=bfs(p,(x,y)=>x==tgt.x&&y==tgt.y,60,d);if(gs){move(p,...gs);return;}if(digTo(p,tgt,d))return;}}}
   const adj=DIRS.filter(([dx,dy])=>brk(p,p.x+dx,p.y+dy));
   if((p.ammo.frenzy||0)>0&&!p.dash&&adj.some(([dx,dy])=>dx==p.fx&&dy==p.fy)&&Math.random()<.2){p.w=WEAPONS.findIndex(w=>w.k=='frenzy');fire(p);return;}
-  if(adj.length&&!(p.dig>0)&&(p.ammo.mush||0)>0){p.w=WEAPONS.findIndex(w=>w.k=='mush');fire(p);}
+  if(adj.length&&!(p.dig>0)&&(p.ammo.flesh_mushroom||0)>0){p.w=WEAPONS.findIndex(w=>w.k=='flesh_mushroom');fire(p);}
   if(adj.length&&Math.random()<.45){adj.sort((a,b)=>G.grid[p.y+a[1]][p.x+a[0]]-G.grid[p.y+b[1]][p.x+b[0]]);chip(p,p.x+adj[0][0],p.y+adj[0][1]);return;}
   if(p.bombs<Math.min(5,p.max)&&!bombAt(p.x,p.y)&&(crateNear(p.x,p.y)||enemyNear(p,p.x,p.y))){
     const d2=danger([{x:p.x,y:p.y,r:p.r,o:p}]);
@@ -1766,7 +1775,7 @@ function update(dt){
         if(sd){v.x=nx+sd[0];v.y=ny+sd[1];}else{note(nx,ny,'Squished!','#ff6b6b');kill(v,r.o);}}}
     r.x=nx;r.y=ny;sfx('stone',nx,ny,false);}
   for(const p of G.ps){if(!p.alive){if(p.rt>0&&!G.over){p.rt-=dt;if(p.rt<=0)respawn(p);}continue;}
-    p.inv=Math.max(0,p.inv-dt);p.dig=Math.max(0,(p.dig||0)-dt);if(p.cdw)for(const k in p.cdw)p.cdw[k]=Math.max(0,p.cdw[k]-dt);if(p.bw)for(const k in p.bw)if(!BUFF[k](p)){delete p.bw[k];(p.cdw=p.cdw||{})[k]=k=='creeper'?CD.creeper:BUFFCD;}
+    p.inv=Math.max(0,p.inv-dt);p.dig=Math.max(0,(p.dig||0)-dt);if(p.cdw)for(const k in p.cdw)p.cdw[k]=Math.max(0,p.cdw[k]-dt);if(p.bw)for(const k in p.bw)if(!BUFF[k](p)){delete p.bw[k];(p.cdw=p.cdw||{})[k]=k=='silent_creeper'?CD.silent_creeper:BUFFCD;}
     if(p.rc)for(const k in p.rc)if(p.rc[k]>0){p.rc[k]-=dt;if(p.rc[k]<=0){p.chg[k]=Math.min(CH[k],(p.chg[k]||0)+1);p.rc[k]=p.chg[k]<CH[k]?5:0;}}
     if(p.dash){p.dash.cd-=dt;if(p.dash.cd<=0){p.dash.cd=.05;const a=p.x+p.dash.dx,b=p.y+p.dash.dy;
       if(G.grid[b][a]>=2)hit(a,b,9999,p,1);
@@ -3278,6 +3287,12 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000
     try{if(G&&G.over&&!G.resShown&&!(document.getElementById('res')||{classList:{contains:()=>false}}).classList.contains('on')){G.resShown=1;setTimeout(()=>{try{showResults(buildResults(G.ps.find(inGame)||null),'Match over.');}catch(x){errBanner(x);}},900);}}catch(x){}}}
   try{if((hdN=(hdN+1)%30)==0)hiDpi();}catch(e){errBanner(e);}
   try{draw();}catch(e){errBanner(e);}}
+/* LOADING popup: when the game is sent back to the menu by something automatic (the server, a lost connection) it shows this for a moment first,
+   so a match that restarts straight away does not flash the menu. */
+var SOFT=null;
+function loadShow(on){const e=document.getElementById('loadp');if(e)e.classList.toggle('on',!!on);}
+function showMenuSoft(m){loadShow(1);clearTimeout(SOFT);SOFT=setTimeout(()=>{SOFT=null;loadShow(0);showMenu(m);},900);}
+function softCancel(){if(SOFT){clearTimeout(SOFT);SOFT=null;}loadShow(0);}
 function showMenu(m){try{assignChars(true);renderMenu();}catch(e){}document.getElementById('msg').textContent=m;document.getElementById('menu').classList.remove('hide');cv.style.display='none';musicStop();touchUpdate();}
 document.getElementById('go').onclick=()=>{audio();resizeView();
   const n=+document.getElementById('n').value,h=Math.min(+document.getElementById('h').value,n);
@@ -3489,7 +3504,7 @@ const _updC=update;update=function(dt){
     if(!c.h0){c.h0=1;c.lhp=p.hp;setHold('main','WELCOME to your LAIR you have a new SKILL! but it has CHARGES','Lightning Strike has <b style="display:inline;color:#7dd3ff">5 CHARGES</b>.');return;}
     if(c.pressed=='main'&&!c.go){c.go=1;note(p.x,p.y,'GO FIND TREASURE!','#ffd23f');}
     if(c.go&&!c.hHp&&p.hp<=50){c.hHp=1;setTimedHold('hp,hatch','You MUST HEAL!','Go back to your LAIR and sit on your HATCHERY!',3);return;}
-    if(c.go&&!c.hOut&&(p.ammo.laser||0)<=0){c.hOut=1;setTimedHold('main,work','OUT of CHARGES!',"Go back to LAIR's WORKSHOP to REPLENISH",3);return;}
+    if(c.go&&!c.hOut&&(p.ammo.lightning_strike||0)<=0){c.hOut=1;setTimedHold('main,work','OUT of CHARGES!',"Go back to LAIR's WORKSHOP to REPLENISH",3);return;}
     if(c.go&&!c.hAll&&G.tr.length==0){c.hAll=1;setTimedHold('lair','You FOUND all the TREASURE!','RETURN to LAIR to EXTRACT it!',3);return;}
     if(c.hAll&&p.x==L.x&&p.y==L.y&&!(p.bag>0))campWin();}
   if(G.camp==3){if(!c.h0){c.h0=1;c.lhp=p.hp;setHold('cycle','SWITCH to BOMBS','',{need:'bomb'});return;}
@@ -3517,7 +3532,7 @@ function newCampaign4(){
   const tsp=pick(8,5,[]),tr=tsp.map(([x,y])=>({x,y,v:[50,75,100][ri(0,2)]}));
   const esp=(()=>{for(const g of[4,3,2,1]){const r=pick(10,g,tsp);if(r.length==10)return r;}return pick(10,0,tsp);})(),kinds=['rat','rat','rat','rat','bee','bee','spi','bat','bat','mol'];
   const p={x:lx,y:ly,i:0,human:true,base:'slap',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx:0,fy:-1,rl:0,rt:0,hearts:[],ammo:{},load:{},carry:{}};
-  p.sel={main:'laser',sec:eq(0,'sec'),buff:'mush'};for(const c in p.sel){p.ammo[p.sel[c]]=0;p.load[p.sel[c]]=0;p.carry[p.sel[c]]=0;}p.ammo.laser=p.load.laser=5;p.ammo.mush=p.load.mush=3;
+  p.sel={main:'lightning_strike',sec:eq(0,'sec'),buff:'flesh_mushroom'};for(const c in p.sel){p.ammo[p.sel[c]]=0;p.load[p.sel[c]]=0;p.carry[p.sel[c]]=0;}p.ammo.lightning_strike=p.load.lightning_strike=5;p.ammo.flesh_mushroom=p.load.flesh_mushroom=3;
   const z=()=>grid.map(r=>r.map(()=>0));
   G={grid,hp,ps:[p],bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:z(),notes:[],steals:[],lairs:[{x:lx,y:ly,i:0}],own,over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:4,traps:[],dist:[{x:lx-2,y:ly,k:'heal',o:p},{x:lx+2,y:ly,k:'supply',o:p}],bosses:[],bossDone:1,evPlan:[]};
   G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+t.v,0)+240;
@@ -3552,7 +3567,7 @@ function newCampaign2(){
   [[5,23],[5,21]].forEach(([x,y])=>{grid[y][x]=6;hp[y][x]=240;});
   const ex={x:5,y:0,dx:0,dy:-1};grid[ex.y][ex.x]=0;
   const p={x:5,y:43,i:0,human:true,base:'slap',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx:0,fy:-1,rl:0,rt:0,hearts:[],ammo:{},load:{},carry:{}};
-  p.sel={main:eq(0,'main'),sec:eq(0,'sec'),buff:'mush'};for(const c in p.sel){p.ammo[p.sel[c]]=0;p.load[p.sel[c]]=0;p.carry[p.sel[c]]=0;}p.ammo.mush=p.load.mush=3;
+  p.sel={main:eq(0,'main'),sec:eq(0,'sec'),buff:'flesh_mushroom'};for(const c in p.sel){p.ammo[p.sel[c]]=0;p.load[p.sel[c]]=0;p.carry[p.sel[c]]=0;}p.ammo.flesh_mushroom=p.load.flesh_mushroom=3;
   const z=()=>grid.map(r=>r.map(()=>0));
   G={grid,hp,ps:[p],bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:z(),notes:[],steals:[],lairs:[],own:z(),over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:2,exit:ex,traps:[],dist:[],bosses:[],bossDone:1,evPlan:[]};
   G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,r0:grid.flat().filter(c=>c==3).length,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+t.v,0)+120;
@@ -3680,7 +3695,7 @@ function mWander(m,dt,spd){m.wt=(m.wt||0)-dt;const stuck=m.mvd!==undefined&&m.wa
 
 /* ======== § ACCOUNT-BOUND UPGRADES ======== */
 var ACC=null,ACCST='local',ACCLAST='';
-var PERMK=['bomb','range','shield','fatleg','backspin'];
+var PERMK=['bomb','range','shield','fat_leg','backspin'];
 function permObj(){const v=S.inv[0]||{},o={};for(const k of PERMK)o[k]=v[k]||0;return o;}
 function accText(){return ACCST=='bound'?'✔ Saved to your Claude account. Your upgrades follow you on any device.':ACCST=='syncing'?'Connecting to your Claude account...':'Saved on this device only. Open the game signed in to Claude to bind upgrades to your account.';}
 function accShow(){const el=document.getElementById('accnote');if(el)el.textContent=accText();}
@@ -3730,7 +3745,7 @@ function nwMeteor(p){nwInit();if(!p.fx&&!p.fy)return false;const r=ray(p,5);let 
 function nwSight(p){p.soe=6;sfx('cloak',p.x,p.y,true);note(p.x,p.y,'Sight of Evil','#ff6b6b');return true;}
 function nwSpike(p){nwInit();if(G.water[p.y][p.x]||G.spk.some(s=>s.x==p.x&&s.y==p.y))return false;
   G.spk.push({x:p.x,y:p.y,o:p,arm:1,t:60,show:0});sfx('web',p.x,p.y,true);note(p.x,p.y,'Spikes set','#cfd3da');return true;}
-var NEWW={arms:nwArms,armag:nwArmag,drain:nwDrain,meteor:nwMeteor,sight:nwSight,spike:nwSpike};
+var NEWW={call_to_arms:nwArms,armageddon:nwArmag,drain_life:nwDrain,meteor:nwMeteor,sight_of_evil:nwSight,spike_trap:nwSpike};
 function lavaPool(x0,y0,o){nwInit();G.lpool=G.lpool||[];
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=x0+dx,y=y0+dy;if(!nwOpen(x,y)||G.lairs.some(l=>Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2)||G.lpool.some(q=>q.x==x&&q.y==y))continue;
     G.lpool.push({x,y,t:8,t0:8,s:Math.random()*9});G.fl.push({x,y,t:8,o,d:20,nv:1});}
@@ -3776,7 +3791,7 @@ function drawNewW(){if(!G)return;const now=performance.now()/1000;
     for(const m of G.mons||[])if(m.alive&&Math.hypot(m.x-p.x,m.y-p.y)<=10.5)mark(m.x,m.y,m.rx===undefined?m.x:m.rx,m.ry===undefined?m.y:m.ry);}}
 (function(){const _d=drawWebs;drawWebs=function(){_d();try{drawNewW();}catch(e){}};})();
 /* ======== § MORE WEAPONS : Stalactite Rain, Bone Spear, Gargoyle Gaze, Wyrm Fang, Rotten Egg (primary) / Fungal Spores, Tar Pit, Banshee Wail, Soul Chain, Magma Maw (secondary) ======== */
-Object.assign(CD,{stalac:6,bone:3,gaze:9,fang:2,egg:10,spore:8,tar:6,wail:8,chain:7,maw:9});Object.assign(CAP,{gaze:3,egg:5,maw:5,wail:5});
+Object.assign(CD,{stalactite_rain:6,bone_spear:3,gargoyle_gaze:9,wyrm_fang:2,rotten_egg:10,fungal_spores:8,tar_pit:6,banshee_wail:8,soul_chain:7,magma_maw:9});Object.assign(CAP,{gargoyle_gaze:3,rotten_egg:5,magma_maw:5,banshee_wail:5});
 function xInit(){G.xs=G.xs||{stal:[],bone:[],fang:[],egg:[],beet:[],spore:[],tar:[],maw:[],bats:[],idol:[],gloom:[],spider:[]};return G.xs;}
 function xHit(x,y,d,o){let n=0;
   for(const v of G.ps)if(v!==o&&v.alive&&!v.ug&&v.x==x&&v.y==y){nwHurt(v,d,o);n++;}
@@ -3830,7 +3845,7 @@ function xMaw(p){if(!xDirOK(p))return false;const a=p.x+p.fx,b=p.y+p.fy,c=G.grid
 function xPool(x0,y0,o,dur){nwInit();G.lpool=G.lpool||[];
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=x0+dx,y=y0+dy;if(!nwOpen(x,y)||xLair(x,y)||G.lpool.some(q=>q.x==x&&q.y==y))continue;G.lpool.push({x,y,t:dur,t0:dur,s:Math.random()*9});G.fl.push({x,y,t:dur,o,d:20,nv:1});}
   sfx('boom',x0,y0,true);}
-Object.assign(NEWW,{stalac:xStalac,bone:xBone,gaze:xGaze,fang:xFang,egg:xEgg,spore:xSpore,tar:xTar,wail:xWail,chain:xChain,maw:xMaw});
+Object.assign(NEWW,{stalactite_rain:xStalac,bone_spear:xBone,gargoyle_gaze:xGaze,wyrm_fang:xFang,rotten_egg:xEgg,fungal_spores:xSpore,tar_pit:xTar,banshee_wail:xWail,soul_chain:xChain,magma_maw:xMaw});
 function xEnemy(o,x,y,R){let b=null,bd=1e9;for(const v of G.ps){if(v===o||!v.alive||v.ug)continue;const d=Math.abs(v.x-x)+Math.abs(v.y-y);if(d<bd&&d<=R){bd=d;b=v;}}return b;}
 function xUpdate(dt){if(!G||G.over)return;const X=xInit();
   for(const p of G.ps){for(const k of['rev','mute','tar','stat'])if(p[k]>0)p[k]=p.alive?Math.max(0,p[k]-dt):0;}
@@ -3900,7 +3915,7 @@ function drawMore(){if(!G||!G.xs)return;const X=G.xs,now=performance.now()/1000;
 (function(){const _d=drawWebs;drawWebs=function(){_d();try{drawMore();}catch(e){}};})();
 
 /* ======== § EVEN MORE WEAPONS : Bat Swarm (primary) / Cursed Idol, Quake Stomp, Blood Pact, Gloom Shroud, Crypt Spider (secondary) ======== */
-Object.assign(CD,{bats:5,idol:9,stomp:9,pact:12,gloom:9,spider:9});Object.assign(CAP,{idol:5,stomp:5,pact:5,gloom:5,spider:5});
+Object.assign(CD,{bat_swarm:5,cursed_idol:9,quake_stomp:9,blood_pact:12,gloom_shroud:9,crypt_spider:9});Object.assign(CAP,{cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5});
 function xBats(p){if(!xDirOK(p))return false;const X=xInit(),L=Math.hypot(p.fx,p.fy),ux=p.fx/L,uy=p.fy/L;
   for(let k=0;k<5;k++)X.bats.push({sx:p.x,sy:p.y,x:p.x,y:p.y,ux,uy,s:(k-2)*.55,ph:Math.random()*6,v:5.2+Math.random()*1.6,d:0,dly:k*.07,o:p,lt:null,fl:Math.random()*9});
   sfx('cloak',p.x,p.y,true);note(p.x,p.y,'Bat Swarm!','#b093e0');return true;}
@@ -3921,7 +3936,7 @@ function xGloom(p){const X=xInit(),r=ray(p,3);let x=p.x,y=p.y;if(r.cells.length)
   X.gloom.push({x,y,o:p,t:6,t0:6,s:Math.random()*9});sfx('plague',x,y,true);note(p.x,p.y,'Gloom Shroud!','#9a86c4');return true;}
 function xSpider(p){const X=xInit();X.spider.push({x:p.x,y:p.y,px:p.x,py:p.y,o:p,t:8,t0:8,mv:.15,bt:.3,s:Math.random()*9});
   sfx('web',p.x,p.y,true);note(p.x,p.y,'Crypt Spider!','#b6c04a');return true;}
-Object.assign(NEWW,{bats:xBats,idol:xIdol,stomp:xStomp,pact:xPact,gloom:xGloom,spider:xSpider});
+Object.assign(NEWW,{bat_swarm:xBats,cursed_idol:xIdol,quake_stomp:xStomp,blood_pact:xPact,gloom_shroud:xGloom,crypt_spider:xSpider});
 function xUpdate2(dt){if(!G||G.over)return;const X=xInit();
   for(const p of G.ps)if(p.gl>0)p.gl=p.alive?Math.max(0,p.gl-dt):0;
   if(X.shk>0)X.shk-=dt;
@@ -4136,7 +4151,7 @@ function onmFromGuest(p,m){
   return false;}
 /* ---------- friend: start, receive, send controls ---------- */
 function onmGuestStart(m){
-  const r=m.ros;ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.inp=null;ONM.endSent=0;audio();
+  const r=m.ros;softCancel();ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.inp=null;ONM.endSent=0;audio();
   ONM.kbak=KEYS[1];for(let i=1;i<8;i++)KEYS[i]=onFake(i);
   const L=[FLOORPALS,SLABPALS,ASHPALS][r.fs],R0=Math.random;if(L)Math.random=()=>(r.fp+.5)/L.length;try{setFloor(r.fs);}finally{Math.random=R0;}
   W=r.W;H=r.H;lwApply(r.lw);
@@ -4197,7 +4212,7 @@ function onmEnd(){
     if(m.t=='start'&&(ONL.role=='guest'||ONL.role=='srv')){onmGuestStart(m);return;}
     if(m.t=='s'&&ONM.guest){onmApply(m);return;}
     if(m.t=='end'&&ONM.guest){if(!ONM.applied&&typeof m.earn=='number'){ONM.applied=1;if(ONL.role=='srv'&&SRV.acct){}else try{S.w[0]=Math.max(0,(S.w[0]||0)+m.earn);if(m.inv&&typeof m.inv=='object')S.inv[0]=m.inv;ONM.save();}catch(e){}}try{_sr(m.rs,m.m);}catch(e){}return;}
-    if(m.t=='bye'&&ONM.guest){showMenu('The host ended the match.');return;}
+    if(m.t=='bye'&&ONM.guest){showMenuSoft('The host ended the match.');return;}
     if(ONL.role=='host'&&onmFromGuest(p,m))return;
     if(_ol)_ol(p,m);};
 })();
@@ -4220,7 +4235,7 @@ function srvConnect(first){
   ws.onmessage=e=>{if(typeof e.data!='string'){onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(()=>{});return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
   ws.onerror=()=>{if(!opened)SRV.err='Could not reach the server. Check your internet, or try again later.';};
   ws.onclose=()=>{if(SRV.ws!==ws)return;SRV.ws=null;SRV.busy=0;peer.st='closed';
-    if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenu('Lost the connection to the server.');}
+    if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
     SRV.err=SRV.err||'Disconnected from the server.';ONL.role=null;ONL.peers=[];SRV.room=null;SRV.lob=null;SRV.acct=null;SRV.prof=null;onlRender();};}
 function srvMsg(m){
   if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};SRV.prof=m.prof;SRV.err='';if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
@@ -4231,10 +4246,10 @@ function srvMsg(m){
   if(m.ctl=='shoperr'){SRV.rx=(SRV.rx||0)+1;try{window.srvToast&&srvToast(m.msg);}catch(e){}SRV.shopErr=m.msg;if(m.prof)SRV.prof=m.prof;onlRender();return;}
   if(m.ctl=='pub'){SRV.pub=m.v;onlRender();return;}
   if(m.ctl=='room'){SRV.room=m.code;SRV.id=m.id;SRV.busy=0;SRV.pub=!!m.pub;SRV.solo=!!m.solo;SRV.started=0;SRV.err='';const p=ONL.peers[0];if(p){p.st='open';try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}onlRender();return;}
-  if(m.ctl=='left'){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu('');srvToLobby();return;}
+  if(m.ctl=='left'){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenuSoft('');srvToLobby();return;}
   if(m.ctl=='err'){SRV.err=m.msg||'Server error.';SRV.busy=0;
     if(/signed in somewhere else/.test(SRV.err)){srvClose();ONL.role=null;ONL.peers=[];}
-    else if(m.left){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu(SRV.err);srvToLobby();return;}
+    else if(m.left){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenuSoft(SRV.err);srvToLobby();return;}
     onlRender();return;}
   if(m.ctl)return;
   if(m.t=='lob'){SRV.lob=m;if(SRV.solo&&!SRV.started&&!m.busy&&m.leader==SRV.id){SRV.started=1;const p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:SRV.soloN,o:srvOpts()},true);}onlRender();return;}
@@ -5303,6 +5318,8 @@ setInterval(()=>{try{const mn=document.getElementById('menu');if(mn&&!mn.classLi
 
 /* test aid for offline play: add ?xptest=700 to the address to set your XP (and ?gold=5000 for gold) */
 try{const _q=new URLSearchParams(location.search),_x=_q.get('xptest'),_g=_q.get('gold');if(_x!==null&&/^\d+$/.test(_x)){S.xp=S.xp||[];S.xp[0]=Math.min(1e6,+_x);save();}if(_g!==null&&/^\d+$/.test(_g)){S.w[0]=Math.min(1e7,+_g);save();}try{renderImp();shop();}catch(e){}}catch(e){}
+/* boot finished: take the LOADING popup away once the menu has been drawn */
+try{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{if(!SOFT)loadShow(0);},350)));}catch(e){loadShow(0);}
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
