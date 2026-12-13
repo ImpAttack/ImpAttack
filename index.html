@@ -837,7 +837,7 @@ const TRAPS=[
  {k:'bolt',n:'Lightning Trap',c:160,d:'Enemy steps here: a bolt hits for 60 in a cross.'}];
 const DISTRICTS=[
  {k:'heal',n:'Hatchery',c:200,d:'Stand on it for 3 seconds to heal back to full health in one go, with a happy chick cheep. It holds up to 3 charges, uses 1 per heal and regains 1 charge every minute. Only you can use it.'},
- {k:'armoury',n:'Armoury',c:350,d:'Build up to 3 loadouts in the main menu. During a match, step onto the Armoury and press the bomb / slap switch key to cycle between them. A weapon you did not carry yet is filled from what you own. Only you can use it.'},
+ {k:'armoury',n:'Armoury',c:0,d:'Free, and only one fits in a lair. Build up to 3 loadouts in the main menu. During a match, step onto the Armoury and press the bomb / slap switch key to cycle between them. A weapon you did not carry yet is filled from what you own. Only you can use it.'},
  {k:'supply',n:'Workshop',c:250,d:'Stand on it to restock your weapons. Your waypoint no longer does this. Only you can use it.'},
  {k:'wgas',n:'Propeller Root',c:300,d:'The roots spin and blow it clear: gas can never enter your lair. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
  {k:'wwat',n:'Water Mote',c:300,d:'A moat around the lair: water can never enter it. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
@@ -948,7 +948,7 @@ function lwHtml(i){const o=lwOf(i),sel=lwSel(i);return '<div class="lwh"><b>Lair
   return '<button class="lwc'+(on?' on':'')+'" data-lw="'+w.k+'"'+(!own&&S.w[i]<w.c?' disabled':'')+'><i style="background-image:'+(th?'url('+th+')':'none')+'"></i><b>'+w.n+'</b><span>'+(on?'Equipped':own?'Owned, tap to use':'$'+w.c)+'</span></button>';}).join('')+'</div>';}
 setTimeout(()=>{try{for(const w of LWK)if(w.k!='slate')lwTex(w.k),lwThumb(w.k);renderLair();}catch(e){}},700);
 S.lair=S.lair||[{},{}];
-if(FRESH&&!(S.lair[0]&&Object.keys(S.lair[0]).length))S.lair[0]={'1,0':'supply'};
+if(FRESH&&!(S.lair[0]&&Object.keys(S.lair[0]).length))S.lair[0]={'1,0':'supply','-1,0':'armoury'};
 try{if(!S.xpv){S.xp=S.xp||[];S.cap=S.cap||[];(S.inv||[]).forEach((inv,i)=>{if(!inv)return;let rf=0;for(const t of ITEMS){const n=inv[t.k]|0;if(!n)continue;if(PTUP(t.k)){rf+=n*t.c;delete inv[t.k];}else if(t.t=='main'||t.t=='sec'||t.t=='buff'){if(n>1){rf+=(n-1)*t.c;inv[t.k]=1;}}}S.w=S.w||[];S.w[i]=(S.w[i]|0)+rf;});S.xpv=1;save();}S.xp=S.xp||[];S.cap=S.cap||[];}catch(e){}
 if(!S.fogv){S.fog=1;S.fogv=1;}
 S.vol=Object.assign({m:1,mu:1,fx:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});S.pad.map=Object.assign({b:0,c:2,f:3,z:1,w:4},S.pad.map||{});
@@ -2416,8 +2416,8 @@ function renderLair(){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={});
   lairEl.innerHTML=h+'</div>'+lwHtml(i);walletUpd();}
 function placeInfo(c,k){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={}),cur=lay[c];if(k=='erase')return{ok:!!cur,cur};
   const t=ALLP.find(x=>x.k==k),refund=cur?ALLP.find(x=>x.k==cur).c:0;let rm=null,extra=0;if(WK[k])for(const key in lay)if(key!==c&&WK[lay[key]]){rm=key;extra=ALLP.find(x=>x.k==lay[key]).c;}
-  const isT=TRAPS.some(x=>x.k==k),wasT=cur&&TRAPS.some(x=>x.k==cur),nT=Object.values(lay).filter(v=>TRAPS.some(x=>x.k==v)).length,full=isT&&!wasT&&nT>=4;
-  return{ok:cur!==k&&!full&&S.w[i]+refund+extra>=t.c,cur,t,refund,extra,rm,full};}
+  const isT=TRAPS.some(x=>x.k==k),wasT=cur&&TRAPS.some(x=>x.k==cur),nT=Object.values(lay).filter(v=>TRAPS.some(x=>x.k==v)).length,full=isT&&!wasT&&nT>=4,dupA=k=='armoury'&&Object.keys(lay).some(z=>z!==c&&lay[z]=='armoury');
+  return{ok:cur!==k&&!full&&!dupA&&S.w[i]+refund+extra>=t.c,cur,t,refund,extra,rm,full,dupA};}
 function placeCell(c,k){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={}),q=placeInfo(c,k);if(!q.ok)return;
   if(k=='erase'){S.w[i]+=ALLP.find(t=>t.k==q.cur).c;delete lay[c];}
   else{S.w[i]+=q.refund+q.extra-q.t.c;lay[c]=k;if(q.rm)delete lay[q.rm];}
@@ -2430,7 +2430,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
   const card=(t,btn,on)=>'<div class="item'+(on?' eqd':'')+'"><img'+(mxd(t.k)?' class="mx"':'')+' src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+(t.d||'')+'</small>'+btn+'</div>';
   if(PK.kind=='cell'){const lay=S.lair[i]||{},cur=lay[PK.arg],ct=cur&&ALLP.find(x=>x.k==cur);
     title='Lair tile';sub=ct?'Now: '+ct.n+'. Pick something else to swap it (you get the old one refunded).':'This tile is empty. You pay when you build, and the layout is kept for every match.';
-    const pc=t=>{const q=placeInfo(PK.arg,t.k),on=cur==t.k;return card(t,'<span>$'+t.c+'</span><button data-pl="'+t.k+'"'+(on||!q.ok?' disabled':'')+'>'+(on?'Built here':'Build')+'</button>',on);};
+    const pc=t=>{const q=placeInfo(PK.arg,t.k),on=cur==t.k;return card(t,'<span>'+(t.c?'$'+t.c:'FREE')+'</span><button data-pl="'+t.k+'"'+(on||!q.ok?' disabled':'')+'>'+(on?'Built here':q.dupA?'Only 1 allowed':'Build')+'</button>',on);};
     body='<h3>Traps <small style="font-weight:normal;color:#a39a93">Max 4 per lair ('+Object.values(S.lair[i]||{}).filter(v=>TRAPS.some(x=>x.k==v)).length+'/4 used)</small></h3><div class="row">'+TRAPS.map(pc).join('')+'</div><h3>Districts <small style="font-weight:normal;color:#a39a93">Propeller Root, Water Mote and Bottomless Pit: only one of them per lair.</small></h3><div class="row">'+DISTRICTS.map(pc).join('')+'</div>'
       +(ct?'<div class="row" style="margin-top:10px"><button data-rm="1">Remove '+ct.n+' (refund $'+ct.c+')</button></div>':'');}
   else if(PK.kind=='upg'){title='Upgrades';const fr=ptsFree(i);sub=BDI+'Level points: '+fr+' to spend. Spend a point with + and take it back with - at any time. Shield is still bought with gold. '+accText();
