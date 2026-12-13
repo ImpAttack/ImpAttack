@@ -2,6 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Imp Attack</title>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#050404">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Imp Attack","short_name":"Imp Attack","start_url":"https://impattack.com/","display":"fullscreen","orientation":"landscape","background_color":"#050404","theme_color":"#050404"}'>
 <meta name="claude:search" content="A top-down arena bomber game for up to 8 players, in the style of classic Bomberman. Blow up dirt and stone blocks, collect treasure, buy upgrades and weapons in a shop (Cave In, Word of Power, Boulder, Lava Trap, Lightning Strike), with imp characters seen from above, and outlast bots or a friend on a large scrolling mine map with optional fog of war, where each imp starts in a walled lair it can fill with traps and respawns there. Explosions and block-breaking have synthesized sound effects that fade with distance.">
 <style>
 :root{color-scheme:dark;--bg:#040404;--panel:#0d0c0c;--ink:#ece5de;--lamp:#e8692b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1071,10 +1073,11 @@ const sv=(k,l,min,max,st)=>'<label class="sl"><b>'+l+'</b><input type="range" mi
 function toggleFS(){const d=document.documentElement,fallback=()=>{S.view.mode='fit';save();applyFit();resizeView();optShow();};
   try{if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen().catch(fallback);else fallback();}catch(e){fallback();}}
 /* Full screen by default once signed in. Browsers only allow it after a click or key press, so an automatic sign-in waits for the first one. Asked once per page load: leaving full screen is respected. */
+function lockLand(){try{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
 function autoFS(){const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen)return;
-  const go=()=>{try{const r=d.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+  const go=()=>{try{const r=d.requestFullscreen();if(r&&r.then)r.then(lockLand,()=>{});}catch(e){}};
   let done=0;const arm=()=>{const h=()=>{if(done)return;done=1;['pointerdown','keydown','touchend'].forEach(ev=>removeEventListener(ev,h,true));go();};['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,h,true));};
-  try{const r=d.requestFullscreen();if(r&&r.then)r.then(()=>{done=1;},()=>arm());else arm();}catch(e){arm();}}
+  try{const r=d.requestFullscreen();if(r&&r.then)r.then(()=>{done=1;lockLand();},()=>arm());else arm();}catch(e){arm();}}
 function optShow(){const sl=(k,l,mx)=>'<label class="sl"><b>'+l+'</b><input type="range" min="0" max="'+mx+'" value="'+Math.round(S.vol[k]*100)+'" data-v="'+k+'"><span>'+Math.round(S.vol[k]*100)+'%</span></label>';
   const row=(a,l)=>'<tr><td>'+l+'</td>'+[0].map(p=>{const on=binding&&binding[0]==p&&binding[1]==a;return '<td><button class="kb" data-p="'+p+'" data-a="'+a+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a key...':keyName(KEYS[p][a]))+'</button></td>';}).join('')+'</tr>';
   optEl.innerHTML='<div class="card"><h2>Options</h2><h3>Controls</h3><table class="kt"><tr><th></th><th>Key</th></tr>'+ACTS.map(([a,l])=>row(a,l)).join('')+'</table><small>Click a button, then press the new key. If it is already used, the two actions swap keys. Esc cancels. M (mute) and R (menu) are reserved.</small><div class="row" style="margin-top:8px"><button data-o="reset">Reset controls</button></div>'+padHtml()+'<h3>Sound</h3>'+sl('m','Master volume',100)+sl('mu','Music',200)+sl('fx','Sound effects',150)+'<h3>Display</h3><div class="row"><button data-o="fs">'+(document.fullscreenElement?'Exit full screen (F)':'Full screen (F)')+'</button><label><input type="checkbox" data-o="touch"'+(tchOn()?' checked':'')+'> On-screen touch controls (Player 1)</label><label><input type="checkbox" data-o="lh"'+(S.view.lh?' checked':'')+'> Left-handed layout</label><label><input type="checkbox" data-o="oct"'+(OCT()?' checked':'')+'> Octagon tiles: move diagonally</label></div>'+sv('zoom','Map zoom',.35,1,.05)+sv('tz','Touch control size',.7,1.4,.1)+'<h3>Save data</h3><small>'+(DESK?'Your progress is saved to a file on this computer.':'Your progress is saved in this browser, which can be cleared. Export a backup file to keep it safe.')+'</small><div class="row" style="margin-top:8px"><button data-o="exp">Export save file</button><button data-o="imp">Import save file</button></div><small id="svmsg"></small><div class="row" style="margin-top:12px"><button data-o="x">Close</button></div></div>';}
@@ -1123,7 +1126,7 @@ jz.onpointerup=jz.onpointercancel=e=>{if(e.pointerId===joyId)joyRelease();};
 touchEl.querySelectorAll('.tb').forEach(b=>{
   b.onpointerdown=e=>{e.preventDefault();audio();const p=MYP();if(!G||G.over||!p||!p.human)return;const a=b.dataset.a;
     if(a=='r'){cycleBase(p);b.style.transform='scale(.92)';return;}
-    if(a=='b'&&p.base=='slap'){baseUse(p);b.style.transform='scale(.92)';return;}
+    if(a=='b'&&(p.base=='slap'||ONM.guest)){baseUse(p);b.style.transform='scale(.92)';return;}/* guests (server matches) must go through baseUse so the action is sent to the server, same as the PC key */
     if(a=='b'){const now=performance.now(),lb=p.lb;
       if(now-(p.bt||0)<380&&lb&&G.bombs.includes(lb)&&!lb.sl&&p.alive&&!p.ug&&(p.fx||p.fy)){lb.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0),cd:0,ig:p};sfx('stone',lb.x,lb.y,false);p.bt=0;}
       else{p.bt=now;if(!kick(p))place(p);}}else slot(p,a=='c'?'main':a=='f'?'sec':'buff');b.style.transform='scale(.92)';};
@@ -4405,7 +4408,7 @@ if(!NOGATE){(function(){
     if(b.dataset.g=='out')onlAct('srvout');});
   /* Start = solo match on the server (so earnings can't be faked). Campaign waits until it runs on the server too. */
   go.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();if(!SRV.acct||ONM.active)return;
-    audio();SRV.err='';SRV.soloN=+document.getElementById('n').value||4;
+    audio();try{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(lockLand,()=>{});}catch(e){}SRV.err='';SRV.soloN=+document.getElementById('n').value||4;
     if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}
     SRV.busy=1;srvSend({ctl:'solo'});msgEl.textContent='Starting your match on the server... the first one can take about 10 seconds.';go.disabled=true;setTimeout(()=>{go.disabled=false;},12000);},true);
   cb.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();msgEl.textContent='Campaign is moving onto the server so its earnings count on your account. Coming soon. Solo matches and online rooms work now.';},true);
