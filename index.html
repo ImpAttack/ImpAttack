@@ -213,7 +213,7 @@ body:has(#menu.hide) #bgfx{display:none}
 
 /* ===== main menu: Your Imp / Your Lair / Settings tabs, one fixed button row ===== */
 #menu.ph{max-width:720px;margin-left:auto;margin-right:auto}
-#menu.ph #phtabs{padding-right:52px}
+#menu.ph #phtabs{padding-right:0}@media(max-width:830px){#menu.ph #phtabs{padding-right:52px}}
 #menu.ph #phtabs button{font:bold .98rem Trebuchet MS,sans-serif;border:2px solid #050303;background:linear-gradient(#2d211b,#15100d);color:#cdb99f;box-shadow:inset 0 0 0 1px #5a4636;border-radius:8px}
 #menu.ph #phtabs button.on{background:linear-gradient(#a3302a,#5e1612);color:#fff1d6;box-shadow:inset 0 0 0 1px #e0705a}
 #menu.ph[data-tab=match]>label{display:flex;justify-content:center;order:2}
@@ -229,6 +229,10 @@ body:has(#menu.hide) #bgfx{display:none}
 #menu.ph[data-tab=lair] #scrI{display:none!important}
 #menu.ph #scrI .shd{width:100%}#menu.ph #scrI #impw{width:100%;grid-column:auto;grid-row:auto}#menu.ph #scrI #impcard{grid-column:auto;width:100%;max-width:520px}
 #menu.ph #impc,#menu.ph #impg{width:min(230px,28vh)}
+#menu.ph #impw .dgc{height:315px;max-width:360px}#menu.ph #impc,#menu.ph #impg{width:min(345px,40vh)}
+#menu.ph #impw{margin-top:-18px;margin-bottom:-26px}
+#bgfx::after{background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.6) 20%,rgba(0,0,0,.95) 100%)}
+#menu.ph #scrL,#menu.ph #scrI,#menu.ph details.setup{background:#050404;border-color:#1d1715}
 #musb{position:fixed;top:6px;right:6px;z-index:60;width:42px;height:42px;padding:0;border-radius:8px;border:2px solid #050303;background:linear-gradient(#3a2a22,#17100c);box-shadow:inset 0 0 0 1px #86715f,0 0 10px rgba(255,80,20,.25);cursor:pointer;display:none;align-items:center;justify-content:center}
 body:has(#menu:not(.hide)) #musb{display:flex}
 #musb svg{width:26px;height:26px}#musb .x{display:none}#musb.off .w{display:none}#musb.off .x{display:block}
@@ -2448,7 +2452,8 @@ function showResults(rs,m){
   clearInterval(resTimer);resTimer=setInterval(upd,30);upd();
   resEl.onclick=e=>{const a=e.target.dataset.r;if(a=='skip')t0=performance.now()-stages.length*SD*1000-10;if(a=='go'){clearInterval(resTimer);resTimer=null;resEl.classList.remove('on');showMenu(m);shop();renderLair();}};}
 /* ======== § LAIR EDITOR, PICK PANEL & IMP CARD ======== */
-function walletUpd(){const i=+spEl.value;document.querySelectorAll('.walv').forEach(e=>e.textContent='$'+S.w[i]);}
+const COINSVG='<svg viewBox="0 0 20 20" width="19" height="19" style="vertical-align:-4px;margin-right:5px"><circle cx="10" cy="10" r="8.6" fill="#f2b51d" stroke="#5a3a05" stroke-width="1.6"/><circle cx="10" cy="10" r="5.7" fill="none" stroke="#a8720b" stroke-width="1.2"/><path d="M6 6.2a6 6 0 0 1 5-1.4" stroke="#fff3b0" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+function walletUpd(){const i=+spEl.value;document.querySelectorAll('.walv').forEach(e=>{e.innerHTML=COINSVG+'$'+S.w[i];e.style.color='#ffd23f';});}
 function renderLair(){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={});
   let h='<div class="lairgrid">';
   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
