@@ -58,6 +58,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff}
 .arr{position:absolute;top:38%;width:38px;height:60px;padding:0;font-size:1.8rem;line-height:1;background:rgba(0,0,0,.55);cursor:pointer}.arr.l{left:-4px}.arr.r{right:-4px}.arr:hover{border-color:var(--lamp)}
 .dia{display:flex;justify-content:center;align-self:center;gap:3px;margin:2px auto;width:100%;font-size:15px;line-height:1}.dia i{font-style:normal;color:#5a4a40}.dia i.f{color:#5fe3ff;text-shadow:0 0 5px #2aa9d6}.dia i.g{color:#6b625c;opacity:.7}.dia i.o{color:#ffd23f;text-shadow:0 0 7px #ffb000,0 0 2px #fff3a0}.bd{color:#5fe3ff;text-shadow:0 0 5px #2aa9d6;margin-right:3px}
 .mx{border-radius:50%;background:radial-gradient(circle,rgba(255,214,70,.6) 0,rgba(255,170,20,.32) 45%,rgba(255,170,20,0) 72%);box-shadow:0 0 14px 3px rgba(255,190,40,.35)}
+.item button[data-sell]{user-select:none;-webkit-user-select:none;touch-action:none}.item button[data-sell].holding{background:linear-gradient(90deg,#c8402a,#c8402a) no-repeat #2a1a16;background-size:0 100%;animation:sellfill 2s linear forwards;border-color:#ff7a2e}@keyframes sellfill{to{background-size:100% 100%}}
 .dia i.r{color:#ff3b3b;text-shadow:0 0 6px #c00}
 .alc{display:inline-flex;gap:6px;align-items:center}.alc button{min-width:34px;font-weight:700}
 .ldt{display:flex;gap:4px;justify-content:center;width:100%;margin-top:6px}.ldt button{flex:1 1 0;min-width:0;padding:5px 2px;border-radius:8px;border:1px solid #4a3a30;background:#241a16;color:#cdbfae;font:600 12px system-ui,sans-serif;cursor:pointer}.ldt button.on{background:#6a3a14;border-color:#ff9a3a;color:#fff;box-shadow:0 0 8px #ff8a2a66}.ldt+.hint{margin-top:2px}
@@ -364,16 +365,16 @@ const CD={arms:7,armag:10,drain:5,meteor:.5,sight:8,spike:5,big:1,cluster:5,cree
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
 function capP(i,k){const t=WEAPONS.find(w=>w.k==k);if(!t||t.t=='base')return capOf(k);const e=((((typeof S!=='undefined'&&S.cap)||[])[i])||{})[k]|0;return Math.min(capOf(k),1+e);}
-var SELLF=.5; /* selling gives back half the price */
+var SELLF=.75; /* selling gives back 75% of the price (you lose 25%) */
 const sellP=t=>Math.floor(t.c*SELLF);
 var PCOST={backspin:2};const pcost=k=>PCOST[k]||1;
-function ptsSpent(i){let n=0;for(const w of WEAPONS)if(w.t!='base')n+=((((S.cap||[])[i])||{})[w.k])|0;for(const u of UPG)if(PTUP(u.k))n+=(((S.inv[i]||{})[u.k])|0)*pcost(u.k);return n;}
+function ptsSpent(i){let n=0;for(const w of WEAPONS)if(w.t!='base')n+=Math.max(0,((((S.cap||[])[i])||{})[w.k])|0);for(const u of UPG)if(PTUP(u.k))n+=(((S.inv[i]||{})[u.k])|0)*pcost(u.k);return n;}
 var FREEPTS=3; /* every new player starts with 3 free points */
-function dia(n,mx,base){const sl=Math.min(5,mx==null?5:mx);if(sl<1)return '';const full=mx!=null&&n>=mx;let h='<span class="dia">';for(let j=0;j<sl;j++){const red=n>5+j,on=n>j;let c=full?'o':red?'r':(base&&j==0)?'g':on?'f':'',ch=(full||on||c=='g')?'\u25C6':'\u25C7';h+='<i class="'+c+'">'+ch+'</i>';}return h+'</span>';}
+function dia(n,mx,base){const sl=Math.min(5,mx==null?5:mx);if(sl<1)return '';const full=mx!=null&&n>=mx;let h='<span class="dia">';for(let j=0;j<sl;j++){const red=n>5+j,on=n>j;let c=full?'o':red?'r':(base&&j==0)?'g':on?'f':'',ch=(full||on||(c=='g'&&n>0))?'\u25C6':'\u25C7';h+='<i class="'+c+'">'+ch+'</i>';}return h+'</span>';}
 const BDI='<span class="bd">\u25C6</span>';
 function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1+FREEPTS-ptsSpent(i);}
 function allocLocal(i,ty,k,d){const t=ITEMS.find(x=>x.k==k);if(!t)return;S.cap=S.cap||[];const cap=S.cap[i]||(S.cap[i]={});S.inv[i]=S.inv[i]||{};d=d>0?1:-1;const free=ptsFree(i);
-  if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}else{if(cur<1||(S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}
+  if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(cur<0){delete cap[k];}else{if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}}else{if(cur<0)return;if(cur==0){if(t.t=='buff'||capOf(k)<2||(S.inv[i][k]||0)>0)return;cap[k]=-1;}else{if((S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}}
   else if(ty=='up'){if(!PTUP(k))return;const cur=S.inv[i][k]||0;if(d>0){if(free<pcost(k)||cur>=capOf(k))return;S.inv[i][k]=cur+1;}else{if(cur<1)return;if(cur==1)delete S.inv[i][k];else S.inv[i][k]=cur-1;}}
   save();}
 function xpBarHtml(i){const xp=((S.xp||[])[i])|0,L=lvlOf(xp),a=xpCum(L),b=L>=100?a:xpCum(L+1),pc=L>=100?100:Math.round((xp-a)/(b-a)*100),fr=ptsFree(i);
@@ -2437,20 +2438,32 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
     body='<div class="row">'+UPG.map(t=>PTUP(t.k)?card(t,al('up',t.k,own(t.k),capOf(t.k))+bsBtn(i,t)):card(t,'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>'+bsBtn(i,t))).join('')+'</div>';}
   else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
-    const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k);return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(cu+1,mx+1,1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<1||own1>cu?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(ptsFree(i)<1||cu>=mx?' disabled':'')+'>+</button></span>';};
+    const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k),z0=t.t=='buff'||capOf(t.k)<2;return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(capP(i,t.k),capOf(t.k),1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<0||(cu==0&&(z0||own1>0))||(cu>0&&own1>cu)?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(cu<0?'':(ptsFree(i)<1||cu>=mx?' disabled':''))+'>+</button></span>';};
     body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=eq(i,t.t)==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq=""'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
   pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;}
+
+/* ---- hold the Sell button for 2 seconds to sell ---- */
+function sellNow(k){const i=+spEl.value;
+  if(typeof SRV!=='undefined'&&SRV.acct&&SRV.prof){gsend({ctl:'sell',k});return;}
+  const t=ITEMS.find(x=>x.k==k);if(t&&!PTUP(t.k)&&t.t!='buff'&&t.t!='base'&&own0(i,t.k)>0){S.w[i]+=sellP(t);S.inv[i][t.k]=own0(i,t.k)-1;save();uiSnd('buy');shop();renderLair();renderImp();if(PK)renderPick();}}
+{let T=null,B=null,W=null;
+ const warn=()=>{if(!W){W=document.createElement('div');W.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:700;padding:8px 16px;border-radius:8px;z-index:99;pointer-events:none;letter-spacing:.06em;transition:opacity .2s';document.body.appendChild(W);}
+   W.textContent='HOLD button to SELL';W.style.opacity=1;clearTimeout(W._t);W._t=setTimeout(()=>{W.style.opacity=0;},1500);};
+ pickEl.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button[data-sell]');if(!b||b.disabled||e.button>0)return;B=b;warn();b.classList.add('holding');const k=b.dataset.sell;clearTimeout(T);T=setTimeout(()=>{T=null;b.classList.remove('holding');B=null;if(W)W.style.opacity=0;sellNow(k);},2000);});
+ const stopHold=()=>{if(T){clearTimeout(T);T=null;}if(B){B.classList.remove('holding');B=null;}};
+ ['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev,stopHold));
+ pickEl.addEventListener('pointerleave',stopHold);pickEl.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-sell]'))e.preventDefault();});}
 pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target===pickEl||(b&&b.dataset.p=='x')){closePick();return;}if(!b||b.disabled||!PK)return;const d=b.dataset;
   if(d.al){const a=d.al.split(':');allocLocal(i,a[0],a[1],+a[2]);renderPick();renderImp();shop();return;}
   if(d.pl){placeCell(PK.arg,d.pl);closePick();shop();renderLair();return;}
   if(d.rm){placeCell(PK.arg,'erase');closePick();shop();renderLair();return;}
   if(d.eq){const w=WEAPONS.find(x=>x.k==d.eq);eq(i,w.t);S.sel[i][w.t]=d.eq;save();closePick();shop();return;}
-  if(d.sell){const t=ITEMS.find(x=>x.k==d.sell);if(t&&!PTUP(t.k)&&t.t!='buff'&&t.t!='base'&&own0(i,t.k)>0){S.w[i]+=sellP(t);S.inv[i][t.k]=own0(i,t.k)-1;save();uiSnd('buy');shop();renderLair();renderImp();if(PK)renderPick();}return;}
+  if(d.sell)return; /* selling needs a 2 second hold: see sellHold */
   if(d.k){const t=ITEMS.find(x=>x.k==d.k);if(!PTUP(d.k)&&S.w[i]>=t.c&&own0(i,d.k)<capP(i,d.k)){S.w[i]-=t.c;S.inv[i][d.k]=own0(i,d.k)+1;save();shop();renderLair();}}};
 const own0=(i,k)=>S.inv[i][k]||0;
 function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');if(!el)return;const cd=CHARS[CHR[0]],bw=WEAPONS.find(w=>w.k==cd.buff);{const w=document.getElementById('impw');if(w)w.classList.add('big');w.style.setProperty('--ms',cd.n==='Diggler'?.7:cd.n==='Grudge'?1.44:(cd.n==='Galvic'||cd.n==='Glutt')?1.0:1.2);}/* menu model is drawn 20% bigger, except Diggler */
-  const slots=[['main','c','Primary'],['sec','f','Secondary'],['buff','z','Buff']].map(([c,kk,lb])=>{const k=eq(i,c),w=WEAPONS.find(x=>x.k==k),n=c=='buff'?capP(i,k):Math.min(capP(i,k),S.inv[i][k]||0);return '<button class="slot" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><img'+(w.t!='base'&&((((S.cap||[])[i])||{})[k]|0)+1>=capOf(k)?' class="mx"':'')+' src="'+ICO[k]+'" alt=""><b>'+w.n+'</b><span>x'+n+'</span>'+dia(((((S.cap||[])[i])||{})[k]|0)+1,capOf(k),1)+'<em>'+(c=='buff'?'built in: always full':'tap to change')+'</em></button>';}).join('');
+  const slots=[['main','c','Primary'],['sec','f','Secondary'],['buff','z','Buff']].map(([c,kk,lb])=>{const k=eq(i,c),w=WEAPONS.find(x=>x.k==k),n=c=='buff'?capP(i,k):Math.min(capP(i,k),S.inv[i][k]||0);return '<button class="slot" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><img'+(w.t!='base'&&((((S.cap||[])[i])||{})[k]|0)+1>=capOf(k)?' class="mx"':'')+' src="'+ICO[k]+'" alt=""><b>'+w.n+'</b><span>x'+n+'</span>'+dia(capP(i,k),capOf(k),1)+'<em>'+(c=='buff'?'built in: always full':'tap to change')+'</em></button>';}).join('');
   const up=UPG.map(u=>'<span>'+u.n+': '+(S.inv[i][u.k]||0)+'</span>').join('');
   const sw=PAL.map((p,k)=>'<button class="sw'+(k==(S.colr|0)?' on':'')+'" data-col="'+k+'" title="'+p[1]+'" aria-label="'+p[1]+'" style="background:'+p[0]+'"></button>').join('');
   loOf(i);const lcur=S.lc[i]|0,tabs='<div class="ldt">'+[0,1,2].map(k=>'<button data-ld="'+k+'" class="'+(k==lcur?'on':'')+'">Loadout '+(k+1)+'</button>').join('')+'</div><div class="hint" style="font-size:11px">Armoury in your lair swaps between these in a match</div>';
@@ -4364,7 +4377,7 @@ if(!NOGATE){(function(){
     const pk=t.closest('#pick');
     if(pk){const b=t.closest('button');if(!b||b.disabled||!PK)return;const d=b.dataset;if(d.p=='x')return;
       if(d.al){stop(e);const a=d.al.split(':');gsend({ctl:'alloc',t:a[0],k:a[1],d:+a[2]});return;}
-      if(d.sell){stop(e);gsend({ctl:'sell',k:d.sell});return;}
+      if(d.sell){stop(e);return;}
       if(d.k){stop(e);gsend({ctl:'buy',k:d.k});return;}
       if(d.eq){stop(e);const w=WEAPONS.find(x=>x.k==d.eq);if(w)gsend({ctl:'look',sel:{[w.t]:d.eq}});return;}
       if(d.pl){stop(e);gsend({ctl:'lair',cell:PK.arg,put:d.pl});closePick();return;}

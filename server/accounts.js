@@ -36,7 +36,7 @@ const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; 
 const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
 const PCOST = { backspin: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
-const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += (p.cap && p.cap[k]) || 0; else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
+const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
 const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { return { v: 2, xp: 0, cap: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply' } }; }
 const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
@@ -45,7 +45,7 @@ function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh();
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
-  for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], 0, t.cap - 1, 0); if (e) o.cap[k] = e; }
+  for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e) o.cap[k] = e; }
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
     let over = spentOf(o) - (levelOf(o.xp) - 1 + FREEPTS);
@@ -108,10 +108,10 @@ function buy(id, k) {
   if (p.w < t.c) return { err: 'Not enough money.' };
   p.w -= t.c; p.inv[k] = have + 1; saveProfile(id, p); return { p };
 }
-function sell(id, k) { /* selling gives back half the price */
+function sell(id, k) { /* selling gives back 75% of the price */
   const t = ITEM.get(k); if (!t || isPtUp(t) || t.t == 'buff' || t.t == 'base' || !(t.c > 0)) return { err: 'That cannot be sold.' };
   const p = profile(id), have = p.inv[k] || 0; if (have < 1) return { err: 'You have none to sell.' };
-  p.w = Math.min(MAX_CASH, p.w + Math.floor(t.c / 2)); if (have == 1) delete p.inv[k]; else p.inv[k] = have - 1; saveProfile(id, p); return { p };
+  p.w = Math.min(MAX_CASH, p.w + Math.floor(t.c * 0.75)); if (have == 1) delete p.inv[k]; else p.inv[k] = have - 1; saveProfile(id, p); return { p };
 }
 function buyLw(id, k) {
   const t = LW.get(k); if (!t) return { err: 'Unknown style.' }; const p = profile(id);
@@ -128,7 +128,9 @@ function alloc(id, ty, k, d) {
   const avail = levelOf(p.xp) - 1 + FREEPTS - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
-    if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (1 + cur >= t.cap) return { err: 'Already at the highest capacity.' }; p.cap[k] = cur + 1; }
+    if (d > 0 && cur < 0) delete p.cap[k]; /* back from capacity 0 to 1: free */
+    else if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (1 + cur >= t.cap) return { err: 'Already at the highest capacity.' }; p.cap[k] = cur + 1; }
+    else if (cur == 0) { if (t.t == 'buff' || t.cap < 2) return { err: 'This weapon always keeps capacity 1.' }; if ((p.inv[k] || 0) > 0) return { err: 'You hold some of it. Sell or use it first.' }; p.cap[k] = -1; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if ((p.inv[k] || 0) > cur) return { err: 'You hold more of it than that. Use some first.' }; if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
