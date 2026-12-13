@@ -30,6 +30,7 @@ const int = (v, lo, hi, d) => { v = Math.floor(+v); return Number.isFinite(v) ? 
 /* ---- XP, levels and level points ----
    Level 1 needs 0 XP; going from level n to n+1 takes 100 + 50*(n-1) XP. Every level up gives 1 point.
    Points raise a weapon's carry capacity (starts at 1) or buy the permanent upgrades (everything except the shield, which stays gold). */
+const FREEPTS = 3; /* every new player starts with 3 free points */
 const LVMAX = 100, xpCum = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2);
 const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; return L; };
 const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
@@ -46,7 +47,7 @@ function clean(p) {
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], 0, t.cap - 1, 0); if (e) o.cap[k] = e; }
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
-    let over = spentOf(o) - (levelOf(o.xp) - 1);
+    let over = spentOf(o) - (levelOf(o.xp) - 1 + FREEPTS);
     for (const [k, t] of ITEM) { while (over > 0 && isPtUp(t) && o.inv[k] > 0) { o.inv[k]--; over--; if (!o.inv[k]) delete o.inv[k]; } }
     for (const [k, t] of ITEM) { while (over > 0 && isWeapon(t) && o.cap[k] > 0) { o.cap[k]--; over--; if (!o.cap[k]) delete o.cap[k]; if ((o.inv[k] || 0) > 1 + (o.cap[k] || 0)) o.inv[k] = 1 + (o.cap[k] || 0); } }
   }
@@ -118,7 +119,7 @@ function setLook(id, m) {
 }
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
-  const avail = levelOf(p.xp) - 1 - spentOf(p);
+  const avail = levelOf(p.xp) - 1 + FREEPTS - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
     if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (1 + cur >= t.cap) return { err: 'Already at the highest capacity.' }; p.cap[k] = cur + 1; }
