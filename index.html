@@ -5167,7 +5167,7 @@ var DGDEF={Diggler:{dir:'diggler',stride:1.0,h:.9,fb:0.886,fw:0.34},Skrrt:{dir:'
 function dgOfName(n){if(!DGDEF||!DGS)return null;/* menu loop starts before this block has run */const d=DGDEF[n];if(!d)return null;return DGS[n]||(DGS[n]={name:n,dir:d.dir,STRIDE:d.stride,H:d.h||1,FB:d.fb||.88,FW:d.fw||.36,MY:d.my||0,img:null,ok:false,ND:24,NW:8,S:160,gl:null,mt:0,trk:{}});}
 function dgOf(i){const c=CHARS[CHR[i]];return c?dgOfName(c.n):null;}
 /* sheets: characters listed in AVIFD ship a smaller .avif next to the .webp; if the browser cannot load it, the .webp is used */
-var AVIFD={galvic:1};
+var AVIFD={galvic:1,diggler:1,skrrt:1,grudge:1,swoop:1,sett:1,panzer:1,glutt:1};
 function dgSrc(im,DG,nm){const w=DG.dir+'/'+nm+'.webp';if(!AVIFD[DG.dir]){im.src=w;return;}const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=DG.dir+'/'+nm+'.avif';}
 function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */DG.ok=true;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}};im.onerror=()=>{DG.ok=false;};dgSrc(im,DG,'walk');DG.img=im;const dm=new Image();dm.onload=()=>{DG.dok=true;DG.dN=Math.round(dm.naturalWidth/128)-1;DG.dND=Math.round(dm.naturalHeight/128);};dgSrc(dm,DG,'dig');DG.dimg=dm;const km=new Image();km.onload=()=>{DG.kok=true;};dgSrc(km,DG,'kick');DG.kimg=km;const tm_=new Image();tm_.onload=()=>{DG.tok=true;};dgSrc(tm_,DG,'death');DG.timg=tm_;/* new 16-facing sheets (128 px): dig 12 frames, kick 10 frames, death 12 frames *//* arms-only digging sheet: 8 facings x 8 frames */}
 for(const n in DGDEF)dgLoad(dgOfName(n));
