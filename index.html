@@ -364,6 +364,8 @@ const CD={arms:7,armag:10,drain:5,meteor:.5,sight:8,spike:5,big:1,cluster:5,cree
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
 function capP(i,k){const t=WEAPONS.find(w=>w.k==k);if(!t||t.t=='base')return capOf(k);const e=((((typeof S!=='undefined'&&S.cap)||[])[i])||{})[k]|0;return Math.min(capOf(k),1+e);}
+var SELLF=.5; /* selling gives back half the price */
+const sellP=t=>Math.floor(t.c*SELLF);
 var PCOST={backspin:2};const pcost=k=>PCOST[k]||1;
 function ptsSpent(i){let n=0;for(const w of WEAPONS)if(w.t!='base')n+=((((S.cap||[])[i])||{})[w.k])|0;for(const u of UPG)if(PTUP(u.k))n+=(((S.inv[i]||{})[u.k])|0)*pcost(u.k);return n;}
 var FREEPTS=3; /* every new player starts with 3 free points */
@@ -2432,11 +2434,11 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
       +(ct?'<div class="row" style="margin-top:10px"><button data-rm="1">Remove '+ct.n+' (refund $'+ct.c+')</button></div>':'');}
   else if(PK.kind=='upg'){title='Upgrades';const fr=ptsFree(i);sub=BDI+'Level points: '+fr+' to spend. Spend a point with + and take it back with - at any time. Shield is still bought with gold. '+accText();
     const al=(ty,k,cur,max,mn)=>'<span>Points: <b>'+cur+'</b> / '+max+(pcost(k)>1?' <small>(costs '+pcost(k)+' points)</small>':'')+'</span>'+dia(cur,max)+'<span class="alc"><button data-al="'+ty+':'+k+':-1"'+(cur<=(mn||0)?' disabled':'')+'>-</button> <button data-al="'+ty+':'+k+':1"'+(fr<pcost(k)||cur>=max?' disabled':'')+'>+</button></span>';
-    body='<div class="row">'+UPG.map(t=>PTUP(t.k)?card(t,al('up',t.k,own(t.k),capOf(t.k))+bsBtn(i,t)):card(t,'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button>'+bsBtn(i,t))).join('')+'</div>';}
+    body='<div class="row">'+UPG.map(t=>PTUP(t.k)?card(t,al('up',t.k,own(t.k),capOf(t.k))+bsBtn(i,t)):card(t,'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>'+bsBtn(i,t))).join('')+'</div>';}
   else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k);return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(cu+1,mx+1,1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<1||own1>cu?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(ptsFree(i)<1||cu>=mx?' disabled':'')+'>+</button></span>';};
-    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=eq(i,t.t)==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
+    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=eq(i,t.t)==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq=""'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
   pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;}
 pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target===pickEl||(b&&b.dataset.p=='x')){closePick();return;}if(!b||b.disabled||!PK)return;const d=b.dataset;
@@ -2444,6 +2446,7 @@ pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target=
   if(d.pl){placeCell(PK.arg,d.pl);closePick();shop();renderLair();return;}
   if(d.rm){placeCell(PK.arg,'erase');closePick();shop();renderLair();return;}
   if(d.eq){const w=WEAPONS.find(x=>x.k==d.eq);eq(i,w.t);S.sel[i][w.t]=d.eq;save();closePick();shop();return;}
+  if(d.sell){const t=ITEMS.find(x=>x.k==d.sell);if(t&&!PTUP(t.k)&&t.t!='buff'&&t.t!='base'&&own0(i,t.k)>0){S.w[i]+=sellP(t);S.inv[i][t.k]=own0(i,t.k)-1;save();uiSnd('buy');shop();renderLair();renderImp();if(PK)renderPick();}return;}
   if(d.k){const t=ITEMS.find(x=>x.k==d.k);if(!PTUP(d.k)&&S.w[i]>=t.c&&own0(i,d.k)<capP(i,d.k)){S.w[i]-=t.c;S.inv[i][d.k]=own0(i,d.k)+1;save();shop();renderLair();}}};
 const own0=(i,k)=>S.inv[i][k]||0;
 function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');if(!el)return;const cd=CHARS[CHR[0]],bw=WEAPONS.find(w=>w.k==cd.buff);{const w=document.getElementById('impw');if(w)w.classList.add('big');w.style.setProperty('--ms',cd.n==='Diggler'?.7:cd.n==='Grudge'?1.44:(cd.n==='Galvic'||cd.n==='Glutt')?1.0:1.2);}/* menu model is drawn 20% bigger, except Diggler */
@@ -4361,6 +4364,7 @@ if(!NOGATE){(function(){
     const pk=t.closest('#pick');
     if(pk){const b=t.closest('button');if(!b||b.disabled||!PK)return;const d=b.dataset;if(d.p=='x')return;
       if(d.al){stop(e);const a=d.al.split(':');gsend({ctl:'alloc',t:a[0],k:a[1],d:+a[2]});return;}
+      if(d.sell){stop(e);gsend({ctl:'sell',k:d.sell});return;}
       if(d.k){stop(e);gsend({ctl:'buy',k:d.k});return;}
       if(d.eq){stop(e);const w=WEAPONS.find(x=>x.k==d.eq);if(w)gsend({ctl:'look',sel:{[w.t]:d.eq}});return;}
       if(d.pl){stop(e);gsend({ctl:'lair',cell:PK.arg,put:d.pl});closePick();return;}

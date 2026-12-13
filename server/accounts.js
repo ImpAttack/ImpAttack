@@ -108,6 +108,11 @@ function buy(id, k) {
   if (p.w < t.c) return { err: 'Not enough money.' };
   p.w -= t.c; p.inv[k] = have + 1; saveProfile(id, p); return { p };
 }
+function sell(id, k) { /* selling gives back half the price */
+  const t = ITEM.get(k); if (!t || isPtUp(t) || t.t == 'buff' || t.t == 'base' || !(t.c > 0)) return { err: 'That cannot be sold.' };
+  const p = profile(id), have = p.inv[k] || 0; if (have < 1) return { err: 'You have none to sell.' };
+  p.w = Math.min(MAX_CASH, p.w + Math.floor(t.c / 2)); if (have == 1) delete p.inv[k]; else p.inv[k] = have - 1; saveProfile(id, p); return { p };
+}
 function buyLw(id, k) {
   const t = LW.get(k); if (!t) return { err: 'Unknown style.' }; const p = profile(id);
   if (t.c > 0 && !p.lw.own[k]) { if (p.w < t.c) return { err: 'Not enough money.' }; p.w -= t.c; p.lw.own[k] = 1; }
@@ -150,4 +155,4 @@ function applyResult(id, earn, inv, xp) {
   q.stat.run(Math.max(0, earn), id); return p;
 }
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { register, login, newToken, resume, logout, profile, saveProfile, buy, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
