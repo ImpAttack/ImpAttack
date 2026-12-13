@@ -1234,6 +1234,8 @@ function loadSteps(){if(STEPS.length||!AC)return;STEPS=[null,null,null,null];
 let WETS=[];
 function loadWets(){if(WETS.length||!AC)return;WETS=[null,null,null,null];
   [1,2,3,4].forEach((n,i)=>fetch('wet/wet'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{WETS[i]=d;}).catch(()=>{}));}
+/* one footstep sound per footfall of the walk animation: the leg cycle covers D/2.5*STRIDE*DGSLOW pixels, a step is half of that */
+function stepDist(p){try{const DG=dgOf(p.i);if(!DG)return .5;const SZ=CHARS[CHR[p.i]].sz*VAR[p.i].sz;return Math.max(.3,Math.round(68*SZ)/2.5*DG.STRIDE*DGSLOW/2/T);}catch(e){return .5;}}
 function stepSfx(p,wet){
   if(muted||!AC||!G)return;
   const t=AC.currentTime;if(t-(p.lastStep||0)<.28)return;
@@ -3500,7 +3502,7 @@ function freeStep(p,dt){
   for(const m of G.mons||[]){if(!m.alive||(m.k=='mol'&&m.st!='up'))continue;if(m.k!='chicken'&&Math.round(m.rx)==Math.round(p.px)&&Math.round(m.ry)==Math.round(p.py))continue;const dx=p.px-m.rx,dy=p.py-m.ry,d=Math.hypot(dx,dy),R=FR+.3;if(d<R&&d>.001){const nx=p.px+dx/d*(R-d),ny=p.py+dy/d*(R-d);if(!fBlocked(p,nx,p.py))p.px=nx;if(!fBlocked(p,p.px,ny))p.py=ny;}}
   const moved=Math.hypot(p.px-ox,p.py-oy);
   const tx=Math.round(p.px),ty=Math.round(p.py);if(tx!==p.x||ty!==p.y){creep(p);p.x=tx;p.y=ty;}
-  if(moved>.001){p.mt=performance.now()/1000;p.stp=(p.stp||0)+moved;if(p.stp>.5){p.stp=0;stepSfx(p,wet);}}
+  if(moved>.001){p.mt=performance.now()/1000;p.stp=(p.stp||0)+moved;if(p.stp>stepDist(p)){p.stp=0;stepSfx(p,wet);}}
   p.rx=p.px;p.ry=p.py;
   if(mag>0){const ax=Math.abs(ix),ay=Math.abs(iy);let fx,fy;if(OCT()&&Math.min(ax,ay)>.4*Math.max(ax,ay)){fx=Math.sign(ix);fy=Math.sign(iy);}else if(ax>=ay){fx=Math.sign(ix);fy=0;}else{fx=0;fy=Math.sign(iy);}p.fx=fx;p.fy=fy;p.dv=null;
     if(p.fvx===undefined){p.fvx=ix;p.fvy=iy;}else{const q=Math.min(1,dt*16);p.fvx+=(ix-p.fvx)*q;p.fvy+=(iy-p.fvy)*q;}
