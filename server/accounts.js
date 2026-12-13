@@ -67,7 +67,21 @@ function clean(p) {
   return o;
 }
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
-function migrate(raw) {
+function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw); return a || b; }
+/* one-time move to the new-start rules (nc): every primary and secondary weapon goes to capacity 0. Each unit of capacity taken is refunded $500 in cash,
+   and anything held of those weapons is refunded at its price. Capacity points that were spent come back as free points by themselves. */
+function migrateNc(raw) {
+  if (raw.nc) return false;
+  let refund = 0, taken = 0; raw.inv = raw.inv || {}; raw.cap = raw.cap || {};
+  for (const [k, t] of ITEM) if (t.t == 'main' || t.t == 'sec') {
+    taken += 1 + Math.max(0, int(raw.cap[k], -1, 99, 0)); /* a stored -1 is a capacity the earlier bug had already zeroed: it was 1 */
+    const n = int(raw.inv[k], 0, 999, 0); if (n > 0) { refund += n * t.c; delete raw.inv[k]; }
+    raw.cap[k] = -1;
+  }
+  refund += taken * 500; raw.bp = {}; raw.nc = 1;
+  raw.w = int((+raw.w || 0) + refund, 0, MAX_CASH, 0); return true;
+}
+function migrate1(raw) {
   if (raw.v === 2) return false;
   let refund = 0; raw.inv = raw.inv || {};
   for (const [k, t] of ITEM) { const n = int(raw.inv[k], 0, 999, 0); if (isWeapon(t) && n > 1) { refund += (n - 1) * t.c; raw.inv[k] = 1; } else if (isPtUp(t) && n > 0) { refund += n * t.c; delete raw.inv[k]; } }
