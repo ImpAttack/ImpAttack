@@ -4291,13 +4291,13 @@ if(!NOGATE){(function(){
     const conn=SRV.ws&&SRV.ws.readyState==1;
     let h='<div class="gc"><h1 style="margin:0 0 4px;color:#ffb21a">Imp Attack</h1><div style="color:#a99bc0;margin-bottom:10px">Sign in to play. Your money and items are saved on your account.</div>';
     if(SRV.err)h+='<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>';
-    if(!conn)h+='<div style="color:#ffd23f;margin:8px 0">'+(SRV.busy?'Connecting to the server...':'Could not reach the server. Trying again...')+'</div><button data-g="retry">Try now</button>';
+    if(!conn)h+='<div style="color:#ffd23f;margin:8px 0">'+(SRV.busy?'Connecting to the server...':'Could not reach the server. Trying again...')+'</div><button data-g="retry">Try now</button> <button data-g="offline">Play offline (test, no account)</button>';
     else if(SRV.busy)h+='<div style="color:#ffd23f;margin:8px 0">One moment...</div>';
     else h+='<input id="gu" placeholder="name" maxlength="16" autocomplete="username"><input id="gp" type="password" placeholder="password" autocomplete="current-password"><div><button data-g="login">Sign in</button><button data-g="reg">Create account</button></div><div style="margin-top:10px;font-size:12px;color:#a99bc0">New here? Pick a name and password and press Create account. There is no email, so write your password down.</div>';
     return h+'</div>';}
   function barHtml(){const P=SRV.prof;return SRV.acct&&P?'<span>Signed in as <b style="color:#7dff9a">'+SRV.acct.name+'</b> &nbsp; <b style="color:#ffd23f">$'+P.w+'</b></span><button data-g="shop">Shop &amp; look</button><button data-g="out">Sign out</button>':'';}
   gate.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const a=b.dataset.g;
-    if(a=='retry'){lastTry=0;return;}
+    if(a=='retry'){lastTry=0;return;}if(a=='offline'){try{location.search='?nogate=1';}catch(e){location.href=location.pathname+'?nogate=1';}return;}
     const n=(document.getElementById('gu')||{}).value||'',p=(document.getElementById('gp')||{}).value||'';
     if(!n.trim()||!p){SRV.err='Type a name and a password.';gkey='';return;}
     SRV.err='';SRV.busy=1;gkey='';srvSend({ctl:a=='reg'?'register':'login',name:n.trim(),pass:p});});
