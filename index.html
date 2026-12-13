@@ -210,6 +210,24 @@ body:has(#menu.hide) #bgfx{display:none}
 .tb.hl{box-shadow:0 0 0 4px #ffd23f,0 0 26px 10px #ffd23f!important;animation:hlp .6s infinite alternate;z-index:60}@keyframes hlp{to{box-shadow:0 0 0 8px #fff,0 0 38px 16px #ffd23f}}
 #camptoast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#000c;border:2px solid #e8832f;color:#fff;padding:8px 16px;border-radius:8px;display:none;pointer-events:none}
 #bigrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%;margin:4px 0}#bigrow button{font-size:1rem;font-weight:bold;padding:12px 18px;min-height:46px;border:2px solid #e8832f;background:#2a1a0c;color:#ffd27a;border-radius:10px}#bigrow #campb{background:#e8832f;color:#1a0d02}#loadp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;display:none;padding:14px 26px;background:#1a0c08;border:2px solid #ff7a2e;border-radius:10px;color:#ffd9b0;font:700 18px/1 sans-serif;letter-spacing:.2em;box-shadow:0 0 22px rgba(255,110,30,.35);pointer-events:none}#loadp.on{display:block}#loadp i{font-style:normal;display:inline-block;animation:ldp 1s infinite}#loadp i:nth-child(2){animation-delay:.2s}#loadp i:nth-child(3){animation-delay:.4s}@keyframes ldp{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* ===== main menu: Your Imp / Your Lair / Settings tabs, one fixed button row ===== */
+#menu.ph{max-width:720px;margin-left:auto;margin-right:auto}
+#menu.ph #phtabs{padding-right:52px}
+#menu.ph #phtabs button{font:bold .98rem Trebuchet MS,sans-serif;border:2px solid #050303;background:linear-gradient(#2d211b,#15100d);color:#cdb99f;box-shadow:inset 0 0 0 1px #5a4636;border-radius:8px}
+#menu.ph #phtabs button.on{background:linear-gradient(#a3302a,#5e1612);color:#fff1d6;box-shadow:inset 0 0 0 1px #e0705a}
+#menu.ph[data-tab=match]>label{display:flex;justify-content:center;order:2}
+#menu.ph #phmore{order:1}#menu.ph[data-tab=match] #phmore{display:flex!important;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px}
+#menu.ph[data-tab=match] details.setup{order:3}
+#menu.ph #mstat{order:98;min-height:0;margin:0;text-align:center;font-size:.78rem;color:#e8c58a}#menu.ph #mstat:has(#msg:empty){display:none}
+#menu.ph #phbar{gap:8px}#menu.ph #phbar #bigrow{display:none}
+#menu.ph #phbar>button{flex:1 1 0;width:0;box-sizing:border-box;min-width:0;height:62px;min-height:62px;max-height:62px;padding:4px 6px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;font:bold .98rem Trebuchet MS,sans-serif;border-radius:10px;border:2px solid #050303;box-shadow:inset 0 0 0 2px #a8572b;background:linear-gradient(#3a2416,#1c110a);color:#ffd27a;cursor:pointer}
+#menu.ph #phbar>#go{background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0}
+#menu.ph #phbar>button:disabled{opacity:.55}
+#menu.ph #phbar>#go small{display:block;font-size:.66rem;font-weight:normal;opacity:.85}
+#musb{position:fixed;top:6px;right:6px;z-index:60;width:42px;height:42px;padding:0;border-radius:8px;border:2px solid #050303;background:linear-gradient(#3a2a22,#17100c);box-shadow:inset 0 0 0 1px #86715f,0 0 10px rgba(255,80,20,.25);cursor:pointer;display:none;align-items:center;justify-content:center}
+body:has(#menu:not(.hide)) #musb{display:flex}
+#musb svg{width:26px;height:26px}#musb .x{display:none}#musb.off .w{display:none}#musb.off .x{display:block}
 </style></head><body>
 <div id="loadp" class="on">LOADING<i>.</i><i>.</i><i>.</i></div>
 <div id="bgfx"></div>
@@ -2792,10 +2810,10 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
     const mark=()=>{const t=document.getElementById('phtabs');if(t)t.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t==mm.dataset.tab));};
     function phSetup(){if(mm.dataset.ph)return false;const br=document.getElementById('bigrow');if(!br)return false;mm.dataset.ph=1;mm.dataset.tab='imp';
       const bar=document.createElement('div');bar.id='phbar';go.parentNode.insertBefore(bar,go);bar.append(br,go);
-      const tabs=document.createElement('div');tabs.id='phtabs';tabs.innerHTML=[['imp','Imp'],['lair','Lair'],['match','Match'],['more','More']].map(([k,l])=>'<button data-t="'+k+'">'+l+'</button>').join('');mm.insertBefore(tabs,mm.firstChild);
+      const tabs=document.createElement('div');tabs.id='phtabs';tabs.innerHTML=[['imp','Your Imp'],['lair','Your Lair'],['match','Settings']].map(([k,l])=>'<button data-t="'+k+'">'+l+'</button>').join('');mm.insertBefore(tabs,mm.firstChild);
       btnRow.id='phmore';tabs.onclick=e=>{const b=e.target.closest('[data-t]');if(b){mm.dataset.tab=b.dataset.t;mark();}};mark();return true;}
     function fit(){if(mm.classList.contains('hide')){document.body.classList.remove('mfit');return;}
-      const ph=Math.min(innerWidth,innerHeight)<=520;
+      const ph=true;
       if(ph&&(mm.dataset.ph||phSetup())){const tb=document.getElementById('tutb');if(tb&&tb.parentNode!==btnRow)btnRow.appendChild(tb);
         mm.classList.add('ph');mm.classList.remove('stk');document.body.classList.add('ph');document.body.classList.remove('mfit');mm.style.zoom=1;mm.style.width='100%';if(!det.open)det.open=true;return;}
       if(mm.classList.contains('ph')){mm.classList.remove('ph');document.body.classList.remove('ph');mm.style.width='';det.open=false;const tb=document.getElementById('tutb'),br=document.getElementById('bigrow');if(tb&&br&&tb.parentNode!==br)br.appendChild(tb);}
@@ -4358,7 +4376,7 @@ const NOGATE=!!DED||/[?&]nogate=1/.test(location.search);
 function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;return o;}
 if(!NOGATE){(function(){
   const st=document.createElement('style');
-  st.textContent='body.gated #shop{display:none}#gate{position:fixed;inset:0;z-index:99999;background:#0d0907 radial-gradient(ellipse at 50% 30%,#2a1b17,#0d0907 70%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#eee;font:15px sans-serif;padding:14px;box-sizing:border-box}#gate::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 7% 52%,rgba(255,130,40,.38),transparent 32%),radial-gradient(circle at 93% 52%,rgba(255,130,40,.38),transparent 32%);animation:gflick 1.7s ease-in-out infinite alternate}@keyframes gflick{0%{opacity:.65}35%{opacity:1}60%{opacity:.8}100%{opacity:.95}}#gate .gc{position:relative;z-index:1;width:min(420px,94vw);background:#1b1410;border:0;border-radius:0;padding:30px 24px 24px;text-align:center;font-family:Trebuchet MS,sans-serif;box-sizing:border-box}#gate .gc h1{text-shadow:0 2px 0 #000,0 0 14px rgba(255,120,30,.55)}#gate input{font:16px sans-serif;width:100%;box-sizing:border-box;margin:5px 0;padding:8px;border-radius:6px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #6a5646,inset 0 3px 6px rgba(0,0,0,.6);border-radius:3px;background:#120c09;color:#eee}#gate button{border:2px solid #050303;box-shadow:inset 0 0 0 1px #9a7a5c;border-radius:4px;background:linear-gradient(#5a3a2c,#2a1810);color:#ffe3b8;text-shadow:0 1px 0 #000}#gate button:hover{background:linear-gradient(#7a4a30,#3a2014)}#gate button{font:bold 15px sans-serif;padding:10px 16px;margin:6px 4px 0;cursor:pointer}#acctbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 10px;margin:4px 0;border:1px solid #3d6a4a;border-radius:8px;background:#102016}';
+  st.textContent='body.gated #shop{display:none}#gate{position:fixed;inset:0;z-index:99999;background:#0d0907 radial-gradient(ellipse at 50% 30%,#2a1b17,#0d0907 70%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#eee;font:15px sans-serif;padding:14px;box-sizing:border-box}#gate::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 7% 52%,rgba(255,130,40,.38),transparent 32%),radial-gradient(circle at 93% 52%,rgba(255,130,40,.38),transparent 32%);animation:gflick 1.7s ease-in-out infinite alternate}@keyframes gflick{0%{opacity:.65}35%{opacity:1}60%{opacity:.8}100%{opacity:.95}}#gate .gc{position:relative;z-index:1;width:min(420px,94vw);background:#1b1410;border:0;border-radius:0;padding:30px 24px 24px;text-align:center;font-family:Trebuchet MS,sans-serif;box-sizing:border-box}#gate .gc h1{text-shadow:0 2px 0 #000,0 0 14px rgba(255,120,30,.55)}#gate input{font:16px sans-serif;width:100%;box-sizing:border-box;margin:5px 0;padding:8px;border-radius:6px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #6a5646,inset 0 3px 6px rgba(0,0,0,.6);border-radius:3px;background:#120c09;color:#eee}#gate button{border:2px solid #050303;box-shadow:inset 0 0 0 1px #9a7a5c;border-radius:4px;background:linear-gradient(#5a3a2c,#2a1810);color:#ffe3b8;text-shadow:0 1px 0 #000}#gate button:hover{background:linear-gradient(#7a4a30,#3a2014)}#gate button{font:bold 15px sans-serif;padding:10px 16px;margin:6px 4px 0;cursor:pointer}#acctbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 10px;margin:4px 0;border:2px solid #050303;box-shadow:inset 0 0 0 1px #b3342c;border-radius:8px;background:linear-gradient(#3a1512,#1d0a09)}';
   document.head.appendChild(st);document.body.classList.add('gated');
   const gate=document.createElement('div');gate.id='gate';document.body.appendChild(gate);
   const bar=document.createElement('div');bar.id='acctbar';document.getElementById('hero').after(bar);
@@ -5376,6 +5394,22 @@ try{const _q=new URLSearchParams(location.search),_x=_q.get('xptest'),_g=_q.get(
 /* boot finished: take the LOADING popup away once the menu has been drawn */
 const _rdy=()=>{try{window.fitMenu&&window.fitMenu();}catch(e){}document.body.classList.add('mready');};setTimeout(_rdy,2500);/* safety: never leave the menu hidden */
 try{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{_rdy();if(!SOFT)loadShow(0);},350)));}catch(e){_rdy();loadShow(0);}
+/* ======== § MAIN MENU TABS: Campaign / Start Game (Single Player) / Multiplayer in one fixed row, music icon ======== */
+(function(){const $=id=>document.getElementById(id);
+  const mb=document.createElement('button');mb.id='musb';mb.setAttribute('aria-label','Music on or off');mb.title='Music';
+  mb.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#ffd27a" stroke="#120a07" stroke-width="1.6"/><g class="w" stroke="#ffd27a" stroke-width="2.2"><path d="M21 11.5c2 2.4 2 6.6 0 9"/><path d="M24.5 8c3.6 4.6 3.6 11.4 0 16"/></g><g class="x" stroke="#ff5a4a" stroke-width="2.6"><path d="M21 12l7 8"/><path d="M28 12l-7 8"/></g></svg>';
+  document.body.appendChild(mb);
+  const sync=()=>mb.classList.toggle('off',S.mmus===0);
+  mb.onclick=()=>{S.mmus=S.mmus===0?1:0;const sel=$('mm');if(sel)sel.value=S.mmus?'1':'0';try{save();}catch(e){}try{mmTick();}catch(e){}sync();};
+  sync();
+  let ok=false;const t=setInterval(()=>{sync();if(ok)return;
+    const bar=$('phbar'),cb=$('campb'),go=$('go'),on=$('onb'),msg=$('msg'),mm=$('mm');if(!bar||!cb||!go||!on||!msg)return;
+    ok=true;
+    cb.textContent='Campaign';go.innerHTML='Start Game<small>(Single Player)</small>';on.textContent='Multiplayer';
+    bar.append(cb,go,on);msg.id='msg';msg.id='msg';const st=document.createElement('div');st.id='mstat';bar.before(st);st.appendChild(msg);msg.style.cssText='font-size:inherit;max-width:none;margin:0';
+    if(msg.textContent.indexOf('Hoard Treasure')==0)msg.textContent='';
+    if(mm){const l=mm.closest('label');if(l)l.style.display='none';}
+    try{window.fitMenu&&window.fitMenu();}catch(e){}},300);})();
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
@@ -5546,6 +5580,7 @@ function oSendBig(p,str,rel){if(str.length<400||typeof CompressionStream=='undef
 
 /* ---- dgPhase (unused) ---- */
 function dgPhase(DG,i,x,y,mv,stridePx){const s=DG.trk[i]||(DG.trk[i]={x:x,y:y,ph:0});if(mv){const d=Math.hypot(x-s.x,y-s.y);if(d<T*1.5)s.ph+=d/stridePx;}s.x=x;s.y=y;return s.ph;}
+
 
 </script>
 </body></html>
