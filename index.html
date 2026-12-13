@@ -1799,6 +1799,7 @@ function update(dt){
       if(q.k=='heal'){if(q.ch===undefined)q.ch=3;if(p.hp<100&&q.ch>=1){if(!(p.hacc>0))bubStart(p);p.hacc=(p.hacc||0)+dt;q.pr=Math.min(1,p.hacc/3);if(p.hacc>=3){p.hacc=0;q.pr=0;bubStop(p);const am=100-p.hp;p.hp=100;q.ch--;chickSfx(p.x,p.y);note(p.x,p.y,'Healed +'+Math.round(am),'#7dffa8');}}else{p.hacc=0;q.pr=0;bubStop(p);}}
       else if(q.k=='supply'){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(p.wsk!==q){p.wsk=q;workSfx(p.x,p.y);}if(rf)note(p.x,p.y,'Restocked!','#9fe870');}}
     const ml=G.lairs[p.i];
+    if(ml&&p.x==ml.x&&p.y==ml.y&&G.time<=15&&!p.ug){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(rf){note(p.x,p.y,'Portal restock!','#9fe870');workSfx(p.x,p.y);}}
     if(ml&&p.x==ml.x&&p.y==ml.y){if((p.bag||0)>0){const bv=p.bag;p.cash+=bv;p.bk=(p.bk||0)+bv;p.bag=0;note(p.x,p.y,'Banked $'+bv,'#ffd23f');coinSfx(100,p.x,p.y);}
       if(p.hearts.length){for(const j of p.hearts){G.steals.push({from:j,to:p.i});const vv=G.ps[j],vl=G.lairs[j];if(vv.rl>0){vv.rl--;note(vl.x,vl.y,NAMES[j]+': respawn lost!','#ff6b6b');}else if(!vv.alive&&vv.rt>0){vv.rt=0;note(vl.x,vl.y,NAMES[j]+' is out!','#ff6b6b');}}heartSfx(1,p.x,p.y);note(p.x,p.y,'Hearts delivered!','#ff6b8a');p.hearts=[];}}
     for(const l of G.lairs)if(l.i!==p.i&&p.x==l.x&&p.y==l.y&&inGame(G.ps[l.i])&&!p.hearts.includes(l.i)&&!(p.sto&&p.sto.includes(l.i))){p.hearts.push(l.i);(p.sto=p.sto||[]).push(l.i);heartSfx(0,p.x,p.y);note(p.x,p.y,NAMES[l.i]+': heart stolen!',COL[l.i]);}
@@ -2030,11 +2031,12 @@ function draw(){
   drawLighting(cx,cy);
   if(G.fogOn){g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);fogLayer(x0,x1,y0,y1);g.restore();}
   const hud2=8,tl=Math.max(0,Math.ceil(G.time));
+  if(!G.over&&G.time>10&&G.time<=15&&G.ps.some(q=>q.human)){g.save();g.textAlign='center';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#000';g.font='bold 22px sans-serif';g.fillStyle='#9fe870';const tx='LAST 15 SECONDS: step into your portal to refill your weapons';g.strokeText(tx,VW/2,VH*.26);g.fillText(tx,VW/2,VH*.26);g.restore();}
   if(!G.over&&G.time>0&&G.time<=30&&(G.time<=10||G.time>25)){const last=G.time<=10,n=Math.ceil(G.time),pl=.5+.5*Math.sin(performance.now()/(last?90:220));
     g.save();g.textAlign='center';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#000';
     if(last){const gr=g.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.3,VW/2,VH/2,Math.max(VW,VH)*.7);gr.addColorStop(0,'rgba(255,0,0,0)');gr.addColorStop(1,'rgba(255,0,0,'+(.15+.25*pl)+')');g.fillStyle=gr;g.fillRect(0,0,VW,VH);
       g.font='bold 96px sans-serif';g.fillStyle='rgb(255,'+Math.round(90+80*pl)+',60)';g.strokeText(n,VW/2,VH*.32);g.fillText(n,VW/2,VH*.32);
-      g.font='bold 24px sans-serif';g.strokeText('GET BACK TO BASE!',VW/2,VH*.32+36);g.fillStyle='#fff';g.fillText('GET BACK TO BASE!',VW/2,VH*.32+36);}
+      g.font='bold 24px sans-serif';g.strokeText('GET BACK TO BASE!',VW/2,VH*.32+36);g.fillStyle='#fff';g.fillText('GET BACK TO BASE!',VW/2,VH*.32+36);g.font='bold 18px sans-serif';g.fillStyle='#9fe870';g.strokeText('Your portal refills your weapons',VW/2,VH*.32+62);g.fillText('Your portal refills your weapons',VW/2,VH*.32+62);}
     else{g.font='bold 26px sans-serif';g.fillStyle='rgba(255,'+Math.round(180+60*pl)+',60,1)';g.strokeText('30 SECONDS LEFT - head back to base!',VW/2,VH*.28);g.fillText('30 SECONDS LEFT - head back to base!',VW/2,VH*.28);}
     g.restore();}
   {const HS0=hudScale(),vw0=VW,vh0=VH;VW=vw0/HS0;VH=vh0/HS0;g.save();g.scale(HS0,HS0);try{drawBossHud(hud2);drawTremorHud();drawEvHud();}catch(e){}g.restore();VW=vw0;VH=vh0;}
