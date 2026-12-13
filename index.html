@@ -1077,7 +1077,10 @@ function toggleFS(){const d=document.documentElement,fallback=()=>{S.view.mode='
 (function(){const co=()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}},land=()=>innerWidth>innerHeight*1.05;let off=0;
   const d=document.documentElement;
   const sync=()=>{if(!co())return;if(!land()){off=0;if(document.fullscreenElement&&document.exitFullscreen){try{document.exitFullscreen();}catch(e){}}}};
-  addEventListener('resize',sync);addEventListener('orientationchange',()=>setTimeout(sync,200));
+  addEventListener('resize',sync);/* Chrome on Android lets a page enter full screen straight from the rotation event itself, no tap needed; other browsers fall back to the first tap below. */
+  const isLand=()=>{try{if(screen.orientation&&screen.orientation.type)return screen.orientation.type.indexOf('landscape')==0;}catch(e){}return Math.abs(+window.orientation||0)==90||land();};
+  const rot=()=>{if(!co())return;if(isLand()){if(!off&&!document.fullscreenElement&&d.requestFullscreen){try{const r=d.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}else{off=0;if(document.fullscreenElement&&document.exitFullscreen){try{document.exitFullscreen();}catch(e){}}}setTimeout(sync,250);};
+  addEventListener('orientationchange',rot);try{if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',rot);}catch(e){}
   document.addEventListener('fullscreenchange',()=>{if(co()&&!document.fullscreenElement&&land())off=1;});/* the player left full screen on purpose: leave them be until they rotate */
   const tap=()=>{if(!co()||off||!land()||document.fullscreenElement||!d.requestFullscreen)return;try{const r=d.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
   ['pointerup','touchend'].forEach(ev=>addEventListener(ev,tap,true));})();
