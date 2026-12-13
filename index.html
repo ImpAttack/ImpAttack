@@ -1976,7 +1976,6 @@ function draw(){
     {const hid=p.cn>0&&!p.human;g.globalAlpha=p.cn>0?(p.human?.35:.08):1;if(p.chk>0)drawChicken(p);else drawImp(g,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),p.i,(p.free&&p.fvx!==undefined?p.fvx:p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[0]:p.fx),(p.free&&p.fvy!==undefined?p.fvy:(p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[1]:p.fy)),undefined,performance.now()/1000-(p.mt||-9)<.22);g.globalAlpha=1;if(hid)continue;fxRings(p);}
     const bx0=(p.rx===undefined?p.x:p.rx)*T+lgo(p,0),by0=(p.ry===undefined?p.y:p.ry)*T+lgo(p,1);
     p.hearts.forEach((j,k)=>heart(g,bx0+12+k*14,by0+2,COL[j]));
-    if((p.bag||0)>0){g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText('$'+p.bag,bx0+21,by0-1);g.fillStyle='#ffd23f';g.fillText('$'+p.bag,bx0+20,by0-2);}
     g.fillStyle='rgba(0,0,0,.7)';g.fillRect(bx0+6,by0+36,28,5);g.fillStyle=p.hp>60?'#5be37d':p.hp>30?'#ffd23f':'#ff4d4d';g.fillRect(bx0+7,by0+37,26*Math.max(0,p.hp)/100,3);
     if(p.sh>0){const sx=(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),sy=(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1);g.strokeStyle='rgba(60,64,76,.55)';g.lineWidth=3;g.beginPath();g.arc(sx,sy,18,0,7);g.stroke();}
     if(p.dig>0){g.strokeStyle='#ff8fa3';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc((p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),23,0,7);g.stroke();g.setLineDash([]);}}
@@ -1995,7 +1994,7 @@ function draw(){
       g.font='bold 24px sans-serif';g.strokeText('GET BACK TO BASE!',VW/2,VH*.32+36);g.fillStyle='#fff';g.fillText('GET BACK TO BASE!',VW/2,VH*.32+36);}
     else{g.font='bold 26px sans-serif';g.fillStyle='rgba(255,'+Math.round(180+60*pl)+',60,1)';g.strokeText('30 SECONDS LEFT - head back to base!',VW/2,VH*.28);g.fillText('30 SECONDS LEFT - head back to base!',VW/2,VH*.28);}
     g.restore();}
-  drawBossHud(hud2);drawTremorHud();drawEvHud();
+  drawBossHud(hud2);drawTremorHud();drawEvHud();try{drawExtractHud();}catch(e){}
   const hum=G.ps.filter(p=>p.human),IH=16,RH=TCH?0:46*hum.length+IH;
   if(TCH){if(hum[0])drawTouchHud(hum[0]);}else{
   hum.forEach((p,j)=>drawSpeedBar(p,VH-RH-11*(hum.length-j)));
@@ -2953,6 +2952,20 @@ function drawLighting(cx,cy){if(!G.torches)return;
   for(const[x,y,r,a,k]of lights){if(k!==1&&k!==2&&k!==3)continue;if(x<-r||y<-r||x>VW+r||y>VH+r)continue;const gr=g.createRadialGradient(x,y,r*.05,x,y,r*.8);const col=k==1?'255,150,50':k==2?'255,90,20':'255,170,60';gr.addColorStop(0,'rgba('+col+','+(.4*a).toFixed(3)+')');gr.addColorStop(1,'rgba('+col+',0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r*.8,0,7);g.fill();}
   g.restore();}
 /* ======== § HUD: TOUCH, SPEED BAR, EVENTS ======== */
+/* bar graph of the gold each imp has EXTRACTED (banked in its lair) so far in this match; the gold an imp is still carrying is not shown on the imp any more */
+function drawExtractHud(){
+  if(!G||!G.ps||G.camp)return;const live=G.ps.filter(inGame);if(live.length<2&&!G.ps.some(p=>p.cash>0))return;
+  if(G.xt0===undefined){G.xt0=G.tr.reduce((a,t)=>a+t.v,0)+60*G.grid.flat().filter(c=>c==6).length;}
+  const rows=G.ps.filter(p=>inGame(p)||p.cash>0),n=rows.length,rh=10,pw=TCH?118:152,ph=n*rh+14,x=VW-pw-6,y=6;
+  const mx=Math.max(200,G.xt0*.35,...rows.map(p=>p.cash));
+  g.save();g.globalAlpha=.9;g.fillStyle='rgba(8,10,14,.72)';g.fillRect(x,y,pw,ph);g.strokeStyle='rgba(138,122,58,.8)';g.lineWidth=1;g.strokeRect(x+.5,y+.5,pw-1,ph-1);
+  g.globalAlpha=1;g.font='bold 8px sans-serif';g.textAlign='left';g.fillStyle='#e8b923';g.fillText('GOLD EXTRACTED',x+4,y+9);
+  const bx=x+4,bw=pw-8;
+  rows.forEach((p,k)=>{const yy=y+12+k*rh,f=Math.min(1,p.cash/mx);g.fillStyle='#241d0c';g.fillRect(bx,yy,bw,rh-2);g.fillStyle=COL[p.i];g.fillRect(bx,yy,bw*f,rh-2);
+    g.fillStyle='rgba(0,0,0,.35)';g.fillRect(bx+bw*f-1,yy,f>0?1:0,rh-2);
+    g.font='bold 8px sans-serif';g.textAlign='left';g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.85)';const t='$'+p.cash;g.strokeText(t,bx+3,yy+7);g.fillStyle='#fff';g.fillText(t,bx+3,yy+7);
+    if(!inGame(p)){g.textAlign='right';g.fillStyle='#8f9bb0';g.fillText('out',bx+bw-3,yy+7);}});
+  g.restore();}
 function drawTouchHud(p){
   const tl=Math.max(0,Math.ceil(G.time)),si=speedInfo(p),hp=Math.max(0,Math.min(100,p.hp))/100,sp=p.alive?Math.max(0,Math.min(1,si.net)):0;
   g.save();g.lineJoin='round';
