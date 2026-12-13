@@ -41,7 +41,7 @@ canvas{width:100%;max-width:600px;margin:0 auto;display:block;border:3px solid #
 .tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .tool{width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.8rem}
 .tool.sel{border-color:var(--lamp)}.tool small{color:#a39a93;font-size:.72rem}.tool img{width:36px;height:36px}
-#menu.hide{display:none}
+#menu.hide{display:none}body:not(.mready) #menu{visibility:hidden}
 h1{margin:0;font-size:1.6rem;color:var(--lamp)}
 #msg{font-size:1rem;max-width:480px}
 label{display:flex;gap:8px;align-items:center}
@@ -3303,7 +3303,7 @@ var SOFT=null;
 function loadShow(on){const e=document.getElementById('loadp');if(e)e.classList.toggle('on',!!on);}
 function showMenuSoft(m){loadShow(1);clearTimeout(SOFT);SOFT=setTimeout(()=>{SOFT=null;loadShow(0);showMenu(m);},900);}
 function softCancel(){if(SOFT){clearTimeout(SOFT);SOFT=null;}loadShow(0);}
-function showMenu(m){try{assignChars(true);renderMenu();}catch(e){}document.getElementById('msg').textContent=m;document.getElementById('menu').classList.remove('hide');cv.style.display='none';musicStop();touchUpdate();}
+function showMenu(m){try{assignChars(true);renderMenu();}catch(e){}document.getElementById('msg').textContent=m;document.getElementById('menu').classList.remove('hide');try{window.fitMenu&&window.fitMenu();}catch(e){}cv.style.display='none';musicStop();touchUpdate();}
 document.getElementById('go').onclick=()=>{audio();resizeView();
   const n=+document.getElementById('n').value,h=Math.min(+document.getElementById('h').value,n);
   newGame(n,h);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();};
@@ -4416,11 +4416,11 @@ if(!NOGATE){(function(){
     if(lr){const w=t.closest('[data-lw]');if(w){stop(e);gsend({ctl:'buylw',k:w.dataset.lw});return;}
       }},true);
   setInterval(()=>{try{
-    mirror();const gated=!SRV.acct&&!ONM.active;gate.style.display=gated?'flex':'none';
+    mirror();const gated=!SRV.acct&&!ONM.active,_gd=gated?'flex':'none';if(gate.style.display!==_gd){gate.style.display=_gd;try{window.fitMenu&&window.fitMenu();}catch(e){}}
     if(!SRV.ws&&!SRV.busy&&Date.now()-lastTry>4000){lastTry=Date.now();srvConnect(null);}
     else if(!SRV.ws&&SRV.busy&&Date.now()-lastTry>9000){SRV.busy=0;}
     if(gated){const k=[SRV.ws&&SRV.ws.readyState,SRV.busy,SRV.err].join('|');if(k!=gkey){gkey=k;const u=(document.getElementById('gu')||{}).value,p=(document.getElementById('gp')||{}).value;gate.innerHTML=gateHtml();const a=document.getElementById('gu'),b=document.getElementById('gp');if(a&&u)a.value=u;if(b&&p)b.value=p;}}
-    const k2=SRV.acct?SRV.acct.name+'|'+(SRV.prof?SRV.prof.w:''):'';if(k2!=bkey){bkey=k2;bar.innerHTML=barHtml();bar.style.display=k2?'flex':'none';}
+    const k2=SRV.acct?SRV.acct.name+'|'+(SRV.prof?SRV.prof.w:''):'';if(k2!=bkey){bkey=k2;bar.innerHTML=barHtml();bar.style.display=k2?'flex':'none';try{window.fitMenu&&window.fitMenu();}catch(e){}}
     if(SRV.err&&!document.getElementById('menu').classList.contains('hide')&&SRV.acct&&!SRV.room){msgEl.textContent=SRV.err;go.disabled=false;}
   }catch(e){}},400);
 })();}
@@ -5355,7 +5355,8 @@ function xpGraph(rs){try{if(typeof G!=='undefined'&&G&&G.camp)return;const rows=
 /* test aid for offline play: add ?xptest=700 to the address to set your XP (and ?gold=5000 for gold) */
 try{const _q=new URLSearchParams(location.search),_x=_q.get('xptest'),_g=_q.get('gold');if(_x!==null&&/^\d+$/.test(_x)){S.xp=S.xp||[];S.xp[0]=Math.min(1e6,+_x);save();}if(_g!==null&&/^\d+$/.test(_g)){S.w[0]=Math.min(1e7,+_g);save();}try{renderImp();shop();}catch(e){}}catch(e){}
 /* boot finished: take the LOADING popup away once the menu has been drawn */
-try{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{if(!SOFT)loadShow(0);},350)));}catch(e){loadShow(0);}
+const _rdy=()=>{try{window.fitMenu&&window.fitMenu();}catch(e){}document.body.classList.add('mready');};setTimeout(_rdy,2500);/* safety: never leave the menu hidden */
+try{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{_rdy();if(!SOFT)loadShow(0);},350)));}catch(e){_rdy();loadShow(0);}
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
