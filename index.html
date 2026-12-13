@@ -1204,9 +1204,9 @@ function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.leng
 /* ======== § AUDIO ======== */
 const rv=()=>[25,25,25,50,50,75,100][Math.floor(Math.random()*7)];
 let AC=null,muted=false,NB=null,FXG=null;const lastT={};
-/* audio: every sound/music file also ships as a much smaller .opus next to the .wav/.mp3. Browsers that can play Ogg Opus use it; others (or a missing .opus) get the original file. */
+/* audio: every sound/music file also ships as a much smaller .ogg (Ogg Opus) next to the .wav/.mp3. Browsers that can play Ogg Opus use it; others (or a missing .ogg (Ogg Opus)) get the original file. */
 var OPUSOK=(function(){try{return !!document.createElement('audio').canPlayType('audio/ogg; codecs="opus"');}catch(e){return false;}})();
-function aurl(u){return OPUSOK?u.replace(/\.(wav|mp3)$/,'.opus'):u;}
+function aurl(u){return OPUSOK?u.replace(/\.(wav|mp3)$/,'.ogg'):u;}
 (function(){const f0=window.fetch;window.fetch=function(u,o){if(OPUSOK&&typeof u==='string'&&/^[A-Za-z0-9_]+\/[A-Za-z0-9_]+\.(wav|mp3)$/.test(u))return f0.call(window,aurl(u),o).then(r=>r.ok?r:f0.call(window,u,o),()=>f0.call(window,u,o));return f0.apply(window,arguments);};})();
 function mkAudio(u){const a=new Audio(aurl(u));if(aurl(u)!==u){let fb=0;a.addEventListener('error',()=>{if(!fb){fb=1;a.src=u;}});}return a;}
 function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const real=AC.destination;FXG=AC.createGain();FXG.connect(real);Object.defineProperty(AC,'destination',{get:()=>FXG});applyVol();}if(AC.state=='suspended')AC.resume();loadSteps();loadCoins();loadHurt();loadDie();loadDigs();loadStones();loadHeart();loadResp();loadWets();loadMush();loadSlap();loadBub();loadCave();loadBomb();loadZap();loadCreep();loadChick();loadWork();loadGas();loadGold();loadLava();loadKnight();loadChest();loadArm();}catch(e){}return AC;}
