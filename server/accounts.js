@@ -27,14 +27,18 @@ const q = {
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const scrypt = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => e ? rej(e) : res(k.toString('hex'))));
 const int = (v, lo, hi, d) => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-function fresh() { return { w: START_CASH, inv: {}, sel: {}, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply' } }; }
+function fresh() { return { w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply' } }; }
 const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
 /* Make any profile safe: only known items, counts within caps, valid selections. */
 function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh();
   o.w = int(p.w, 0, MAX_CASH, o.w);
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, t.cap, 0); if (n) o.inv[k] = n; }
-  for (const ty of ['main', 'sec', 'buff']) { const s = p.sel && p.sel[ty]; const it = ITEM.get(s); if (it && it.t == ty) o.sel[ty] = s; }
+  const cs = s => { const r = {}; for (const ty of ['main', 'sec', 'buff']) { const k = s && s[ty]; const it = ITEM.get(k); if (it && it.t == ty) r[ty] = k; } return r; };
+  /* three loadout slots; sel is always the active one (kept for everything that only knows about one loadout) */
+  o.lc = int(p.lc, 0, 2, 0);
+  if (Array.isArray(p.lo)) { o.lo = [0, 1, 2].map(k => cs(p.lo[k])); } else { o.lo = [cs(p.sel), {}, {}]; o.lc = 0; }
+  o.sel = o.lo[o.lc];
   const own = {}; for (const [k, t] of LW) if (t.c > 0 && p.lw && p.lw.own && p.lw.own[k]) own[k] = 1;
   const ls = p.lw && p.lw.sel; o.lw = { own, sel: ls == 'slate' || own[ls] ? ls : 'slate' };
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
@@ -84,7 +88,8 @@ function buyLw(id, k) {
   p.lw.sel = k; saveProfile(id, p); return { p };
 }
 function setLook(id, m) {
-  const p = profile(id), n = clean(Object.assign({}, p, { sel: Object.assign({}, p.sel, m.sel || {}), ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
+  const p = profile(id), lc = m.lc != null ? int(m.lc, 0, 2, p.lc) : p.lc, lo = p.lo.map(x => Object.assign({}, x)); lo[lc] = Object.assign({}, lo[lc], m.sel || {});
+  const n = clean(Object.assign({}, p, { lo, lc, sel: lo[lc], ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
   saveProfile(id, n); return { p: n };
 }
 function lairPut(id, cell, k) {
