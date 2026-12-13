@@ -887,6 +887,48 @@ function lwThumb(k){if(LWTH[k])return LWTH[k];if(k=='slate'){const c=document.cr
 function lwBuy(k){const i=+spEl.value,o=lwOf(i),w=LWK.find(x=>x.k==k);if(!w)return;
   if(w.c==0||o.own[k])o.sel=k;else if(S.w[i]>=w.c){S.w[i]-=w.c;o.own[k]=1;o.sel=k;}else return;
   save();if(typeof shop=='function')shop();renderLair();}
+
+/* ---- UI sounds (hover, click, buy) and the lair-wall purchase prompt ---- */
+var UIT={};
+function uiSnd(k){try{if(muted||typeof AC==='undefined'||!AC||AC.state!='running')return;const t=AC.currentTime;if(t-(UIT[k]||0)<(k=='hover'?.05:.03))return;UIT[k]=t;
+  const v=.5;
+  const tn=(type,f0,f1,dur,gain,at)=>{at=at||0;const o=AC.createOscillator(),e=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t+at);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+at+dur);e.gain.setValueAtTime(.0001,t+at);e.gain.exponentialRampToValueAtTime(gain*v,t+at+.006);e.gain.exponentialRampToValueAtTime(.0001,t+at+dur);o.connect(e);e.connect(AC.destination);o.start(t+at);o.stop(t+at+dur+.02);};
+  const ns=(dur,gain,fq,at)=>{at=at||0;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+    const sr=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();sr.buffer=NB;f.type='bandpass';f.frequency.value=fq;f.Q.value=1.2;e.gain.setValueAtTime(gain*v,t+at);e.gain.exponentialRampToValueAtTime(.0001,t+at+dur);sr.connect(f);f.connect(e);e.connect(AC.destination);sr.start(t+at,Math.random()*.5);sr.stop(t+at+dur+.02);};
+  if(k=='hover'){tn('triangle',1050,1500,.05,.07);ns(.03,.05,4200);}
+  else if(k=='click'){tn('square',320,120,.09,.10);ns(.06,.16,1800);tn('sine',90,50,.12,.16);}
+  else if(k=='buy'){ns(.05,.14,5200);tn('sine',1318,1318,.22,.13,0);tn('sine',1760,1760,.34,.13,.07);tn('sine',2637,2637,.28,.06,.12);tn('triangle',98,60,.12,.14);}
+  else if(k=='ask'){tn('sine',440,330,.18,.11);tn('triangle',220,160,.22,.09,.05);ns(.05,.08,900);}
+  else if(k=='no'){tn('sawtooth',180,110,.16,.10);tn('square',120,80,.14,.07,.04);}
+ }catch(e){}}
+(function(){
+  const SEL='button,[role=button],.lwc,[data-c],.tab,summary,select,input[type=checkbox],input[type=range]';
+  let lastEl=null;
+  const ok=el=>el&&!el.disabled&&el.getAttribute&&el.getAttribute('aria-disabled')!='true';
+  window.addEventListener('pointerover',e=>{if(e.pointerType&&e.pointerType!='mouse')return;const el=e.target.closest&&e.target.closest(SEL);if(!el||el===lastEl){if(!el)lastEl=null;return;}lastEl=el;if(ok(el))uiSnd('hover');},true);
+  window.addEventListener('pointerdown',e=>{try{audio();}catch(_){}},true);
+  /* lair wall not owned yet: ask before spending the gold */
+  function lwAsk(btn,k){const i=+(typeof spEl!='undefined'&&spEl?spEl.value:0)||0,w=(typeof LWK!='undefined'?LWK:[]).find(x=>x.k==k);if(!w)return false;
+    const own=w.c==0||(lwOf(i).own&&lwOf(i).own[k]);if(own)return false;
+    const have=(S.w||[])[i]|0;
+    let d=document.getElementById('buyAsk');if(d)d.remove();
+    d=document.createElement('div');d.id='buyAsk';d.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif';
+    d.innerHTML='<div style="background:linear-gradient(#2a1710,#160c08);border:2px solid #8a4a2a;border-radius:14px;padding:20px 24px;max-width:min(92vw,380px);text-align:center;color:#f2dcc4;box-shadow:0 10px 40px #000c,inset 0 0 24px #5a1a0a88"><div style="font:700 18px system-ui;margin-bottom:8px">Buy '+w.n+' walls?</div><div style="font-size:14px;opacity:.9;margin-bottom:14px">Spend <b style="color:#ffd23f">$'+w.c+'</b> of your gold on this lair wall material.<br>You have $'+have+', leaving $'+(have-w.c)+'.</div><div style="display:flex;gap:10px;justify-content:center"><button id="buyYes" style="padding:9px 18px;border-radius:9px;border:1px solid #ffd23f;background:#7a4a10;color:#fff;font:700 14px system-ui;cursor:pointer">Spend $'+w.c+'</button><button id="buyNo" style="padding:9px 18px;border-radius:9px;border:1px solid #8a6a5a;background:#2c1a14;color:#f2dcc4;font:600 14px system-ui;cursor:pointer">Cancel</button></div></div>';
+    document.body.appendChild(d);uiSnd('ask');
+    const close=()=>{d.remove();document.removeEventListener('keydown',kd,true);};
+    const kd=ev=>{if(ev.key=='Escape'){ev.stopPropagation();close();}else if(ev.key=='Enter'){ev.stopPropagation();ev.preventDefault();go();}};
+    const go=()=>{close();window.__lwOK=k;const b=document.querySelector('[data-lw="'+k+'"]');if(b&&!b.disabled)b.click();window.__lwOK=null;};
+    document.addEventListener('keydown',kd,true);
+    d.querySelector('#buyYes').onclick=go;d.querySelector('#buyNo').onclick=close;d.onclick=ev=>{if(ev.target===d)close();};
+    setTimeout(()=>{const y=d.querySelector('#buyYes');if(y)y.focus();},0);return true;}
+  window.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
+    const lw=t.closest('[data-lw]');
+    if(lw&&!lw.disabled&&window.__lwOK!==lw.dataset.lw){let ask=false;try{ask=lwAsk(lw,lw.dataset.lw);}catch(_){}if(ask){e.stopImmediatePropagation();e.preventDefault();return;}}
+    const el=t.closest(SEL);if(!el||el.disabled)return;
+    if(el.closest('#buyAsk')){if(el.id!='buyYes')uiSnd('click');return;}
+    const d=el.dataset||{},isBuy=(d.k&&!el.closest('#menu .tabs'))||d.pl||(lw&&window.__lwOK===lw.dataset.lw);
+    if(lw&&window.__lwOK!==lw.dataset.lw)uiSnd('click');else if(isBuy)uiSnd('buy');else uiSnd('click');},true);
+})();
 function lwHtml(i){const o=lwOf(i),sel=lwSel(i);return '<div class="lwh"><b>Lair walls</b> <small>Buy a material once, then switch between the ones you own any time. Bots pick one at random.</small></div><div class="lwg">'+LWK.map(w=>{const own=w.c==0||o.own[w.k],on=sel==w.k,th=lwThumb(w.k);
   return '<button class="lwc'+(on?' on':'')+'" data-lw="'+w.k+'"'+(!own&&S.w[i]<w.c?' disabled':'')+'><i style="background-image:'+(th?'url('+th+')':'none')+'"></i><b>'+w.n+'</b><span>'+(on?'Equipped':own?'Owned, tap to use':'$'+w.c)+'</span></button>';}).join('')+'</div>';}
 setTimeout(()=>{try{for(const w of LWK)if(w.k!='slate')lwTex(w.k),lwThumb(w.k);renderLair();}catch(e){}},700);
