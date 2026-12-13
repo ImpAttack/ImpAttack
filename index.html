@@ -4358,12 +4358,36 @@ const NOGATE=!!DED||/[?&]nogate=1/.test(location.search);
 function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;return o;}
 if(!NOGATE){(function(){
   const st=document.createElement('style');
-  st.textContent='body.gated #shop{display:none}#gate{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 30%,#2a1b36,#100b16 70%);display:flex;align-items:center;justify-content:center;color:#eee;font:15px sans-serif;padding:14px;box-sizing:border-box}#gate .gc{width:min(420px,94vw);background:#1b1520;border:1px solid #5a4670;border-radius:12px;padding:18px;text-align:center}#gate input{font:16px sans-serif;width:100%;box-sizing:border-box;margin:5px 0;padding:8px;border-radius:6px;border:1px solid #4a3a5e;background:#0f0b14;color:#eee}#gate button{font:bold 15px sans-serif;padding:10px 16px;margin:6px 4px 0;cursor:pointer}#acctbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 10px;margin:4px 0;border:1px solid #3d6a4a;border-radius:8px;background:#102016}';
+  st.textContent='body.gated #shop{display:none}#gate{position:fixed;inset:0;z-index:99999;background:#0d0907 radial-gradient(ellipse at 50% 30%,#2a1b17,#0d0907 70%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#eee;font:15px sans-serif;padding:14px;box-sizing:border-box}#gate::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 7% 52%,rgba(255,130,40,.38),transparent 32%),radial-gradient(circle at 93% 52%,rgba(255,130,40,.38),transparent 32%);animation:gflick 1.7s ease-in-out infinite alternate}@keyframes gflick{0%{opacity:.65}35%{opacity:1}60%{opacity:.8}100%{opacity:.95}}#gate .gc{position:relative;z-index:1;width:min(420px,94vw);background:#1b1410;border:0;border-radius:0;padding:30px 24px 24px;text-align:center;font-family:Trebuchet MS,sans-serif;box-sizing:border-box}#gate .gc h1{text-shadow:0 2px 0 #000,0 0 14px rgba(255,120,30,.55)}#gate input{font:16px sans-serif;width:100%;box-sizing:border-box;margin:5px 0;padding:8px;border-radius:6px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #6a5646,inset 0 3px 6px rgba(0,0,0,.6);border-radius:3px;background:#120c09;color:#eee}#gate button{border:2px solid #050303;box-shadow:inset 0 0 0 1px #9a7a5c;border-radius:4px;background:linear-gradient(#5a3a2c,#2a1810);color:#ffe3b8;text-shadow:0 1px 0 #000}#gate button:hover{background:linear-gradient(#7a4a30,#3a2014)}#gate button{font:bold 15px sans-serif;padding:10px 16px;margin:6px 4px 0;cursor:pointer}#acctbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 10px;margin:4px 0;border:1px solid #3d6a4a;border-radius:8px;background:#102016}';
   document.head.appendChild(st);document.body.classList.add('gated');
   const gate=document.createElement('div');gate.id='gate';document.body.appendChild(gate);
   const bar=document.createElement('div');bar.id='acctbar';document.getElementById('hero').after(bar);
   let gkey='',bkey='',lastTry=0;
   const go=document.getElementById('go'),cb=document.getElementById('campb'),msgEl=document.getElementById('msg');
+  /* cave backdrop + HUD-style iron plate for the sign-in card */
+  let gbgKey='';
+  function caveBg(){const W=Math.min(1100,innerWidth),H=Math.round(W*innerHeight/innerWidth),c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
+    let sd=1234567;const rnd=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),1|sd);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
+    k.fillStyle='#0b0706';k.fillRect(0,0,W,H);
+    /* rock masses */
+    for(let i=0;i<W*H/900;i++){const x=rnd()*W,y=rnd()*H,r=14+rnd()*46,v=rnd();k.fillStyle='rgba('+(30+v*34|0)+','+(22+v*24|0)+','+(18+v*18|0)+','+(.35+rnd()*.35)+')';k.beginPath();k.ellipse(x,y,r,r*(.5+rnd()*.5),rnd()*3,0,7);k.fill();}
+    for(let i=0;i<W*H/260;i++){const x=rnd()*W,y=rnd()*H,v=rnd();k.fillStyle=v>.6?'rgba(255,210,160,'+(.03+rnd()*.05)+')':'rgba(0,0,0,'+(.12+rnd()*.2)+')';k.fillRect(x,y,1+rnd()*3,1+rnd()*2);}
+    /* lava cracks */
+    for(let n=0;n<9;n++){let x=rnd()*W,y=H*(.55+rnd()*.45),a=-Math.PI/2+(rnd()-.5)*2;const pts=[[x,y]];for(let s2=0;s2<9;s2++){a+=(rnd()-.5)*1.4;x+=Math.cos(a)*(10+rnd()*22);y+=Math.sin(a)*(10+rnd()*22);pts.push([x,y]);}
+      for(const[lw,col,bl]of[[5,'rgba(255,60,10,.22)',12],[2,'#ff7a22',5],[.8,'#ffd88a',0]]){k.save();k.shadowColor='#ff4a10';k.shadowBlur=bl;k.strokeStyle=col;k.lineWidth=lw;k.lineJoin='round';k.lineCap='round';k.beginPath();pts.forEach((p,i)=>i?k.lineTo(p[0],p[1]):k.moveTo(p[0],p[1]));k.stroke();k.restore();}}
+    /* stalactites and stalagmites */
+    const spike=(x,y0,dir,w,h)=>{const gr=k.createLinearGradient(0,y0,0,y0+dir*h);gr.addColorStop(0,'#2a1e18');gr.addColorStop(1,'#0a0605');k.fillStyle=gr;k.beginPath();k.moveTo(x-w,y0);k.lineTo(x+(rnd()-.5)*w*.6,y0+dir*h);k.lineTo(x+w,y0);k.closePath();k.fill();k.strokeStyle='rgba(255,190,130,.12)';k.lineWidth=1;k.beginPath();k.moveTo(x-w,y0);k.lineTo(x,y0+dir*h);k.stroke();};
+    for(let x=-10;x<W+20;x+=16+rnd()*30)spike(x,0,1,10+rnd()*18,26+rnd()*H*.16);
+    for(let x=-10;x<W+20;x+=22+rnd()*40)spike(x,H,-1,12+rnd()*22,22+rnd()*H*.12);
+    /* wall torches */
+    for(const tx of[W*.07,W*.93]){const ty=H*.52;k.fillStyle='#2b1c12';k.fillRect(tx-3,ty,6,H*.1);k.fillStyle='#4a3626';k.fillRect(tx-7,ty-2,14,6);
+      const fg=k.createRadialGradient(tx,ty-12,0,tx,ty-12,16);fg.addColorStop(0,'#fff7c0');fg.addColorStop(.35,'#ffb030');fg.addColorStop(1,'rgba(255,60,10,0)');k.fillStyle=fg;k.beginPath();k.moveTo(tx-8,ty-2);k.quadraticCurveTo(tx-9,ty-18,tx,ty-34);k.quadraticCurveTo(tx+9,ty-18,tx+8,ty-2);k.closePath();k.fill();}
+    /* vignette */
+    const vg=k.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.8)');k.fillStyle=vg;k.fillRect(0,0,W,H);
+    gate.style.backgroundImage='url('+c.toDataURL('image/jpeg',.82)+')';}
+  function platify(){const gc=gate.querySelector('.gc');if(!gc)return;const w=gc.offsetWidth,h=gc.offsetHeight;if(!w||!h)return;const key=w+'x'+h;if(gc.dataset.pk==key)return;gc.dataset.pk=key;
+    try{const P=13,img=hudPlateImg(w,h,'#c1272d',2);gc.style.background='url('+img.toDataURL()+') '+(-P)+'px '+(-P)+'px/'+(w+2*P)+'px '+(h+2*P)+'px no-repeat';}catch(e){}}
+  function gateFx(){const k=innerWidth+'x'+innerHeight;if(k!=gbgKey&&gate.style.display!=='none'){gbgKey=k;try{caveBg();}catch(e){}}platify();}
   function gateHtml(){
     const conn=SRV.ws&&SRV.ws.readyState==1;
     let h='<div class="gc"><h1 style="margin:0 0 4px;color:#ffb21a">Imp Attack</h1><div style="color:#a99bc0;margin-bottom:10px">Sign in to play. Your money and items are saved on your account.</div>';
@@ -4423,7 +4447,7 @@ if(!NOGATE){(function(){
     mirror();const gated=!SRV.acct&&!ONM.active,_gd=gated?'flex':'none';if(gate.style.display!==_gd){gate.style.display=_gd;try{window.fitMenu&&window.fitMenu();}catch(e){}}
     if(!SRV.ws&&!SRV.busy&&Date.now()-lastTry>4000){lastTry=Date.now();srvConnect(null);}
     else if(!SRV.ws&&SRV.busy&&Date.now()-lastTry>9000){SRV.busy=0;}
-    if(gated){const k=[SRV.ws&&SRV.ws.readyState,SRV.busy,SRV.err].join('|');if(k!=gkey){gkey=k;const u=(document.getElementById('gu')||{}).value,p=(document.getElementById('gp')||{}).value;gate.innerHTML=gateHtml();const a=document.getElementById('gu'),b=document.getElementById('gp');if(a&&u)a.value=u;if(b&&p)b.value=p;}}
+    if(gated){const k=[SRV.ws&&SRV.ws.readyState,SRV.busy,SRV.err].join('|');if(k!=gkey){gkey=k;const u=(document.getElementById('gu')||{}).value,p=(document.getElementById('gp')||{}).value;gate.innerHTML=gateHtml();const a=document.getElementById('gu'),b=document.getElementById('gp');if(a&&u)a.value=u;if(b&&p)b.value=p;}gateFx();}
     const k2=SRV.acct?SRV.acct.name+'|'+(SRV.prof?SRV.prof.w:''):'';if(k2!=bkey){bkey=k2;bar.innerHTML=barHtml();bar.style.display=k2?'flex':'none';try{window.fitMenu&&window.fitMenu();}catch(e){}}
     if(SRV.err&&!document.getElementById('menu').classList.contains('hide')&&SRV.acct&&!SRV.room){msgEl.textContent=SRV.err;go.disabled=false;}
   }catch(e){}},400);
