@@ -903,22 +903,13 @@ var UIE=null;
 function uiEcho(){if(UIE&&UIE.ctx===AC)return UIE.in;const i=AC.createGain(),d=AC.createDelay(.5),fb=AC.createGain(),lp=AC.createBiquadFilter(),wet=AC.createGain();d.delayTime.value=.13;fb.gain.value=.38;lp.type='lowpass';lp.frequency.value=2200;wet.gain.value=.5;
   i.connect(AC.destination);i.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(AC.destination);UIE={ctx:AC,in:i};return i;}
 function uiSnd(k){try{if(muted||typeof AC==='undefined'||!AC||AC.state!='running')return;const t=AC.currentTime;if(t-(UIT[k]||0)<(k=='hover'?.06:.03))return;UIT[k]=t;
-  const out=uiEcho(),R=(a,b)=>a+Math.random()*(b-a);
-  /* water drip: a short sine that sweeps up fast, then rings out */
-  const drip=(f,gain,at,dur)=>{at=at||0;dur=dur||.16;const o=AC.createOscillator(),e=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f*.62,t+at);o.frequency.exponentialRampToValueAtTime(f*1.25,t+at+.035);o.frequency.exponentialRampToValueAtTime(f,t+at+dur);
-    e.gain.setValueAtTime(.0001,t+at);e.gain.exponentialRampToValueAtTime(gain,t+at+.004);e.gain.exponentialRampToValueAtTime(.0001,t+at+dur);o.connect(e);e.connect(out);o.start(t+at);o.stop(t+at+dur+.02);};
-  const ns=(type,fq,q,dur,gain,at)=>{at=at||0;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
-    const sr=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();sr.buffer=NB;f.type=type;f.frequency.value=fq;f.Q.value=q;e.gain.setValueAtTime(gain,t+at);e.gain.exponentialRampToValueAtTime(.0001,t+at+dur);sr.connect(f);f.connect(e);e.connect(out);sr.start(t+at,Math.random()*.5);sr.stop(t+at+dur+.02);};
-  /* rock knock: a woody low thump plus a short filtered crack */
-  const knock=(f,gain,at)=>{at=at||0;const o=AC.createOscillator(),e=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f,t+at);o.frequency.exponentialRampToValueAtTime(f*.45,t+at+.09);e.gain.setValueAtTime(gain,t+at);e.gain.exponentialRampToValueAtTime(.0001,t+at+.11);o.connect(e);e.connect(out);o.start(t+at);o.stop(t+at+.13);
-    ns('bandpass',R(900,1500),2.5,.05,gain*.9,at);};
-  /* crystal ping struck on stone */
-  const ping=(f,gain,at)=>{at=at||0;const o=AC.createOscillator(),o2=AC.createOscillator(),e=AC.createGain();o.type=o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.76;e.gain.setValueAtTime(.0001,t+at);e.gain.exponentialRampToValueAtTime(gain,t+at+.003);e.gain.exponentialRampToValueAtTime(.0001,t+at+.45);o.connect(e);o2.connect(e);e.connect(out);o.start(t+at);o2.start(t+at);o.stop(t+at+.5);o2.stop(t+at+.5);};
-  if(k=='hover'){drip(R(1500,2300),.075,0,.11);}
-  else if(k=='click'){knock(R(150,190),.32);ns('highpass',3000,.7,.025,.1,.004);}
-  else if(k=='buy'){knock(150,.26);ping(R(2000,2300),.12,.05);ping(R(2900,3300),.1,.13);ping(R(1500,1700),.09,.2);drip(1200,.06,.3,.2);}
-  else if(k=='ask'){ns('lowpass',260,.8,.34,.5,0);knock(95,.3,.02);drip(R(900,1100),.07,.28,.2);}
-  else if(k=='no'){knock(110,.3);ns('lowpass',380,.8,.18,.3,.02);}
+  /* plain low sounds, kept simple so they are easy to swap for your own */
+  const lo=(f0,f1,dur,gain,at)=>{at=at||0;const o=AC.createOscillator(),e=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t+at);o.frequency.exponentialRampToValueAtTime(f1,t+at+dur);e.gain.setValueAtTime(.0001,t+at);e.gain.exponentialRampToValueAtTime(gain,t+at+.008);e.gain.exponentialRampToValueAtTime(.0001,t+at+dur);o.connect(e);e.connect(AC.destination);o.start(t+at);o.stop(t+at+dur+.02);};
+  if(k=='hover')lo(150,120,.06,.10);
+  else if(k=='click')lo(120,60,.12,.34);
+  else if(k=='buy'){lo(90,70,.16,.30);lo(135,100,.22,.26,.09);}
+  else if(k=='ask')lo(80,60,.22,.30);
+  else if(k=='no')lo(70,45,.18,.32);
  }catch(e){}}
 (function(){
   const SEL='button,[role=button],.lwc,[data-c],.tab,summary,select,input[type=checkbox],input[type=range]';
