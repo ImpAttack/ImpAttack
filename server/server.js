@@ -175,7 +175,7 @@ function onHost(ws, code) {
         if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); }
         if (Array.isArray(c.result)) for (const r of c.result) { // match finished: pay the accounts
           const id = room.accts.get(r.cid); if (!id) continue;
-          const p = A.applyResult(id, r.earn, r.inv, r.kills, r.win); LOG('room', room.code, 'paid account', id, r.earn);
+          const p = A.applyResult(id, r.earn, r.inv, r.xp); LOG('room', room.code, 'paid account', id, r.earn);
           const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p });
         }
       } catch (e) { LOG('host ctl error', e.message); } return;

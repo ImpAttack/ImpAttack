@@ -35,7 +35,7 @@ const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; 
 const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
 const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += (p.cap && p.cap[k]) || 0; else if (isPtUp(t)) n += (p.inv && p.inv[k]) || 0; } return n; };
-const xpGain = (earn, kills, win) => Math.min(600, 25 + Math.floor(Math.max(0, +earn || 0) / 5) + 10 * int(kills, 0, 30, 0) + (win ? 50 : 0));
+const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { return { v: 2, xp: 0, cap: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply' } }; }
 const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
 /* Make any profile safe: only known items, counts within caps, valid selections. */
@@ -142,9 +142,9 @@ function lairPut(id, cell, k) {
   p.w += refund + extra - t.c; lay[cell] = k; if (rm) delete lay[rm]; saveProfile(id, p); return { p };
 }
 /* ---- results of a match the server ran ---- */
-function applyResult(id, earn, inv, kills, win) {
+function applyResult(id, earn, inv, xp) {
   const p = profile(id); earn = int(earn, -MAX_EARN, MAX_EARN, 0);
-  p.w = Math.max(0, Math.min(MAX_CASH, p.w + earn)); const n = clean(Object.assign({}, p, { inv })); for (const [k, t] of ITEM) if (isPtUp(t)) { if (p.inv[k]) n.inv[k] = p.inv[k]; else delete n.inv[k]; } p.inv = n.inv; p.xp = Math.min(1e8, p.xp + xpGain(earn, kills, win)); saveProfile(id, p);
+  p.w = Math.max(0, Math.min(MAX_CASH, p.w + earn)); const n = clean(Object.assign({}, p, { inv })); for (const [k, t] of ITEM) if (isPtUp(t)) { if (p.inv[k]) n.inv[k] = p.inv[k]; else delete n.inv[k]; } p.inv = n.inv; p.xp = Math.min(1e8, p.xp + xpGain(xp)); saveProfile(id, p);
   q.stat.run(Math.max(0, earn), id); return p;
 }
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
