@@ -139,9 +139,9 @@ function lobbyMsg(ws, m) {
     if (open.length) { joinRoom(ws, open[0].code); return; } makeRoom(ws, { pub: true }); return;
   }
   if (m.ctl === 'prof') { if (need()) ctl(ws, { ctl: 'prof', prof: A.profile(ws.acct.id) }); return; }
-  if (m.ctl === 'buy' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair') {
+  if (m.ctl === 'buy' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair' || m.ctl === 'alloc') {
     if (!need()) return; if (ws.room) return;
-    const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : m.ctl === 'lair' ? A.lairPut(ws.acct.id, String(m.cell), String(m.put)) : A.setLook(ws.acct.id, m);
+    const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : m.ctl === 'lair' ? A.lairPut(ws.acct.id, String(m.cell), String(m.put)) : m.ctl === 'alloc' ? A.alloc(ws.acct.id, String(m.t), String(m.k), +m.d) : A.setLook(ws.acct.id, m);
     ctl(ws, r.err ? { ctl: 'shoperr', msg: r.err, prof: A.profile(ws.acct.id) } : { ctl: 'prof', prof: r.p }); return;
   }
 }
@@ -175,7 +175,7 @@ function onHost(ws, code) {
         if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); }
         if (Array.isArray(c.result)) for (const r of c.result) { // match finished: pay the accounts
           const id = room.accts.get(r.cid); if (!id) continue;
-          const p = A.applyResult(id, r.earn, r.inv); LOG('room', room.code, 'paid account', id, r.earn);
+          const p = A.applyResult(id, r.earn, r.inv, r.kills, r.win); LOG('room', room.code, 'paid account', id, r.earn);
           const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p });
         }
       } catch (e) { LOG('host ctl error', e.message); } return;

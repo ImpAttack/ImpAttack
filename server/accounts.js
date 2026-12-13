@@ -27,13 +27,29 @@ const q = {
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const scrypt = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => e ? rej(e) : res(k.toString('hex'))));
 const int = (v, lo, hi, d) => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-function fresh() { return { w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply' } }; }
+/* ---- XP, levels and level points ----
+   Level 1 needs 0 XP; going from level n to n+1 takes 100 + 50*(n-1) XP. Every level up gives 1 point.
+   Points raise a weapon's carry capacity (starts at 1) or buy the permanent upgrades (everything except the shield, which stays gold). */
+const LVMAX = 100, xpCum = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2);
+const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; return L; };
+const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
+const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
+const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += (p.cap && p.cap[k]) || 0; else if (isPtUp(t)) n += (p.inv && p.inv[k]) || 0; } return n; };
+const xpGain = (earn, kills, win) => Math.min(600, 25 + Math.floor(Math.max(0, +earn || 0) / 5) + 10 * int(kills, 0, 30, 0) + (win ? 50 : 0));
+function fresh() { return { v: 2, xp: 0, cap: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply' } }; }
 const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
 /* Make any profile safe: only known items, counts within caps, valid selections. */
 function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh();
   o.w = int(p.w, 0, MAX_CASH, o.w);
-  for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, t.cap, 0); if (n) o.inv[k] = n; }
+  o.xp = int(p.xp, 0, 1e8, 0);
+  for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], 0, t.cap - 1, 0); if (e) o.cap[k] = e; }
+  for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
+  { /* never more points spent than the level has earned: trim upgrades first, then capacity */
+    let over = spentOf(o) - (levelOf(o.xp) - 1);
+    for (const [k, t] of ITEM) { while (over > 0 && isPtUp(t) && o.inv[k] > 0) { o.inv[k]--; over--; if (!o.inv[k]) delete o.inv[k]; } }
+    for (const [k, t] of ITEM) { while (over > 0 && isWeapon(t) && o.cap[k] > 0) { o.cap[k]--; over--; if (!o.cap[k]) delete o.cap[k]; if ((o.inv[k] || 0) > 1 + (o.cap[k] || 0)) o.inv[k] = 1 + (o.cap[k] || 0); } }
+  }
   const cs = s => { const r = {}; for (const ty of ['main', 'sec', 'buff']) { const k = s && s[ty]; const it = ITEM.get(k); if (it && it.t == ty) r[ty] = k; } return r; };
   /* three loadout slots; sel is always the active one (kept for everything that only knows about one loadout) */
   o.lc = int(p.lc, 0, 2, 0);
@@ -45,7 +61,14 @@ function clean(p) {
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
   return o;
 }
-const profile = id => { const r = q.pGet.get(id); try { return clean(JSON.parse(r.json)); } catch (e) { return fresh(); } };
+/* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
+function migrate(raw) {
+  if (raw.v === 2) return false;
+  let refund = 0; raw.inv = raw.inv || {};
+  for (const [k, t] of ITEM) { const n = int(raw.inv[k], 0, 999, 0); if (isWeapon(t) && n > 1) { refund += (n - 1) * t.c; raw.inv[k] = 1; } else if (isPtUp(t) && n > 0) { refund += n * t.c; delete raw.inv[k]; } }
+  raw.w = int((+raw.w || 0) + refund, 0, MAX_CASH, 0); raw.v = 2; raw.xp = raw.xp || 0; raw.cap = raw.cap || {}; return true;
+}
+const profile = id => { const r = q.pGet.get(id); try { const raw = JSON.parse(r.json); const m = migrate(raw); const p = clean(raw); if (m) q.pSet.run(id, JSON.stringify(p), Date.now()); return p; } catch (e) { return fresh(); } };
 const saveProfile = (id, p) => q.pSet.run(id, JSON.stringify(clean(p)), Date.now());
 const NAME_RE = /^[A-Za-z0-9_-]{3,16}$/;
 const BAD = /(fuck|shit|cunt|nigg|fagg|rape|nazi|hitler)/i;
@@ -78,7 +101,8 @@ const logout = tok => { try { q.sDel.run(sha(String(tok || ''))); } catch (e) {}
 /* ---- shop actions (the only way money goes down) ---- */
 function buy(id, k) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id), have = p.inv[k] || 0;
-  if (have >= t.cap) return { err: 'You already own the most you can carry.' };
+  if (isPtUp(t)) return { err: 'This upgrade is bought with a level point, not gold.' };
+  if (have >= (isWeapon(t) ? 1 + (p.cap[k] || 0) : t.cap)) return { err: isWeapon(t) ? 'You are carrying your full capacity of this weapon. Spend a level point to raise it.' : 'You already own the most you can carry.' };
   if (p.w < t.c) return { err: 'Not enough money.' };
   p.w -= t.c; p.inv[k] = have + 1; saveProfile(id, p); return { p };
 }
@@ -92,6 +116,20 @@ function setLook(id, m) {
   const n = clean(Object.assign({}, p, { lo, lc, sel: lo[lc], ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
   saveProfile(id, n); return { p: n };
 }
+function alloc(id, ty, k, d) {
+  const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
+  const avail = levelOf(p.xp) - 1 - spentOf(p);
+  if (ty == 'cap') {
+    if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
+    if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (1 + cur >= t.cap) return { err: 'Already at the highest capacity.' }; p.cap[k] = cur + 1; }
+    else { if (cur < 1) return { err: 'Nothing to take back.' }; if ((p.inv[k] || 0) > cur) return { err: 'You hold more of it than that. Use some first.' }; if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }
+  } else if (ty == 'up') {
+    if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
+    if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (cur >= t.cap) return { err: 'Already at the maximum.' }; p.inv[k] = cur + 1; }
+    else { if (cur < 1) return { err: 'Nothing to take back.' }; if (cur == 1) delete p.inv[k]; else p.inv[k] = cur - 1; }
+  } else return { err: 'Unknown action.' };
+  saveProfile(id, p); return { p };
+}
 function lairPut(id, cell, k) {
   if (!cellOk(cell)) return { err: 'That tile is not part of your lair.' };
   const p = profile(id), lay = p.lair, cur = lay[cell], cost = x => (LAIR.get(x) || { c: 0 }).c;
@@ -104,10 +142,10 @@ function lairPut(id, cell, k) {
   p.w += refund + extra - t.c; lay[cell] = k; if (rm) delete lay[rm]; saveProfile(id, p); return { p };
 }
 /* ---- results of a match the server ran ---- */
-function applyResult(id, earn, inv) {
+function applyResult(id, earn, inv, kills, win) {
   const p = profile(id); earn = int(earn, -MAX_EARN, MAX_EARN, 0);
-  p.w = Math.max(0, Math.min(MAX_CASH, p.w + earn)); const n = clean({ inv }); p.inv = n.inv; saveProfile(id, p);
+  p.w = Math.max(0, Math.min(MAX_CASH, p.w + earn)); const n = clean(Object.assign({}, p, { inv })); for (const [k, t] of ITEM) if (isPtUp(t)) { if (p.inv[k]) n.inv[k] = p.inv[k]; else delete n.inv[k]; } p.inv = n.inv; p.xp = Math.min(1e8, p.xp + xpGain(earn, kills, win)); saveProfile(id, p);
   q.stat.run(Math.max(0, earn), id); return p;
 }
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { register, login, newToken, resume, logout, profile, saveProfile, buy, buyLw, setLook, lairPut, applyResult, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { register, login, newToken, resume, logout, profile, saveProfile, buy, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };

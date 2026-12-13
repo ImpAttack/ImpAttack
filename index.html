@@ -56,6 +56,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff}
 #scrL,#scrI{width:auto;flex:1 1 340px;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--panel);border:2px solid #2a2422;border-radius:12px;padding:12px}
 #impw{position:relative;width:100%;max-width:300px}
 .arr{position:absolute;top:38%;width:38px;height:60px;padding:0;font-size:1.8rem;line-height:1;background:rgba(0,0,0,.55);cursor:pointer}.arr.l{left:-4px}.arr.r{right:-4px}.arr:hover{border-color:var(--lamp)}
+.alc{display:inline-flex;gap:6px;align-items:center}.alc button{min-width:34px;font-weight:700}
 .ldt{display:flex;gap:4px;justify-content:center;width:100%;margin-top:6px}.ldt button{flex:1 1 0;min-width:0;padding:5px 2px;border-radius:8px;border:1px solid #4a3a30;background:#241a16;color:#cdbfae;font:600 12px system-ui,sans-serif;cursor:pointer}.ldt button.on{background:#6a3a14;border-color:#ff9a3a;color:#fff;box-shadow:0 0 8px #ff8a2a66}.ldt+.hint{margin-top:2px}
 #colrow{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
 .swr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:290px}
@@ -356,6 +357,20 @@ const ITEMS=UPG.concat(WEAPONS);
 const BUFF={haste:p=>p.spd>0,stone:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,mush:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,creeper:p=>p.cr>0},BUFFCD=4;
 WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
 const CD={arms:7,armag:10,drain:5,meteor:.5,sight:8,spike:5,big:1,cluster:5,creeper:5,frenzy:4,laser:3,mine:5,rocket:2,breath:4,chicken:8,plague:6,web:2,tele:15,slap:.5,minion:4},CH={slug:2},CAP={backspin:1,arms:5,armag:3,meteor:10,haste:5,stone:5,magnet:5,frenzy:5,burrow:1,fatleg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5},capOf=k=>CAP[k]||10;
+/* ---- XP, level points, weapon capacity ---- */
+const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
+function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
+function capP(i,k){const t=WEAPONS.find(w=>w.k==k);if(!t||t.t=='base')return capOf(k);const e=((((typeof S!=='undefined'&&S.cap)||[])[i])||{})[k]|0;return Math.min(capOf(k),1+e);}
+function ptsSpent(i){let n=0;for(const w of WEAPONS)if(w.t!='base')n+=((((S.cap||[])[i])||{})[w.k])|0;for(const u of UPG)if(PTUP(u.k))n+=((S.inv[i]||{})[u.k])|0;return n;}
+function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1-ptsSpent(i);}
+function xpGainFor(earn,kills,win){return Math.min(600,25+Math.floor(Math.max(0,earn)/5)+10*Math.min(30,kills|0)+(win?50:0));}
+function allocLocal(i,ty,k,d){const t=ITEMS.find(x=>x.k==k);if(!t)return;S.cap=S.cap||[];const cap=S.cap[i]||(S.cap[i]={});S.inv[i]=S.inv[i]||{};d=d>0?1:-1;const free=ptsFree(i);
+  if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}else{if(cur<1||(S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}
+  else if(ty=='up'){if(!PTUP(k))return;const cur=S.inv[i][k]||0;if(d>0){if(free<1||cur>=capOf(k))return;S.inv[i][k]=cur+1;}else{if(cur<1)return;if(cur==1)delete S.inv[i][k];else S.inv[i][k]=cur-1;}}
+  save();}
+function xpBarHtml(i){const xp=((S.xp||[])[i])|0,L=lvlOf(xp),a=xpCum(L),b=L>=100?a:xpCum(L+1),pc=L>=100?100:Math.round((xp-a)/(b-a)*100),fr=ptsFree(i);
+  return '<div class="xpb" style="width:100%;max-width:300px"><div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:#ffd23f">Level '+L+'</b><span style="color:'+(fr>0?'#9fe870':'#a39a93')+'">'+fr+' point'+(fr==1?'':'s')+' to spend</span></div><div style="height:8px;border-radius:5px;background:#1d1511;border:1px solid #3a2a20;overflow:hidden;margin:2px 0"><div style="height:100%;width:'+pc+'%;background:linear-gradient(#ffb64a,#d9741a)"></div></div><div style="font-size:11px;color:#a39a93;text-align:right">XP '+xp+(L>=100?'':' / '+b)+'</div></div>';}
+
 const down={};var PAD={gp:null,active:false},PADV=null;const PADN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-Up','D-Down','D-Left','D-Right','Home'],PADACTS=['b','c','f','z','w'];let G=null;const KDEF=JSON.parse(JSON.stringify(KEYS));
 /* ======== § REALISTIC TEXTURES ======== */
 /* Dirt, rock and cave floor are now generated per pixel (seamless 320x320, 8x8 tiles): layered noise + cell (worley) patterns give a height map,
@@ -860,8 +875,8 @@ const TRD={
 const TRS={},TRI={};for(const v in TRD){const[cc,cx]=mk(40,40);TRD[v](cx);TRS[v]=cc;TRI[v]=cc.toDataURL();}
 const mkImpIcon=i=>{const[cc,cx]=mk(80,80);cx.scale(1.2,1.2);drawImp(cx,33,35,i,0,1);return cc.toDataURL();},IMP=NAMES.map((_,i)=>mkImpIcon(i));
 function drawLogo(){const lc=document.getElementById('logo'),lx=lc.getContext('2d');lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,96,96);lx.scale(1.2,1.2);drawImp(lx,40,40,0,1,0);}drawLogo();
-function shop(){const i=+spEl.value,card=t=>'<div class="item"><img src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+(t.d||'')+'</small><span>You have '+(S.inv[i][t.k]||0)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||(S.inv[i][t.k]||0)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button>'+bsBtn(i,t)+'</div>';
-  const wcard=t=>{const own=S.inv[i][t.k]||0,on=eq(i,t.t)==t.k;return '<div class="item'+(on?' eqd':'')+'"><img src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+t.d+'</small><span>You have '+own+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button></div>';};
+function shop(){const i=+spEl.value,card=t=>'<div class="item"><img src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+(t.d||'')+'</small><span>You have '+(S.inv[i][t.k]||0)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||(S.inv[i][t.k]||0)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button>'+bsBtn(i,t)+'</div>';
+  const wcard=t=>{const own=S.inv[i][t.k]||0,on=eq(i,t.t)==t.k;return '<div class="item'+(on?' eqd':'')+'"><img src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+t.d+'</small><span>You have '+own+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button></div>';};
   const sec=(t,h,d)=>'<h3>'+h+' <small>'+d+'</small></h3><div class="row">'+WEAPONS.filter(w=>w.t==t).map(wcard).join('')+'</div>';
   const lo=loOf(i),lcur=S.lc[i]|0,nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:'-';};
   shopEl.innerHTML='<div class="wallet">Player '+(i+1)+' wallet: $'+S.w[i]+'</div><h3>Upgrades <small>permanent: buy once, keep forever, bound to your account</small></h3><div id="accnote" class="hint" style="margin:0 0 6px">'+accText()+'</div><div class="row">'+UPG.map(card).join('')+'</div>'+sec('main','Primary weapons','Key Q. Bring one primary weapon, up to 10.')+sec('sec','Secondary weapons','Key E. Bring one secondary weapon, up to 10.')+sec('buff','Buffs','Left Shift. Bring one buff, up to 10.');}
@@ -944,6 +959,7 @@ function lwHtml(i){const o=lwOf(i),sel=lwSel(i);return '<div class="lwh"><b>Lair
 setTimeout(()=>{try{for(const w of LWK)if(w.k!='slate')lwTex(w.k),lwThumb(w.k);renderLair();}catch(e){}},700);
 S.lair=S.lair||[{},{}];
 if(FRESH&&!(S.lair[0]&&Object.keys(S.lair[0]).length))S.lair[0]={'1,0':'supply'};
+try{if(!S.xpv){S.xp=S.xp||[];S.cap=S.cap||[];(S.inv||[]).forEach((inv,i)=>{if(!inv)return;let rf=0;for(const t of ITEMS){const n=inv[t.k]|0;if(!n)continue;if(PTUP(t.k)){rf+=n*t.c;delete inv[t.k];}else if(t.t=='main'||t.t=='sec'||t.t=='buff'){if(n>1){rf+=(n-1)*t.c;inv[t.k]=1;}}}S.w=S.w||[];S.w[i]=(S.w[i]|0)+rf;});S.xpv=1;save();}S.xp=S.xp||[];S.cap=S.cap||[];}catch(e){}
 if(!S.fogv){S.fog=1;S.fogv=1;}
 S.vol=Object.assign({m:1,mu:1,fx:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});S.pad.map=Object.assign({b:0,c:2,f:3,z:1,w:4},S.pad.map||{});
 S.view=Object.assign({mode:S.fit?'fit':(DESK?'fit':(('ontouchstart' in window)?'fill':'std')),zoom:('ontouchstart' in window)?.65:.5,tz:1,lh:0,oct:1},S.view||{});if(S.view.zv!==3){if(S.view.zv!==2&&'ontouchstart' in window)S.view.zoom=.5;S.view.zv=3;S.view.mode='fill';}if(S.keys)S.keys.forEach((k,i)=>Object.assign(KEYS[i],k));
@@ -982,7 +998,7 @@ function eqS(i,sel,t){if(t=='buff'&&i===0)return CHARS[CHR[0]].buff;if(sel[t]&&W
 shopEl.onclick=e=>{const i=+spEl.value,q=e.target.dataset.eq;const ldb=e.target.closest&&e.target.closest('[data-ld]');if(ldb){ldSet(i,+ldb.dataset.ld);shop();return;}
   if(q){const w=WEAPONS.find(x=>x.k==q);eq(i,w.t);S.sel[i][w.t]=q;save();shop();return;}
   const k=e.target.dataset.k;if(!k)return;const t=ITEMS.find(x=>x.k==k);
-  if(S.w[i]>=t.c&&(S.inv[i][k]||0)<capOf(k)){S.w[i]-=t.c;S.inv[i][k]=(S.inv[i][k]||0)+1;save();shop();renderLair();}};
+  if(!PTUP(k)&&S.w[i]>=t.c&&(S.inv[i][k]||0)<capP(i,k)){S.w[i]-=t.c;S.inv[i][k]=(S.inv[i][k]||0)+1;save();shop();renderLair();}};
 spEl.onchange=()=>{shop();renderLair();};shop();renderLair();renderMenu();['n','h'].forEach(id=>document.getElementById(id).onchange=renderMenu);
 
 const fw=document.getElementById('fw');fw.value=S.fog?'1':'0';fw.onchange=()=>{S.fog=fw.value=='1'?1:0;save();};
@@ -1173,7 +1189,7 @@ function newGame(n,h){setFloor(Math.floor(Math.random()*FLOORS.length));
     for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(grid[y+dy][x+dx]>=2){grid[y+dy][x+dx]=0;hp[y+dy][x+dx]=0;}
     const p={x,y,i,human:i<h,base:i<h?'slap':'bomb',alive:true,cd:0,max:1,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx:0,fy:1,rl:2,rt:0,hearts:[],ammo:{},load:{}};
     if(p.human){const v=S.inv[i];const lo=loOf(i);p.lo=lo.map(sl=>({main:eqS(i,sl,'main'),sec:eqS(i,sl,'sec'),buff:eqS(i,sl,'buff')}));p.lc=S.lc[i]|0;p.sel=p.lo[p.lc];p.carry={};
-      for(const c in p.sel){const k=p.sel[c],n=c=='buff'?capOf(k):Math.min(capOf(k),v[k]||0);p.ammo[k]=p.load[k]=n;p.carry[k]=n;}
+      for(const c in p.sel){const k=p.sel[c],n=c=='buff'?capP(i,k):Math.min(capP(i,k),v[k]||0);p.ammo[k]=p.load[k]=n;p.carry[k]=n;}
       {const nb=Math.min(CAP.bomb,v.bomb||0),nr=0,nf=flLvl(i);if(nb>0){p.max=Math.min(5,p.max+nb);p.gb=nb;}if(nr>0){p.r+=nr;p.gr=nr;}if(nf>0)p.fl=nf;if(v.shield>0)p.sh=1;}}
     if(!p.human){const pick=t=>{const l=WEAPONS.filter(w=>w.t==t&&w.k!='burrow');return l[Math.floor(Math.random()*l.length)];};
       const ch=[pick('main'),pick('sec'),WEAPONS.find(w=>w.k==CHARS[CHR[i]].buff)];p.sel={main:ch[0].k,sec:ch[1].k,buff:ch[2].k};let m=1000,g2=0;
@@ -1361,7 +1377,7 @@ function blast(x,y,r,pi,o){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y
   return c;}
 function armOn(p){return !!(p&&p.human&&p.lo&&!p.ug&&G&&G.dist&&G.dist.some(q=>q.k=='armoury'&&q.o===p&&q.x==p.x&&q.y==p.y));}
 function armCycle(p){p.lc=((p.lc|0)+1)%3;const s=p.lo[p.lc];p.sel=s;const v=(S.inv&&S.inv[p.i])||{};p.carry=p.carry||{};
-  for(const c in s){const k=s[c];if(p.carry[k]===undefined){const n=c=='buff'?capOf(k):Math.min(capOf(k),v[k]||0);p.ammo[k]=p.load[k]=p.carry[k]=n;}}
+  for(const c in s){const k=s[c];if(p.carry[k]===undefined){const n=c=='buff'?capP(p.i,k):Math.min(capP(p.i,k),v[k]||0);p.ammo[k]=p.load[k]=p.carry[k]=n;}}
   const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:k;};note(p.x,p.y,'Loadout '+(p.lc+1)+': '+nm(s.main)+' / '+nm(s.sec)+' / '+nm(s.buff),'#ff8a7a');try{armSfx(p.x,p.y);}catch(e){}}
 function cycleBase(p){if(!p)return;if(armOn(p)){armCycle(p);return;}p.base=p.base=='slap'?'bomb':'slap';note(p.x,p.y,p.base=='slap'?'Base: Slap':'Base: Bomb','#ffd23f');}
 function hasBack(p){return p&&p.human&&((S.inv[p.i]||{}).backspin>0)&&!(S.bsOff&&S.bsOff[p.i]);}
@@ -1855,7 +1871,7 @@ function update(dt){
     G.ps.forEach(p=>{p.pen=0;if(!inGame(p)){p.pen=Math.floor(Math.max(0,p.cash)/2);p.cash-=p.pen;if(p.pen>0)note(p.x,p.y,'Fully dead: -$'+p.pen,'#ff6b6b');}});
     if(G.ps.filter(inGame).length>1){const live=G.ps.filter(inGame),top=Math.max(...live.map(p=>p.cash)),ws=live.filter(p=>p.cash===top);w=ws.length==1?ws[0]:null;why=(tOut?'Time is up. ':'All treasure is gone. ')+(w?'Most cash: $'+top+'. ':'Tied on cash. ');}
     let m=why+(w?NAMES[w.i]+' (Player '+(w.i+1)+') wins!':why?'It is a draw.':'Draw - nobody survived.')+sm;
-    G.ps.filter(p=>p.human).forEach(p=>{const e=p.cash+(p===w?200:0);S.w[p.i]+=e;for(const k in p.carry)S.inv[p.i][k]=Math.max(0,(S.inv[p.i][k]||0)-p.carry[k]+(p.ammo[k]||0));m+=' P'+(p.i+1)+' earned $'+e+'.'+(p.pen>0?' (Fully dead: half of your banked cash, $'+p.pen+', was lost.)':'')+(p.bag>0?' ($'+p.bag+' left in the bag was lost.)':'');});
+    G.ps.filter(p=>p.human).forEach(p=>{const e=p.cash+(p===w?200:0);S.w[p.i]+=e;if(!(typeof SRV!=='undefined'&&SRV&&SRV.acct)&&!G.camp){S.xp=S.xp||[];const _x=xpGainFor(e,p.ks|0,p===w);S.xp[p.i]=(S.xp[p.i]|0)+_x;p.xpg=_x;}for(const k in p.carry)S.inv[p.i][k]=Math.max(0,(S.inv[p.i][k]||0)-p.carry[k]+(p.ammo[k]||0));m+=' P'+(p.i+1)+' earned $'+e+'.'+(p.pen>0?' (Fully dead: half of your banked cash, $'+p.pen+', was lost.)':'')+(p.bag>0?' ($'+p.bag+' left in the bag was lost.)':'');});
     save();const rs=buildResults(w);setTimeout(()=>showResults(rs,m),900);}}
 /* ======== § DRAW: CHARACTERS, KNIGHT SUN HOLE, TERRAIN & MAIN DRAW ======== */
 function tri(a,b,c,d,e,f,col){g.fillStyle=col;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.lineTo(e,f);g.fill();}
@@ -2517,26 +2533,29 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
     const pc=t=>{const q=placeInfo(PK.arg,t.k),on=cur==t.k;return card(t,'<span>$'+t.c+'</span><button data-pl="'+t.k+'"'+(on||!q.ok?' disabled':'')+'>'+(on?'Built here':'Build')+'</button>',on);};
     body='<h3>Traps <small style="font-weight:normal;color:#a39a93">Max 4 per lair ('+Object.values(S.lair[i]||{}).filter(v=>TRAPS.some(x=>x.k==v)).length+'/4 used)</small></h3><div class="row">'+TRAPS.map(pc).join('')+'</div><h3>Districts <small style="font-weight:normal;color:#a39a93">Propeller Root, Water Mote and Bottomless Pit: only one of them per lair.</small></h3><div class="row">'+DISTRICTS.map(pc).join('')+'</div>'
       +(ct?'<div class="row" style="margin-top:10px"><button data-rm="1">Remove '+ct.n+' (refund $'+ct.c+')</button></div>':'');}
-  else if(PK.kind=='upg'){title='Upgrades';sub='Permanent. Buy once and keep it forever, in every match. '+accText();
-    body='<div class="row">'+UPG.map(t=>card(t,'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button>'+bsBtn(i,t))).join('')+'</div>';}
-  else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. You bring up to 10 and can own at most 10 of any weapon.';
-    const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, so there is nothing to buy.';
-    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=eq(i,t.t)==t.k;return card(t,(bf?'<span>Always full: '+capOf(t.k)+' of '+capOf(t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
+  else if(PK.kind=='upg'){title='Upgrades';const fr=ptsFree(i);sub='Level points: '+fr+' to spend. Spend a point with + and take it back with - at any time. Shield is still bought with gold. '+accText();
+    const al=(ty,k,cur,max,mn)=>'<span>Points: <b>'+cur+'</b> / '+max+'</span><span class="alc"><button data-al="'+ty+':'+k+':-1"'+(cur<=(mn||0)?' disabled':'')+'>-</button> <button data-al="'+ty+':'+k+':1"'+(fr<1||cur>=max?' disabled':'')+'>+</button></span>';
+    body='<div class="row">'+UPG.map(t=>PTUP(t.k)?card(t,al('up',t.k,own(t.k),capOf(t.k))+bsBtn(i,t)):card(t,'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button>'+bsBtn(i,t))).join('')+'</div>';}
+  else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. Level points to spend: '+ptsFree(i)+'.';
+    const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. Level points to spend: '+ptsFree(i)+'.';
+    const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k);return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span><span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<1||own1>cu?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(ptsFree(i)<1||cu>=mx?' disabled':'')+'>+</button></span>';};
+    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=eq(i,t.t)==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
   pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;}
 pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target===pickEl||(b&&b.dataset.p=='x')){closePick();return;}if(!b||b.disabled||!PK)return;const d=b.dataset;
+  if(d.al){const a=d.al.split(':');allocLocal(i,a[0],a[1],+a[2]);renderPick();renderImp();shop();return;}
   if(d.pl){placeCell(PK.arg,d.pl);closePick();shop();renderLair();return;}
   if(d.rm){placeCell(PK.arg,'erase');closePick();shop();renderLair();return;}
   if(d.eq){const w=WEAPONS.find(x=>x.k==d.eq);eq(i,w.t);S.sel[i][w.t]=d.eq;save();closePick();shop();return;}
-  if(d.k){const t=ITEMS.find(x=>x.k==d.k);if(S.w[i]>=t.c&&own0(i,d.k)<capOf(d.k)){S.w[i]-=t.c;S.inv[i][d.k]=own0(i,d.k)+1;save();shop();renderLair();}}};
+  if(d.k){const t=ITEMS.find(x=>x.k==d.k);if(!PTUP(d.k)&&S.w[i]>=t.c&&own0(i,d.k)<capP(i,d.k)){S.w[i]-=t.c;S.inv[i][d.k]=own0(i,d.k)+1;save();shop();renderLair();}}};
 const own0=(i,k)=>S.inv[i][k]||0;
 function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');if(!el)return;const cd=CHARS[CHR[0]],bw=WEAPONS.find(w=>w.k==cd.buff);{const w=document.getElementById('impw');if(w)w.classList.toggle('big',cd.n!=='Diggler');w.style.setProperty('--ms',cd.n==='Grudge'?1.44:(cd.n==='Galvic'||cd.n==='Glutt')?1.0:1.2);}/* menu model is drawn 20% bigger, except Diggler */
-  const slots=[['main','c','Primary'],['sec','f','Secondary'],['buff','z','Buff']].map(([c,kk,lb])=>{const k=eq(i,c),w=WEAPONS.find(x=>x.k==k),n=c=='buff'?capOf(k):Math.min(capOf(k),S.inv[i][k]||0);return '<button class="slot" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><img src="'+ICO[k]+'" alt=""><b>'+w.n+'</b><span>x'+n+'</span><em>'+(c=='buff'?'built in: always full':'tap to change')+'</em></button>';}).join('');
+  const slots=[['main','c','Primary'],['sec','f','Secondary'],['buff','z','Buff']].map(([c,kk,lb])=>{const k=eq(i,c),w=WEAPONS.find(x=>x.k==k),n=c=='buff'?capP(i,k):Math.min(capP(i,k),S.inv[i][k]||0);return '<button class="slot" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><img src="'+ICO[k]+'" alt=""><b>'+w.n+'</b><span>x'+n+'</span><em>'+(c=='buff'?'built in: always full':'tap to change')+'</em></button>';}).join('');
   const up=UPG.map(u=>'<span>'+u.n+': '+(S.inv[i][u.k]||0)+'</span>').join('');
   const sw=PAL.map((p,k)=>'<button class="sw'+(k==(S.colr|0)?' on':'')+'" data-col="'+k+'" title="'+p[1]+'" aria-label="'+p[1]+'" style="background:'+p[0]+'"></button>').join('');
   loOf(i);const lcur=S.lc[i]|0,tabs='<div class="ldt">'+[0,1,2].map(k=>'<button data-ld="'+k+'" class="'+(k==lcur?'on':'')+'">Loadout '+(k+1)+'</button>').join('')+'</div><div class="hint" style="font-size:11px">Armoury in your lair swaps between these in a match</div>';
   const ce=document.getElementById('colrow');if(ce)ce.innerHTML='<div class="hint" style="margin-top:4px">Lair color</div><div class="swr">'+sw+'</div>';
-  el.innerHTML='<h3 style="margin:0;color:'+COL[0]+'">'+cd.n+'</h3>'+(cd.tag?'<div class="dgtag">'+cd.tag+'</div>':'')+'<div class="hint">'+cd.info+'<br>Built-in buff: <b style="color:var(--ink)">'+bw.n+'</b></div><div class="slots" style="margin-top:6px">'+slots+'</div>'+tabs+'<button data-pk="upg" style="margin-top:6px;cursor:pointer">Upgrades and extras</button><div class="ups">'+up+'</div>';walletUpd();}
+  el.innerHTML='<h3 style="margin:0;color:'+COL[0]+'">'+cd.n+'</h3>'+xpBarHtml(i)+(cd.tag?'<div class="dgtag">'+cd.tag+'</div>':'')+'<div class="hint">'+cd.info+'<br>Built-in buff: <b style="color:var(--ink)">'+bw.n+'</b></div><div class="slots" style="margin-top:6px">'+slots+'</div>'+tabs+'<button data-pk="upg" style="margin-top:6px;cursor:pointer">Upgrades and extras</button><div class="ups">'+up+'</div>';walletUpd();}
 /* ======== § 3D IMP PREVIEW ======== */
 /* tiny software-3D imp: spheres and cones, painter's algorithm */
 const I3={yaw:.6,drag:0,rest:0,last:0},shx=(hex,a)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,v+a)),h=v=>('0'+f(v).toString(16)).slice(-2);return '#'+h(n>>16)+h((n>>8)&255)+h(n&255);},c3=new Map();
@@ -4148,12 +4167,12 @@ function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
 function onmStart(n){
   const live=ONL.peers.filter(p=>p.st=='open');if(!live.length||ONM.active||!window.G&&false)return;
   const h=1+live.length;n=Math.max(h,Math.min(8,n|0||4));ONM.n=n;
-  ONM.bak=JSON.stringify({inv:S.inv,sel:S.sel,lo:S.lo,lc:S.lc,lw:S.lw,flSel:S.flSel,w:S.w,fog:S.fog,ch:S.ch,colr:S.colr});ONM.kbak=KEYS[1];
+  ONM.bak=JSON.stringify({inv:S.inv,sel:S.sel,lo:S.lo,lc:S.lc,cap:S.cap,lw:S.lw,flSel:S.flSel,w:S.w,fog:S.fog,ch:S.ch,colr:S.colr});ONM.kbak=KEYS[1];
   ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
   live.forEach((p,k)=>{p.slot=k+1;});
   for(let i=1;i<8;i++)KEYS[i]=onFake(i);
   S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];S.w=S.w||[];live.forEach(p=>{if(typeof S.w[p.slot]!='number')S.w[p.slot]=0;});
-  live.forEach(p=>{const pr=p.prof||{},i=p.slot;S.inv[i]=pr.inv||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}S.lw[i]=pr.lw||undefined;S.flSel[i]=pr.fl==null?null:pr.fl;});
+  live.forEach(p=>{const pr=p.prof||{},i=p.slot;S.inv[i]=pr.inv||{};S.cap=S.cap||[];S.cap[i]=pr.cap||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}S.lw[i]=pr.lw||undefined;S.flSel[i]=pr.fl==null?null:pr.fl;});
   
   assignChars(true);
   live.forEach(p=>{const pr=p.prof||{},ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));if(ci===(S.colr|0))ci=(ci+4)%15;
@@ -4244,7 +4263,7 @@ function onmAct(n,c){const hp=ONL.peers[0];if(!hp||!G||G.over)return;const a=n==
 function onmEnd(){
   if(!ONM.active)return;
   const was=ONM.host;
-  if(ONM.host){oSendAll({t:'bye'},true);try{const b=JSON.parse(ONM.bak);for(const k of['inv','sel','lo','lc','lw','flSel','w']){const cur=S[k],bk=b[k];if(Array.isArray(bk)){const o=bk.slice();if(Array.isArray(cur)&&cur[0]!==undefined)o[0]=cur[0];S[k]=o;}else if(Array.isArray(cur))S[k]=[cur[0]];}S.fog=b.fog;S.ch=b.ch;S.colr=b.colr;}catch(e){}}
+  if(ONM.host){oSendAll({t:'bye'},true);try{const b=JSON.parse(ONM.bak);for(const k of['inv','sel','lo','lc','cap','lw','flSel','w']){const cur=S[k],bk=b[k];if(Array.isArray(bk)){const o=bk.slice();if(Array.isArray(cur)&&cur[0]!==undefined)o[0]=cur[0];S[k]=o;}else if(Array.isArray(cur))S[k]=[cur[0]];}S.fog=b.fog;S.ch=b.ch;S.colr=b.colr;}catch(e){}}
   else{const hp=ONL.peers[0];if(hp)oSend(hp,{t:'quit'},true);G=null;}
   try{KEYS[1]=ONM.kbak;KEYS.length=2;}catch(e){}
   ONM.active=ONM.host=ONM.guest=false;ONM.camSet=0;ONV=[];ONM.sent={};ONM.fx=[];
@@ -4328,8 +4347,8 @@ function srvHomeHtml(){
   return h;}
 function srvShopHtml(){
   const P=SRV.prof;if(!P)return '';const own=k=>P.inv[k]||0;
-  const row=t=>{const o=own(t.k),on=t.t&&t.t!='up'&&P.sel[t.t]==t.k,cap=capOf(t.k),ic=window.ICO&&ICO[t.k]?'<img src="'+ICO[t.k]+'" alt="" style="width:28px;height:28px;vertical-align:middle;margin-right:6px">':'';
-    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 0;border-top:1px solid #2e2438"><span style="flex:1;min-width:0">'+ic+'<b>'+t.n+'</b> <small style="color:#a99bc0">have '+o+'/'+cap+'</small><br><small style="color:#8f84a3">'+(t.d||'').replace(/</g,'&lt;').slice(0,110)+'</small></span><span style="white-space:nowrap"><button data-o="srvbuy" data-k="'+t.k+'"'+(P.w<t.c||o>=cap?' disabled':'')+'>$'+t.c+'</button>'+(t.t&&t.t!='up'&&o>0?' <button data-o="srveq" data-k="'+t.k+'" data-ty="'+t.t+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>':'')+'</span></div>';};
+  const row=t=>{const o=own(t.k),on=t.t&&t.t!='up'&&P.sel[t.t]==t.k,cap=(t.t&&t.t!='up'&&t.t!='base')?Math.min(capOf(t.k),1+((P.cap||{})[t.k]|0)):capOf(t.k),ic=window.ICO&&ICO[t.k]?'<img src="'+ICO[t.k]+'" alt="" style="width:28px;height:28px;vertical-align:middle;margin-right:6px">':'';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 0;border-top:1px solid #2e2438"><span style="flex:1;min-width:0">'+ic+'<b>'+t.n+'</b> <small style="color:#a99bc0">have '+o+'/'+cap+'</small><br><small style="color:#8f84a3">'+(t.d||'').replace(/</g,'&lt;').slice(0,110)+'</small></span><span style="white-space:nowrap"><button data-o="srvbuy" data-k="'+t.k+'"'+(P.w<t.c||o>=cap||PTUP(t.k)?' disabled':'')+'>'+(PTUP(t.k)?'level points':'$'+t.c)+'</button>'+(t.t&&t.t!='up'&&o>0?' <button data-o="srveq" data-k="'+t.k+'" data-ty="'+t.t+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>':'')+'</span></div>';};
   const grp=(n,l)=>'<div style="margin:10px 0 2px;color:#ffd23f"><b>'+n+'</b></div>'+l.map(row).join('');
   const opt=(arr,sel)=>arr.map((x,i)=>'<option value="'+i+'"'+(i==sel?' selected':'')+'>'+x+'</option>').join('');
   return '<div style="display:flex;justify-content:space-between;align-items:center"><button data-o="srvhome">&larr; Back</button><span><b>'+SRV.acct.name+'</b> &nbsp; <b style="color:#ffd23f">$'+P.w+'</b></span></div>'+(SRV.shopErr?'<div style="color:#ff8a8a;margin:6px 0">'+SRV.shopErr+'</div>':'')
@@ -4362,7 +4381,7 @@ function dedStart(p,m){
   live.forEach((q,k)=>{q.slot=k;});
   for(let i=0;i<8;i++)KEYS[i]=onFake(i);
   S.inv=[];S.sel=[];S.lw=[];S.flSel=[];S.w=[];S.lair=[];
-  live.forEach(q=>{const pr=q.prof,i=q.slot;S.lair[i]=pr.lair?JSON.parse(JSON.stringify(pr.lair)):{};S.inv[i]=pr.inv||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;});
+  live.forEach(q=>{const pr=q.prof,i=q.slot;S.lair[i]=pr.lair?JSON.parse(JSON.stringify(pr.lair)):{};S.inv[i]=pr.inv||{};S.cap=S.cap||[];S.cap[i]=pr.cap||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;});
   S.fog=0;S.ch=Math.min(7,Math.max(0,live[0].prof.ch|0));S.colr=Math.min(14,Math.max(0,live[0].prof.colr|0));
   assignChars(true);
   live.forEach(q=>{if(q.slot==0)return;const pr=q.prof,ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:pr.name||CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
@@ -4389,7 +4408,7 @@ if(DED){(function(){
       else if(m.leave!==undefined){const p=ONL.peers.find(q=>q.n==m.leave);if(p){p.st='closed';if(!ONM.active)ONL.peers=ONL.peers.filter(q=>q!==p);}dedLob();}return;}
     const p=ONL.peers.find(q=>q.n==cid);if(p&&ONL.onmsg)ONL.onmsg(p,m);};
   ws.onclose=()=>{try{window.close();}catch(e){}};
-  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted)res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{}});if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
+  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},kills:rw?rw.ks|0:0,win:!!(rw&&rw.bonus>0)});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
 })();}
 
 /* ======== § SIGN-IN GATE: everyone signs in on the main screen; Start runs a solo match on the server so earnings are real ======== */
@@ -4432,7 +4451,7 @@ if(!NOGATE){(function(){
   function mirror(){const P=SRV.prof;if(!P||P===lastProf||ONM.active)return;lastProf=P;
     try{const chg=(S.ch|0)!==P.ch||(S.colr|0)!==P.colr;
       S.w=S.w||[];S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];
-      S.w[0]=P.w;S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.lo=S.lo||[];S.lc=S.lc||[];if(Array.isArray(P.lo)&&P.lo.length==3){S.lo[0]=JSON.parse(JSON.stringify(P.lo));S.lc[0]=P.lc|0;S.sel[0]=S.lo[0][S.lc[0]];}else S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.lair=S.lair||[{},{}];S.lair[0]=JSON.parse(JSON.stringify(P.lair||{}));S.ch=P.ch;S.colr=P.colr;
+      S.w[0]=P.w;S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.lo=S.lo||[];S.lc=S.lc||[];if(Array.isArray(P.lo)&&P.lo.length==3){S.lo[0]=JSON.parse(JSON.stringify(P.lo));S.lc[0]=P.lc|0;S.sel[0]=S.lo[0][S.lc[0]];}else S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.xp=S.xp||[];S.cap=S.cap||[];S.xp[0]=P.xp|0;S.cap[0]=JSON.parse(JSON.stringify(P.cap||{}));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.lair=S.lair||[{},{}];S.lair[0]=JSON.parse(JSON.stringify(P.lair||{}));S.ch=P.ch;S.colr=P.colr;
       if(chg)assignChars(true);
       try{renderImp();}catch(e){}try{shop();}catch(e){}try{renderLair();}catch(e){}try{renderMenu();}catch(e){}try{walletUpd();}catch(e){}
       if(pickEl.classList.contains('on')&&PK)try{renderPick();}catch(e){}
@@ -4445,6 +4464,7 @@ if(!NOGATE){(function(){
     const ldb=t.closest('[data-ld]');if(ldb){stop(e);gsend({ctl:'look',lc:+ldb.dataset.ld});return;}
     const pk=t.closest('#pick');
     if(pk){const b=t.closest('button');if(!b||b.disabled||!PK)return;const d=b.dataset;if(d.p=='x')return;
+      if(d.al){stop(e);const a=d.al.split(':');gsend({ctl:'alloc',t:a[0],k:a[1],d:+a[2]});return;}
       if(d.k){stop(e);gsend({ctl:'buy',k:d.k});return;}
       if(d.eq){stop(e);const w=WEAPONS.find(x=>x.k==d.eq);if(w)gsend({ctl:'look',sel:{[w.t]:d.eq}});return;}
       if(d.pl){stop(e);gsend({ctl:'lair',cell:PK.arg,put:d.pl});closePick();return;}
@@ -5358,4 +5378,13 @@ function dgMenu(t){
   if(a.width!==Math.round(w*dpr)||a.height!==Math.round(h*dpr)){a.width=Math.round(w*dpr);a.height=Math.round(h*dpr);}
   const x=a.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.imageSmoothingQuality='high';
   const sz=Math.min(w*.98,h*.96),dir=Math.round(((I3.yaw/(Math.PI*2))%1+1)%1*DG.ND);dgFrame(DG,x,dir,DG.NW,(w-sz)/2,h*.5-sz*.5,sz,sz);return true;}
+
+/* XP on the results screen: what this match added and any level up */
+var __xpSeen=null;
+setInterval(()=>{try{const mn=document.getElementById('menu');if(mn&&!mn.classList.contains('hide')&&S.xp)__xpSeen=S.xp[0]|0;}catch(e){}},700);
+{const _sr4=showResults;showResults=function(rs,m){_sr4.call(this,rs,m);try{const me=ONM&&ONM.guest?ONM.me:0,row=(rs.rows||[]).find(x=>x.i==me&&x.human);if(!row)return;
+  const before=__xpSeen===null?(S.xp?S.xp[0]|0:0):__xpSeen,show=()=>{const now=S.xp?S.xp[0]|0:0,gain=now-before;if(gain<=0)return;const L0=lvlOf(before),L1=lvlOf(now),el=document.getElementById('rmsg');if(!el)return;
+    let x=document.getElementById('rxp');if(!x){x=document.createElement('div');x.id='rxp';x.style.cssText='margin-top:6px;font-weight:700;color:#ffb64a';el.parentNode.insertBefore(x,el);}
+    x.innerHTML='+'+gain+' XP'+(L1>L0?' &middot; <span style="color:#9fe870">LEVEL UP! Level '+L1+' ('+(L1-L0)+' new point'+(L1-L0>1?'s':'')+' to spend)</span>':' &middot; Level '+L1);};
+  show();setTimeout(show,2500);setTimeout(show,6000);}catch(e){}};}
 </script></body></html>
