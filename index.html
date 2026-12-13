@@ -1600,7 +1600,9 @@ function caveIn(p){const c=[];
 function kick(p){const b=bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})();if(!b||!p.alive||p.ug||G.over)return false;
   if(!b.sl){b.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0),cd:0,kb:p};sfx('stone',b.x,b.y,false);}return true;}
 function slot(p,cat){if(!p.sel||G.over)return;if(p.dash)return;if(p.ug){if(cat=='buff')surface(p);return;}const k=p.sel[cat];if(!k)return;p.w=WEAPONS.findIndex(w=>w.k==k);fire(p);}
-function danger(extra){const s=new Set();
+/* the lava part of the danger map only changes when lava spreads: build it once per change instead of once per bot per tick */
+function lavaDz(){const n=G.lv.length;if(!G._lz||G._lzn!==n){const z=new Set();for(const l of G.lv)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)z.add((l[0]+dx)+','+(l[1]+dy));G._lz=z;G._lzn=n;}return G._lz;}
+function danger(extra){const s=new Set(G.lv&&G.lv.length?lavaDz():undefined);
   for(const b of G.bombs.concat(extra||[]))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o))s.add(x+','+y);
   for(const r of G.prj)for(let k=0;k<=4;k++)s.add((r.x+r.dx*k)+','+(r.y+r.dy*k));
   for(const f of G.fl)s.add(f.x+','+f.y);for(const m of G.mines.concat(G.traps))s.add(m.x+','+m.y);
@@ -1608,7 +1610,6 @@ function danger(extra){const s=new Set();
   for(const b of G.bosses||[])if(b.alive)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)s.add((b.x+dx)+','+(b.y+dy));
   for(const v of G.vents||[])s.add(v.x+','+v.y);
   for(const k of G.gl||[])s.add(k);
-  for(const l of G.lv||[])for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)s.add((l[0]+dx)+','+(l[1]+dy));
   return s;}
 /* ======== § BOT AI & MOVEMENT ======== */
 function bfs(p,goal,maxD,avoid){
@@ -3057,19 +3058,26 @@ function drawTorches(x0,x1,y0,y1){if(!G.torches)return;const tm=performance.now(
     g.fillStyle='rgba(255,120,30,'+(.85).toFixed(2)+')';g.beginPath();g.moveTo(cx-4,cy-3);g.quadraticCurveTo(cx-5,cy-10-3*fl,cx,cy-15-4*fl);g.quadraticCurveTo(cx+5,cy-10-3*fl,cx+4,cy-3);g.closePath();g.fill();
     g.fillStyle='#ffd45a';g.beginPath();g.moveTo(cx-2.2,cy-3);g.quadraticCurveTo(cx-2.5,cy-8,cx,cy-11-2*fl);g.quadraticCurveTo(cx+2.5,cy-8,cx+2.2,cy-3);g.closePath();g.fill();
     g.restore();}}
+var LSP={};
+/* pre-drawn light sprites: one drawImage per light instead of building a gradient for every light on every frame */
+function lightSpr(k){if(LSP[k])return LSP[k];const S=128,h=S/2,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');let gr;
+  if(k==='cut'){gr=x.createRadialGradient(h,h,h*.05,h,h,h);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.55,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');}
+  else{gr=x.createRadialGradient(h,h,h*.0625,h,h,h);gr.addColorStop(0,'rgba('+k+',.4)');gr.addColorStop(1,'rgba('+k+',0)');}
+  x.fillStyle=gr;x.fillRect(0,0,S,S);return LSP[k]=c;}
 function drawLighting(cx,cy){if(!G.torches)return;
   if(!LC||LC.width!==VW||LC.height!==VH){LC=document.createElement('canvas');LC.width=VW;LC.height=VH;LCx=LC.getContext('2d');}
   const tm=performance.now()/1000,sx=x=>(x-cx)*Z,sy=y=>(y-cy)*Z,lights=[];
   for(const t of G.torches){if(!vs(t.ox,t.oy))continue;const px=t.wx*T+20+(t.ox-t.wx)*12,py=t.wy*T+20+(t.oy-t.wy)*12,fl=.82+.18*Math.sin(tm*9+t.ph)*Math.sin(tm*5.3+t.ph*2),a=Math.min(1,(tm-t.born)*.8);lights.push([sx(px),sy(py),T*5.6*Z*fl,a,1]);}
   for(const p of G.ps)if(p.alive&&!p.ug&&vs(p.x,p.y))lights.push([sx((p.rx===undefined?p.x:p.rx)*T+20),sy((p.ry===undefined?p.y:p.ry)*T+20),T*3.4*Z,.75,0]);
-  for(const[x,y]of G.lv||[])if(vs(x,y))lights.push([sx(x*T+20),sy(y*T+20),T*2.6*Z,.7,2]);
+  {const cl=new Map();for(const[x,y]of G.lv||[]){if(!vs(x,y))continue;const k=((x/4)|0)*4096+((y/4)|0);let c=cl.get(k);if(!c){c=[0,0,0];cl.set(k,c);}c[0]+=x;c[1]+=y;c[2]++;}
+    for(const c of cl.values()){const n=c[2];lights.push([sx(c[0]/n*T+20),sy(c[1]/n*T+20),T*(2.6+Math.min(2.2,.3*Math.sqrt(n)))*Z,.7,2]);}}
   for(const f of G.fl)if(f.t>0&&!isGasFl(f)&&vs(f.x,f.y))lights.push([sx(f.x*T+20),sy(f.y*T+20),T*2.2*Z,.6,3]);
   LCx.globalCompositeOperation='source-over';LCx.clearRect(0,0,VW,VH);LCx.fillStyle='rgba(6,8,22,.38)';LCx.fillRect(0,0,VW,VH);
   LCx.globalCompositeOperation='destination-out';
-  for(const[x,y,r,a]of lights){if(x<-r||y<-r||x>VW+r||y>VH+r)continue;const gr=LCx.createRadialGradient(x,y,r*.05,x,y,r);gr.addColorStop(0,'rgba(0,0,0,'+a.toFixed(2)+')');gr.addColorStop(.55,'rgba(0,0,0,'+(a*.55).toFixed(2)+')');gr.addColorStop(1,'rgba(0,0,0,0)');LCx.fillStyle=gr;LCx.beginPath();LCx.arc(x,y,r,0,7);LCx.fill();}
+  {const cs=lightSpr('cut');for(const[x,y,r,a]of lights){if(x<-r||y<-r||x>VW+r||y>VH+r)continue;LCx.globalAlpha=a;LCx.drawImage(cs,x-r,y-r,2*r,2*r);}LCx.globalAlpha=1;}
   g.drawImage(LC,0,0);
   g.save();g.globalCompositeOperation='lighter';
-  for(const[x,y,r,a,k]of lights){if(k!==1&&k!==2&&k!==3)continue;if(x<-r||y<-r||x>VW+r||y>VH+r)continue;const gr=g.createRadialGradient(x,y,r*.05,x,y,r*.8);const col=k==1?'255,150,50':k==2?'255,90,20':'255,170,60';gr.addColorStop(0,'rgba('+col+','+(.4*a).toFixed(3)+')');gr.addColorStop(1,'rgba('+col+',0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r*.8,0,7);g.fill();}
+  {const ga=g.globalAlpha;for(const[x,y,r,a,k]of lights){if(k!==1&&k!==2&&k!==3)continue;if(x<-r||y<-r||x>VW+r||y>VH+r)continue;const sp=lightSpr(k==1?'255,150,50':k==2?'255,90,20':'255,170,60'),rr=r*.8;g.globalAlpha=ga*a;g.drawImage(sp,x-rr,y-rr,2*rr,2*rr);}g.globalAlpha=ga;}
   g.restore();}
 /* ======== § HUD: TOUCH, SPEED BAR, EVENTS ======== */
 /* bar graph of the gold each imp has EXTRACTED (banked in its lair) so far in this match; the gold an imp is still carrying is not shown on the imp any more */
@@ -4583,7 +4591,8 @@ var LQL={};
 function liqLayer(key,L,t,fn){const sc=.6;let e=LQL[key];const now=performance.now();
   if(!e){e=LQL[key]={c:document.createElement('canvas'),L:null,t:0,q:-1};}
   const cw=Math.ceil(L.w*T*sc),ch=Math.ceil(L.h*T*sc);
-  if(e.L!==L||e.q!==QL||now-e.t>70||e.c.width!==cw||e.c.height!==ch){
+  if(L.cnt===undefined){let c0=0;for(let i=0;i<L.m.length;i++)c0+=L.m[i];L.cnt=c0;}
+  if(e.L!==L||e.q!==QL||now-e.t>70+Math.min(90,L.cnt*.25)||e.c.width!==cw||e.c.height!==ch){
     if(e.c.width!==cw||e.c.height!==ch){e.c.width=cw;e.c.height=ch;}
     const c=e.c.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);c.setTransform(sc,0,0,sc,-L.x0*T*sc,-L.y0*T*sc);
     fn(c);e.L=L;e.t=now;e.q=QL;}
