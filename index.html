@@ -4110,8 +4110,8 @@ function srvMsg(m){
     else{SRV.acct=null;SRV.prof=null;SRV.view='home';if(m.quiet){try{localStorage.removeItem('impTok');}catch(e){}}else if(m.err)SRV.err=m.err;else try{localStorage.removeItem('impTok');}catch(e){}}
     onlRender();return;}
   if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
-  if(m.ctl=='prof'){SRV.prof=m.prof;SRV.shopErr='';onlRender();return;}
-  if(m.ctl=='shoperr'){SRV.shopErr=m.msg;if(m.prof)SRV.prof=m.prof;onlRender();return;}
+  if(m.ctl=='prof'){SRV.rx=(SRV.rx||0)+1;SRV.prof=m.prof;SRV.shopErr='';onlRender();return;}
+  if(m.ctl=='shoperr'){SRV.rx=(SRV.rx||0)+1;try{window.srvToast&&srvToast(m.msg);}catch(e){}SRV.shopErr=m.msg;if(m.prof)SRV.prof=m.prof;onlRender();return;}
   if(m.ctl=='pub'){SRV.pub=m.v;onlRender();return;}
   if(m.ctl=='room'){SRV.room=m.code;SRV.id=m.id;SRV.busy=0;SRV.pub=!!m.pub;SRV.solo=!!m.solo;SRV.started=0;SRV.err='';const p=ONL.peers[0];if(p){p.st='open';try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}onlRender();return;}
   if(m.ctl=='left'){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu('');srvToLobby();return;}
@@ -4253,19 +4253,22 @@ if(!NOGATE){(function(){
       if(pickEl.classList.contains('on')&&PK)try{renderPick();}catch(e){}
     }catch(e){errBanner(e);}}
   const stop=e=>{e.stopPropagation();e.preventDefault();};
+  /* feedback for main-screen purchases: a refusal shows a message, and so does silence (an out-of-date server never answers) */
+  window.srvToast=function(t){let d=document.getElementById('srvtoast');if(!d){d=document.createElement('div');d.id='srvtoast';d.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#3a1212;border:1px solid #ff6b4a;color:#ffd9cf;padding:9px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;max-width:86vw;text-align:center;box-shadow:0 4px 18px #000a';document.body.appendChild(d);}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',4200);};
+  const gsend=m=>{const r0=SRV.rx||0;srvSend(m);setTimeout(()=>{if((SRV.rx||0)===r0)srvToast(SRV.ws&&SRV.ws.readyState==1?'The server did not answer. It may be out of date or busy; try again in a moment.':'Not connected to the server. Reconnecting...');},2600);};
   document.addEventListener('click',e=>{if(!SRV.acct||!SRV.prof)return;const t=e.target;if(!t.closest)return;
     const pk=t.closest('#pick');
     if(pk){const b=t.closest('button');if(!b||b.disabled||!PK)return;const d=b.dataset;if(d.p=='x')return;
-      if(d.k){stop(e);srvSend({ctl:'buy',k:d.k});return;}
-      if(d.eq){stop(e);const w=WEAPONS.find(x=>x.k==d.eq);if(w)srvSend({ctl:'look',sel:{[w.t]:d.eq}});return;}
-      if(d.pl){stop(e);srvSend({ctl:'lair',cell:PK.arg,put:d.pl});closePick();return;}
-      if(d.rm){stop(e);srvSend({ctl:'lair',cell:PK.arg,put:'erase'});closePick();return;}return;}
+      if(d.k){stop(e);gsend({ctl:'buy',k:d.k});return;}
+      if(d.eq){stop(e);const w=WEAPONS.find(x=>x.k==d.eq);if(w)gsend({ctl:'look',sel:{[w.t]:d.eq}});return;}
+      if(d.pl){stop(e);gsend({ctl:'lair',cell:PK.arg,put:d.pl});closePick();return;}
+      if(d.rm){stop(e);gsend({ctl:'lair',cell:PK.arg,put:'erase'});closePick();return;}return;}
     const ci=t.closest('#scrI');
     if(ci){const b=t.closest('[data-ch],[data-col]');if(!b)return;stop(e);
-      if(b.dataset.ch)srvSend({ctl:'look',ch:(((SRV.prof.ch|0)+(+b.dataset.ch))%8+8)%8});else srvSend({ctl:'look',colr:+b.dataset.col});
+      if(b.dataset.ch)gsend({ctl:'look',ch:(((SRV.prof.ch|0)+(+b.dataset.ch))%8+8)%8});else gsend({ctl:'look',colr:+b.dataset.col});
       if(b.dataset.ch){I3.yaw=0;I3.rest=performance.now()/1000+1.5;}return;}
     const lr=t.closest('#lair');
-    if(lr){const w=t.closest('[data-lw]');if(w){stop(e);srvSend({ctl:'buylw',k:w.dataset.lw});return;}
+    if(lr){const w=t.closest('[data-lw]');if(w){stop(e);gsend({ctl:'buylw',k:w.dataset.lw});return;}
       }},true);
   setInterval(()=>{try{
     mirror();const gated=!SRV.acct&&!ONM.active;gate.style.display=gated?'flex':'none';
