@@ -66,7 +66,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff}
 .swr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:290px}
 .sw{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #3b3431;cursor:pointer}.sw.on{border-color:#fff;box-shadow:0 0 0 2px #000,0 0 8px 2px rgba(255,255,255,.5)}
 #impc{width:100%;max-width:300px;height:290px;border:none;background:transparent;border-radius:0;touch-action:pan-y;cursor:grab;margin:0}
-#impc:active,#impg:active{cursor:grabbing}#impw.big #impc,#impw.big #impg,#impw.big .dgc{transform:scale(var(--ms,1.2));transform-origin:50% 58%}#impw .dgc{width:100%;max-width:300px;height:290px;border:none;border-radius:0;touch-action:pan-y;cursor:grab;margin:0;background:radial-gradient(ellipse 30% 11% at 50% 83%,rgba(0,0,0,.55),rgba(0,0,0,0)),radial-gradient(circle at 50% 50%,rgba(255,170,90,.2),rgba(255,170,90,0) 62%)}#impw .dgc:active{cursor:grabbing}#menu .dgc{height:210px;max-width:240px}#menu.stk .dgc{height:140px;max-width:200px}
+#impc:active,#impg:active{cursor:grabbing}#impw.big #impc,#impw.big #impg,#impw.big .dgc{transform:translateY(var(--ty,0px)) scale(var(--ms,1.2));transform-origin:50% 58%}#impw .dgc{width:100%;max-width:300px;height:290px;border:none;border-radius:0;touch-action:pan-y;cursor:grab;margin:0;background:radial-gradient(ellipse 30% 11% at 50% 83%,rgba(0,0,0,.55),rgba(0,0,0,0)),radial-gradient(circle at 50% 50%,rgba(255,170,90,.2),rgba(255,170,90,0) 62%)}#impw .dgc:active{cursor:grabbing}#menu .dgc{height:210px;max-width:240px}#menu.stk .dgc{height:140px;max-width:200px}
 #impg{width:100%;max-width:300px;height:290px;border:none;background:transparent;border-radius:0;touch-action:pan-y;cursor:grab;margin:0}
 .slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
 button.slot{cursor:pointer;color:var(--ink);font:inherit;font-size:.8rem}button.slot:hover{border-color:var(--lamp)}
@@ -2263,7 +2263,7 @@ function drawNpcBars(){
 var NPS={spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]}};
 var NPT=null;
 function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;
-  if(!c.img){c.img=new Image();c.img.onload=()=>{c.ok=1;c.nw=Math.round(c.img.width/c.S)-1;};c.img.src=c.u;}
+  if(!c.img){c.img=new Image();c.img.onload=()=>{c.ok=1;c.nw=Math.round(c.img.width/c.S)-1;};avifSrc(c.img,c.u);}
   if(!c.ok)return false;
   const dx=m.rx-(m.lx===undefined?m.rx:m.lx),dy=m.ry-(m.ly===undefined?m.ry:m.ly);m.lx=m.rx;m.ly=m.ry;
   const d=Math.hypot(dx,dy);
@@ -2472,7 +2472,7 @@ pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target=
   if(d.sell)return; /* selling needs a 2 second hold: see sellHold */
   if(d.k){const t=ITEMS.find(x=>x.k==d.k);if(!PTUP(d.k)&&S.w[i]>=t.c&&own0(i,d.k)<capP(i,d.k)){S.w[i]-=t.c;S.inv[i][d.k]=own0(i,d.k)+1;save();shop();renderLair();}}};
 const own0=(i,k)=>S.inv[i][k]||0;
-function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');if(!el)return;const cd=CHARS[CHR[0]],bw=WEAPONS.find(w=>w.k==cd.buff);{const w=document.getElementById('impw');if(w)w.classList.add('big');w.style.setProperty('--ms',cd.n==='Diggler'?.7:cd.n==='Grudge'?1.44:(cd.n==='Galvic'||cd.n==='Glutt')?1.0:1.2);}/* menu model is drawn 20% bigger, except Diggler */
+function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');if(!el)return;const cd=CHARS[CHR[0]],bw=WEAPONS.find(w=>w.k==cd.buff);{const w=document.getElementById('impw');if(w)w.classList.add('big');w.style.setProperty('--ty',cd.n==='Sett'?'-12px':'0px');w.style.setProperty('--ms',MENUMUL*(cd.n==='Diggler'?.7:cd.n==='Grudge'?1.44:(cd.n==='Galvic'||cd.n==='Glutt')?1.0:1.2));}/* menu model is drawn 20% bigger, except Diggler */
   const slots=[['main','c','Primary'],['sec','f','Secondary'],['buff','z','Buff']].map(([c,kk,lb])=>{const k=eq(i,c),w=WEAPONS.find(x=>x.k==k),n=c=='buff'?capP(i,k):Math.min(capP(i,k),S.inv[i][k]||0);return '<button class="slot" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><img'+(w.t!='base'&&((((S.cap||[])[i])||{})[k]|0)+1>=capOf(k)?' class="mx"':'')+' src="'+ICO[k]+'" alt=""><b>'+w.n+'</b><span>x'+n+'</span>'+dia(capP(i,k),capOf(k),1)+'<em>'+(c=='buff'?'built in: always full':'tap to change')+'</em></button>';}).join('');
   const up=UPG.map(u=>'<span>'+u.n+': '+(S.inv[i][u.k]||0)+'</span>').join('');
   const sw=PAL.map((p,k)=>'<button class="sw'+(k==(S.colr|0)?' on':'')+'" data-col="'+k+'" title="'+p[1]+'" aria-label="'+p[1]+'" style="background:'+p[0]+'"></button>').join('');
@@ -5167,7 +5167,9 @@ var DGDEF={Diggler:{dir:'diggler',stride:1.0,h:.9,fb:0.886,fw:0.34},Skrrt:{dir:'
 function dgOfName(n){if(!DGDEF||!DGS)return null;/* menu loop starts before this block has run */const d=DGDEF[n];if(!d)return null;return DGS[n]||(DGS[n]={name:n,dir:d.dir,STRIDE:d.stride,H:d.h||1,FB:d.fb||.88,FW:d.fw||.36,MY:d.my||0,img:null,ok:false,ND:24,NW:8,S:160,gl:null,mt:0,trk:{}});}
 function dgOf(i){const c=CHARS[CHR[i]];return c?dgOfName(c.n):null;}
 /* sheets: characters listed in AVIFD ship a smaller .avif next to the .webp; if the browser cannot load it, the .webp is used */
+var MENUMUL=1.2;/* all imps in the main menu are drawn this much bigger */
 var AVIFD={galvic:1,diggler:1,skrrt:1,grudge:1,swoop:1,sett:1,panzer:1,glutt:1};
+function avifSrc(im,w){const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=w.replace(/\.webp$/,'.avif');}
 function dgSrc(im,DG,nm){const w=DG.dir+'/'+nm+'.webp';if(!AVIFD[DG.dir]){im.src=w;return;}const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=DG.dir+'/'+nm+'.avif';}
 function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */DG.ok=true;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}};im.onerror=()=>{DG.ok=false;};dgSrc(im,DG,'walk');DG.img=im;const dm=new Image();dm.onload=()=>{DG.dok=true;DG.dN=Math.round(dm.naturalWidth/128)-1;DG.dND=Math.round(dm.naturalHeight/128);};dgSrc(dm,DG,'dig');DG.dimg=dm;const km=new Image();km.onload=()=>{DG.kok=true;};dgSrc(km,DG,'kick');DG.kimg=km;const tm_=new Image();tm_.onload=()=>{DG.tok=true;};dgSrc(tm_,DG,'death');DG.timg=tm_;/* new 16-facing sheets (128 px): dig 12 frames, kick 10 frames, death 12 frames *//* arms-only digging sheet: 8 facings x 8 frames */}
 for(const n in DGDEF)dgLoad(dgOfName(n));
