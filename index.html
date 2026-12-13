@@ -843,7 +843,7 @@ const TRAPS=[
 const DISTRICTS=[
  {k:'heal',n:'Hatchery',c:200,d:'Stand on it for 3 seconds to heal back to full health in one go, with a happy chick cheep. It holds up to 3 charges, uses 1 per heal and regains 1 charge every minute. Only you can use it.'},
  {k:'armoury',n:'Armoury',c:0,d:'Free, and only one fits in a lair. Build up to 3 loadouts in the main menu. During a match, step onto the Armoury and press the bomb / slap switch key to cycle between them. A weapon you did not carry yet is filled from what you own. Only you can use it.'},
- {k:'supply',n:'Workshop',c:250,d:'Stand on it to restock your weapons. Your waypoint no longer does this. Only you can use it.'},
+ {k:'supply',n:'Workshop',c:250,d:'Stand on it to restock your weapons and bombs. Bombs do not come back when they explode: this is the only way to refill them. Only you can use it.'},
  {k:'wgas',n:'Propeller Root',c:300,d:'The roots spin and blow it clear: gas can never enter your lair. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
  {k:'wwat',n:'Water Mote',c:300,d:'A moat around the lair: water can never enter it. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
  {k:'wlav',n:'Bottomless Pit',c:300,d:'Lava drains away into the dark: it can never enter your lair. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'}];
@@ -1102,7 +1102,7 @@ addEventListener('resize',resizeView);addEventListener('orientationchange',()=>s
 function touchRefresh(){const p=MYP();if(!p||!p.human||!p.sel)return;
   touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span');
     if(a=='r')return;
-    if(a=='b'){const k=p.base=='slap'?'slap':'bomb';if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):Math.max(0,p.max-p.bombs);b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
+    if(a=='b'){const k=p.base=='slap'?'slap':'bomb';if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):bleft(p);b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
     else{const k=p.sel[a=='c'?'main':a=='f'?'sec':'buff'];if(!k){img.removeAttribute('src');img.dataset.k='';sp.textContent='';b.style.opacity=.25;return;}const n=p.ammo[k]||0;if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent='x'+n;b.style.opacity=n>0&&p.alive?1:.4;}});}
 function touchUpdate(){const on=tchOn()&&cv.style.display!=='none';touchEl.style.display=on?'flex':'none';document.body.classList.toggle('touch',on);if(!on)joyRelease();else touchRefresh();applyTouchStyle();resizeView();}
 setInterval(()=>{if(touchEl.style.display!=='none')touchRefresh();},250);
@@ -1189,7 +1189,7 @@ function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.leng
     const p={x,y,i,human:i<h,bxp:i<h?0:(()=>{const L=1+Math.floor(Math.random()*(lvlOf((S.xp&&S.xp[0])|0)+3)),a=xpCum(L),b=xpCum(L+1);return a+Math.floor(Math.random()*(b-a));})(),base:i<h?'slap':'bomb',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx:0,fy:1,rl:2,rt:0,hearts:[],ammo:{},load:{}};
     if(p.human){const v=S.inv[i];const lo=loOf(i);p.lo=lo.map(sl=>({main:eqSN(i,sl,'main'),sec:eqSN(i,sl,'sec'),buff:eqS(i,sl,'buff')}));p.lc=S.lc[i]|0;p.sel=p.lo[p.lc];p.carry={};
       for(const c in p.sel){const k=p.sel[c];if(!k)continue;const n=c=='buff'?capP(i,k):Math.min(capP(i,k),v[k]||0);p.ammo[k]=p.load[k]=n;p.carry[k]=n;}
-      {const nb=Math.min(CAP.bomb,v.bomb||0),nr=0,nf=flLvl(i);if(nb>0){p.max=Math.min(5,p.max+nb);p.gb=nb;}if(nr>0){p.r+=nr;p.gr=nr;}if(nf>0)p.fl=nf;if(v.shield>0)p.sh=1;}}
+      {const nb=Math.min(CAP.bomb,v.bomb||0),nr=0,nf=flLvl(i);if(nb>0){p.max=Math.min(5,p.max+nb);p.gb=nb;}if(nr>0){p.r+=nr;p.gr=nr;}if(nf>0)p.fl=nf;if(v.shield>0)p.sh=1;}p.bsup=Math.min(5,p.max);}
     if(!p.human){const pick=t=>{const l=WEAPONS.filter(w=>w.t==t&&w.k!='burrow');return l[Math.floor(Math.random()*l.length)];};
       const ch=[pick('main'),pick('sec'),WEAPONS.find(w=>w.k==CHARS[CHR[i]].buff)];p.sel={main:ch[0].k,sec:ch[1].k,buff:ch[2].k};let m=1000,g2=0;
       while(g2++<200){const ok=ch.filter(w=>w.c<=m&&(p.ammo[w.k]||0)<capOf(w.k));if(!ok.length)break;const w=ok[Math.floor(Math.random()*ok.length)];m-=w.c;p.ammo[w.k]=(p.ammo[w.k]||0)+1;p.load[w.k]=p.ammo[w.k];}}
@@ -1389,9 +1389,11 @@ function flLvl(i){const o=Math.min(CAP.fat_leg,(S.inv[i]||{}).fat_leg||0),c=S.fl
 function bsBtn(i,t){if(t.k=='fat_leg'&&((S.inv[i]||{}).fat_leg>0)){const o=S.inv[i].fat_leg;return '<span class="flsel">Active level: <button data-fl="-1:'+i+'">-</button> <b>'+flLvl(i)+'</b> / '+o+' <button data-fl="1:'+i+'">+</button></span>';}return t.k=='backspin'&&((S.inv[i]||{}).backspin>0)?'<button data-bs="'+i+'">'+((S.bsOff&&S.bsOff[i])?'Equip':'Equipped - click to unequip')+'</button>':'';}
 document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('[data-fl]');if(f){const[d,pi]=f.dataset.fl.split(':').map(Number);S.flSel=S.flSel||[null,null];S.flSel[pi]=Math.max(0,Math.min(S.inv[pi].fat_leg||0,flLvl(pi)+d));try{save();}catch(x){}try{shop();renderLair();}catch(x){}return;}const b=e.target.closest&&e.target.closest('[data-bs]');if(!b)return;const i=+b.dataset.bs;S.bsOff=S.bsOff||[0,0];S.bsOff[i]=S.bsOff[i]?0:1;try{save();}catch(x){}try{shop();renderLair();}catch(x){}});
 function baseUse(p){if(hasBack(p)){const sb=G.bombs.find(b=>b.sl&&(b.sl.kb===p||b.sl.ig===p));if(sb){sb.sl=null;sb.ox=sb.oy=0;note(p.x,p.y,'Backspin!','#7df9ff');sfx('stone',sb.x,sb.y,false);return;}}if(p.base=='slap'){if(!p.alive||G.over||p.chk>0||p.dash||p.ug||p.sc>0)return;if(slapHit(p))p.sc=CD.slap;return;}if(!kick(p))place(p);}
+/* Human imps carry a limited bomb stock (bsup): placing uses one, exploding gives nothing back; only the Workshop refills it, up to the capacity (max, 5 at most). */
+const bcap=p=>Math.min(5,p.max),bleft=p=>p.bsup!==undefined?p.bsup:Math.max(0,p.max-p.bombs);
 function bombOut(p){if(p.human&&p.base=='bomb'&&!G.camp&&!G.hold){p.base='slap';note(p.x,p.y,'Out of bombs: Slap','#ffd23f');}}
-function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&p.bombs>=Math.min(5,p.max)){bombOut(p);return false;}if(!p.alive||p.ug||p.chk>0||bombAt(p.x,p.y)||G.water[p.y][p.x])return false;
-  const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4,r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p};G.bombs.push(nb);p.lb=nb;p.bombs++;if(p.bombs>=Math.min(5,p.max))bombOut(p);return true;}
+function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&(p.bombs>=Math.min(5,p.max)||(p.bsup!==undefined&&p.bsup<=0))){bombOut(p);return false;}if(!p.alive||p.ug||p.chk>0||bombAt(p.x,p.y)||G.water[p.y][p.x])return false;
+  const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4,r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p};G.bombs.push(nb);p.lb=nb;p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=Math.min(5,p.max)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
 const PURSE_MAX=1250,purseSlow=p=>Math.min(.3,.03*Math.floor((p.bag||0)/100));
 function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=t;note(p.x,p.y,'Purse full! $'+PURSE_MAX,'#ff9a3c');}}
 function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&o.i===G.own[y][x])))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else sfx(c==2?'dirt':'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
@@ -1801,7 +1803,7 @@ function update(dt){
     for(const q of G.dist)if(q.o===p&&q.x==p.x&&q.y==p.y&&!p.ug){
       if(q.k=='heal'){if(q.ch===undefined)q.ch=3;if(p.hp<100&&q.ch>=1){if(!(p.hacc>0))bubStart(p);p.hacc=(p.hacc||0)+dt;q.pr=Math.min(1,p.hacc/3);if(p.hacc>=3){p.hacc=0;q.pr=0;bubStop(p);const am=100-p.hp;p.hp=100;q.ch--;chickSfx(p.x,p.y);note(p.x,p.y,'Healed +'+Math.round(am),'#7dffa8');}}else{p.hacc=0;q.pr=0;bubStop(p);}}
       else if(q.k=='armoury'){if(!p.armH){p.armH=1;note(p.x,p.y,'Armoury: press the switch key to change loadout','#ff8a7a');armSfx(p.x,p.y);}}
-      else if(q.k=='supply'){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(p.wsk!==q){p.wsk=q;workSfx(p.x,p.y);}if(rf)note(p.x,p.y,'Restocked!','#9fe870');}}
+      else if(q.k=='supply'){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(p.bsup!==undefined&&p.bsup<bcap(p)){p.bsup=bcap(p);rf=true;}if(p.wsk!==q){p.wsk=q;workSfx(p.x,p.y);}if(rf)note(p.x,p.y,'Restocked!','#9fe870');}}
     const ml=G.lairs[p.i];
     if(ml&&p.x==ml.x&&p.y==ml.y&&G.time<=15&&!p.ug){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(rf){note(p.x,p.y,'Portal restock!','#9fe870');workSfx(p.x,p.y);}}
     if(ml&&p.x==ml.x&&p.y==ml.y){if((p.bag||0)>0){const bv=p.bag;p.cash+=bv;p.bk=(p.bk||0)+bv;p.bag=0;note(p.x,p.y,'Banked $'+bv,'#ffd23f');coinSfx(100,p.x,p.y);}
@@ -1813,7 +1815,7 @@ function update(dt){
     if(t>=0&&G.tr[t].m&&!G.camp){G.tr.splice(t,1);mimicReveal(p.x,p.y,p);}else if(t>=0){const gv=Math.round(G.tr[t].v*(p.gd>0?1.5:1));if((p.bag||0)+gv<=PURSE_MAX){p.bag=(p.bag||0)+gv;p.hv=(p.hv||0)+gv;coinSfx(G.tr[t].v,p.x,p.y);if(G.camp&&G.camp<4){p.cash+=gv;p.bk=(p.bk||0)+gv;p.bag-=gv;G.cp.coins++;note(p.x,p.y,'+$'+gv,'#ffd23f');}G.tr.splice(t,1);}else purseFull(p);}
     {const ci=p.ug?-1:(G.chests||[]).findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.chests[ci],am=Math.min(c.v,PURSE_MAX-(p.bag||0));if(am>0){p.bag=(p.bag||0)+am;if(c.o!==p){p.chIn=(p.chIn||0)+am;if(c.o)c.o.chOut=(c.o.chOut||0)+am;}c.v-=am;note(p.x,p.y,'+$'+am+' chest','#ffd23f');chestSfx(p.x,p.y);if(c.v<=0)G.chests.splice(ci,1);else purseFull(p);}else purseFull(p);}}
     const u=p.ug?-1:G.pu.findIndex(u=>u.x==p.x&&u.y==p.y);
-    if(u>=0&&G.pu[u].k=='s'){p.sp=.095;G.pu.splice(u,1);note(p.x,p.y,'Boots! You run faster','#7dffa8');coinSfx(100,p.x,p.y);}else if(u>=0){const isB=G.pu[u].k=='b';if(isB?(p.gb||0)<5&&p.max<5:(p.gr||0)<3){if(isB){p.max++;p.gb=(p.gb||0)+1;}else{p.r++;p.gr=(p.gr||0)+1;}G.pu.splice(u,1);}}
+    if(u>=0&&G.pu[u].k=='s'){p.sp=.095;G.pu.splice(u,1);note(p.x,p.y,'Boots! You run faster','#7dffa8');coinSfx(100,p.x,p.y);}else if(u>=0){const isB=G.pu[u].k=='b';if(isB?(p.gb||0)<5&&p.max<5:(p.gr||0)<3){if(isB){p.max++;p.gb=(p.gb||0)+1;if(p.bsup!==undefined)p.bsup++;}else{p.r++;p.gr=(p.gr||0)+1;}G.pu.splice(u,1);}}
     if(!p.ug){const hl=holeAt(p.x,p.y),hk=p.x+','+p.y;
       if(hl){if(p.onHole!==hk){const o=hl.o;if(o&&G.grid[o.y]&&G.grid[o.y][o.x]===0&&!bombAt(o.x,o.y)&&!(G.mons||[]).some(m=>m.alive&&m.k=='mol'&&m.st!='up'&&m.x==o.x&&m.y==o.y)){sfx('tele',p.x,p.y);p.x=o.x;p.y=o.y;p.onHole=o.x+','+o.y;sfx('tele',p.x,p.y);}else p.onHole=hk;}}else p.onHole=null;}
     p.cd-=dt;if(p.human&&freeOK(p)){freeStep(p,dt);continue;}p.free=false;if(p.cd>0||G.over||p.dash)continue;
@@ -3077,7 +3079,7 @@ function drawSkillBar(p){
     hudTx(key,x+4,sy+11,'bold 9px "Trebuchet MS",sans-serif','#e3d3bb');
     if(act)hudTx(Math.ceil(actT)+'s',x+4,sy+SW-5,'bold 10px "Trebuchet MS",sans-serif','#ffd0d8');
     hudTx(cnt,x+SW-4,sy+SW-5,'bold 13px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');};
-  const sl=p.base=='slap',bk=sl?'slap':'bomb',left=Math.max(0,p.max-p.bombs);
+  const sl=p.base=='slap',bk=sl?'slap':'bomb',left=bleft(p);
   slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[bk],sl?(p.sc>0?'':'ready'):'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&left<=0);
   sx+=SW+SG;g.fillStyle='rgba(138,114,88,.45)';g.fillRect(sx-SG/2-1,sy+4,2,SW-8);
   ['main','sec','buff'].forEach((cat,s)=>{const k=p.sel&&p.sel[cat];if(!k){sx+=SW+GP;return;}const n=p.ammo[k]||0,bt=p.ug?p.ug.t:p.dig>0?p.dig:0,act=cat=='buff'&&bt>0;
