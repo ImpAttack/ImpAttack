@@ -1779,7 +1779,7 @@ function listener(){if(ONM.guest){const m=G.ps[ONM.me];if(m&&m.alive)return m;}c
   return G.ps.find(q=>q.human&&inGame(q))||G.ps[0];}
 function specCycle(d){const al=G.ps.filter(q=>q.alive);if(!al.length)return;let k=al.findIndex(q=>q.i==G.spec);if(k<0)k=0;G.spec=al[(k+d+al.length)%al.length].i;}
 function kill(p,by){ghostSpawn(p);dieSfx(p);p.alive=false;p.cr=0;p.chk=p.spd=p.prt=p.cn=p.stk=p.tp=p.rg=p.gd=p.mg=0;p.dis=null;
-  {const bv=p.bag||0;p.bag=0;if(bv>0){(G.chests=G.chests||[]).push({x:p.x,y:p.y,v:bv,o:p});chestSfx(p.x,p.y);note(p.x,p.y,'Chest dropped! $'+bv,'#ffd23f');}}if(p.hearts.length)heartSfx(1,p.x,p.y);p.hearts=[];if(by&&by!==p){by.cash+=150;by.ks=(by.ks||0)+1;xpAdd(by,10);}
+  {const bv=p.bag||0;p.bag=0;if(bv>0){(G.chests=G.chests||[]).push({x:p.x,y:p.y,v:bv,o:p});chestSfx(p.x,p.y);note(p.x,p.y,'Chest dropped! $'+bv,'#ffd23f');}}if(p.hearts.length)heartSfx(1,p.x,p.y);p.hearts=[];if(by&&by!==p){by.cash+=150;by.ks=(by.ks||0)+1;xpAdd(by,25);}
   if(p.rl>0){p.rt=[5,10][2-p.rl];p.rl--;}else p.rt=0;
   if(G.lairs[p.i]){p.x=G.lairs[p.i].x;p.y=G.lairs[p.i].y;}}
 function respawn(p){p.rt=0;p.dig=0;p.ug=null;p.dash=null;p.alive=true;p.hp=100;p.inv=2;p.sh=0;p.cd=0;respSfx(p);}
@@ -1844,7 +1844,7 @@ function update(dt){
     const ml=G.lairs[p.i];
     if(ml&&p.x==ml.x&&p.y==ml.y&&G.time<=15&&!p.ug){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(rf){note(p.x,p.y,'Portal restock!','#9fe870');workSfx(p.x,p.y);}}
     if(ml&&p.x==ml.x&&p.y==ml.y){if((p.bag||0)>0){const bv=p.bag;p.cash+=bv;p.bk=(p.bk||0)+bv;p.bag=0;note(p.x,p.y,'Banked $'+bv,'#ffd23f');coinSfx(100,p.x,p.y);}
-      if(p.hearts.length){for(const j of p.hearts){G.steals.push({from:j,to:p.i});const vv=G.ps[j],vl=G.lairs[j];if(vv.rl>0){vv.rl--;note(vl.x,vl.y,NAMES[j]+': respawn lost!','#ff6b6b');}else if(!vv.alive&&vv.rt>0){vv.rt=0;note(vl.x,vl.y,NAMES[j]+' is out!','#ff6b6b');}}heartSfx(1,p.x,p.y);note(p.x,p.y,'Hearts delivered!','#ff6b8a');xpAdd(p,10*p.hearts.length);p.hearts=[];}}
+      if(p.hearts.length){for(const j of p.hearts){G.steals.push({from:j,to:p.i});const vv=G.ps[j],vl=G.lairs[j];if(vv.rl>0){vv.rl--;note(vl.x,vl.y,NAMES[j]+': respawn lost!','#ff6b6b');}else if(!vv.alive&&vv.rt>0){vv.rt=0;note(vl.x,vl.y,NAMES[j]+' is out!','#ff6b6b');}}heartSfx(1,p.x,p.y);note(p.x,p.y,'Hearts delivered!','#ff6b8a');xpAdd(p,25*p.hearts.length);p.hearts=[];}}
     for(const l of G.lairs)if(l.i!==p.i&&p.x==l.x&&p.y==l.y&&inGame(G.ps[l.i])&&!p.hearts.includes(l.i)&&!(p.sto&&p.sto.includes(l.i))){p.hearts.push(l.i);(p.sto=p.sto||[]).push(l.i);heartSfx(0,p.x,p.y);note(p.x,p.y,NAMES[l.i]+': heart stolen!',COL[l.i]);}
     if(!p.ug&&!G.camp&&G.tch){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
       if(c.mim){mimicReveal(c.x,c.y,p,true);}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
@@ -2267,7 +2267,7 @@ function drawNpcs(){const t=performance.now()/1000;
 
 /* ======== § CAVE CREATURES ======== */
 /* ===== Cave creatures ===== */
-const MON={rat:{hp:25,rw:10,xp:1,nm:'Cave Rat'},bee:{hp:25,rw:15,xp:1,nm:'Bomb Beetle'},spi:{hp:25,rw:25,xp:2,nm:'Spitter Spider'},bat:{hp:25,rw:25,xp:2,nm:'Gas Bat'},mol:{hp:25,rw:60,xp:2,nm:'Mole Digger'},gol:{hp:150,rw:150,xp:3,nm:'Rock Golem'}};
+const MON={rat:{hp:25,rw:10,xp:2,nm:'Cave Rat'},bee:{hp:25,rw:15,xp:2,nm:'Bomb Beetle'},spi:{hp:25,rw:25,xp:4,nm:'Spitter Spider'},bat:{hp:25,rw:25,xp:4,nm:'Gas Bat'},mol:{hp:25,rw:60,xp:4,nm:'Mole Digger'},gol:{hp:150,rw:150,xp:6,nm:'Rock Golem'}};
 /* XP earned in a match is kept on the imp (p.xpe) and paid out when the match ends */
 function xpAdd(p,n){if(!p||!p.human||!(n>0))return;p.xpe=(p.xpe|0)+n;try{note(p.x,p.y,'+'+n+' XP','#7dd3ff');}catch(e){}}
 const monAt=(x,y)=>G&&G.mons&&G.mons.some(m=>m.alive&&m.k!='bat'&&!(m.k=='mol'&&m.st!='up')&&m.x==x&&m.y==y);
