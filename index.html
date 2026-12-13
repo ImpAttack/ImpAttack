@@ -1204,6 +1204,11 @@ function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.leng
 /* ======== § AUDIO ======== */
 const rv=()=>[25,25,25,50,50,75,100][Math.floor(Math.random()*7)];
 let AC=null,muted=false,NB=null,FXG=null;const lastT={};
+/* audio: every sound/music file also ships as a much smaller .opus next to the .wav/.mp3. Browsers that can play Ogg Opus use it; others (or a missing .opus) get the original file. */
+var OPUSOK=(function(){try{return !!document.createElement('audio').canPlayType('audio/ogg; codecs="opus"');}catch(e){return false;}})();
+function aurl(u){return OPUSOK?u.replace(/\.(wav|mp3)$/,'.opus'):u;}
+(function(){const f0=window.fetch;window.fetch=function(u,o){if(OPUSOK&&typeof u==='string'&&/^[A-Za-z0-9_]+\/[A-Za-z0-9_]+\.(wav|mp3)$/.test(u))return f0.call(window,aurl(u),o).then(r=>r.ok?r:f0.call(window,u,o),()=>f0.call(window,u,o));return f0.apply(window,arguments);};})();
+function mkAudio(u){const a=new Audio(aurl(u));if(aurl(u)!==u){let fb=0;a.addEventListener('error',()=>{if(!fb){fb=1;a.src=u;}});}return a;}
 function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const real=AC.destination;FXG=AC.createGain();FXG.connect(real);Object.defineProperty(AC,'destination',{get:()=>FXG});applyVol();}if(AC.state=='suspended')AC.resume();loadSteps();loadCoins();loadHurt();loadDie();loadDigs();loadStones();loadHeart();loadResp();loadWets();loadMush();loadSlap();loadBub();loadCave();loadBomb();loadZap();loadCreep();loadChick();loadWork();loadGas();loadGold();loadLava();loadKnight();loadChest();loadArm();}catch(e){}return AC;}
 const IMPIMG=[];const impImg=i=>IMPIMG[i]||(IMPIMG[i]=Object.assign(new Image(),{src:IMP[i]}));/* per-imp icon image, kept outside the player object so it is never sent over the network or wiped by a snapshot */
 let STEPS=[],COINS=[],HURT=[],DIE=[],DIGS=[],STONES=[];
@@ -1259,7 +1264,7 @@ let MUS=null,musLast=-1;
 function musicNext(){
   let i;do{i=Math.floor(Math.random()*5);}while(i===musLast);musLast=i;
   if(MUS){MUS.onended=null;MUS.pause();}
-  MUS=new Audio('music/drips'+i+'.mp3');MUS.volume=Math.min(1,.24*S.vol.m*S.vol.mu);MUS.muted=muted;
+  MUS=mkAudio('music/drips'+i+'.mp3');MUS.volume=Math.min(1,.24*S.vol.m*S.vol.mu);MUS.muted=muted;
   MUS.onended=()=>{if(G&&!G.over&&MUS)musicNext();};
   MUS.play().catch(()=>{});}
 function musicStop(){if(MUS){MUS.onended=null;MUS.pause();MUS=null;}}
@@ -4461,7 +4466,7 @@ var MM={a:null};
 (function(){if(S.mmus===undefined)S.mmus=1;const sel=document.getElementById('mm');if(sel){sel.value=S.mmus?'1':'0';sel.onchange=()=>{S.mmus=sel.value=='1'?1:0;try{save();}catch(e){}mmTick();};}})();
 function mmTick(){try{const menu=document.getElementById('menu'),shown=menu&&!menu.classList.contains('hide'),want=shown&&S.mmus!==0&&!muted&&!(typeof paused!=='undefined'&&paused);
   if(!want){if(MM.a&&!MM.a.paused)MM.a.pause();return;}
-  if(!MM.a){MM.a=new Audio('music/menu.mp3');MM.a.loop=true;MM.a.preload='auto';}
+  if(!MM.a){MM.a=mkAudio('music/menu.mp3');MM.a.loop=true;MM.a.preload='auto';}
   MM.a.volume=Math.min(1,.41*S.vol.m*S.vol.mu);if(MM.a.paused)MM.a.play().catch(()=>{});}catch(e){}}
 setInterval(mmTick,500);
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,mmTick,{passive:true}));
