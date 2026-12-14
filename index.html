@@ -2000,7 +2000,7 @@ var TYS=.94,CAMA=70;
 function draw(){
   {const ca=S.cam===55?55:70;if(ca!==CAMA){CAMA=ca;TYS=Math.sin(ca*Math.PI/180);FACEH=Math.round(15*WALLK*Math.cos(ca*Math.PI/180)/.342);for(const k in FACES)delete FACES[k];}}
   g.setTransform(KS,0,0,KS,0,0);
-  g.fillStyle=G&&G.camp?'#000':'#07080b';g.fillRect(0,0,VW,VH);
+  g.fillStyle='#000';g.fillRect(0,0,VW,VH);
   if(!G)return;
   const cx=Math.round(G.cam.x),cy=Math.round(G.cam.y);
   g.save();g.scale(Z,Z*TYS);{const sk=tremShake();g.translate(-cx+sk[0],-cy+sk[1]);}g.fillStyle='#1d2430';g.fillRect(0,0,W*T,H*T);
@@ -2060,6 +2060,8 @@ function draw(){
   g.globalAlpha=1;g.restore();
   drawLighting(cx,cy);
   if(G.fogOn){g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);fogLayer(x0,x1,y0,y1);g.restore();}
+  /* out of bounds is pure black, like the fog of war (drawn after the ambient light tint, which would otherwise colour it) */
+  {g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);g.fillStyle='#000';const M_=W*T,N_=H*T,B_=6000;g.fillRect(-B_,-B_,M_+2*B_,B_);g.fillRect(-B_,N_,M_+2*B_,B_);g.fillRect(-B_,0,B_,N_);g.fillRect(M_,0,B_,N_);g.restore();}
   const hud2=8,tl=Math.max(0,Math.ceil(G.time));
   if(!G.over&&G.time>10&&G.time<=15&&G.ps.some(q=>q.human)){g.save();g.textAlign='center';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#000';g.font='bold 22px sans-serif';g.fillStyle='#9fe870';const tx='LAST 15 SECONDS: step into your portal to leave with your loot';g.strokeText(tx,VW/2,VH*.26);g.fillText(tx,VW/2,VH*.26);g.restore();}
   if(!G.over&&G.time>0&&G.time<=30&&(G.time<=10||G.time>25)){const last=G.time<=10,n=Math.ceil(G.time),pl=.5+.5*Math.sin(performance.now()/(last?90:220));
@@ -2347,7 +2349,7 @@ var NPT=null;
 function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;
   if(!c.img){c.img=new Image();c.img.onload=()=>{c.ok=1;c.nw=Math.round(c.img.width/c.S)-1;};avifSrc(c.img,c.u);}
   if(!c.ok)return false;
-  const dx=m.rx-(m.lx===undefined?m.rx:m.lx),dy=m.ry-(m.ly===undefined?m.ry:m.ly);m.lx=m.rx;m.ly=m.ry;
+  /* own tracker (slx/sly): the grid-gliding monsters (golem) already use lx/ly for their cell, which made the sprite think it moved backwards, very fast */const dx=m.rx-(m.slx===undefined?m.rx:m.slx),dy=m.ry-(m.sly===undefined?m.ry:m.sly);m.slx=m.rx;m.sly=m.ry;
   const d=Math.hypot(dx,dy);
   if(d>.0008&&d<2){m.sfx=dx/d;m.sfy=dy/d;m.dph=(m.dph||0)+d/c.st;m.mvT=performance.now();}
   else if(m.sfx===undefined){m.sfx=m.fx||1;m.sfy=m.fy||0;}
