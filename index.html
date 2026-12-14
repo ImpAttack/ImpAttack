@@ -81,6 +81,7 @@ button.slot{cursor:pointer;color:var(--ink);font:inherit;font-size:.8rem}button.
 .portrait{display:flex;gap:14px;align-items:center;justify-content:center;margin:4px 0}.portrait h3{margin:0 0 2px;font-size:1.3rem}
 .slot{width:124px;padding:8px;border-radius:8px;background:var(--panel);border:2px solid #2a2422;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.8rem}.slot img{width:44px;height:44px}.slot small{color:#a39a93}
 .ups{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:.8rem;color:#cfc6be;margin:6px 0}
+.csoon{position:relative;opacity:.8}.csoon .soonb{position:absolute;left:50%;top:34px;transform:translateX(-50%) rotate(-8deg);background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:900;font-size:.85rem;letter-spacing:.08em;padding:4px 10px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
 .eqbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:470px;margin:10px auto 2px;padding:12px 16px;font-size:1.25rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffcf8a;background:linear-gradient(#2a1c12,#170f0a);border:2px solid #f0a04a;border-radius:10px;cursor:pointer;box-shadow:0 0 0 1px #050303,0 0 14px rgba(240,160,74,.35);animation:eqglow 2.4s ease-in-out infinite}
 .eqbtn:hover{background:linear-gradient(#3a2716,#1f150d);color:#fff0d6}
 .eqbtn .eqi{width:26px;height:26px;flex:none}
@@ -2598,7 +2599,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
   else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k),z0=t.t=='buff'||capOf(t.k)<2;return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(capP(i,t.k),capOf(t.k),1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<=0||(cu>0&&own1>cu)?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(cu<0?(S.w[i]<unlockC(t.k)?' disabled':''):(ptsFree(i)<1||cu>=mx?' disabled':''))+'>'+(cu<0?'Unlock $'+unlockC(t.k):'+')+'</button></span>';};
-    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{if(wLocked(t.k))return '<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffb15c;font-weight:bold">Locked: clear campaign level '+CUNL.w[t.k]+'</span></div>';const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
+    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{if(wLocked(t.k))return wSoon(t.k)?'<div class="item clocked csoon"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.45)"><div class="soonb">COMING SOON</div><b>'+t.n+'</b><small>'+(t.d||'')+'</small></div>':'<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffb15c;font-weight:bold">Locked: clear campaign level '+CUNL.w[t.k]+'</span></div>';const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
   pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;}
 
@@ -4042,7 +4043,7 @@ function cScript(c){while(c.q&&c.q.length){const s=c.q[0];
 function newCampaign20(){const M=cMap(29,27,2);cRect(M,10,21,18,25,0);cSet(M,14,20,0);cRect(M,2,3,26,19,0);
   [[4,11],[24,11],[14,3]].forEach(([x,y])=>cRect(M,x,y,x,y+1,3));
   const tr=cTr(M,[[3,4,100],[25,4,100],[3,18,75],[25,18,75]]);
-  const p=cImp(14,23,0,-1,{main:'boulder',buff:'haste',n:{boulder:10,haste:3}});
+  const p=cImp(14,23,0,-1,{main:'boulder',sec:'lava_trap',buff:'haste',n:{boulder:10,lava_trap:3,haste:3}});
   const traps=[[10,15],[18,15],[14,8],[5,6],[23,6],[14,17]].map(([x,y])=>({x,y,k:'spike',o:p,cd:0}));
   cStart(20,M,p,{tr,bank:1,ev:1,traps,dist:[{x:11,y:24,k:'heal',o:p},{x:17,y:24,k:'supply',o:p}]});
   /* five WATER pools; the two plates either side of the middle pool turn a side pool (never the middle one) into lava */
@@ -4053,7 +4054,7 @@ function newCampaign20(){const M=cMap(29,27,2);cRect(M,10,21,18,25,0);cSet(M,14,
 function newCampaign25(){const M=cMap(31,29,2);cRect(M,11,22,19,26,0);cSet(M,15,21,0);cRect(M,2,3,28,20,0);
   [[5,6],[24,6],[5,16],[24,16],[11,11],[18,11]].forEach(([x,y])=>cRect(M,x,y,x+1,y+1,3));
   const tr=cTr(M,[[3,4,100],[27,4,100],[3,19,100],[27,19,100],[15,4,100]]);
-  const p=cImp(15,24,0,-1,{main:'lightning_strike',buff:'stoneskin',n:{lightning_strike:8,stoneskin:4}});
+  const p=cImp(15,24,0,-1,{main:'lightning_strike',sec:'lava_trap',buff:'stoneskin',n:{lightning_strike:8,lava_trap:3,stoneskin:4}});
   const gol=cMon('gol',15,8,{sleep:1,hp:700,max:700});
   /* your ally: an imp bot that fights beside you (Swoop if you are Diggler, otherwise Diggler... see cAllySet) */
   const al=cImp(14,24,0,-1,{});Object.assign(al,{i:1,human:false,cally:1,max:2,r:3,sp:.16,rt:0});
@@ -4334,10 +4335,14 @@ const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,fungal_spores:3
 /* new players start with Diggler only. Skrrt and Glutt were added to the locks later: a save that already has one of them picked keeps it */
 function cunlOn(){if(typeof SRV!=='undefined'&&SRV.acct)return CUNL_ONLINE;return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
 function campCleared(lv){return !!(S.camp&&S.camp.done&&S.camp.done[lv]!==undefined);}
-function cunlGrand(){if(S.cgf){if(!S.cgf.v2){S.cgf.v2=1;try{const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(cn=='Skrrt'||cn=='Glutt')S.cgf.c[cn]=1;save();}catch(e){}}return S.cgf;}const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
+function cunlGrand(){if(S.cgf&&!S.cgf.v3){S.cgf.v3=1;S.cgf.old=1;try{save();}catch(e){}}if(S.cgf){if(!S.cgf.v2){S.cgf.v2=1;try{const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(cn=='Skrrt'||cn=='Glutt')S.cgf.c[cn]=1;save();}catch(e){}}return S.cgf;}const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
   for(const k in CUNL.w)if((inv[k]|0)>0||(cap[k]|0)>0||sl.some(s=>s&&(s.main==k||s.sec==k)))g.w[k]=1;const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(CUNL.c[cn])g.c[cn]=1;}catch(e){}
-  g.v2=1;S.cgf=g;try{save();}catch(e){}return g;}
-function wLocked(k){const lv=CUNL.w[k];return !!lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().w[k];}
+  try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},lo=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);if((S.camp&&S.camp.done&&Object.keys(S.camp.done).length)||Object.keys(inv).some(k=>(inv[k]|0)>0)||Object.keys(cap).some(k=>(cap[k]|0)>0)||lo.some(s=>s&&(s.main||s.sec)))g.old=1;}catch(e){}
+  g.v2=1;g.v3=1;S.cgf=g;try{save();}catch(e){}return g;}
+/* weapons the Dirt Caves (levels 1-25) never use or unlock are 'Coming soon' for NEW players only: a save that already had progress (cgf.old) keeps them all */
+const CAMP_W=new Set(['lightning_strike','boulder','cave_in','lava_trap','quake_stomp']);
+function wSoon(k){const w=WEAPONS.find(x=>x.k==k);return !!w&&(w.t=='main'||w.t=='sec')&&!CAMP_W.has(k)&&cunlOn()&&!cunlGrand().old;}
+function wLocked(k){if(wSoon(k))return true;const lv=CUNL.w[k];return !!lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().w[k];}
 function impLockLv(ci){const n=CHARS[ci]&&CHARS[ci].n,lv=CUNL.c[n];return lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().c[n]?lv:0;}
 function cunlFor(lv){const o=[];for(const k in CUNL.w)if(CUNL.w[k]==lv){const w=WEAPONS.find(x=>x.k==k);o.push((w?w.n:k)+' ('+(w&&w.t=='main'?'Primary':'Secondary')+')');}for(const n in CUNL.c)if(CUNL.c[n]==lv)o.push('the imp '+n);return o;}
 function cunlToast(t){let W=document.getElementById('cunlt');if(!W){W=document.createElement('div');W.id='cunlt';W.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:700;padding:10px 18px;border-radius:8px;z-index:200;pointer-events:none;text-align:center;transition:opacity .2s';document.body.appendChild(W);}
