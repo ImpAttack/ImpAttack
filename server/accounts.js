@@ -34,7 +34,7 @@ const FREEPTS = 3; /* every new player starts with 3 free points */
 const LVMAX = 100, xpCum = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2);
 const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; return L; };
 const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
-const UNLOCK_COST = 500;
+const UNLOCK_COST = 500, UNLOCK_K = { lightning_strike: 5000 }, unlockCost = k => UNLOCK_K[k] || UNLOCK_COST; /* keep in step with UNLOCKK in index.html */
 const PCOST = { backspin: 2, lava_boots: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
 const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
@@ -155,7 +155,7 @@ function alloc(id, ty, k, d) {
   const avail = levelOf(p.xp) - 1 + FREEPTS - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
-    if (d > 0 && cur < 0) { if (p.w < UNLOCK_COST) return { err: 'Unlocking a weapon costs $' + UNLOCK_COST + '.' }; p.w -= UNLOCK_COST; delete p.cap[k]; } /* capacity 0 to 1 is bought with gold */
+    if (d > 0 && cur < 0) { const uc = unlockCost(k); if (p.w < uc) return { err: 'Unlocking ' + (t.n || 'this weapon') + ' costs $' + uc + '.' }; p.w -= uc; delete p.cap[k]; } /* capacity 0 to 1 is bought with gold */
     else if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (1 + cur >= t.cap) return { err: 'Already at the highest capacity.' }; p.cap[k] = cur + 1; }
     else if (cur == 0) { return { err: 'A weapon you have unlocked cannot go back to capacity 0.' }; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if ((p.inv[k] || 0) > cur) return { err: 'You hold more of it than that. Use some first.' }; if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }
