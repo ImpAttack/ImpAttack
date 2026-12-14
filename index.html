@@ -4205,7 +4205,9 @@ function onmRes(v){if(v&&typeof v=='object'){if(Array.isArray(v)){for(let i=0;i<
 function onmApply(m){
   const d=m.d||{};
   if(!G){if(!d.grid||!d.ps)return;G={cam:{x:0,y:0},spec:-1,ps:[]};}
-  if(d.ps){const ps=G.ps;d.ps.forEach((pd,i)=>{let o=ps[i];if(!o)o=ps[i]={};for(const k in o)delete o[k];Object.assign(o,pd);});ps.length=d.ps.length;}
+  if(d.ps){const ps=G.ps;d.ps.forEach((pd,i)=>{let o=ps[i];if(!o)o=ps[i]={};const ox=o.rx,oy=o.ry;for(const k in o)delete o[k];Object.assign(o,pd);
+    /* snapshots arrive 15-30 times a second: glide the drawn position toward the new one every frame instead of jumping (see onmGuestTick) */
+    if(ONM.guest&&pd.rx!==undefined&&ox!==undefined&&Math.abs(pd.rx-ox)<2.5&&Math.abs(pd.ry-oy)<2.5){o._tx=pd.rx;o._ty=pd.ry;o.rx=ox;o.ry=oy;}});ps.length=d.ps.length;}
   for(const k in d){if(k=='ps'||ONSKIP[k])continue;if((ONM.kq[k]||0)>m.q)continue;ONM.kq[k]=m.q;G[k]=d[k];}
   if(d.ps){for(const o of G.ps)onmRes(o);}
   if(G.gas&&G.grid&&!ONM.host)try{if(!(G.gl instanceof Set)||d.gas)gasRebuild();}catch(e){}/* the gas cloud set is derived data (a Set does not travel as JSON): rebuild it on the receiving side so the gas is visible */
@@ -4222,6 +4224,7 @@ function onmVec(){const k=KEYS[0];let ix=(down[k.r]?1:0)-(down[k.l]?1:0),iy=(dow
 function onmGuestTick(dt){
   const hp=ONL.peers[0];
   if(!G){return;}
+  {const k=1-Math.exp(-Math.min(dt,.05)*20);for(const p of G.ps)if(p&&p._tx!==undefined&&p.rx!==undefined){p.rx+=(p._tx-p.rx)*k;p.ry+=(p._ty-p.ry)*k;}}
   try{follow(false);}catch(e){}
   if(G.fogInit)try{updateFog();}catch(e){}
   ONM.ia+=dt;if(ONM.ia<.033)return;
@@ -4377,6 +4380,9 @@ if(DED){(function(){
       else if(m.leave!==undefined){const p=ONL.peers.find(q=>q.n==m.leave);if(p){p.st='closed';if(!ONM.active)ONL.peers=ONL.peers.filter(q=>q!==p);}dedLob();}return;}
     const p=ONL.peers.find(q=>q.n==cid);if(p&&ONL.onmsg)ONL.onmsg(p,m);};
   ws.onclose=()=>{try{window.close();}catch(e){}};
+  /* engine health: report to the server log when the match loop falls behind (frames much longer than 16 ms) */
+  {let lt=performance.now(),mx=0,sm=0,n=0,t0=lt;(function w(){requestAnimationFrame(w);const t=performance.now(),d=t-lt;lt=t;if(d>mx)mx=d;sm+=d;n++;
+    if(t-t0>10000){if(G&&!G.over&&(mx>100||sm/n>24))try{dedCtl({lag:{avg:+(sm/n).toFixed(1),max:Math.round(mx)}});}catch(e){}mx=sm=n=0;t0=t;}})();}
   const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},xp:rw?rw.xp|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
 })();}
 

@@ -172,6 +172,7 @@ function onHost(ws, code) {
     if (kind === 3) {
       try {
         const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
+        if (c.lag) LOG('room', room.code, 'SLOW engine: frames average', c.lag.avg, 'ms, worst', c.lag.max, 'ms');
         if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); }
         if (Array.isArray(c.result)) for (const r of c.result) { // match finished: pay the accounts
           const id = room.accts.get(r.cid); if (!id) continue;
