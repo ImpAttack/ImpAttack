@@ -3579,13 +3579,17 @@ const chEl=document.getElementById('chold'),cbEl=document.getElementById('chbd')
 function setHold(cat,title,txt,opts){G.hold=Object.assign({cat},opts||{});const a={base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[cat];document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a==a));
   const kn=cat=='cycle'?keyName(KEYS[0].w):(cat=='base'||cat=='drop'||cat=='kick')?keyName(KEYS[0].b):cat=='buff'?keyName(KEYS[0].z):keyName(KEYS[0][a]);chEl.innerHTML='<b>'+title+'</b>'+txt+(txt?'<br>':'')+'Press <i>'+kn+'</i> or tap the glowing button.';chEl.style.display=cbEl.style.display='block';}
 const hiHas=k=>!!(G&&G.hold&&(G.hold.cat==k||(G.hold.hi||'').split(',').includes(k)));
-function setTimedHold(hi,title,txt,secs){G.hold={cat:'none',t:secs,hi};document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a=='c'&&hi.split(',').includes('main')));chEl.innerHTML='<b>'+title+'</b>'+txt+'<br><span style="opacity:.8">Continuing in <i id="chsec">'+secs+'</i></span>';chEl.style.display=cbEl.style.display='block';}
+/* info popups: the game pauses; after 1 second any key, tap, click or gamepad button closes it (secs is no longer used) */
+function setTimedHold(hi,title,txt,secs){G.hold={cat:'none',tap:1,wait:1,hi};document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a=='c'&&hi.split(',').includes('main')));chEl.innerHTML='<b>'+title+'</b>'+txt+'<br><span id="chsec" style="opacity:.85;visibility:hidden">Press any key or tap to continue</span>';chEl.style.display=cbEl.style.display='block';}
+const holdPad=()=>{try{for(const gp of navigator.getGamepads?navigator.getGamepads():[])if(gp&&gp.buttons.some(b=>b.pressed))return 1;}catch(e){}return 0;};
+/* a key or tap that closes a popup is used up, so it does not also fire a weapon or drop a bomb */
+for(const ev of['keydown','pointerdown'])addEventListener(ev,e=>{if(G&&G.camp&&G.hold&&G.hold.tap&&G.hold.wait<=0){clrHold();e.stopImmediatePropagation();e.preventDefault();}},true);
 function clrHold(){G.hold=null;document.querySelectorAll('#tbtns .tb.hl').forEach(b=>b.classList.remove('hl'));chEl.style.display=cbEl.style.display='none';}
 const _slotC=slot;slot=function(p,cat){if(G&&G.hold){if(G.hold.cat!==cat)return;if(cat=='buff')G.cp.mush=1;G.cp.pressed=cat;clrHold();}const k=p.sel&&p.sel[cat],a=k?p.ammo[k]:0;const r=_slotC(p,cat);if(G&&G.camp&&G.camp<4&&cat=='buff'&&k&&p.ammo[k]<a)p.ammo[k]=a;return r;};
 const _baseC=baseUse;baseUse=function(p){let h=null;if(G&&G.hold){h=G.hold;if(h.cat==='base'){if(!h.need||h.need=='slap'){p.base='slap';p.sc=0;G.cp.slapped=1;}clrHold();}else if(h.cat==='drop'||h.cat==='kick'){h=null;}else return;}return _baseC(p);};
 const _placeC=place;place=function(p){if(G&&G.hold){if(G.hold.cat!=='drop')return false;clrHold();const r=_placeC(p);if(r)setHold('kick','PRESS button again to KICK the BOMB','');return r;}return _placeC(p);};
 const _kickC=kick;kick=function(p){if(G&&G.hold){if(G.hold.cat!=='kick')return false;const r=_kickC(p);if(r){clrHold();G.cp.kicked=1;}return r;}return _kickC(p);};
-chEl.onclick=()=>{if(!G||!G.hold||!G.ps[0])return;const c=G.hold.cat;if(c=='cycle')cycleBase(G.ps[0]);else if(c=='base'||c=='drop'||c=='kick')baseUse(G.ps[0]);else slot(G.ps[0],c);};
+chEl.onclick=()=>{if(!G||!G.hold||!G.ps[0]||G.hold.tap)return;const c=G.hold.cat;if(c=='cycle')cycleBase(G.ps[0]);else if(c=='base'||c=='drop'||c=='kick')baseUse(G.ps[0]);else slot(G.ps[0],c);};
 const _cycC=cycleBase;cycleBase=function(p){if(G&&G.hold){const h=G.hold;if(h.cat!=='cycle')return;clrHold();_cycC(p);p.base=h.need=='bomb'?'bomb':'slap';if(h.need=='bomb')setHold('drop','PRESS to DROP BOMB','');return;}return _cycC(p);};
 const cmEl=document.getElementById('cmsg'),cwEl=document.getElementById('cwin');let cmLast='';
 const WINB={};function winLoad(i){if(!AC||WINB[i]!==undefined)return;WINB[i]=0;fetch('win/w'+i+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{WINB[i]=d;}).catch(()=>{});}
@@ -3610,7 +3614,7 @@ function campFail(){if(G.over)return;G.over=true;const lv=G.camp;cmEl.style.disp
 const _updC=update;update=function(dt){
   document.body.classList.toggle('incamp',!!(G&&G.camp));
   if(G&&G.camp&&G.over)return;
-  if(G&&G.camp&&G.hold){if(G.hold.t!==undefined){G.hold.t-=dt;const q=document.getElementById('chsec');if(q)q.textContent=Math.max(1,Math.ceil(G.hold.t));if(G.hold.t<=0)clrHold();}return;}
+  if(G&&G.camp&&G.hold){if(G.hold.tap){const h=G.hold,pd=holdPad();if(h.wait>0){h.wait-=dt;if(h.wait<=0){const q=document.getElementById('chsec');if(q)q.style.visibility='visible';h.pad=pd;}}else if(pd&&!h.pad)clrHold();else if(!pd)h.pad=0;}return;}
   _updC(dt);
   if(!G||!G.camp){if(cmLast){cmEl.style.display='none';cmLast='';}return;}
   const p=G.ps[0],c=G.cp;if(G.over)return;
