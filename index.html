@@ -3618,7 +3618,7 @@ function campPay(lv,p){const S2=S.camp;S2.got=S2.got||{};S2.paid1=S2.paid1||{};c
 function campWin(){if(G.over)return;G.over=true;winPlay();const p=G.ps[0],lv=G.camp,tm=Math.round((performance.now()-G.cp.t0)/1000);
   S.camp=S.camp||{done:{}};const best=S.camp.done[lv];if((p.bag||0)>0){p.cash+=p.bag;p.bag=0;}S.camp.done[lv]=Math.max(best||0,p.cash);if(lv==3)S.camp.lair=1;const stars=campStars(p.cash,G.lvlGold);S.camp.st=S.camp.st||{};S.camp.st[lv]=Math.max(S.camp.st[lv]||0,stars);const paid=campPay(lv,p);S.w[0]+=paid;save();
   cmEl.style.display='none';
-  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==10?'DIRT CAVES CONQUERED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble. Next stop: the Fungus Grotto.'}[lv]||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
+  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==25?'DIRT CAVES CONQUERED!':lv==15?'THE KNIGHT IS DEFEATED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble.',15:'You and Swoop beat the Knight and broke out of the cage.',20:'The Goblin King sank in the lava.',25:'The Golem King has fallen. Next stop: The Kingdom.'}[lv]||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
   cwEl.classList.add('on');document.getElementById('cwgo').onclick=()=>{cwEl.classList.remove('on');G=null;cv.style.display='none';showMenu('Level '+lv+' cleared.');shop();renderLair();touchUpdate();document.getElementById('campb').click();};}
 function campFail(){if(G.over)return;G.over=true;const lv=G.camp;cmEl.style.display='none';if(G.hold)clrHold();
   cwEl.innerHTML='<div class="card"><h2>You died!</h2><p style="margin:8px 0">The cave got you. Try again?</p><div class="row" style="margin-top:14px"><button id="cwre">Retry level</button> <button id="cwmp">Back to the map</button></div></div>';cwEl.classList.add('on');
@@ -3911,11 +3911,38 @@ function cGenLogic(p,c){const L=G.cfg;cWake(p,6);
     if(G.steals.length){campWin();return 1;}}}
 
 /* LEVEL 15: BOSS, the Knight. One swing kills; only fire (bombs, lightning) hurts it */
+/* LEVEL 15: BOSS, the Knight. The Knight cages your imp; Swoop flies in to save you. You fight as Swoop, then break the cage. Clearing it unlocks Swoop.
+   While Swoop is played, slot 0 draws as Swoop and spare slot 7 draws your own imp in the cage; cRestoreChr puts both back. */
+const CAGE={x:13,y:12};var cChrSwap=0;
+function cRestoreChr(){if(!cChrSwap)return;cChrSwap=0;try{assignChars(false);}catch(e){}}
+function cSwapToSwoop(){const me=CHR[0],sw=CHARS.findIndex(c=>c.n=='Swoop');
+  CHR[7]=me;COL[7]=COL[0];BODY[7]=BODY[0];NAMES[7]=NAMES[0];Object.assign(VAR[7],VAR[0]);
+  CHR[0]=sw;BODY[0]=CHARS[sw].body;NAMES[0]='Swoop';cChrSwap=1;try{IMP[0]=mkImpIcon(0);IMP[7]=mkImpIcon(7);}catch(e){}}
+function cageTiles(){const o=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)o.push([CAGE.x+dx,CAGE.y+dy]);return o;}
 function newCampaign15(){const M=cMap(27,27,2);cRect(M,9,20,17,24,0);cSet(M,13,19,0);cRect(M,2,3,24,18,0);
-  [[5,5],[20,5],[5,15],[20,15],[12,10]].forEach(([x,y])=>cRect(M,x,y,x+1,y+1,3));
+  [[5,5],[20,5],[5,15],[20,15]].forEach(([x,y])=>cRect(M,x,y,x+1,y+1,3));
   const tr=cTr(M,[[3,4,100],[23,4,100],[3,17,75],[23,17,75],[13,4,100]]);
-  const p=cImp(13,22,0,-1,{main:'lightning_strike',buff:'haste',n:{lightning_strike:8,haste:3}});
-  cStart(15,M,p,{tr,bank:1,dist:[{x:10,y:23,k:'heal',o:p},{x:16,y:23,k:'supply',o:p}]});G.boss=null;}
+  const p=cImp(CAGE.x,CAGE.y,0,-1,{main:'lightning_strike',buff:'haste',n:{lightning_strike:8,haste:3}});
+  cStart(15,M,p,{tr,bank:1,dist:[{x:10,y:23,k:'heal',o:p},{x:16,y:23,k:'supply',o:p}]});G.boss=null;G.bosses=[];}
+/* the cage: iron bars over the cage tiles, and your own imp standing inside once Swoop takes over */
+{const _dm=drawMinions;drawMinions=function(){_dm.apply(this,arguments);const c=G&&G.camp==15&&G.cp;if(!c||!c.caged)return;
+  if(c.swoop&&!c.free){const x=CAGE.x*T+20,y=CAGE.y*T+20;drawImp(g,x,y,7,0,1,undefined,false);}
+  g.save();g.lineCap='round';
+  for(const[x,y]of cageTiles()){if(G.grid[y][x]!==3)continue;const X=x*T,Y=y*T;
+    g.fillStyle='rgba(20,18,22,.55)';g.fillRect(X,Y,T,T);
+    g.strokeStyle='#2b2b30';g.lineWidth=6;for(let k=0;k<4;k++){g.beginPath();g.moveTo(X+5+k*10,Y-14);g.lineTo(X+5+k*10,Y+T);g.stroke();}
+    g.strokeStyle='#9aa3ad';g.lineWidth=3;for(let k=0;k<4;k++){g.beginPath();g.moveTo(X+5+k*10,Y-14);g.lineTo(X+5+k*10,Y+T);g.stroke();}
+    g.strokeStyle='#6d757e';g.lineWidth=4;g.beginPath();g.moveTo(X,Y-12);g.lineTo(X+T,Y-12);g.moveTo(X,Y+T-4);g.lineTo(X+T,Y+T-4);g.stroke();}
+  g.restore();};}
+/* dialog: each line is a pause popup with the speaker's name; any key or tap moves on */
+const CSPK={knight:['THE KNIGHT','#ff8a6b'],swoop:['SWOOP','#9fe870'],you:['YOU','#7dd3ff'],tip:['','#ffd23f']};
+function cSay(who,txt){const s=CSPK[who],nm=who=='you'?(NAMES[cChrSwap?7:0]||'You').toUpperCase()+' (you)':s[0];
+  setTimedHold('',who=='tip'?txt[0]:'<span style="color:'+s[1]+'">'+nm+'</span>',who=='tip'?txt[1]:'<i style="display:block;font-style:normal;font-size:1.08rem;margin-top:4px">“'+txt+'”</i>');}
+/* runs a queue of steps: [who,text] shows a line, a function acts, a number waits that many seconds of play */
+function cScript(c){while(c.q&&c.q.length){const s=c.q[0];
+    if(typeof s=='number'){c.qw=(c.qw||0)+1/30;if(c.qw<s)return 1;c.qw=0;c.q.shift();continue;}
+    c.q.shift();if(typeof s=='function'){s();continue;}cSay(s[0],s[1]);return 1;}
+  return 0;}
 /* LEVEL 20: BOSS, the Goblin King. Weapons cannot hurt it: traps freeze it, lava kills it */
 function newCampaign20(){const M=cMap(29,27,2);cRect(M,10,21,18,25,0);cSet(M,14,20,0);cRect(M,2,3,26,19,0);
   [[4,11],[24,11],[14,3]].forEach(([x,y])=>cRect(M,x,y,x,y+1,3));
@@ -3933,11 +3960,32 @@ function newCampaign25(){const M=cMap(31,29,2);cRect(M,11,22,19,26,0);cSet(M,15,
   cStart(25,M,p,{tr,bank:1,mons:[gol],dist:[{x:12,y:25,k:'heal',o:p},{x:18,y:25,k:'supply',o:p}]});G.cGol=gol;}
 const cOpenNorth=(x,y0)=>{for(let y=0;y<=y0;y++){G.grid[y][x]=0;G.hp[y][x]=0;}G.exit={x,y:0,dx:0,dy:-1};};
 Object.assign(CLOGIC,{
-  15:(p,c)=>{
-    if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE KNIGHT','A Knight guards the cave to the north. Its sword <b style="display:inline;color:#ff8a6b">KILLS IN ONE SWING</b>, and only fire hurts it: Lightning Strike and bombs. Restock at the Workshop, and use Haste to get away.');return 1;}
-    if(!c.k&&p.y<=18){c.k=1;G.boss=null;G.bosses=[{x:13,y:7,hp:500,max:500,fx:0,fy:1,drop:2.5,alive:true,inv:0,sw:0,sc:0,mv:.6,ban:5,hit:true,chop:false,fl:0,last:null,dead:0,t:0,skin:0}];try{audio();loadKnight();knightSfx(0,13,7);}catch(e){}sfx('boom',13,7,true);
-      setTimedHold('main','THE KNIGHT DROPS IN!','When it lifts its sword, <b style="display:inline;color:#ff8a6b">GET OUT OF REACH</b>: it hits the tiles in front of it and to its sides. Zap it from a distance.');return 1;}
-    if(c.k&&!c.open&&G.bosses.length&&!G.bosses[0].alive){c.open=1;cOpenNorth(13,2);setTimedHold('','KNIGHT SLAIN!','The way north is open.');return 1;}},
+  15:(p,c)=>{const kn=G.bosses[0],cg=cageTiles();
+    if(!c.q0){c.q0=1;c.q=[
+      ['tip',['BOSS: THE KNIGHT','Something big is coming...']],
+      ['knight','HALT, little imp! These caves belong to the Crown, and so does every coin in them!'],
+      ['you','The Crown? I just got here! I was only looking around...'],
+      ()=>{G.bosses=[{x:13,y:6,hp:500,max:500,fx:0,fy:1,drop:2.5,alive:true,inv:0,sw:0,sc:0,mv:.6,ban:5,hit:true,chop:false,fl:0,last:null,dead:0,t:0,skin:0}];try{audio();loadKnight();knightSfx(0,13,6);}catch(e){}sfx('boom',13,6,true);},
+      2.8,
+      ['knight','Looking around? THIEVING, more like! Into the cage with you, vermin!'],
+      ()=>{for(const[x,y]of cg){G.grid[y][x]=3;G.hp[y][x]=99999;}c.caged=1;sfx('stone',CAGE.x,CAGE.y,true);sfx('boom',CAGE.x,CAGE.y,true);note(CAGE.x,CAGE.y-1,'CLANG!','#cfd3da');},
+      .8,
+      ['you','Hey! Let me out of here! HELP!'],
+      ['swoop','Psst! Down here! Hold tight, friend. Nobody cages an imp while Swoop is around!'],
+      ()=>{cSwapToSwoop();c.swoop=1;p.x=13;p.y=22;p.rx=13;p.ry=22;p.fx=0;p.fy=-1;sfx('boom',13,22,true);note(13,21,'SWOOP!','#9fe870');},
+      .6,
+      ['knight','ANOTHER one?! Fine. I will have you BOTH in irons!'],
+      ['swoop','Ha! You have to catch me first, tin can!'],
+      ['tip',['YOU ARE SWOOP!','Swoop is built for speed. Press your <b style="display:inline;color:#9fe870">BUFF (Haste)</b> to dash out of reach when the Knight lifts its sword: <b style="display:inline;color:#ff8a6b">one swing kills</b>. Only fire hurts it, so zap it with <b style="display:inline;color:#7dd3ff">Lightning Strike</b>. The Workshop (right) restocks you and the Hatchery (left) heals you.']],
+      ()=>{c.fight=1;}];}
+    if(!c.swoop){p.x=CAGE.x;p.y=CAGE.y;p.rx=p.x;p.ry=p.y;}
+    if(cScript(c))return 1;
+    /* the cage holds until the Knight is down: its sword cannot break it, and you cannot dig it yet */
+    if(c.caged&&!c.kdead)for(const[x,y]of cg)if(G.grid[y][x]!==3&&!(kn&&kn.alive&&kn.x==x&&kn.y==y)&&!(p.x==x&&p.y==y)){G.grid[y][x]=3;G.hp[y][x]=99999;}
+    if(c.fight&&!c.kdead&&kn&&!kn.alive){c.kdead=1;for(const[x,y]of cg)if(G.grid[y][x]===3)G.hp[y][x]=240;
+      c.q=[['knight','Ugh... beaten... by a... flying rat...'],['swoop','Who are you calling a rat?! Now, let’s get you out of there.'],['tip',['BREAK THE CAGE!','The bars are loose now. Slap or zap every side of the cage to set your imp free.']]];return cScript(c);}
+    if(c.kdead&&!c.free&&cg.every(([x,y])=>G.grid[y][x]!==3)){c.free=1;
+      c.q=[['you','I’m FREE! Thank you, Swoop! That was amazing!'],['swoop','Any time! You know... you’re a good imp to have around. From now on, I’m flying with YOU!'],()=>{campWin();}];return cScript(c);}},
   20:(p,c)=>{const k=G.gk;
     if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE GOBLIN KING','The Goblin King <b style="display:inline;color:#ff8a6b">CANNOT BE HURT</b>, and one hit from its club takes all your gold and kills you. It walks straight at you and never steps around lava.');return 1;}
     if(!c.k&&p.y<=19){c.k=1;G.gk={x:14,y:5,nx:14,ny:5,pr:1,fx:14,fy:5,t:1e9,intro:GK.intro,st:0,sm:0,tgt:null,hoard:0,kills:0,state:'run',dead:0,face:1,prev:null,ph:0,stuck:0};
@@ -3951,10 +3999,10 @@ Object.assign(CLOGIC,{
     if(!c.a2&&gl.alive&&gl.hp<=gl.max/3){c.a2=1;const g2=cMon('gol',4,4,{hp:200,max:200});G.mons.push(g2);c.g2=g2;for(const[x,y]of[[26,4],[3,12],[27,12]])if(G.grid[y][x]===0)G.mons.push(cMon('rat',x,y));setTimedHold('','A SECOND GOLEM!','Another Golem breaks into the arena. Bring them both down!');return 1;}
     if(!c.open&&!gl.alive&&(!c.g2||!c.g2.alive)&&c.a2){c.open=1;cOpenNorth(15,2);setTimedHold('','THE GOLEM KING FALLS!','The Dirt Caves are yours. The way north is open.');return 1;}}});
 for(const lv in CGEN){CLOGIC[lv]=cGenLogic;CSTEPS[lv]=cGenSteps(lv);CADV[lv]=CGEN[lv].goal=='lair'?[(p,c)=>c.hAll]:CGEN[lv].goal=='heart'?[p=>p.hearts.length>0]:[];}
-Object.assign(CSTEPS,{15:[['PREPARE','Restock and heal, then go north into the arena.'],['SLAY THE KNIGHT','Only fire hurts it. Stay out of sword reach!'],['ESCAPE','Run through the exit in the north wall.']],
+Object.assign(CSTEPS,{15:[['CAPTURED!','The Knight has caught you...'],['SLAY THE KNIGHT','Play as Swoop. Only fire hurts it. Use Haste to stay out of sword reach!'],['BREAK THE CAGE','Smash every side of the cage to free your imp.']],
   20:[['PREPARE','Heal, then go north into the arena.'],['LURE THE KING','Get it to walk into a lava pool. Traps freeze it.'],['ESCAPE','Run through the exit in the north wall.']],
   25:[['PREPARE','Restock and heal, then go north into the arena.'],['TOPPLE THE GOLEM KING','Bring down every Golem.'],['ESCAPE','The Dirt Caves are yours! Take the exit north.']]});
-Object.assign(CADV,{15:[p=>p.y<=18,(p,c)=>c.open],20:[p=>p.y<=19,(p,c)=>c.open],25:[p=>p.y<=20,(p,c)=>c.open]});
+Object.assign(CADV,{15:[(p,c)=>c.fight,(p,c)=>c.kdead],20:[p=>p.y<=19,(p,c)=>c.open],25:[p=>p.y<=20,(p,c)=>c.open]});
 /* ======== § CAMPAIGN UNLOCKS ========
    12 weapons unlock one every 5 campaign levels from level 10; 5 imps unlock at the end of each campaign zone.
    Anything a player already owned (bought, capacity raised, or in a loadout) or the imp they already used when this arrived stays theirs.
@@ -3963,7 +4011,7 @@ var CUNL_ONLINE=false;
 /* 5 zones of 25 levels: Dirt Caves 1-25, The Kingdom 26-50, Crystal Deep 51-75, Lava Forge 76-100, The Abyss 101-125.
    Dirt Caves unlocks a weapon every 5 levels from 10; each later zone unlocks 2 weapons (its levels 10 and 20) and an imp at its end. Sett is last. */
 const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,fungal_spores:35,disease:45,stalactite_rain:60,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
-  c:{Grudge:25,Swoop:50,Panzer:75,Galvic:100,Sett:125}};
+  c:{Swoop:15,Grudge:25,Panzer:50,Galvic:75,Sett:125}};
 function cunlOn(){if(typeof SRV!=='undefined'&&SRV.acct)return CUNL_ONLINE;return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
 function campCleared(lv){return !!(S.camp&&S.camp.done&&S.camp.done[lv]!==undefined);}
 function cunlGrand(){if(S.cgf)return S.cgf;const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
@@ -3983,7 +4031,17 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 {const _sc=startCampaign;startCampaign=function(lv){if(impBlock())return;return _sc.apply(this,arguments);};}
 /* the win card names what this level unlocked, the first time it is cleared */
 {const _cw=campWin;campWin=function(){const lv=G&&G.camp,first=lv&&!G.over&&!campCleared(lv);_cw.apply(this,arguments);
-  if(first&&cunlOn()){const u=cunlFor(lv);if(u.length){const c=cwEl.querySelector('#cwgo');const h='<div style="margin:8px 0;padding:8px;border:2px solid #4dff9a;border-radius:8px;color:#4dff9a;font-weight:bold">&#128275; UNLOCKED: '+u.join(' and ')+'!</div>';if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);}}};}
+  if(first&&cunlOn()){const c=cwEl.querySelector('#cwgo'),put=h=>{if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);};
+    const ws=[];for(const k in CUNL.w)if(CUNL.w[k]==lv){const w=WEAPONS.find(x=>x.k==k);ws.push((w?w.n:k)+' ('+(w&&w.t=='main'?'Primary':'Secondary')+')');}
+    if(ws.length)put('<div style="margin:8px 0;padding:8px;border:2px solid #4dff9a;border-radius:8px;color:#4dff9a;font-weight:bold">&#128275; UNLOCKED: '+ws.join(' and ')+'!</div>');
+    for(const n in CUNL.c)if(CUNL.c[n]==lv){const ci=CHARS.findIndex(x=>x.n==n);let ic='';try{const k=CHR[6];CHR[6]=ci;BODY[6]=CHARS[ci].body;ic=mkImpIcon(6);CHR[6]=k;assignChars(false);}catch(e){}
+      put('<div style="margin:10px 0;padding:10px;border:3px solid #ffd23f;border-radius:10px;background:#2a2410;color:#ffd23f;font-weight:bold;font-size:1.25rem;text-align:center">'+(ic?'<img src="'+ic+'" alt="" style="width:64px;height:64px;display:block;margin:0 auto 4px">':'')+'&#127881; NEW IMP UNLOCKED: '+n.toUpperCase()+'! &#127881;<div style="font-size:.85rem;color:#ffe9a8;font-weight:normal;margin-top:4px">'+CHARS[ci].info+'<br>Pick '+n+' on the Imp screen. Built-in buff: '+((WEAPONS.find(w=>w.k==CHARS[ci].buff)||{}).n||CHARS[ci].buff)+'.</div></div>');}}};}
+/* level 15 plays as Swoop: put your own imp back whenever the level ends or another game starts */
+{const _cf=campFail;campFail=function(){const r=_cf.apply(this,arguments);cRestoreChr();return r;};
+ const _cw2=campWin;campWin=function(){const r=_cw2.apply(this,arguments);cRestoreChr();return r;};
+ const _s0=startCampaign0;startCampaign0=function(){cRestoreChr();return _s0.apply(this,arguments);};
+ const _ng=newGame;newGame=function(){cRestoreChr();return _ng.apply(this,arguments);};
+ const _sm=showMenu;showMenu=function(){cRestoreChr();return _sm.apply(this,arguments);};}
 (function(){const BR=[[1,25],[26,50],[51,75],[76,100],[101,125]],BOSSL=new Set(BR.flatMap(([a])=>[a+9,a+14,a+19,a+24])),N=125,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['The Kingdom','#1c3317','#2f5a26'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const pos=i=>({x:200+Math.sin((i-1)*.85)*122,y:H-110-(i-1)*SP});
