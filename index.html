@@ -359,7 +359,7 @@ const WEAPONS=[
  {k:'boulder',t:'main',n:'Boulder',c:250,d:'A slow boulder rolls the way you face, shoving imps ahead of it. Pinned imps are pushed aside or squished. It stops at the first block and stays as a stone wall. 2 second cooldown.'},
  {k:'lava_trap',t:'sec',n:'Lava Trap',c:150,d:'Armed after 1 second. Erupts when an enemy steps on it, then leaves a 3 by 3 pool of lava that burns anyone in it (20 per tick) for 8 seconds. 5 second cooldown.'},
  {k:'lightning_strike',t:'main',n:'Lightning Strike',c:300,d:'A thin bolt of lightning: 10 tiles, stops at the first block and cracks it, 35 damage. 3 second cooldown. It skips the tile right in front of you.'},
- {k:'flesh_mushroom',t:'buff',n:'Flesh Mushroom',c:100,d:'Eat it for 7 seconds of digging at double damage on blocks (80 per hit).'},
+ {k:'flesh_mushroom',t:'buff',n:'Double Pickaxe',c:100,d:'Swing it for 7 seconds of digging at double damage on blocks (80 per hit).'},
  {k:'cluster_slug',t:'sec',n:'Cluster Slug',c:200,d:'Drop a slug with a 2 second fuse. It blows up like a Small Bomb, then bounces 1 to 4 tiles away and blows up again, 4 to 5 bounces in all. Holds 2 charges, and each one recharges in 5 seconds.'},
  {k:'silent_creeper',t:'sec',n:'Silent Creeper',c:180,d:'Poison gas seeps out behind you for the next 5 tiles you move to, even over water. Each cloud lasts 3 seconds and hurts anyone in it for 15 per tick, same as the Poison Gas Trap. It hurts you too if you walk back through it. 5 second cooldown after the trail ends.'},
  {k:'frenzy',t:'buff',n:'Frenzy',c:120,d:'Charge 3 tiles in a straight line, smashing any dirt or stone in your way. Carry at most 5. 4 second cooldown.'},
@@ -373,7 +373,7 @@ WEAPONS.push(
  );
 WEAPONS.push(
  {k:'slap',t:'base',n:'Slap',c:0,d:'Swing at your own tile, the two tiles in front and both front corners, even with nobody there. It cannot reach through walls. An imp caught in it takes 20 damage and is knocked back about 1.5 tiles, stopping at blocks, bombs and other imps. A Knight takes 20 and does not budge. Half a second cooldown.'},
- {k:'minion',t:'sec',n:'Minion',c:200,d:'Summon a minion that tunnels in a straight line for 6 seconds, chipping at every dirt and stone block ahead of it exactly like you do (40 per hit, 80 while you are under a Flesh Mushroom), and it earns the Greed bonus on gold. It stops at the border and lair walls, and an enemy blast or fire on its tile kills it. Carry at most 5. 4 second cooldown.'},
+ {k:'minion',t:'sec',n:'Minion',c:200,d:'Summon a minion that tunnels in a straight line for 6 seconds, chipping at every dirt and stone block ahead of it exactly like you do (40 per hit, 80 while your Double Pickaxe is out), and it earns the Greed bonus on gold. It stops at the border and lair walls, and an enemy blast or fire on its tile kills it. Carry at most 5. 4 second cooldown.'},
  {k:'rage',t:'buff',n:'Rage',c:140,d:'For 8 seconds your Small Bombs blast 1 tile farther and hit for 60 instead of 40, and your Slap hits for 25 instead of 20. Carry at most 5.'},
  {k:'greed',t:'buff',n:'Greed',c:120,d:'For 10 seconds all treasure and gold you pick up is worth 50% more. Carry at most 5.'});
 WEAPONS.push(
@@ -735,7 +735,8 @@ const ICD={
  lightning_strike:c=>{c.shadowColor='#7df9ff';c.shadowBlur=8;Pc(c,[29,2,10,26,22,26,16,46,38,18,26,18,35,2],'#ffe94d');}
 };
 ICD.spike_trap=c=>{c.fillStyle='#3a3f4b';c.fillRect(6,34,36,8);for(let k=0;k<5;k++)Pc(c,[8+k*7.5,34,12+k*7.5,10,16+k*7.5,34],'#c5ccd8');};
-ICD.flesh_mushroom=c=>{c.fillStyle='#e8a89a';c.beginPath();c.moveTo(18,26);c.quadraticCurveTo(16,38,11,44);c.lineTo(37,44);c.quadraticCurveTo(32,38,30,26);c.closePath();c.fill();c.fillStyle='#d48a7c';c.fillRect(27,30,3,13);
+ICD.flesh_mushroom=c=>{const pk=(a)=>{c.save();c.translate(24,26);c.rotate(a);c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-1.5,-15,5,34);c.fillStyle='#8a5a2b';c.fillRect(-2.5,-16,5,35);c.fillStyle='#6b4420';c.fillRect(-2.5,10,5,2.5);c.fillRect(-2.5,3,5,2.5);c.fillStyle='#4a2e14';c.fillRect(-3,16,6,4);c.fillStyle='#5b6470';c.beginPath();c.moveTo(-17,-12);c.quadraticCurveTo(0,-24,17,-12);c.lineTo(15,-9);c.quadraticCurveTo(0,-18,-15,-9);c.closePath();c.fill();c.fillStyle='#c9d3de';c.beginPath();c.moveTo(-17,-12);c.quadraticCurveTo(0,-22,17,-12);c.lineTo(16,-11);c.quadraticCurveTo(0,-19,-16,-11);c.closePath();c.fill();c.fillStyle='#8a939e';c.fillRect(-4,-20,8,8);c.restore();};pk(-.55);pk(.55);c.fillStyle='#ffd23f';c.strokeStyle='#5a3a00';c.lineWidth=1.5;c.font='bold 13px sans-serif';c.textAlign='center';c.strokeText('x2',36,44);c.fillText('x2',36,44);};
+ICD.old_flesh_mushroom=c=>{c.fillStyle='#e8a89a';c.beginPath();c.moveTo(18,26);c.quadraticCurveTo(16,38,11,44);c.lineTo(37,44);c.quadraticCurveTo(32,38,30,26);c.closePath();c.fill();c.fillStyle='#d48a7c';c.fillRect(27,30,3,13);
   Ec(c,24,22,20,14,'#8f2a40');Ec(c,24,20,18,12,'#d4586f');Ec(c,22,16,10,5,'#e67a8d');
   Ec(c,15,19,3.2,2.6,'#f6c3cb');Ec(c,27,12,3.6,3,'#f6c3cb');Ec(c,34,20,2.6,2.2,'#f6c3cb');Ec(c,23,24,2.4,2,'#f6c3cb');
   c.strokeStyle='#7a1f33';c.lineWidth=1.5;c.beginPath();c.moveTo(12,24);c.quadraticCurveTo(18,20,20,26);c.moveTo(36,23);c.quadraticCurveTo(30,18,29,25);c.moveTo(21,36);c.quadraticCurveTo(24,32,22,28);c.stroke();};
@@ -3633,7 +3634,7 @@ function startCampaign0(lv){audio();resizeView();newCampaign(lv);campMarkClaimed
 const CSTEPS={1:[['MOVE','Move with the arrow keys / WASD, or the joystick. Walk around the room.'],['TREASURE','Walk over gold coins to pick them up. Grab 2 of them.'],['DIG','Dirt blocks your way. Walk into dirt to dig through it. Dig east, there is gold buried in the dirt! You can only see a short way ahead in the dark.'],['WATER','A cavern! Water slows you down, so wading is slower than walking on dry ground. Cross the pool, or dig around it.'],['ESCAPE','Run through the glowing arrow exit in the east wall to finish!']],
 4:[['GO FIND TREASURE!','Collect all 8 treasures. Lightning Strike (Q or its button) zaps enemies in a line. Gold tiles in the rock give gold when mined.'],['RETURN TO YOUR LAIR','Step on your lair waypoint to extract the treasure and win.']],
 3:[['BOMBS','Bombs blast dirt and enemies. Kick a bomb up the tunnel to clear the way.'],['WATER','Wade through the water. The flying enemies hunt you, so slap them!'],['RATS','Cave rats block the tunnel north. Slap them: it hits the tile in front of you and both corners.'],['LAIR','Reach your lair at the top of the cave. Go in through the hole in its south wall.']],
-2:[['DIG','Dig north through the dirt. Walk into dirt to break it.'],['ROCK','Rock is much tougher than dirt. Keep chipping away at it.'],['MUSHROOM','Flesh Mushroom active: double digging damage! Tunnel north through the rock.'],['ESCAPE','Run through the glowing arrow exit at the top of the map!']]};
+2:[['DIG','Dig north through the dirt. Walk into dirt to break it.'],['ROCK','Rock is much tougher than dirt. Keep chipping away at it.'],['PICKAXE','Double Pickaxe out: double digging damage! Tunnel north through the rock.'],['ESCAPE','Run through the glowing arrow exit at the top of the map!']]};
 const CADV={1:[(p,c)=>c.steps>=6,(p,c)=>c.coins>=2,(p,c,d)=>d>=3||p.x>=11,(p)=>p.x>=16],4:[(p,c)=>c.hAll],3:[(p,c)=>c.kicked,(p)=>p.y<=15,(p)=>p.y<=8],2:[(p)=>p.y<=30,(p,c)=>c.mush,(p)=>p.y<=13]};
 const chEl=document.getElementById('chold'),cbEl=document.getElementById('chbd');
 function setHold(cat,title,txt,opts){G.hold=Object.assign({cat},opts||{});const a={base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[cat];document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a==a));
@@ -3686,7 +3687,7 @@ const _updC=update;update=function(dt){
     setTimedHold('gold,purse','YOU struck GOLD!','Getting RICH!',3);G.hold.hx=hx;G.hold.hy=hy;return;}
   if((G.camp<4||G.cbank)&&(p.bag||0)>0){p.cash+=p.bag;p.bk=(p.bk||0)+p.bag;p.bag=0;}
   if(G.camp==2){const rocks=G.grid.flat().filter(v=>v==3).length;
-    if(!c.h1&&rocks<c.r0){c.h1=1;setHold('buff','Flesh Mushroom','You broke your first rock! Rock is tough, so eat a Flesh Mushroom: 7 seconds of double digging damage.');return;}
+    if(!c.h1&&rocks<c.r0){c.h1=1;setHold('buff','Double Pickaxe','You broke your first rock! Rock is tough, so pull out your Double Pickaxe: 7 seconds of double digging damage.');return;}
     }
   let st=c.step;const CS=CSTEPS[G.camp],adv=CADV[G.camp];while(st<CS.length-1&&adv[st](p,c,dug))st++;c.step=st;
   const k=''+st;if(k!==cmLast){cmLast=k;cmEl.innerHTML='<span id="cmx" style="position:absolute;top:-9px;right:-9px;width:22px;height:22px;line-height:20px;border-radius:50%;background:#e8832f;color:#000;font-weight:bold;font-size:14px;cursor:pointer;pointer-events:auto;border:2px solid #000" onclick="this.parentNode.style.display=\'none\'">&times;</span><b>LEVEL '+G.camp+' - STEP '+(st+1)+' OF '+CS.length+': '+CS[st][0]+'</b>'+CS[st][1];cmEl.style.display='block';}
@@ -3871,11 +3872,11 @@ var CLOGIC={
   9:(p,c)=>{
     if(!c.h0&&p.y<=31){c.h0=1;setTimedHold('','STEAM VENTS','Little wisps rise just before a vent blasts for <b style="display:inline;color:#ffb15c">50</b>. Each row blasts in turn: wait for a row to go quiet, then cross it.',5);return 1;}
     if(!c.lava&&p.y<=20){c.lava=1;const sx=G.grid[22][p.x]===0?p.x:10;setLava(sx,22);G.spT.lava=2;evBanner('LAVA SPOUT!','Lava erupts and spreads. Touch it and you die.','#ff9a3c');
-      setTimedHold('buff','LAVA!','Lava is pouring out behind you and spreads through every open tunnel. <b style="display:inline;color:#ff8a6b">One touch kills.</b> Dig north fast: dirt holds it back, and a Flesh Mushroom doubles your digging.',4);return 1;}
+      setTimedHold('buff','LAVA!','Lava is pouring out behind you and spreads through every open tunnel. <b style="display:inline;color:#ff8a6b">One touch kills.</b> Dig north fast: dirt holds it back, and your Double Pickaxe doubles your digging.',4);return 1;}
     if(!c.hw&&p.y<=7){c.hw=1;setTimedHold('','WATER BEATS LAVA','Where lava meets water it cools into rock. This pool will stop it.',3);return 1;}},
   10:(p,c)=>{const gl=G.cGol;
     if(!c.h0){c.h0=1;setTimedHold('','BOSS: ROCK GOLEM','The Golem sleeps in the cave to the north. The <b style="display:inline;color:#9fe870">WORKSHOP</b> (right) restocks your weapons and the <b style="display:inline;color:#7dffa8">HATCHERY</b> (left) heals you. Come back to them during the fight!',6);return 1;}
-    if(gl.sleep&&p.y<=18){gl.sleep=0;setTimedHold('buff','THE GOLEM WAKES!','When it raises its fists it <b style="display:inline;color:#ff8a6b">SLAMS</b> everything within 2 tiles. Back off, then strike! It smashes rock, so pillars only buy you a moment. A Flesh Mushroom doubles your digging if you need a quick escape tunnel.',5);return 1;}
+    if(gl.sleep&&p.y<=18){gl.sleep=0;setTimedHold('buff','THE GOLEM WAKES!','When it raises its fists it <b style="display:inline;color:#ff8a6b">SLAMS</b> everything within 2 tiles. Back off, then strike! It smashes rock, so pillars only buy you a moment. Your Double Pickaxe doubles your digging if you need a quick escape tunnel.',5);return 1;}
     if(!c.adds&&gl.alive&&gl.hp<=gl.max/2){c.adds=1;for(const[x,y]of[[3,10],[23,10],[13,4]])if(G.grid[y][x]===0)G.mons.push(cMon('rat',x,y));note(gl.x,gl.y,'The Golem calls its rats!','#ff6b4a');}
     if(!c.open&&!gl.alive){c.open=1;for(const y of[0,1,2]){G.grid[y][13]=0;G.hp[y][13]=0;}G.exit={x:13,y:0,dx:0,dy:-1};
       setTimedHold('','GOLEM DOWN!','The way out is open in the north wall. Dirt Caves conquered!',4);return 1;}}};
