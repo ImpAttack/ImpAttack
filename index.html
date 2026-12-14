@@ -3926,7 +3926,7 @@ function newCampaign15(){const M=cMap(27,27,2);cRect(M,9,20,17,24,0);cSet(M,13,1
   cStart(15,M,p,{tr,bank:1,dist:[{x:10,y:23,k:'heal',o:p},{x:16,y:23,k:'supply',o:p}]});G.boss=null;G.bosses=[];}
 /* the cage: iron bars over the cage tiles, and your own imp standing inside once Swoop takes over */
 {const _dm=drawMinions;drawMinions=function(){_dm.apply(this,arguments);const c=G&&G.camp==15&&G.cp;if(!c||!c.caged)return;
-  if(c.swoop&&!c.free){const x=CAGE.x*T+20,y=CAGE.y*T+20;drawImp(g,x,y,7,0,1,undefined,false);}
+  if(c.swoop){const x=CAGE.x*T+20,y=CAGE.y*T+20;drawImp(g,x,y,7,0,1,undefined,false);}
   g.save();g.lineCap='round';
   for(const[x,y]of cageTiles()){if(G.grid[y][x]!==3)continue;const X=x*T,Y=y*T;
     g.fillStyle='rgba(20,18,22,.55)';g.fillRect(X,Y,T,T);
@@ -3934,10 +3934,35 @@ function newCampaign15(){const M=cMap(27,27,2);cRect(M,9,20,17,24,0);cSet(M,13,1
     g.strokeStyle='#9aa3ad';g.lineWidth=3;for(let k=0;k<4;k++){g.beginPath();g.moveTo(X+5+k*10,Y-14);g.lineTo(X+5+k*10,Y+T);g.stroke();}
     g.strokeStyle='#6d757e';g.lineWidth=4;g.beginPath();g.moveTo(X,Y-12);g.lineTo(X+T,Y-12);g.moveTo(X,Y+T-4);g.lineTo(X+T,Y+T-4);g.stroke();}
   g.restore();};}
-/* dialog: each line is a pause popup with the speaker's name; any key or tap moves on */
-const CSPK={knight:['THE KNIGHT','#ff8a6b'],swoop:['SWOOP','#9fe870'],you:['YOU','#7dd3ff'],tip:['','#ffd23f']};
-function cSay(who,txt){const s=CSPK[who],nm=who=='you'?(NAMES[cChrSwap?7:0]||'You').toUpperCase()+' (you)':s[0];
-  setTimedHold('',who=='tip'?txt[0]:'<span style="color:'+s[1]+'">'+nm+'</span>',who=='tip'?txt[1]:'<i style="display:block;font-style:normal;font-size:1.08rem;margin-top:4px">“'+txt+'”</i>');}
+/* dialog: a speech bubble over whoever is talking. The game pauses while it is up; after 1 second any key or tap moves on.
+   'tip' lines (instructions) still use the pause window. */
+const CSPK={knight:['THE KNIGHT','#c0392b'],swoop:['SWOOP','#3d7a1c'],you:['YOU','#1f6fb2'],tip:['','#ffd23f']};
+function cSpeakerAt(who){if(who=='knight'){const b=G.bosses&&G.bosses[0];return b?{x:b.x,y:b.y}:{x:13,y:4};}
+  if(who=='swoop'&&cChrSwap){const p=G.ps[0];return{x:p.rx===undefined?p.x:p.rx,y:p.ry===undefined?p.y:p.ry};}
+  if(who=='swoop')return G.cSwoopAt||{x:13,y:17};return{x:CAGE.x,y:CAGE.y};}
+function cSay(who,txt){if(who=='tip'){setTimedHold('',txt[0],txt[1]);return;}
+  const s=CSPK[who],nm=who=='you'?(NAMES[cChrSwap?7:0]||'You').toUpperCase()+' (you)':s[0];
+  G.hold={cat:'none',tap:1,wait:1,hi:''};G.bub={who,nm,col:s[1],txt,t0:performance.now()};try{sfx('web',cSpeakerAt(who).x,cSpeakerAt(who).y,true);}catch(e){}}
+{const _ch=clrHold;clrHold=function(){if(G)G.bub=null;return _ch.apply(this,arguments);};}
+function bubWrap(c,txt,maxW){const words=txt.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}
+function bubDraw(){const b=G&&G.bub;if(!b)return;const at=cSpeakerAt(b.who),cx=Math.round(G.cam.x),cy=Math.round(G.cam.y);
+  const sx=(at.x*T+20-cx)*Z,sy=(at.y*T+20-cy)*Z*TYS;const c=g;c.save();c.setTransform(KS,0,0,KS,0,0);
+  const age=(performance.now()-b.t0)/1000,pop=Math.min(1,age/.15),fs=15,maxW=Math.min(260,VW*.6);
+  c.font='bold '+fs+'px Georgia,serif';const lines=bubWrap(c,'“'+b.txt+'”',maxW);c.font='bold 12px sans-serif';const nmW=c.measureText(b.nm).width;
+  c.font='bold '+fs+'px Georgia,serif';const tw=Math.max(nmW,...lines.map(l=>c.measureText(l).width)),bw=tw+24,bh=26+lines.length*(fs+4)+(G.hold&&G.hold.wait<=0?14:0);
+  const above=sy-34*Z-bh-14>6;let bx=Math.max(6,Math.min(VW-bw-6,sx-bw/2)),by=above?sy-34*Z-bh-12:sy+26*Z+12;by=Math.max(6,Math.min(VH-bh-6,by));
+  c.translate(sx,sy);c.scale(.6+.4*pop,.6+.4*pop);c.translate(-sx,-sy);
+  c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.roundRect(bx+3,by+4,bw,bh,12);c.fill();
+  c.fillStyle='#fffaf0';c.strokeStyle='#1a1410';c.lineWidth=2.5;c.beginPath();c.roundRect(bx,by,bw,bh,12);c.fill();c.stroke();
+  /* the tail points at the speaker */
+  const tx=Math.max(bx+16,Math.min(bx+bw-16,sx)),ty=above?by+bh:by,tip=above?sy-22*Z:sy+16*Z;
+  c.beginPath();c.moveTo(tx-9,ty);c.lineTo(sx+(tx<sx?-2:2),tip);c.lineTo(tx+9,ty);c.closePath();c.fill();
+  c.beginPath();c.moveTo(tx-9,ty);c.lineTo(sx+(tx<sx?-2:2),tip);c.lineTo(tx+9,ty);c.stroke();c.fillStyle='#fffaf0';c.fillRect(tx-8,above?ty-3:ty,16,3);
+  c.textBaseline='top';c.font='bold 12px sans-serif';c.fillStyle=b.col;c.fillText(b.nm,bx+12,by+8);
+  c.font='bold '+fs+'px Georgia,serif';c.fillStyle='#1a1410';lines.forEach((l,i)=>c.fillText(l,bx+12,by+24+i*(fs+4)));
+  if(G.hold&&G.hold.wait<=0){c.font='11px sans-serif';c.fillStyle='rgba(26,20,16,'+(.45+.35*Math.sin(age*5))+')';c.textAlign='right';c.fillText('press any key ▶',bx+bw-10,by+bh-15);}
+  c.restore();}
+{const _dw=draw;draw=function(){_dw.apply(this,arguments);try{bubDraw();}catch(e){}};}
 /* runs a queue of steps: [who,text] shows a line, a function acts, a number waits that many seconds of play */
 function cScript(c){while(c.q&&c.q.length){const s=c.q[0];
     if(typeof s=='number'){c.qw=(c.qw||0)+1/30;if(c.qw<s)return 1;c.qw=0;c.q.shift();continue;}
@@ -3962,18 +3987,22 @@ const cOpenNorth=(x,y0)=>{for(let y=0;y<=y0;y++){G.grid[y][x]=0;G.hp[y][x]=0;}G.
 Object.assign(CLOGIC,{
   15:(p,c)=>{const kn=G.bosses[0],cg=cageTiles();
     if(!c.q0){c.q0=1;c.q=[
-      ['tip',['BOSS: THE KNIGHT','Something big is coming...']],
+      .6,
+      ()=>{sfx('stone',13,4,true);sfx('boom',13,3,true);},
+      .6,
+      ['you','Huh? What was that noise?'],
+      ()=>{G.bosses=[{x:13,y:7,hp:500,max:500,fx:0,fy:1,drop:2.5,alive:true,inv:0,sw:0,sc:0,mv:.6,ban:0,hit:true,chop:false,fl:0,last:null,dead:0,t:0,skin:0}];try{audio();loadKnight();knightSfx(0,13,7);}catch(e){}sfx('boom',13,7,true);},
+      2.7,
       ['knight','HALT, little imp! These caves belong to the Crown, and so does every coin in them!'],
       ['you','The Crown? I just got here! I was only looking around...'],
-      ()=>{G.bosses=[{x:13,y:6,hp:500,max:500,fx:0,fy:1,drop:2.5,alive:true,inv:0,sw:0,sc:0,mv:.6,ban:5,hit:true,chop:false,fl:0,last:null,dead:0,t:0,skin:0}];try{audio();loadKnight();knightSfx(0,13,6);}catch(e){}sfx('boom',13,6,true);},
-      2.8,
       ['knight','Looking around? THIEVING, more like! Into the cage with you, vermin!'],
       ()=>{for(const[x,y]of cg){G.grid[y][x]=3;G.hp[y][x]=99999;}c.caged=1;sfx('stone',CAGE.x,CAGE.y,true);sfx('boom',CAGE.x,CAGE.y,true);note(CAGE.x,CAGE.y-1,'CLANG!','#cfd3da');},
       .8,
       ['you','Hey! Let me out of here! HELP!'],
-      ['swoop','Psst! Down here! Hold tight, friend. Nobody cages an imp while Swoop is around!'],
-      ()=>{cSwapToSwoop();c.swoop=1;p.x=13;p.y=22;p.rx=13;p.ry=22;p.fx=0;p.fy=-1;sfx('boom',13,22,true);note(13,21,'SWOOP!','#9fe870');},
-      .6,
+      /* Swoop swoops in beside the cage, and from here on you play as Swoop */
+      ()=>{cSwapToSwoop();c.swoop=1;p.x=13;p.y=17;p.rx=13;p.ry=17;p.fx=0;p.fy=-1;sfx('boom',13,17,true);note(13,16,'SWOOP!','#9fe870');for(let i=0;i<14;i++)if(DUST.length<150){const a=Math.random()*6.28;DUST.push({x:13+Math.cos(a)*.9,y:17+Math.sin(a)*.6,t:performance.now(),life:700,r:7,a:.6,c:'160,200,120'});}},
+      .7,
+      ['swoop','Psst! Over here! Hold tight, friend. Nobody cages an imp while Swoop is around!'],
       ['knight','ANOTHER one?! Fine. I will have you BOTH in irons!'],
       ['swoop','Ha! You have to catch me first, tin can!'],
       ['tip',['YOU ARE SWOOP!','Swoop is built for speed. Press your <b style="display:inline;color:#9fe870">BUFF (Haste)</b> to dash out of reach when the Knight lifts its sword: <b style="display:inline;color:#ff8a6b">one swing kills</b>. Only fire hurts it, so zap it with <b style="display:inline;color:#7dd3ff">Lightning Strike</b>. The Workshop (right) restocks you and the Hatchery (left) heals you.']],
