@@ -1806,9 +1806,10 @@ function kill(p,by){ghostSpawn(p);dieSfx(p);p.alive=false;p.cr=0;p.chk=p.spd=p.p
   if(p.rl>0){p.rt=[5,10][2-p.rl];p.rl--;}else p.rt=0;
   if(G.lairs[p.i]){p.x=G.lairs[p.i].x;p.y=G.lairs[p.i].y;}}
 function respawn(p){p.rt=0;p.dig=0;p.ug=null;p.dash=null;p.alive=true;p.hp=100;p.inv=2;p.sh=0;p.cd=0;respSfx(p);}
+var OOB=5;/* tiles of out-of-bounds the camera may show past each map edge, so the HUD does not cover play near the edges */
 function follow(snap){
   const f=listener();
-  const vw=VW/Z,vh=VH/(Z*TYS),cl=(v,m,vs)=>m<=vs?(m-vs)/2:Math.max(0,Math.min(m-vs,v)),fx0=(f.rx===undefined?f.x:f.rx)+(snap?0:(f.fx||0)*.8),fy0=(f.ry===undefined?f.y:f.ry)+(snap?0:(f.fy||0)*.8),tx=cl(fx0*T+20-vw/2,W*T,vw),ty=cl(fy0*T+20-vh/2,H*T,vh),k=snap?1:.15;
+  const vw=VW/Z,vh=VH/(Z*TYS),cl=(v,m,vs)=>m<=vs?(m-vs)/2:Math.max(-OOB*T,Math.min(m-vs+OOB*T,v)),fx0=(f.rx===undefined?f.x:f.rx)+(snap?0:(f.fx||0)*.8),fy0=(f.ry===undefined?f.y:f.ry)+(snap?0:(f.fy||0)*.8),tx=cl(fx0*T+20-vw/2,W*T,vw),ty=cl(fy0*T+20-vh/2,H*T,vh),k=snap?1:.15;
   G.cam.x+=(tx-G.cam.x)*k;G.cam.y+=(ty-G.cam.y)*k;}
 function update(dt){
   if(!G)return;
