@@ -83,6 +83,7 @@ button.slot{cursor:pointer;color:var(--ink);font:inherit;font-size:.8rem}button.
 .ups{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:.8rem;color:#cfc6be;margin:6px 0}
 .csoon{position:relative;opacity:.8}.csoon .soonb{position:absolute;left:50%;top:34px;transform:translateX(-50%) rotate(-8deg);background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:900;font-size:.85rem;letter-spacing:.08em;padding:4px 10px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
 .pztabs{display:flex;gap:6px;margin:4px 0 10px}.pztab{flex:1;padding:8px 6px;font-weight:800;letter-spacing:.05em;background:#14100e;border:2px solid #3b3431;color:#cfc6be;border-radius:8px;cursor:pointer}.pztab.on{border-color:#f0a04a;color:#ffcf8a;background:linear-gradient(#2a1c12,#170f0a)}.pzctl{max-height:46vh;overflow-y:auto}
+.campct{display:flex;gap:12px;align-items:center;justify-content:flex-end;font-weight:800;color:#ffe3b0;white-space:nowrap}.campct .cc{display:flex;align-items:center;gap:4px}.campct svg{width:20px;height:20px}@media (max-width:420px){.campct{gap:7px;font-size:.85rem}.campct svg{width:16px;height:16px}}
 .eqbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:470px;margin:10px auto 2px;padding:12px 16px;font-size:1.25rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffcf8a;background:linear-gradient(#2a1c12,#170f0a);border:2px solid #f0a04a;border-radius:10px;cursor:pointer;box-shadow:0 0 0 1px #050303,0 0 14px rgba(240,160,74,.35);animation:eqglow 2.4s ease-in-out infinite}
 .eqbtn:hover{background:linear-gradient(#3a2716,#1f150d);color:#fff0d6}
 .eqbtn .eqi{width:26px;height:26px;flex:none}
@@ -282,7 +283,7 @@ body:has(#menu:not(.hide)) #musb{display:flex}
 <div class="row"><button id="optb" style="cursor:pointer">Options: controls, volume, full screen</button> <button id="tutb" style="cursor:pointer">Quick tutorial: how to play</button></div>
 <button id="campb" style="cursor:pointer">Campaign</button> <button id="go">Start game</button></div></div>
 <div id="cmsg"></div><div id="chbd"></div><div id="chold"></div><div id="cwin"></div>
-<div id="camp"><div class="ch"><button id="campx">Back</button><span>Campaign: 125 Levels</span><b style="width:70px"></b></div><div id="campscroll"></div><div id="camptoast"></div></div>
+<div id="camp"><div class="ch"><button id="campx">Back</button><span>Campaign: 125 Levels</span><b id="campct" class="campct"></b></div><div id="campscroll"></div><div id="camptoast"></div></div>
 <div id="tut" class="modal"></div>
 <div id="opt" class="modal"></div>
 <div id="res" class="modal"></div>
@@ -4416,6 +4417,16 @@ let tm;sc.addEventListener('click',e=>{const g=e.target.closest&&e.target.closes
 document.getElementById('campb').onclick=()=>{cp.classList.add('on');const dn=(S.camp&&S.camp.done)||{};sc.querySelectorAll('.nd').forEach(n=>{const l=n.dataset.l,c=n.querySelector('circle.nb');if(dn[l]!==undefined){c.setAttribute('stroke','#4dff9a');if(!n.querySelector('.ck')){const tx=n.querySelector('text');n.insertAdjacentHTML('beforeend','<text class="ck" x="'+(+tx.getAttribute('x')+14)+'" y="'+(+tx.getAttribute('y')-16)+'" font-size="16" fill="#4dff9a" stroke="#000" stroke-width=".6">&#10003;</text>');}
   {const sn=(S.camp.st&&S.camp.st[l])||1,old=n.querySelector('.cst');if(old)old.remove();const cx=+c.getAttribute('cx'),cy=+c.getAttribute('cy')+(+c.getAttribute('r'))+15;let s='<text class="cst" x="'+cx+'" y="'+cy+'" text-anchor="middle" font-size="14" stroke="#000" stroke-width=".7">';for(let i=0;i<3;i++)s+='<tspan fill="'+(i<sn?'#ffd23f':'#4a3a2a')+'">&#9733;</tspan>';n.insertAdjacentHTML('beforeend',s+'</text>');}}else if(+l>=1&&+l<=CAMP_MAX)c.setAttribute('stroke','#ffd27a');});sc.scrollTop=sc.scrollHeight;};
 document.getElementById('campx').onclick=()=>cp.classList.remove('on');})();
+/* one level at a time: a level opens once the one before it is beaten (or any level up to one past your furthest win). Star and gold totals sit top right of the map */
+function campMaxDone(){const d=(S.camp&&S.camp.done)||{};let m=0;for(const k in d)m=Math.max(m,+k);return m;}
+function campLockedLv(lv){return cunlOn()&&lv>1&&lv>campMaxDone()+1;}
+function campGoldTot(){const d=(S.camp&&S.camp.done)||{};let n=0;for(const k in d)n+=Math.max(0,d[k]|0);return n;}
+function campDecor(){const sc=document.getElementById('campscroll');sc.querySelectorAll('.nd').forEach(n=>{const l=+n.dataset.l,lk=l<=CAMP_MAX&&campLockedLv(l),c=n.querySelector('circle.nb'),o=n.querySelector('.lk');
+    if(lk){n.style.opacity=.6;c.setAttribute('stroke','#5a5048');if(!o){const tx=n.querySelector('text');n.insertAdjacentHTML('beforeend','<text class="lk" x="'+(+c.getAttribute('cx')+16)+'" y="'+(+c.getAttribute('cy')-14)+'" font-size="14">&#128274;</text>');}}
+    else{n.style.opacity='';if(o)o.remove();}});
+  const ct=document.getElementById('campct');if(ct)ct.innerHTML='<span class="cc" title="Campaign stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd23f" stroke="#7a5a10" stroke-width="1.2" d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>'+campStarTot()+'</span><span class="cc" title="Total campaign gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f0b429" stroke="#8a5a10" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#ffe08a" stroke-width="1.3"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="bold" fill="#7a4a08">$</text></svg>'+campGoldTot().toLocaleString()+'</span>';}
+{const cb=document.getElementById('campb'),_o=cb.onclick;cb.onclick=function(){const r=_o.apply(this,arguments);campDecor();return r;};}
+{const _sc=startCampaign;startCampaign=function(lv){if(campLockedLv(lv)){cunlToast('&#128274; Level '+lv+' is locked.<br>Beat level '+(lv-1)+' first.');return;}return _sc.apply(this,arguments);};}
 
 (function(){const go=document.getElementById('go'),cb=document.getElementById('campb'),tb=document.getElementById('tutb');if(!go||!cb||!tb)return;const r=document.createElement('div');r.id='bigrow';go.parentNode.insertBefore(r,go);r.appendChild(cb);r.appendChild(tb);tb.textContent='Tutorial: how to play';cb.textContent='Campaign (Tutorial levels)';})();
 
