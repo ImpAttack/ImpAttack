@@ -1575,7 +1575,7 @@ function slay(p){p.rl=0;note(p.x,p.y,'Slain by the Knight!','#ff4d4d');kill(p,nu
 function bossZone(b){if(b.fx&&b.fy)return[[b.fx,b.fy],[b.fx,0],[0,b.fy],[b.fx,-b.fy],[-b.fx,b.fy]].map(([a,c])=>[b.x+a,b.y+c]);const px=-b.fy,py=b.fx;return[[b.fx,b.fy],[b.fx+px,b.fy+py],[b.fx-px,b.fy-py],[px,py],[-px,-py]].map(([a,c])=>[b.x+a,b.y+c]);}
 function bossPath(b){const q=[[b.x,b.y,null]],seen=new Set([b.x+','+b.y]),tg=new Set(G.ps.filter(p=>p.alive&&!p.ug).map(p=>p.x+','+p.y));let i=0;
   while(i<q.length){const[x,y,f]=q[i++];
-    for(const[dx,dy]of(OCT()?DIRS8:DIRS)){const a=x+dx,c=y+dy,k=a+','+c;if(seen.has(k)||a<1||c<1||a>=W-1||c>=H-1)continue;const t=G.grid[c][a];if(t===1||t===4||(G.lava&&G.lava[c][a])||(G.noKn&&G.noKn.has(k)))continue;if(dx&&dy){const u=G.grid[y][a],v=G.grid[c][x];if(u===1||u===4||v===1||v===4||(G.noKn&&(G.noKn.has(a+','+y)||G.noKn.has(x+','+c))))continue;}seen.add(k);/* G.noKn: tiles the Knight walks around and never chops (the level 15 cage) */const ff=f||[dx,dy];if(tg.has(k))return ff;q.push([a,c,ff]);}}
+    for(const[dx,dy]of(OCT()?DIRS8:DIRS)){const a=x+dx,c=y+dy,k=a+','+c;if(seen.has(k)||a<1||c<1||a>=W-1||c>=H-1)continue;const t=G.grid[c][a];if(t===1||t===4||(G.lava&&G.lava[c][a])||(G.noKn&&G.noKn.has(k))||(G.kAvoidB&&!tg.has(k)&&bombAt(a,c)))continue;if(dx&&dy){const u=G.grid[y][a],v=G.grid[c][x];if(u===1||u===4||v===1||v===4||(G.noKn&&(G.noKn.has(a+','+y)||G.noKn.has(x+','+c))))continue;}seen.add(k);/* G.noKn: tiles the Knight walks around and never chops (the level 15 cage) */const ff=f||[dx,dy];if(tg.has(k))return ff;q.push([a,c,ff]);}}
   return null;}
 function slugHop(b){const c=[];
   for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){if(!dx&&!dy)continue;const x=b.x+dx,y=b.y+dy;
@@ -3914,6 +3914,8 @@ function cGenLogic(p,c){const L=G.cfg;cWake(p,6);
 /* LEVEL 15: BOSS, the Knight. The Knight cages your imp; Swoop flies in to save you. You fight as Swoop, then break the cage. Clearing it unlocks Swoop.
    While Swoop is played, slot 0 draws as Swoop and spare slot 7 draws your own imp in the cage; cRestoreChr puts both back. */
 const CAGE={x:13,y:12};var cChrSwap=0;
+/* campaign: the Knight walks around bombs instead of standing stuck behind one; if bombs block every way, it falls back to the old path */
+{const _bp=bossPath;bossPath=function(b){if(G&&G.camp&&G.bombs&&G.bombs.length){G.kAvoidB=1;let r=null;try{r=_bp(b);}finally{G.kAvoidB=0;}if(r)return r;}return _bp(b);};}
 function cRestoreChr(){if(!cChrSwap)return;cChrSwap=0;try{assignChars(false);}catch(e){}}
 /* campaign levels 1-15 are played as Diggler (in 15 Diggler is the one the Knight cages), whatever imp is picked; your colour stays */
 var DIGGLER_TO=15;
@@ -3941,15 +3943,15 @@ function newCampaign15(){const M=cMap(27,27,2);cRect(M,9,20,17,24,0);cSet(M,13,1
    'tip' lines (instructions) still use the pause window. */
 const CSPK={knight:['THE KNIGHT','#c0392b'],swoop:['SWOOP','#3d7a1c'],you:['YOU','#1f6fb2'],tip:['','#ffd23f']};
 function cSpeakerAt(who){if(who=='knight'){const b=G.bosses&&G.bosses[0];return b?{x:b.x,y:b.y}:{x:13,y:4};}
-  if(who=='swoop'&&cChrSwap){const p=G.ps[0];return{x:p.rx===undefined?p.x:p.rx,y:p.ry===undefined?p.y:p.ry};}
+  if(who=='swoop'&&G.cp&&G.cp.swoop){const p=G.ps[0];return{x:p.rx===undefined?p.x:p.rx,y:p.ry===undefined?p.y:p.ry};}
   if(who=='swoop')return G.cSwoopAt||{x:13,y:17};return{x:CAGE.x,y:CAGE.y};}
 function cSay(who,txt){if(who=='tip'){setTimedHold('',txt[0],txt[1]);return;}
-  const s=CSPK[who],nm=who=='you'?(NAMES[cChrSwap?7:0]||'You').toUpperCase()+' (you)':s[0];
+  const s=CSPK[who],nm=who=='you'?(NAMES[G&&G.cp&&G.cp.swoop?7:0]||'You').toUpperCase()+' (you)':s[0];
   G.hold={cat:'none',tap:1,wait:1,hi:''};G.bub={who,nm,col:s[1],txt,t0:performance.now()};try{sfx('web',cSpeakerAt(who).x,cSpeakerAt(who).y,true);}catch(e){}}
 {const _ch=clrHold;clrHold=function(){if(G)G.bub=null;return _ch.apply(this,arguments);};}
 function bubWrap(c,txt,maxW){const words=txt.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}
 /* live bubbles: short see-through lines that pop up without pausing the game (the caged imp cheering), gone after b.dur seconds */
-function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[cChrSwap?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:dur||1.8,live:1});}
+function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[G&&G.cp&&G.cp.swoop?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:dur||1.8,live:1});}
 function bubDraw(){if(!G)return;const now=performance.now();
   if(G.lbub){G.lbub=G.lbub.filter(b=>(now-b.t0)/1000<b.dur);for(const b of G.lbub){const age=(now-b.t0)/1000;bubPaint(b,Math.min(.72,age/.15*.72,(b.dur-age)/.3*.72));}}
   if(G.bub)bubPaint(G.bub,1);}
