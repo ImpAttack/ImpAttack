@@ -1876,9 +1876,7 @@ function update(dt){
       if(free(mx,my)&&!occ(mx,my)){v.x=mx;v.y=my;}
       else{const sd=[[-r.dy,r.dx],[r.dy,-r.dx]].sort(()=>Math.random()-.5).find(([a,b])=>free(nx+a,ny+b)&&!occ(nx+a,ny+b));
         if(sd){v.x=nx+sd[0];v.y=ny+sd[1];}else{note(nx,ny,'Squished!','#ff6b6b');kill(v,r.o);}}}
-    r.x=nx;r.y=ny;sfx('stone',nx,ny,false);
-    /* level 20: a weight plate catches a rolling boulder and holds it there */
-    if(G.plates&&G.plates.some(q=>q.w&&q.x==nx&&q.y==ny))stopBoulder(r);}
+    r.x=nx;r.y=ny;sfx('stone',nx,ny,false);}
   for(const p of G.ps){if(!p.alive){if(p.rt>0&&!G.over){p.rt-=dt;if(p.rt<=0)respawn(p);}continue;}
     p.inv=Math.max(0,p.inv-dt);p.dig=Math.max(0,(p.dig||0)-dt);if(p.cdw)for(const k in p.cdw)p.cdw[k]=Math.max(0,p.cdw[k]-dt);if(p.bw)for(const k in p.bw)if(!BUFF[k](p)){delete p.bw[k];(p.cdw=p.cdw||{})[k]=k=='silent_creeper'?CD.silent_creeper:BUFFCD;}
     if(p.rc)for(const k in p.rc)if(p.rc[k]>0){p.rc[k]-=dt;if(p.rc[k]<=0){p.chg[k]=Math.min(CH[k],(p.chg[k]||0)+1);p.rc[k]=p.chg[k]<CH[k]?5:0;}}
@@ -4101,7 +4099,7 @@ Object.assign(CLOGIC,{
     if(c.kdead&&!c.free&&[[0,-1],[0,1],[1,0],[-1,0]].some(([dx,dy])=>G.grid[CAGE.y+dy][CAGE.x+dx]!==3)){c.free=1;
       c.q=[['you','I’m FREE! Thank you, Swoop! That was amazing!'],['swoop','Any time! You know... you’re a good imp to have around. From now on, I’m flying with YOU!'],()=>{campWin();}];return cScript(c);}},
   20:(p,c)=>{const k=G.gk;
-    if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE GOBLIN KING','The Goblin King <b style="display:inline;color:#ff8a6b">CANNOT BE HURT</b>, and one hit from its club takes all your gold and kills you. It walks straight at you, right through water.<br><br>The arena pools are <b style="display:inline;color:#6fc3ff">WATER</b>. Put weight on one of the two <b style="display:inline;color:#ff7a2a">PLATES</b> beside the middle pool (stand on it, or roll a <b style="display:inline;color:#c9b79a">BOULDER</b> onto it: the plate catches it) and the side pool nearest the King turns to <b style="display:inline;color:#ff7a2a">LAVA</b>. The lava lasts only while something is on the plate. Dig the boulder off to turn it back to water. Careful: a boulder that rolls into a pool fills it in.');return 1;}
+    if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE GOBLIN KING','The Goblin King <b style="display:inline;color:#ff8a6b">CANNOT BE HURT</b>, and one hit from its club takes all your gold and kills you. It walks straight at you, right through water.<br><br>The arena pools are <b style="display:inline;color:#6fc3ff">WATER</b>. Put weight on one of the two <b style="display:inline;color:#ff7a2a">PLATES</b> beside the middle pool (stand on it, or roll a <b style="display:inline;color:#c9b79a">BOULDER</b> so it stops on it) and the side pool nearest the King turns to <b style="display:inline;color:#ff7a2a">LAVA</b>. The lava lasts only while something is on the plate. Boulders roll until something blocks them, so build a wall of boulders past the plate first. Careful: a boulder that rolls into a pool fills it in.');return 1;}
     if(!c.k&&p.y<=19){c.k=1;G.gk={x:14,y:5,nx:14,ny:5,pr:1,fx:14,fy:5,t:1e9,intro:GK.intro,st:0,sm:0,tgt:null,hoard:0,kills:0,state:'run',dead:0,face:1,prev:null,ph:0,stuck:0};
       try{audio();loadKnight();}catch(e){}evBanner('THE GOBLIN KING!','Get it into a pool, then hit a plate!','#ffd23f');
       setTimedHold('','SET THE LAVA TRAP','Lead the King into a side water pool, then put weight on a plate: the pool nearest it boils into lava. Your spike traps (glowing) <b style="display:inline;color:#7df9ff">FREEZE</b> it for 5 seconds, so you can catch it standing in a pool.');return 1;}
