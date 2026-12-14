@@ -212,7 +212,7 @@ body:has(#menu.hide) #bgfx{display:none}
 /* campaign step note: top-right corner, clear of the weapon bar at the bottom and the timer / boss bar at the top centre */
 #cmsg{left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;transform:none!important;width:min(28vw,270px)!important;text-align:left!important;font-size:.74rem!important;padding:6px 10px!important;background:#000c!important}
 #cmsg b{font-size:.74rem!important}
-@media(max-width:760px){#cmsg{top:74px!important;right:6px!important;width:min(46vw,230px)!important;font-size:.64rem!important;padding:4px 8px!important}#cmsg b{font-size:.66rem!important}}
+@media(max-width:760px){#cmsg{top:128px!important;right:6px!important;width:min(46vw,230px)!important;font-size:.64rem!important;padding:4px 8px!important}#cmsg b{font-size:.66rem!important}}
 .tb.hl{box-shadow:0 0 0 4px #ffd23f,0 0 26px 10px #ffd23f!important;animation:hlp .6s infinite alternate;z-index:60}@keyframes hlp{to{box-shadow:0 0 0 8px #fff,0 0 38px 16px #ffd23f}}
 #camptoast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#000c;border:2px solid #e8832f;color:#fff;padding:8px 16px;border-radius:8px;display:none;pointer-events:none}
 #bigrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%;margin:4px 0}#bigrow button{font-size:1rem;font-weight:bold;padding:12px 18px;min-height:46px;border:2px solid #e8832f;background:#2a1a0c;color:#ffd27a;border-radius:10px}#bigrow #campb{background:#e8832f;color:#1a0d02}#loadp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;display:none;padding:14px 26px;background:#1a0c08;border:2px solid #ff7a2e;border-radius:10px;color:#ffd9b0;font:700 18px/1 sans-serif;letter-spacing:.2em;box-shadow:0 0 22px rgba(255,110,30,.35);pointer-events:none}#loadp.on{display:block}#loadp i{font-style:normal;display:inline-block;animation:ldp 1s infinite}#loadp i:nth-child(2){animation-delay:.2s}#loadp i:nth-child(3){animation-delay:.4s}@keyframes ldp{0%,100%{opacity:.2}50%{opacity:1}}
@@ -2494,12 +2494,13 @@ function drawKnight(b){if(!vs(b.x,b.y))return;if(!b.alive&&b.dead<=0)return;if(b
   if(b.fl>0){g.globalAlpha=.5*al;ell(0,0,18,18,'#fff');}
   g.restore();
   if(b.alive&&b.drop<=0){g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-22,y+24,44,6);g.fillStyle='#c1272d';g.fillRect(x-21,y+25,42*b.hp/b.max,4);}}
+var BOSSBAR_DY=78;
 function drawBossHud(hy){const bs=G.bosses||[];if(!bs.length||G.over)return;
   const nb=bs.find(b=>b.ban>0);
   if(nb){const a=Math.min(1,nb.ban),sh=bs.some(q=>q.drop>0)?Math.sin(performance.now()/40)*3:0,ttl=bs.length>1?'THE KNIGHTS DESCEND!':'THE KNIGHT DESCENDS!';g.save();g.globalAlpha=a;g.textAlign='center';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#000';
     g.font='bold 34px sans-serif';g.fillStyle='#ffd23f';g.strokeText(ttl,VW/2+sh,VH*.18);g.fillText(ttl,VW/2+sh,VH*.18);
     g.font='bold 18px sans-serif';g.fillStyle='#fff';const m='One hit and you are out for good. Run!';g.strokeText(m,VW/2,VH*.18+28);g.fillText(m,VW/2,VH*.18+28);g.restore();}
-  const w=Math.min(300,VW-24),x0=(VW-w)/2;let y0=hy+28;
+  const w=Math.min(300,VW-24,VW*.48),x0=(VW-w)/2;let y0=hy+BOSSBAR_DY;/* below the stats panel and timer, so the top HUD stays clear */
   bs.forEach(b=>{if(!b.alive)return;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x0-2,y0-2,w+4,20);g.fillStyle='#2a1519';g.fillRect(x0,y0,w,16);g.fillStyle='#c1272d';g.fillRect(x0,y0,w*b.hp/b.max,16);g.strokeStyle=SKINS[b.skin||0].trim;g.lineWidth=2;g.strokeRect(x0,y0,w,16);
     g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText(SKINS[b.skin||0].nm.toUpperCase()+'  '+Math.ceil(b.hp)+' / '+b.max,VW/2,y0+12);y0+=22;});}
 /* ======== § RESULTS SCREEN ======== */
