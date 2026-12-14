@@ -3861,7 +3861,7 @@ const CGEN={
   14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,mim:3,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and 3 of the treasures are Mimics.']},
   17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'lightning_strike',buff:'haste',n:{lightning_strike:6,haste:4}},mons:{spi:3,bee:2,rat:3,bat:1,mol:1},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
-  19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
+  19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,gasAt:1000,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
   21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,mons:{bat:5,mol:3,rat:3},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water.']},
   22:{w:35,h:35,dir:'v',goal:'lair',rooms:7,rock:.3,veins:4,tr:10,kit:'boulder',mons:{gol:2,rat:5,bee:2},intro:['GOLEM QUARRY','Two Rock Golems work this quarry, and you carry Boulders. A boulder hits a Golem hard and stops dead in front of it: a wall between you. Bring every treasure home.']},
   23:{w:46,h:19,dir:'h',goal:'exit',rooms:8,rock:.15,veins:2,tr:10,lava:1,vents:2,mons:{spi:3,rat:3},intro:['LAVA RUN','Halfway across, lava will burst out behind you and chase you east. Do not look back!']},
@@ -3909,6 +3909,16 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
   /* steam vents: every other row (or column) of a few middle rooms; the two halves blast in turn */
   if(L.vents){G.vents=[];for(let k=0;k<L.vents&&k<mids.length;k++){const q=mids[(k*3+2)%mids.length];
     for(let y=q.y-q.ry;y<=q.y+q.ry;y++)for(let x=q.x-q.rx;x<=q.x+q.rx;x++){if(!G.grid[y]||G.grid[y][x]!==0||G.water[y][x])continue;const ln=hz?x:y;if(ln%2)continue;G.vents.push({x,y,ph:ln%4?2:0});}}}}
+/* a campaign gas vein in the open tile nearest the middle of the map, away from you and the lairs */
+function cGasVein(){const cx=W>>1,cy=H>>1,p=G.ps[0];let best=null,bd=1e9;
+  for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){if(G.grid[y][x]!==0||G.water[y][x]||G.lava[y][x]||inLair(x,y)||(Math.abs(p.x-x)<=3&&Math.abs(p.y-y)<=3))continue;const d=Math.abs(x-cx)+Math.abs(y-cy);if(d<bd){bd=d;best=[x,y];}}
+  if(!best)return null;G.cev=true;if(!G.veins)G.veins=[];G.veins.push(best);G.gas[best[1]][best[0]]=1;G.cVein=best;if(G.gt<0)G.gt=2;gasRebuild();
+  note(best[0],best[1],'GAS VEIN','#e9d84a');evBanner('GAS VEIN!','Gas is leaking in the middle of the cave. Blow it up with fire!','#e9d84a');try{sfx('boom',best[0],best[1],true);}catch(e){}return best;}
+/* in the campaign, a gas explosion that reaches the vein seals it for good */
+{const _eg=explodeGas;explodeGas=function(E,owner){const r=_eg.apply(this,arguments);
+  if(G&&G.camp&&G.cVein&&E.some(([x,y])=>x==G.cVein[0]&&y==G.cVein[1])){const v=G.cVein;G.veins=G.veins.filter(q=>q[0]!=v[0]||q[1]!=v[1]);G.cVein=null;if(!G.veins.length)G.gt=-1;
+    note(v[0],v[1],'GAS VEIN SEALED!','#7dffa8');if(G.ps[0]&&G.ps[0].alive)cLive('you','KA-BOOM! That takes care of THAT.',2.4);}
+  return r;};}
 function cGenSteps(lv){const L=CGEN[lv],nT=L.tr-(L.mim||0);
   return L.goal=='exit'?[[L.intro[0],'Find the glowing arrow exit on the far side of the caves.']]
     :L.goal=='lair'?[['TREASURE','Collect all '+nT+' treasures and carry them home.'],['RETURN TO YOUR LAIR','Step on your lair waypoint to bank the treasure and win.']]
@@ -3920,6 +3930,10 @@ function cGenLogic(p,c){const L=G.cfg;cWake(p,6);
   /* water spout: bursts where you started once you are 40% of the way, then floods after you (water slows you down) */
   if(L.wsp&&!c.wsp&&G.cProg(p.x,p.y)>=.4){c.wsp=1;const s=G.cS;setWat(s.x,s.y);G.spT.wsp=2;note(s.x,s.y,'WATER SPOUT!','#7ad0ff');evBanner('WATER SPOUT!','Water gushes out and floods the tunnels behind you.','#7ad0ff');try{sfx('boom',p.x,p.y,true);}catch(e){}
     setTimedHold('buff','WATER SPOUT!','Water burst out where you started and is flooding the tunnels after you. Water <b style="display:inline;color:#7dd3ff">slows you down</b>, so use <b style="display:inline;color:#7dffa8">HASTE</b> and keep moving north!');return 1;}
+  /* gas vein: once you have gathered L.gasAt gold, a vein bursts open in the middle of the cave. Fire (a bomb blast) ignites the gas and seals the vein */
+  if(L.gasAt&&!c.gas&&p.cash+(p.bag||0)>=L.gasAt){const v=cGasVein();if(v){c.gas=1;
+    setTimedHold('','GAS VEIN!','A gas vein burst open in the middle of the cave! The gas spreads, and it <b style="display:inline;color:#e9d84a">hurts you</b> while you stand in it. Use <b style="display:inline;color:#ff8a4a">FLAME damage</b> to blow it up: drop a <b style="display:inline;color:#ff8a4a">BOMB</b> next to the gas, then run. The blast hits everything beside the cloud.');return 1;}}
+  if(c.gas==1){c.gas=2;cLive('you','Ugh, what is that SMELL?! Time to light it up...',2.6);}
   if(c.wsp==1){c.wsp=2;cLive('you',(CHARS[CHR[0]]&&CHARS[CHR[0]].n)=='Swoop'?'EEK! Water! My wings will get soggy!':'Whoa! Where did all that water come from?!',2.6);}
   if(L.gob&&!c.gob&&(p.bk||0)>0){c.gob=1;const sp=gobSpot();if(sp){G.gobs.push({x:sp[0],y:sp[1],rx:sp[0],ry:sp[1],alive:true,dead:0,mv:.3,t:0,life:42,fx:1,fy:0,esc:0});note(sp[0],sp[1],'A Treasure Goblin!','#ffd23f');}}
   if(L.goal=='lair'){if(!c.hAll&&!G.tr.some(t=>!t.m)){c.hAll=1;setTimedHold('lair','All the treasure!','Take it home: step on your lair waypoint.');return 1;}
