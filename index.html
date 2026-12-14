@@ -1875,7 +1875,7 @@ function update(dt){
     if(!p.ug&&!G.camp&&G.tch){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
       if(c.mim){mimicReveal(c.x,c.y,p,true);}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
     const t=p.ug?-1:G.tr.findIndex(u=>u.x==p.x&&u.y==p.y);
-    if(t>=0&&G.tr[t].m&&!G.camp){G.tr.splice(t,1);mimicReveal(p.x,p.y,p);}else if(t>=0){const gv=Math.round(G.tr[t].v*(p.gd>0?1.5:1));if((p.bag||0)+gv<=PURSE_MAX){p.bag=(p.bag||0)+gv;p.hv=(p.hv||0)+gv;coinSfx(G.tr[t].v,p.x,p.y);if(G.camp&&G.camp<4){p.cash+=gv;p.bk=(p.bk||0)+gv;p.bag-=gv;G.cp.coins++;note(p.x,p.y,'+$'+gv,'#ffd23f');}G.tr.splice(t,1);}else purseFull(p);}
+    if(t>=0&&G.tr[t].m&&(!G.camp||G.cnpc)){G.tr.splice(t,1);mimicReveal(p.x,p.y,p);}else if(t>=0){const gv=Math.round(G.tr[t].v*(p.gd>0?1.5:1));if((p.bag||0)+gv<=PURSE_MAX){p.bag=(p.bag||0)+gv;p.hv=(p.hv||0)+gv;coinSfx(G.tr[t].v,p.x,p.y);if(G.camp&&(G.camp<4||G.cbank)){p.cash+=gv;p.bk=(p.bk||0)+gv;p.bag-=gv;G.cp.coins++;note(p.x,p.y,'+$'+gv,'#ffd23f');}G.tr.splice(t,1);}else purseFull(p);}
     {const ci=p.ug?-1:(G.chests||[]).findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.chests[ci],am=Math.min(c.v,PURSE_MAX-(p.bag||0));if(am>0){p.bag=(p.bag||0)+am;if(c.o!==p){p.chIn=(p.chIn||0)+am;if(c.o)c.o.chOut=(c.o.chOut||0)+am;}c.v-=am;note(p.x,p.y,'+$'+am+' chest','#ffd23f');chestSfx(p.x,p.y);if(c.v<=0)G.chests.splice(ci,1);else purseFull(p);}else purseFull(p);}}
     const u=p.ug?-1:G.pu.findIndex(u=>u.x==p.x&&u.y==p.y);
     if(u>=0&&G.pu[u].k=='s'){p.sp=.095;G.pu.splice(u,1);note(p.x,p.y,'Boots! You run faster','#7dffa8');coinSfx(100,p.x,p.y);}else if(u>=0){const isB=G.pu[u].k=='b';if(isB?(p.gb||0)<5&&p.max<5:(p.gr||0)<3){if(isB){p.max++;p.gb=(p.gb||0)+1;if(p.bsup!==undefined)p.bsup++;}else{p.r++;p.gr=(p.gr||0)+1;}G.pu.splice(u,1);}}
@@ -2191,7 +2191,7 @@ function gobSpot(){const c=[];for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){if(G.
     if(G.lairs.some(l=>Math.abs(x-l.x)<=4&&Math.abs(y-l.y)<=4)||G.ps.some(p=>p.alive&&Math.abs(p.x-x)+Math.abs(p.y-y)<7))continue;c.push([x,y]);}
   return c.length?c[Math.floor(Math.random()*c.length)]:null;}
 function gobHurt(b,d,o){if(!b.alive)return;b.alive=false;b.dead=.7;const v=120+Math.floor(Math.random()*4)*30;note(b.x,b.y,'Goblin popped! +$'+v,'#ffd23f');sfx('boom',b.x,b.y,true);npcChest(b.x,b.y,v,o);}
-function npcUpdate(dt){if(!G||G.over)return;if(G.camp){for(const p of G.ps){if(p.gs>0)p.gs-=dt;if(p.gi>0)p.gi-=dt;if(p.wi>0)p.wi-=dt;if(p.sc>0)p.sc-=dt;}if(G.mons)monUpdate(dt);return;}if(!G.npcOn)npcInit();
+function npcUpdate(dt){if(!G||G.over)return;if(G.camp&&!G.cnpc){for(const p of G.ps){if(p.gs>0)p.gs-=dt;if(p.gi>0)p.gi-=dt;if(p.wi>0)p.wi-=dt;if(p.sc>0)p.sc-=dt;}if(G.mons)monUpdate(dt);return;}if(!G.npcOn)npcInit();
   for(const p of G.ps){if(p.gs>0)p.gs-=dt;if(p.gi>0)p.gi-=dt;if(p.wi>0)p.wi-=dt;if(p.sc>0)p.sc-=dt;if(p.pz>0){p.pz-=dt;if(p.alive&&!p.ug){p.hp-=2*(p.prt>0?.5:1)*dt;p.pzn=(p.pzn||0)+dt;if(p.pzn>=1){p.pzn=0;note(p.x,p.y,'-2 Poison','#9fe870');}if(p.hp<=0)kill(p,null);}}}
   monUpdate(dt);
   /* goblins */
@@ -3236,7 +3236,7 @@ function lavaTrapCheck(){const al=G.ps.filter(p=>p.alive&&inGame(p));if(!al.leng
     while(q.length&&!out){const nq=[];for(const[x,y]of q)for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(seen.has(k)||!G.grid[ny]||G.grid[ny][nx]===undefined)continue;const v=G.grid[ny][nx];if(v!==0&&v!==2&&v!==3)continue;if(G.lava[ny]&&G.lava[ny][nx])continue;seen.add(k);if(!inLair(nx,ny)){out=true;break;}nq.push([nx,ny]);}q=nq;}
     if(out)return;}
   G.lvEnd=true;if(G.time>10)G.time=10;evBanner('LAVA HAS OVERRUN THE MAP','Everyone is trapped. Match ends in 10 seconds','#ff9a3c');}
-function evUpdate(dt){if(!G||G.over||G.camp)return;
+function evUpdate(dt){if(!G||G.over||(G.camp&&!G.cev))return;
   if(!G.evPlan)evInit();
   G.clk+=dt;const el=G.tmax-G.time;
   while(G.evPlan.length&&el>=G.evPlan[0].at){const e=G.evPlan.shift();evStart(e.k);}
@@ -3546,6 +3546,7 @@ function newCampaign(lv){
   if(lv==2)return newCampaign2();
   if(lv==3)return newCampaign3();
   if(lv==4)return newCampaign4();
+  if(lv>=5&&lv<=10)return [0,0,0,0,0,newCampaign5,newCampaign6,newCampaign7,newCampaign8,newCampaign9,newCampaign10][lv]();
   const L=CAMPL[lv];W=L.W;H=L.H;const grid=[],hp=[];
   for(let y=0;y<H;y++){grid[y]=[];hp[y]=[];for(let x=0;x<W;x++){grid[y][x]=(x==0||y==0||x==W-1||y==H-1)?1:0;hp[y][x]=0;}}
   const dirt=(x,y)=>{if(x>0&&y>0&&x<W-1&&y<H-1){grid[y][x]=2;hp[y][x]=120;}},open=(x,y)=>{grid[y][x]=0;hp[y][x]=0;};
@@ -3567,9 +3568,9 @@ function startCampaign(lv){try{audio();for(let i=1;i<=4;i++)winLoad(i);}catch(e)
 function startCampaign0(lv){audio();resizeView();newCampaign(lv);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();}
 const CSTEPS={1:[['MOVE','Move with the arrow keys / WASD, or the joystick. Walk around the room.'],['TREASURE','Walk over gold coins to pick them up. Grab 2 of them.'],['DIG','Dirt blocks your way. Walk into dirt to dig through it. Dig east, there is gold buried in the dirt! You can only see a short way ahead in the dark.'],['WATER','A cavern! Water slows you down, so wading is slower than walking on dry ground. Cross the pool, or dig around it.'],['ESCAPE','Run through the glowing arrow exit in the east wall to finish!']],
 4:[['GO FIND TREASURE!','Collect all 8 treasures. Lightning Strike (Q or its button) zaps enemies in a line. Gold tiles in the rock give gold when mined.'],['RETURN TO YOUR LAIR','Step on your lair waypoint to extract the treasure and win.']],
-3:[['BOMBS','Bombs blast dirt and enemies. Kick a bomb up the tunnel to clear the way.'],['WATER','Wade through the water. The flying enemies hunt you, so slap them!'],['LAIR','Reach your lair at the top of the cave. Go in through the hole in its south wall.']],
-2:[['DIG','Dig north through the dirt. Walk into dirt to break it.'],['ROCK','Rock is much tougher than dirt. Keep chipping away at it.'],['MUSHROOM','Flesh Mushroom active: double digging damage! Tunnel north through the rock.'],['SLAP','Three cave rats! Slap them before they bite you.'],['ESCAPE','Run through the glowing arrow exit at the top of the map!']]};
-const CADV={1:[(p,c)=>c.steps>=6,(p,c)=>c.coins>=2,(p,c,d)=>d>=3||p.x>=11,(p)=>p.x>=16],4:[(p,c)=>c.hAll],3:[(p,c)=>c.kicked,(p)=>p.y<=15],2:[(p)=>p.y<=30,(p,c)=>c.mush,(p)=>p.y<=13,(p,c)=>c.slapped]};
+3:[['BOMBS','Bombs blast dirt and enemies. Kick a bomb up the tunnel to clear the way.'],['WATER','Wade through the water. The flying enemies hunt you, so slap them!'],['RATS','Cave rats block the tunnel north. Slap them: it hits the tile in front of you and both corners.'],['LAIR','Reach your lair at the top of the cave. Go in through the hole in its south wall.']],
+2:[['DIG','Dig north through the dirt. Walk into dirt to break it.'],['ROCK','Rock is much tougher than dirt. Keep chipping away at it.'],['MUSHROOM','Flesh Mushroom active: double digging damage! Tunnel north through the rock.'],['ESCAPE','Run through the glowing arrow exit at the top of the map!']]};
+const CADV={1:[(p,c)=>c.steps>=6,(p,c)=>c.coins>=2,(p,c,d)=>d>=3||p.x>=11,(p)=>p.x>=16],4:[(p,c)=>c.hAll],3:[(p,c)=>c.kicked,(p)=>p.y<=15,(p)=>p.y<=8],2:[(p)=>p.y<=30,(p,c)=>c.mush,(p)=>p.y<=13]};
 const chEl=document.getElementById('chold'),cbEl=document.getElementById('chbd');
 function setHold(cat,title,txt,opts){G.hold=Object.assign({cat},opts||{});const a={base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[cat];document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a==a));
   const kn=cat=='cycle'?keyName(KEYS[0].w):(cat=='base'||cat=='drop'||cat=='kick')?keyName(KEYS[0].b):cat=='buff'?keyName(KEYS[0].z):keyName(KEYS[0][a]);chEl.innerHTML='<b>'+title+'</b>'+txt+(txt?'<br>':'')+'Press <i>'+kn+'</i> or tap the glowing button.';chEl.style.display=cbEl.style.display='block';}
@@ -3585,10 +3586,13 @@ const _cycC=cycleBase;cycleBase=function(p){if(G&&G.hold){const h=G.hold;if(h.ca
 const cmEl=document.getElementById('cmsg'),cwEl=document.getElementById('cwin');let cmLast='';
 const WINB={};function winLoad(i){if(!AC||WINB[i]!==undefined)return;WINB[i]=0;fetch('win/w'+i+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{WINB[i]=d;}).catch(()=>{});}
 function winPlay(){try{audio();if(muted||!AC)return;const i=1+Math.floor(Math.random()*4);const go=d=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=d;g.gain.value=.9;s.connect(g);g.connect(AC.destination);s.start();};if(WINB[i])go(WINB[i]);else{fetch('win/w'+i+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{WINB[i]=d;go(d);}).catch(()=>{});}}catch(e){}}
+/* stars: 1 for finishing, 2 for 60% of the level's gold, 3 for 90%. A level with no gold gives 3. Best is kept in S.camp.st and shown on the map. */
+function campStars(cash,gold){return !(gold>0)?3:cash>=gold*.9?3:cash>=gold*.6?2:1;}
+function starsHtml(n,sz){let h='<div style="font-size:'+sz+'px;letter-spacing:4px;margin:6px 0">';for(let i=0;i<3;i++)h+='<span style="color:'+(i<n?'#ffd23f':'#4a3a2a')+';text-shadow:0 2px 0 #000">&#9733;</span>';return h+'</div>';}
 function campWin(){if(G.over)return;G.over=true;winPlay();const p=G.ps[0],lv=G.camp,tm=Math.round((performance.now()-G.cp.t0)/1000);
-  S.camp=S.camp||{done:{}};const best=S.camp.done[lv];S.camp.done[lv]=Math.max(best||0,p.cash);if(lv==3)S.camp.lair=1;S.w[0]+=p.cash;save();
+  S.camp=S.camp||{done:{}};const best=S.camp.done[lv];S.camp.done[lv]=Math.max(best||0,p.cash);if(lv==3)S.camp.lair=1;const stars=campStars(p.cash,G.lvlGold);S.camp.st=S.camp.st||{};S.camp.st[lv]=Math.max(S.camp.st[lv]||0,stars);S.w[0]+=p.cash;save();
   cmEl.style.display='none';
-  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>Level '+lv+' complete!</h2><p style="margin:8px 0">You made it out of the cave.</p><div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
+  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==10?'DIRT CAVES CONQUERED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble. Next stop: the Fungus Grotto.'}[lv]||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
   cwEl.classList.add('on');document.getElementById('cwgo').onclick=()=>{cwEl.classList.remove('on');G=null;cv.style.display='none';showMenu('Level '+lv+' cleared.');shop();renderLair();touchUpdate();document.getElementById('campb').click();};}
 function campFail(){if(G.over)return;G.over=true;const lv=G.camp;cmEl.style.display='none';if(G.hold)clrHold();
   cwEl.innerHTML='<div class="card"><h2>You died!</h2><p style="margin:8px 0">The cave got you. Try again?</p><div class="row" style="margin-top:14px"><button id="cwre">Retry level</button> <button id="cwmp">Back to the map</button></div></div>';cwEl.classList.add('on');
@@ -3604,15 +3608,13 @@ const _updC=update;update=function(dt){
   if(!p.alive){campFail();return;}
   if(p.x!=c.lx||p.y!=c.ly){c.steps++;c.lx=p.x;c.ly=p.y;}
   const dug=c.d0-G.grid.flat().filter(v=>v==2).length;
-  if(G.camp==1&&!c.hw&&[5,6,7,8,9].some(y=>G.grid[y][10]===0)){c.hw=1;setTimedHold('speed','Slow down!','<b style="display:inline;font-size:1.05rem;color:#7dd3ff">WATER</b> and holding too many <b style="display:inline;font-size:1.05rem;color:#ffd23f">TREASURES</b>, <b style="display:inline;font-size:1.05rem;color:#ff8a6b">DECREASES</b> your <b style="display:inline;font-size:1.05rem;color:#7dffa8">RUN SPEED</b>.',3);return;}
+  if(G.camp==1&&!c.hw&&[5,6,7,8,9].some(y=>G.grid[y][10]===0)){c.hw=1;setTimedHold('speed','Slow down!','Wading through <b style="display:inline;font-size:1.05rem;color:#7dd3ff">WATER</b> <b style="display:inline;font-size:1.05rem;color:#ff8a6b">DECREASES</b> your <b style="display:inline;font-size:1.05rem;color:#7dffa8">RUN SPEED</b>.',3);return;}
   if(G.camp==2&&!c.hg&&(p.bag||0)>0){c.hg=1;let hx=p.x+p.fx,hy=p.y+p.fy;if(!G.grid[hy]||G.grid[hy][hx]!==6){let bd=1e9;G.grid.forEach((r,y)=>r.forEach((v,x)=>{if(v===6){const d=Math.abs(x-p.x)+Math.abs(y-p.y);if(d<bd){bd=d;hx=x;hy=y;}}}));}
     setTimedHold('gold,purse','YOU struck GOLD!','Getting RICH!',3);G.hold.hx=hx;G.hold.hy=hy;return;}
-  if(G.camp<4&&(p.bag||0)>0){p.cash+=p.bag;p.bk=(p.bk||0)+p.bag;p.bag=0;}
+  if((G.camp<4||G.cbank)&&(p.bag||0)>0){p.cash+=p.bag;p.bk=(p.bk||0)+p.bag;p.bag=0;}
   if(G.camp==2){const rocks=G.grid.flat().filter(v=>v==3).length;
     if(!c.h1&&rocks<c.r0){c.h1=1;setHold('buff','Flesh Mushroom','You broke your first rock! Rock is tough, so eat a Flesh Mushroom: 7 seconds of double digging damage.');return;}
-    if(c.h1&&!c.h2&&p.y<=13){c.h2=1;const mk=(x,y)=>{const m={k:'rat',x,y,hp:MON.rat.hp,max:MON.rat.hp,alive:true,dead:0,t:Math.random()*9,mv:.6+Math.random()*.5,at:0,inv:0,fl:0,fx:0,fy:1,st:'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null};m.rx=x;m.ry=y;return m;};
-      const cx=Math.max(3,Math.min(7,p.x));G.mons=[mk(cx,Math.max(2,p.y-5)),mk(cx-2,Math.max(2,p.y-6)),mk(cx+2,Math.max(2,p.y-6))];updateFog();
-      setHold('base','Cave Rats!','An empty cavern with three rats in it. Use your Slap: it hits the tile in front of you and both corners.');return;}}
+    }
   let st=c.step;const CS=CSTEPS[G.camp],adv=CADV[G.camp];while(st<CS.length-1&&adv[st](p,c,dug))st++;c.step=st;
   const k=''+st;if(k!==cmLast){cmLast=k;cmEl.innerHTML='<span id="cmx" style="position:absolute;top:-9px;right:-9px;width:22px;height:22px;line-height:20px;border-radius:50%;background:#e8832f;color:#000;font-weight:bold;font-size:14px;cursor:pointer;pointer-events:auto;border:2px solid #000" onclick="this.parentNode.style.display=\'none\'">&times;</span><b>LEVEL '+G.camp+' - STEP '+(st+1)+' OF '+CS.length+': '+CS[st][0]+'</b>'+CS[st][1];cmEl.style.display='block';}
   if(G.camp==4){const L=G.lairs[0];
@@ -3623,37 +3625,24 @@ const _updC=update;update=function(dt){
     if(c.go&&!c.hAll&&G.tr.length==0){c.hAll=1;setTimedHold('lair','You FOUND all the TREASURE!','RETURN to LAIR to EXTRACT it!',3);return;}
     if(c.hAll&&p.x==L.x&&p.y==L.y&&!(p.bag>0))campWin();}
   if(G.camp==3){if(!c.h0){c.h0=1;c.lhp=p.hp;setHold('cycle','SWITCH to BOMBS','',{need:'bomb'});return;}
-    if(p.y<=27)for(const m of G.mons)m.sleep=0;
+    if(p.y<=27)for(const m of G.mons)if(m.k!='rat'||p.y<=16)m.sleep=0;
+    if(!c.hr&&p.y<=16){c.hr=1;if(p.base!='slap')setHold('cycle','Cave Rats!','Two rats block the tunnel. Switch back to SLAP: it hits the tile in front of you and both corners.',{need:'slap'});else setHold('base','Cave Rats!','Two rats block the tunnel. Use your Slap: it hits the tile in front of you and both corners.');return;}
     if(c.kicked&&!c.h4&&p.hp<c.lhp&&G.mons.some(m=>m.k=='bat'&&m.alive&&Math.hypot(m.x-p.x,m.y-p.y)<=5)){c.h4=1;c.lhp=p.hp;setHold('cycle','FIRE damage does not work in WATER','Bombs are fire, so they fail in water. Switch back to SLAP to fight the flying enemies.',{need:'slap'});return;}
     c.lhp=p.hp;if(G.lairs[0]&&p.x==G.lairs[0].x&&p.y==G.lairs[0].y)campWin();}
+  if(CLOGIC[G.camp]&&CLOGIC[G.camp](p,c))return;
   if(G.exit&&p.alive&&p.x==G.exit.x&&p.y==G.exit.y)campWin();};
-function newCampaign4(){
-  W=31;H=31;const grid=[],hp=[],own=[];
-  for(let y=0;y<H;y++){grid[y]=[];hp[y]=[];own[y]=[];for(let x=0;x<W;x++){grid[y][x]=(x==0||y==0||x==W-1||y==H-1)?1:2;hp[y][x]=grid[y][x]==2?120:0;own[y][x]=-1;}}
-  genTerrain(grid,hp);
-  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if((grid[y][x]==2||grid[y][x]==3)&&Math.random()<.5){grid[y][x]=0;hp[y][x]=0;}
-  const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),lx=ri(10,20),ly=ri(21,25);
-  const veins=[],stones=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(grid[y][x]==6)veins.push([x,y]);else if(grid[y][x]==3)stones.push([x,y]);}
-  veins.sort(()=>Math.random()-.5);while(veins.length>4){const[x,y]=veins.pop();grid[y][x]=3;hp[y][x]=240;}
-  stones.sort(()=>Math.random()-.5);while(veins.length<4&&stones.length){const[x,y]=stones.pop();if(Math.max(Math.abs(x-lx),Math.abs(y-ly))<=4)continue;grid[y][x]=6;hp[y][x]=240;veins.push([x,y]);}
-  for(let t=0;veins.length<4&&t<2000;t++){const x=ri(2,W-3),y=ri(2,H-3);if(grid[y][x]!=2||Math.max(Math.abs(x-lx),Math.abs(y-ly))<=4)continue;grid[y][x]=6;hp[y][x]=240;veins.push([x,y]);}
-  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=lx+dx,y=ly+dy;if(Math.max(Math.abs(dx),Math.abs(dy))==3){grid[y][x]=4;hp[y][x]=120;own[y][x]=0;}else{grid[y][x]=0;hp[y][x]=0;}}
-  grid[ly+3][lx]=0;hp[ly+3][lx]=0;grid[ly+4][lx]=0;hp[ly+4][lx]=0;
-  {let n=0;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(grid[y][x]==6)n++;for(let t=0;n<4&&t<5000;t++){const x=ri(2,W-3),y=ri(2,H-3);if(grid[y][x]!=2&&grid[y][x]!=3)continue;if(Math.max(Math.abs(x-lx),Math.abs(y-ly))<=5)continue;grid[y][x]=6;hp[y][x]=240;n++;}}
-  const far=(x,y,d)=>Math.max(Math.abs(x-lx),Math.abs(y-ly))>=d;
-  const cells=[];for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++)if(grid[y][x]==0&&far(x,y,10))cells.push([x,y]);
-  cells.sort(()=>Math.random()-.5);
-  const pick=(n,gap,used)=>{const out=[];for(const[x,y]of cells){if(out.length>=n)break;if(used.some(u=>Math.hypot(u[0]-x,u[1]-y)<gap)||out.some(u=>Math.hypot(u[0]-x,u[1]-y)<gap))continue;out.push([x,y]);}return out;};
-  const tsp=pick(8,5,[]),tr=tsp.map(([x,y])=>({x,y,v:[50,75,100][ri(0,2)]}));
-  const esp=(()=>{for(const g of[4,3,2,1]){const r=pick(10,g,tsp);if(r.length==10)return r;}return pick(10,0,tsp);})(),kinds=['rat','rat','rat','rat','bee','bee','spi','bat','bat','mol'];
-  const p={x:lx,y:ly,i:0,human:true,base:'slap',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx:0,fy:-1,rl:0,rt:0,hearts:[],ammo:{},load:{},carry:{}};
-  p.sel={main:'lightning_strike',sec:eq(0,'sec'),buff:'flesh_mushroom'};for(const c in p.sel){p.ammo[p.sel[c]]=0;p.load[p.sel[c]]=0;p.carry[p.sel[c]]=0;}p.ammo.lightning_strike=p.load.lightning_strike=5;p.ammo.flesh_mushroom=p.load.flesh_mushroom=3;
-  const z=()=>grid.map(r=>r.map(()=>0));
-  G={grid,hp,ps:[p],bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:z(),notes:[],steals:[],lairs:[{x:lx,y:ly,i:0}],own,over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:4,traps:[],dist:[{x:lx-2,y:ly,k:'heal',o:p},{x:lx+2,y:ly,k:'supply',o:p}],bosses:[],bossDone:1,evPlan:[]};
-  G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+t.v,0)+240;
-  evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.gobs=[];G.mimics=[];G.gobT=1e9;G.mim=new Set();
-  G.mons=esp.map(([x,y],i)=>{const k=kinds[i];return{k,x,y,rx:x,ry:y,hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:.6,at:0,inv:0,fl:0,fx:0,fy:1,st:k=='mol'?'dig':'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null};});
-  updateFog();follow(true);}
+/* a hand-built map (it used to be random): your lair in the south, 5 caves around it, only rats and bats. Beetles, spiders and moles wait for level 5, which explains them. */
+function newCampaign4(){const M=cMap(31,31,2),lx=15,ly=24;
+  cLair(M,lx,ly,0,[0,-1]);for(let y=17;y<=20;y++)cSet(M,15,y,0);
+  cRect(M,12,10,18,16,0);cRect(M,3,14,9,20,0);cRect(M,21,14,27,20,0);cRect(M,3,3,11,9,0);cRect(M,19,3,27,9,0);
+  [[11,13],[10,13],[19,13],[20,13],[7,10],[7,11],[7,12],[7,13],[23,10],[23,11],[23,12],[23,13]].forEach(([x,y])=>cSet(M,x,y,0));
+  [[5,16],[8,18],[22,18],[13,12],[17,14],[5,6],[9,4],[21,7],[25,5]].forEach(([x,y])=>cSet(M,x,y,3));
+  for(let y=17;y<=19;y++)for(let x=24;x<=26;x++)M.water[y][x]=1;
+  [[12,5],[18,5],[2,22],[28,22]].forEach(([x,y])=>cSet(M,x,y,6));
+  const tr=cTr(M,[[4,15,75],[8,20,50],[22,15,75],[27,15,100],[4,4,100],[10,8,50],[26,4,100],[20,8,75]]);
+  const p=cImp(lx,ly,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:5,flesh_mushroom:3}});
+  const mons=[['rat',6,18],['rat',6,15],['rat',23,16],['rat',25,15],['rat',6,7],['rat',9,6],['rat',22,5],['rat',25,8],['bat',15,12],['bat',24,7]].map(([k,x,y])=>cMon(k,x,y));
+  cStart(4,M,p,{tr,gold:240,mons,lairs:[{x:lx,y:ly,i:0}],dist:[{x:lx-2,y:ly,k:'heal',o:p},{x:lx+2,y:ly,k:'supply',o:p}]});}
 function newCampaign3(){
   W=11;H=34;const grid=[],hp=[],own=[];
   for(let y=0;y<H;y++){grid[y]=[];hp[y]=[];own[y]=[];for(let x=0;x<W;x++){grid[y][x]=(x==0||y==0||x==W-1||y==H-1)?1:2;hp[y][x]=grid[y][x]==2?120:0;own[y][x]=-1;}}
@@ -3672,7 +3661,7 @@ function newCampaign3(){
   G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,t0:performance.now()};G.lvlGold=0;
   evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.gobs=[];G.mimics=[];G.gobT=1e9;
   const mk=(k,x,y,o)=>{const m=Object.assign({k,x,y,rx:x,ry:y,hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:.6,at:0,inv:0,fl:0,fx:0,fy:1,st:'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null},o||{});return m;};
-  G.mons=[mk('rat',5,26,{fixed:1}),mk('bat',3,19,{sleep:1}),mk('bat',7,21,{sleep:1})];
+  G.mons=[mk('rat',5,26,{fixed:1}),mk('bat',3,19,{sleep:1}),mk('bat',7,21,{sleep:1}),mk('rat',5,12,{sleep:1}),mk('rat',5,10,{sleep:1})];
   updateFog();follow(true);}
 function newCampaign2(){
   W=11;H=46;const grid=[],hp=[];
@@ -3687,6 +3676,136 @@ function newCampaign2(){
   G={grid,hp,ps:[p],bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:z(),notes:[],steals:[],lairs:[],own:z(),over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:2,exit:ex,traps:[],dist:[],bosses:[],bossDone:1,evPlan:[]};
   G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,r0:grid.flat().filter(c=>c==3).length,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+t.v,0)+120;
   evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.mons=[];G.gobs=[];G.mimics=[];G.gobT=1e9;updateFog();follow(true);}
+/* ======== § CAMPAIGN LEVELS 5-10: the rest of Dirt Caves ========
+   5 monsters, 6 traps, 7 purse + mimics + goblin, 8 hearts, 9 fissures + lava, 10 Rock Golem boss.
+   Flags on G: cbank = treasure is banked the moment it is picked up (no lair in the level), cnpc = mimics and goblins run, cev = fissures and lava run. */
+const CHP={2:120,3:240,4:120,6:240};
+function cMap(w,h,fill){W=w;H=h;const M={grid:[],hp:[],own:[],water:[]};
+  for(let y=0;y<H;y++){M.grid[y]=[];M.hp[y]=[];M.own[y]=[];M.water[y]=[];for(let x=0;x<W;x++){const b=x==0||y==0||x==W-1||y==H-1;M.grid[y][x]=b?1:fill;M.hp[y][x]=b?0:CHP[fill]||0;M.own[y][x]=-1;M.water[y][x]=0;}}
+  return M;}
+function cSet(M,x,y,v){M.grid[y][x]=v;M.hp[y][x]=CHP[v]||0;}
+function cRect(M,x0,y0,x1,y1,v){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)cSet(M,x,y,v);}
+/* a 7x7 lair: walls owned by imp i, 5x5 floor, one door in direction door=[dx,dy] */
+function cLair(M,lx,ly,i,door){for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=lx+dx,y=ly+dy;if(Math.max(Math.abs(dx),Math.abs(dy))==3){cSet(M,x,y,4);M.own[y][x]=i;}else cSet(M,x,y,0);}cSet(M,lx+door[0]*3,ly+door[1]*3,0);}
+function cImp(x,y,fx,fy,kit){const p={x,y,i:0,human:true,base:'slap',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx,fy,rl:0,rt:0,hearts:[],ammo:{},load:{},carry:{}};
+  p.sel={main:kit.main||eq(0,'main'),sec:kit.sec||eq(0,'sec'),buff:kit.buff||eq(0,'buff')};for(const c in p.sel){p.ammo[p.sel[c]]=0;p.load[p.sel[c]]=0;p.carry[p.sel[c]]=0;}
+  for(const k in kit.n||{})p.ammo[k]=p.load[k]=kit.n[k];return p;}
+function cMon(k,x,y,o){return Object.assign({k,x,y,rx:x,ry:y,hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:.6,at:0,inv:0,fl:0,fx:0,fy:1,st:k=='mol'?'dig':'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null},o||{});}
+function cStart(lv,M,p,o){const grid=M.grid,hp=M.hp,z=()=>grid.map(r=>r.map(()=>0)),tr=o.tr||[];
+  G={grid,hp,ps:[p].concat(o.ps||[]),bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:M.water,notes:[],steals:[],lairs:o.lairs||[],own:M.own,over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:lv,exit:o.exit||null,traps:o.traps||[],dist:o.dist||[],bosses:[],bossDone:1,evPlan:[]};
+  G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+(t.m?0:t.v),0)+(o.gold||0);
+  G.cbank=!!o.bank;G.cnpc=!!o.npc;G.cev=!!o.ev;cmLast='';
+  evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.gobs=[];G.mimics=[];G.ghosts=[];G.tch=[];G.gobT=1e9;G.mim=new Set();G.mons=o.mons||[];
+  updateFog();follow(true);}
+const cTr=(M,a)=>a.map(([x,y,v,m])=>{cSet(M,x,y,0);return m?{x,y,v,m:1}:{x,y,v};});
+/* sleeping monsters wake when the imp comes near */
+function cWake(p,r){for(const m of G.mons)if(m.sleep&&Math.abs(m.x-p.x)<=r+2&&Math.abs(m.y-p.y)<=r)m.sleep=0;}
+
+/* LEVEL 5: meet the cave creatures, one cave at a time, going north */
+function newCampaign5(){const M=cMap(15,44,2);
+  cRect(M,1,39,13,42,0);
+  cRect(M,2,28,12,34,0);[[5,31],[9,31]].forEach(([x,y])=>cSet(M,x,y,3));
+  cRect(M,2,16,12,23,0);[[4,19],[10,19],[7,20],[5,17],[9,17]].forEach(([x,y])=>cSet(M,x,y,3));
+  for(let y=8;y<=14;y++)for(let x=1;x<=13;x++)if((x*7+y*3)%11==0)cSet(M,x,y,3);
+  cRect(M,1,1,13,6,0);cSet(M,7,0,0);
+  const tr=cTr(M,[[3,41,25],[11,40,25],[3,29,50],[11,33,50],[7,22,75],[2,16,75],[3,10,100],[11,12,100],[7,3,100]]);
+  const p=cImp(7,41,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:6,flesh_mushroom:2}});
+  cStart(5,M,p,{tr,bank:1,exit:{x:7,y:0,dx:0,dy:-1},mons:[cMon('bee',4,29,{sleep:1}),cMon('bee',10,30,{sleep:1}),cMon('spi',7,17,{sleep:1}),cMon('rat',3,22,{sleep:1}),cMon('mol',7,11,{sleep:1})]});}
+/* first time each creature shows up, the game pauses and explains it */
+const CMT={bee:['BOMB BEETLE','It runs at you and <b style="display:inline;color:#ff8a6b">EXPLODES</b> when it is next to you, and again when it dies. Zap it from far away with Lightning Strike, or slap it once and back off fast.','main'],
+  spi:['SPITTER SPIDER','From up to 6 tiles away it spits webs that <b style="display:inline;color:#7dd3ff">SLOW</b> you, but only when it can see you. Hide behind rock, then rush it: it backs away when you get close.'],
+  mol:['MOLE DIGGER','It tunnels through the dirt towards you. You can only hurt it when it <b style="display:inline;color:#ffd23f">POPS UP</b>, so wait for the pop, then slap it.']};
+
+/* LEVEL 6: a tunnel and a vault guarded by traps */
+function newCampaign6(){const M=cMap(31,13,2);
+  cRect(M,1,5,3,7,0);for(let x=1;x<=21;x++)cSet(M,x,6,0);
+  cRect(M,22,2,28,10,0);cSet(M,29,6,0);cSet(M,30,6,0);
+  const tr=cTr(M,[[9,6,25],[14,6,25],[20,6,50],[23,3,75],[27,3,100],[25,6,100],[23,8,75],[27,9,100]]);
+  const p=cImp(2,6,1,0,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:3,flesh_mushroom:2}});
+  const T0=(x,y,k)=>({x,y,k,o:null,cd:0});
+  cStart(6,M,p,{tr,bank:1,exit:{x:30,y:6},traps:[T0(6,6,'spike'),T0(11,6,'gas'),T0(17,6,'bolt'),T0(24,6,'spike'),T0(26,4,'gas'),T0(26,8,'bolt')],dist:[{x:23,y:10,k:'heal',o:p}]});}
+
+/* LEVEL 7: a treasure cave. The purse, banking, mimics and a Treasure Goblin */
+function newCampaign7(){const M=cMap(27,27,2);
+  cLair(M,13,21,0,[0,-1]);
+  cRect(M,2,2,24,13,0);for(let y=3;y<=12;y++)for(let x=3;x<=23;x++)if((x*5+y*7)%13==0)cSet(M,x,y,3);
+  for(let y=14;y<=17;y++)cSet(M,13,y,0);
+  const mim=new Set(['7,6','19,3','11,12','23,9']),a=[];
+  for(const y of[3,6,9,12])for(const x of[3,7,11,15,19,23])a.push([x,y,100,mim.has(x+','+y)]);
+  const tr=cTr(M,a);
+  const p=cImp(13,21,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:5,flesh_mushroom:2}});
+  cStart(7,M,p,{tr,npc:1,lairs:[{x:13,y:21,i:0}],dist:[{x:11,y:22,k:'heal',o:p},{x:15,y:22,k:'supply',o:p}]});}
+
+/* LEVEL 8: steal a rival's heart. The rival is away hunting (out of the level), so its lair is empty but trapped */
+function newCampaign8(){const M=cMap(33,19,2);
+  cLair(M,5,9,0,[1,0]);cLair(M,27,9,1,[-1,0]);
+  for(let x=9;x<=12;x++)cSet(M,x,9,0);for(let x=20;x<=23;x++)cSet(M,x,9,0);
+  cRect(M,13,6,19,12,0);[[15,7],[17,11],[16,9]].forEach(([x,y])=>cSet(M,x,y,3));
+  const tr=cTr(M,[[14,11,50],[18,7,50],[28,7,100],[28,11,100]]);
+  const p=cImp(5,9,1,0,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:5,flesh_mushroom:2}});
+  const rv=cImp(27,9,-1,0,{});rv.i=1;rv.human=false;rv.alive=false;rv.rt=1e9;
+  cStart(8,M,p,{tr,ps:[rv],lairs:[{x:5,y:9,i:0},{x:27,y:9,i:1}],dist:[{x:3,y:11,k:'heal',o:p},{x:7,y:11,k:'supply',o:p}],
+    traps:[{x:25,y:9,k:'spike',o:rv,cd:0},{x:26,y:8,k:'gas',o:rv,cd:0},{x:26,y:10,k:'bolt',o:rv,cd:0}],
+    mons:[cMon('rat',14,7,{sleep:1}),cMon('rat',18,11,{sleep:1})]});}
+
+/* LEVEL 9: a steam vent hall, then a lava spout chases you north to a pool */
+function newCampaign9(){const M=cMap(21,38,2);
+  cRect(M,1,32,19,36,0);cSet(M,10,31,0);
+  cRect(M,2,22,18,30,0);
+  for(let y=9;y<=21;y++)for(let x=1;x<=19;x++)if((x*3+y*5)%9==0)cSet(M,x,y,3);
+  cSet(M,5,14,6);cSet(M,15,11,6);
+  cRect(M,2,2,18,7,0);for(let y=6;y<=7;y++)for(let x=2;x<=18;x++)M.water[y][x]=1;cSet(M,10,1,0);cSet(M,10,0,0);
+  const tr=cTr(M,[[4,23,75],[16,23,75],[10,26,50],[4,33,25],[16,33,25],[4,3,100],[16,3,100]]);
+  const p=cImp(10,34,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:3,flesh_mushroom:3}});
+  cStart(9,M,p,{tr,bank:1,ev:1,gold:480,exit:{x:10,y:0,dx:0,dy:-1}});
+  G.vents=[];for(let x=2;x<=18;x++){G.vents.push({x,y:28,ph:0});G.vents.push({x,y:25,ph:2});}}
+
+/* LEVEL 10: BOSS. The Rock Golem sleeps in a pillared arena; Hatchery and Workshop wait in the room below */
+function newCampaign10(){const M=cMap(27,27,2);
+  cRect(M,9,20,17,24,0);cSet(M,13,19,0);
+  cRect(M,2,3,24,18,0);[[6,6],[19,6],[6,14],[19,14]].forEach(([x,y])=>cRect(M,x,y,x+1,y+1,3));
+  const tr=cTr(M,[[3,4,100],[23,4,100],[3,17,75],[23,17,75]]);
+  const p=cImp(13,22,0,-1,{main:'lightning_strike',buff:'stoneskin',n:{lightning_strike:6,stoneskin:3}});
+  const gol=cMon('gol',13,8,{sleep:1,hp:450,max:450});
+  cStart(10,M,p,{tr,bank:1,gold:150,mons:[gol],dist:[{x:10,y:23,k:'heal',o:p},{x:16,y:23,k:'supply',o:p}]});G.cGol=gol;}
+
+Object.assign(CSTEPS,{
+  5:[['BOMB BEETLES','Dig north into the first cave. Beetles explode, so keep your distance.'],['SPITTER SPIDER','Dig north into the next cave. Use the rocks to block the spider’s view of you.'],['MOLE DIGGER','The dirt ahead hides a Mole Digger. Dig north and slap it when it pops up.'],['ESCAPE','Run through the glowing arrow exit at the top!']],
+  6:[['SPIKE TRAP','A trap blocks the tunnel. Spike Traps hit for 30 every time you step on them and never run out. Dig a way around it.'],['GAS TRAP','Gas Traps fire once: a 3 by 3 poison cloud for 3 seconds. Dig around it, or run through and get out of the cloud fast.'],['LIGHTNING TRAP','The worst one: a bolt for 60 that runs 3 tiles along each straight tunnel. Dig a detour well clear of it.'],['THE VAULT','Grab all the treasure without stepping on a trap. Hurt? Stand on the Hatchery for 3 seconds to heal.'],['ESCAPE','Run through the glowing arrow exit to the east!']],
+  7:[['LOOT','Fill your purse with treasure from the cave to the north. Not every treasure is what it seems...'],['BANK IT','Walk onto the waypoint in the middle of your lair to bank your purse. Die with a full purse and it drops as a chest anyone can grab!'],['GET RICH','Bank $1500 in total. Keep looting and banking.']],
+  8:[['RAID','A rival imp is out hunting. Sneak east into its lair and touch its waypoint to steal its heart. Its lair has traps: step around them.'],['BRING IT HOME','Carry the heart back to your own lair waypoint. If you die, it goes back to its owner.']],
+  9:[['FISSURES','Cross the steam hall to the north. Watch the wisps and time your run.'],['DIG!','Dig north to the pool before the lava catches you.'],['ESCAPE','Wade through the pool and run through the exit!']],
+  10:[['PREPARE','Restock at the Workshop and heal at the Hatchery, then go north into the arena.'],['DEFEAT THE GOLEM','Hit it with Lightning, bombs and slaps. Back off when it raises its fists!'],['ESCAPE','The Golem is down! Run through the exit in the north wall.']]});
+Object.assign(CADV,{5:[p=>p.y<=27,p=>p.y<=15,p=>p.y<=6],6:[p=>p.x>=8,p=>p.x>=13,p=>p.x>=21,()=>G.tr.length==0],7:[p=>(p.bag||0)>=300||(p.bk||0)>0,p=>(p.bk||0)>0],8:[p=>p.hearts.length>0],9:[p=>p.y<=21,p=>p.y<=7],10:[p=>p.y<=18,(p,c)=>c.open]});
+
+/* per-level script, run every frame after the shared campaign checks. Return true to stop this frame (a pause message just opened). */
+var CLOGIC={
+  5:(p,c)=>{cWake(p,5);c.seen=c.seen||{};
+    for(const m of G.mons)if(!m.sleep&&m.alive&&CMT[m.k]&&!c.seen[m.k]&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=7){c.seen[m.k]=1;const t=CMT[m.k];setTimedHold(t[2]||'',t[0],t[1],5);return 1;}},
+  6:(p,c)=>{if(!c.hv&&p.x>=21){c.hv=1;setTimedHold('','YOUR OWN TRAPS','In the main menu you can set these same traps in your own lair. They only ever hurt your enemies, never you.',4);return 1;}},
+  7:(p,c)=>{
+    if(!c.h0){c.h0=1;setTimedHold('','YOUR PURSE','From now on, treasure goes into your <b style="display:inline;color:#ffd23f">PURSE</b>. It is only safe once you <b style="display:inline;color:#7dffa8">BANK</b> it by stepping on your lair waypoint. A purse holds at most $'+PURSE_MAX+'.',5);return 1;}
+    if(!c.hm&&G.mimics.length){c.hm=1;setTimedHold('','MIMIC!','Some treasure is a monster in disguise, and it bites. Slap it to death and it drops a chest of gold.',4);return 1;}
+    if(!c.hs&&(p.bag||0)>=500){c.hs=1;setTimedHold('speed','Heavy purse','The more gold you carry, the <b style="display:inline;color:#ff8a6b">SLOWER</b> you run. Bank it before something catches you.',4);return 1;}
+    if(!c.hf&&(p.bag||0)>=PURSE_MAX-100){c.hf=1;setTimedHold('','Purse full!','You cannot carry more than $'+PURSE_MAX+'. Go home and bank it.',3);return 1;}
+    if(!c.gob&&(p.bk||0)>0){c.gob=1;const sp=gobSpot()||[13,4];G.gobs.push({x:sp[0],y:sp[1],rx:sp[0],ry:sp[1],alive:true,dead:0,mv:.3,t:0,life:42,fx:1,fy:0,esc:0});
+      setTimedHold('','TREASURE GOBLIN!','A goblin with a sack of gold is in the cave! It runs from you and escapes after 40 seconds. Pop it for a big chest of gold.',4);return 1;}
+    if(p.cash>=1500){campWin();return 1;}},
+  8:(p,c)=>{cWake(p,4);
+    if(!c.hh&&p.hearts.length){c.hh=1;for(const[x,y]of[[18,8],[18,10],[19,12],[19,6]])G.mons.push(cMon('rat',x,y));G.mons.push(cMon('bat',16,6));
+      setTimedHold('','HEART STOLEN!','You run at <b style="display:inline;color:#ff8a6b">HALF SPEED</b> while you carry a heart, and its guards just woke up. In a match, bringing a heart home wins you half of that imp’s gold and costs it a life. Get home!',5);return 1;}
+    if(G.steals.length){campWin();return 1;}},
+  9:(p,c)=>{
+    if(!c.h0&&p.y<=31){c.h0=1;setTimedHold('','STEAM VENTS','Little wisps rise just before a vent blasts for <b style="display:inline;color:#ffb15c">50</b>. Each row blasts in turn: wait for a row to go quiet, then cross it.',5);return 1;}
+    if(!c.lava&&p.y<=20){c.lava=1;const sx=G.grid[22][p.x]===0?p.x:10;setLava(sx,22);G.spT.lava=2;evBanner('LAVA SPOUT!','Lava erupts and spreads. Touch it and you die.','#ff9a3c');
+      setTimedHold('buff','LAVA!','Lava is pouring out behind you and spreads through every open tunnel. <b style="display:inline;color:#ff8a6b">One touch kills.</b> Dig north fast: dirt holds it back, and a Flesh Mushroom doubles your digging.',4);return 1;}
+    if(!c.hw&&p.y<=7){c.hw=1;setTimedHold('','WATER BEATS LAVA','Where lava meets water it cools into rock. This pool will stop it.',3);return 1;}},
+  10:(p,c)=>{const gl=G.cGol;
+    if(!c.h0){c.h0=1;setTimedHold('','BOSS: ROCK GOLEM','The Golem sleeps in the cave to the north. The <b style="display:inline;color:#9fe870">WORKSHOP</b> (right) restocks your weapons and the <b style="display:inline;color:#7dffa8">HATCHERY</b> (left) heals you. Come back to them during the fight!',6);return 1;}
+    if(gl.sleep&&p.y<=18){gl.sleep=0;setTimedHold('buff','THE GOLEM WAKES!','When it raises its fists it <b style="display:inline;color:#ff8a6b">SLAMS</b> everything within 2 tiles. Back off, then strike! Stoneskin halves the damage. It smashes rock, so pillars only buy you a moment.',5);return 1;}
+    if(!c.adds&&gl.alive&&gl.hp<=gl.max/2){c.adds=1;for(const[x,y]of[[3,10],[23,10],[13,4]])if(G.grid[y][x]===0)G.mons.push(cMon('rat',x,y));note(gl.x,gl.y,'The Golem calls its rats!','#ff6b4a');}
+    if(!c.open&&!gl.alive){c.open=1;for(const y of[0,1,2]){G.grid[y][13]=0;G.hp[y][13]=0;}G.exit={x:13,y:0,dx:0,dy:-1};
+      setTimedHold('','GOLEM DOWN!','The way out is open in the north wall. Dirt Caves conquered!',4);return 1;}}};
 (function(){const N=50,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['Fungus Grotto','#16281c','#22402b'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const pos=i=>({x:200+Math.sin((i-1)*.85)*122,y:H-110-(i-1)*SP});
@@ -3711,8 +3830,9 @@ for(let i=1;i<=N;i++){const p=pos(i),boss=i%10==0,r=boss?30:23;
  o+='<g class="nd" data-l="'+i+'"><circle cx="'+p.x+'" cy="'+(p.y+4)+'" r="'+r+'" fill="#000" opacity=".5"/><circle class="nb" cx="'+p.x+'" cy="'+p.y+'" r="'+r+'" fill="url(#'+(boss?'cgb':'cg')+')" stroke="'+(boss?'#ff5a3a':'#e8832f')+'" stroke-width="3"/><text x="'+p.x+'" y="'+(p.y+(boss?3:7))+'" text-anchor="middle" font-family="Georgia,serif" font-size="'+(boss?18:19)+'" font-weight="bold" fill="#fff" stroke="#000" stroke-width=".6">'+i+'</text>'+(boss?'<text x="'+p.x+'" y="'+(p.y+20)+'" text-anchor="middle" font-size="11" fill="#ffd0c0">&#9760;</text>':'')+'</g>';}
 o+='<text x="200" y="'+(H-30)+'" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#ffffff99">Your Lair</text></svg>';
 const sc=document.getElementById('campscroll'),cp=document.getElementById('camp'),tt=document.getElementById('camptoast');sc.innerHTML=o;
-let tm;sc.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('.nd');if(!g)return;if(g.dataset.l==1||g.dataset.l==2||g.dataset.l==3||g.dataset.l==4){cp.classList.remove('on');startCampaign(+g.dataset.l);return;}tt.textContent='Level '+g.dataset.l+' coming soon';tt.style.display='block';clearTimeout(tm);tm=setTimeout(()=>tt.style.display='none',1400);});
-document.getElementById('campb').onclick=()=>{cp.classList.add('on');const dn=(S.camp&&S.camp.done)||{};sc.querySelectorAll('.nd').forEach(n=>{const l=n.dataset.l,c=n.querySelector('circle.nb');if(dn[l]!==undefined){c.setAttribute('stroke','#4dff9a');if(!n.querySelector('.ck')){const tx=n.querySelector('text');n.insertAdjacentHTML('beforeend','<text class="ck" x="'+(+tx.getAttribute('x')+14)+'" y="'+(+tx.getAttribute('y')-16)+'" font-size="16" fill="#4dff9a" stroke="#000" stroke-width=".6">&#10003;</text>');}}else if(l==1||l==2||l==3||l==4)c.setAttribute('stroke','#ffd27a');});sc.scrollTop=sc.scrollHeight;};
+let tm;sc.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('.nd');if(!g)return;if(+g.dataset.l>=1&&+g.dataset.l<=10){cp.classList.remove('on');startCampaign(+g.dataset.l);return;}tt.textContent='Level '+g.dataset.l+' coming soon';tt.style.display='block';clearTimeout(tm);tm=setTimeout(()=>tt.style.display='none',1400);});
+document.getElementById('campb').onclick=()=>{cp.classList.add('on');const dn=(S.camp&&S.camp.done)||{};sc.querySelectorAll('.nd').forEach(n=>{const l=n.dataset.l,c=n.querySelector('circle.nb');if(dn[l]!==undefined){c.setAttribute('stroke','#4dff9a');if(!n.querySelector('.ck')){const tx=n.querySelector('text');n.insertAdjacentHTML('beforeend','<text class="ck" x="'+(+tx.getAttribute('x')+14)+'" y="'+(+tx.getAttribute('y')-16)+'" font-size="16" fill="#4dff9a" stroke="#000" stroke-width=".6">&#10003;</text>');}
+  {const sn=(S.camp.st&&S.camp.st[l])||1,old=n.querySelector('.cst');if(old)old.remove();const cx=+c.getAttribute('cx'),cy=+c.getAttribute('cy')+(+c.getAttribute('r'))+15;let s='<text class="cst" x="'+cx+'" y="'+cy+'" text-anchor="middle" font-size="14" stroke="#000" stroke-width=".7">';for(let i=0;i<3;i++)s+='<tspan fill="'+(i<sn?'#ffd23f':'#4a3a2a')+'">&#9733;</tspan>';n.insertAdjacentHTML('beforeend',s+'</text>');}}else if(+l>=1&&+l<=10)c.setAttribute('stroke','#ffd27a');});sc.scrollTop=sc.scrollHeight;};
 document.getElementById('campx').onclick=()=>cp.classList.remove('on');})();
 
 (function(){const go=document.getElementById('go'),cb=document.getElementById('campb'),tb=document.getElementById('tutb');if(!go||!cb||!tb)return;const r=document.createElement('div');r.id='bigrow';go.parentNode.insertBefore(r,go);r.appendChild(cb);r.appendChild(tb);tb.textContent='Tutorial: how to play';cb.textContent='Campaign (Tutorial levels)';})();
