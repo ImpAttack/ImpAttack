@@ -903,7 +903,10 @@ const TRD={
  100:c=>{c.fillStyle='#8f5f0c';c.fillRect(9,32,22,6);c.fillStyle='#b97d12';c.fillRect(12,27,16,5);Pc(c,[14,27,26,27,25,15,15,15],'#e0a31a');c.fillStyle='#c98d14';c.fillRect(9,17,5,4);c.fillRect(26,17,5,4);Ec(c,20,11,6.5,6.5,'#f0b820');Pc(c,[14,8,15,2,18,7],'#ffd23f');Pc(c,[18,6,20,0,22,6],'#ffd23f');Pc(c,[22,7,25,2,26,8],'#ffd23f');Ec(c,17.5,11,1.7,1.7,'#2ecc71');Ec(c,22.5,11,1.7,1.7,'#2ecc71');c.fillStyle='#7a4d00';c.fillRect(18,15,4,1.6);}
 };
 const TRS={},TRI={};for(const v in TRD){const[cc,cx]=mk(40,40);TRD[v](cx);TRS[v]=cc;TRI[v]=cc.toDataURL();}
-const mkImpIcon=i=>{const[cc,cx]=mk(80,80);cx.scale(1.2,1.2);drawImp(cx,33,35,i,0,1);return cc.toDataURL();},IMP=NAMES.map((_,i)=>mkImpIcon(i));
+const mkImpIcon0=i=>{const[cc,cx]=mk(80,80);cx.scale(1.2,1.2);drawImp(cx,33,35,i,0,1);return cc.toDataURL();};
+/* the roster icons are redrawn at start-up, on every new match and whenever a 3D sheet finishes loading: remember them per look so a repeat costs nothing */
+const IMPC=new Map(),mkImpIcon=i=>{let k=null;try{const D=dgOf(i),v=VAR[i];k=[CHR[i],COL[i],BODY[i],v.sz,v.hl,v.ear,v.eye,v.mk,D&&D.ok?1:0].join('|');}catch(e){}
+  if(k){const h=IMPC.get(k);if(h)return h;}const u=mkImpIcon0(i);if(k){if(IMPC.size>96)IMPC.clear();IMPC.set(k,u);}return u;},IMP=NAMES.map((_,i)=>mkImpIcon(i));
 function drawLogo(){const lc=document.getElementById('logo'),lx=lc.getContext('2d');lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,96,96);lx.scale(1.2,1.2);drawImp(lx,40,40,0,1,0);}drawLogo();
 function shop(){const i=+spEl.value,card=t=>'<div class="item"><img src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+(t.d||'')+'</small><span>You have '+(S.inv[i][t.k]||0)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||(S.inv[i][t.k]||0)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button>'+bsBtn(i,t)+'</div>';
   const wcard=t=>{const own=S.inv[i][t.k]||0,on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return '<div class="item'+(on?' eqd':'')+'"><img src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+t.d+'</small><span>You have '+own+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button></div>';};
@@ -5252,7 +5255,10 @@ var MENUMUL=1.2;/* all imps in the main menu are drawn this much bigger */
 var AVIFD={galvic:1,diggler:1,skrrt:1,grudge:1,swoop:1,sett:1,panzer:1,glutt:1};
 function avifSrc(im,w){const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=w.replace(/\.webp$/,'.avif');}
 function dgSrc(im,DG,nm){const w=DG.dir+'/'+nm+'.webp';if(!AVIFD[DG.dir]){im.src=w;return;}const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=DG.dir+'/'+nm+'.avif';}
-function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */DG.ok=true;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}};im.onerror=()=>{DG.ok=false;};dgSrc(im,DG,'walk');DG.img=im;const dm=new Image();dm.onload=()=>{DG.dok=true;DG.dN=Math.round(dm.naturalWidth/128)-1;DG.dND=Math.round(dm.naturalHeight/128);};dgSrc(dm,DG,'dig');DG.dimg=dm;const km=new Image();km.onload=()=>{DG.kok=true;};dgSrc(km,DG,'kick');DG.kimg=km;const tm_=new Image();tm_.onload=()=>{DG.tok=true;};dgSrc(tm_,DG,'death');DG.timg=tm_;/* new 16-facing sheets (128 px): dig 12 frames, kick 10 frames, death 12 frames *//* arms-only digging sheet: 8 facings x 8 frames */}
+function dcd(im,f){const g=()=>{try{f();}catch(e){}};try{if(im.decode){im.decode().then(g,g);return;}}catch(e){}g();}
+function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */
+  /* decode the big sheet off the main thread first, so the first frame that draws it does not stall; and refresh the menu once for all eight sheets, not once each */
+  dcd(im,()=>{DG.ok=true;if(!window.__ir)window.__ir=setTimeout(()=>{window.__ir=0;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}},150);});};im.onerror=()=>{DG.ok=false;};dgSrc(im,DG,'walk');DG.img=im;const dm=new Image();dm.onload=()=>{DG.dN=Math.round(dm.naturalWidth/128)-1;DG.dND=Math.round(dm.naturalHeight/128);dcd(dm,()=>{DG.dok=true;});};dgSrc(dm,DG,'dig');DG.dimg=dm;const km=new Image();km.onload=()=>{dcd(km,()=>{DG.kok=true;});};dgSrc(km,DG,'kick');DG.kimg=km;const tm_=new Image();tm_.onload=()=>{dcd(tm_,()=>{DG.tok=true;});};dgSrc(tm_,DG,'death');DG.timg=tm_;/* new 16-facing sheets (128 px): dig 12 frames, kick 10 frames, death 12 frames *//* arms-only digging sheet: 8 facings x 8 frames */}
 for(const n in DGDEF)dgLoad(dgOfName(n));
 function dgFrame(DG,c,dir,fr,dx,dy,w,h){dir=((dir%DG.ND)+DG.ND)%DG.ND;c.drawImage(DG.img,fr*DG.S,dir*DG.S,DG.S,DG.S,dx,dy,w,h);}
 var DGSLOW=2.1;/* longer stride = slower leg cycle for the same ground speed */
@@ -5435,6 +5441,14 @@ try{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{_rdy();i
     if(msg.textContent.indexOf('Hoard Treasure')==0)msg.textContent='';
     if(mm){const l=mm.closest('label');if(l)l.style.display='none';}
     try{window.fitMenu&&window.fitMenu();}catch(e){}},300);})();
+
+/* add ?perf=1 to the address to see a small frame-time readout (for finding stutter on a real device) */
+if(/[?&]perf=1/.test(location.search)){(function(){const el=document.createElement('div');el.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99999;background:rgba(0,0,0,.7);color:#9fe870;font:11px/1.35 monospace;padding:4px 7px;border-radius:5px;pointer-events:none;white-space:pre';document.body.appendChild(el);
+  let fr=[],ut=0,dtm=0,nu=0,last=0,hit=0;const U=update,D=draw;
+  update=function(dt){const a=performance.now();U(dt);ut=Math.max(ut,performance.now()-a);};
+  draw=function(){const a=performance.now();D();dtm=Math.max(dtm,performance.now()-a);};
+  (function f(t){requestAnimationFrame(f);if(last){const d=t-last;fr.push(d);if(d>33)hit++;}last=t;})(0);
+  setInterval(()=>{if(!fr.length)return;const a=fr.reduce((x,y)=>x+y,0)/fr.length,w=Math.max(...fr);el.textContent='fps '+(1000/a).toFixed(0)+'  frame avg '+a.toFixed(1)+' ms  worst '+w.toFixed(0)+' ms\nslow frames (>33 ms): '+hit+'\nupdate max '+ut.toFixed(1)+' ms   draw max '+dtm.toFixed(1)+' ms';fr=[];ut=dtm=0;hit=0;},1000);})();}
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
