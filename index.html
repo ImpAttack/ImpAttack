@@ -346,7 +346,7 @@ const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const KEYS=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',b:'Space',f:'KeyE',c:'KeyQ',z:'ShiftLeft',w:'Digit2'},{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',b:'Enter',f:'Slash',c:'Period',z:'ShiftRight',w:''}];
 const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'},{k:'lava_boots',n:'Lava Boots',c:0,d:'Costs 2 level points. When you step onto lava you become immune for 5 seconds and can walk on it. Then 5 seconds of cooldown.'}];
 const WEAPONS=[
- {k:'cave_in',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. 1 second cooldown.'},
+ {k:'cave_in',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. A rock that drops into water or lava fills it in as floor. 1 second cooldown.'},
  {k:'word_of_power',t:'sec',n:'Word of Power',c:200,d:'Five delayed bursts in a cross pattern. 5 second cooldown.'},
  {k:'boulder',t:'main',n:'Boulder',c:250,d:'A slow boulder rolls the way you face, shoving imps ahead of it. Pinned imps are pushed aside or squished. It stops at the first block and stays as a stone wall. 2 second cooldown.'},
  {k:'lava_trap',t:'sec',n:'Lava Trap',c:150,d:'Armed after 1 second. Erupts when an enemy steps on it, then leaves a 3 by 3 pool of lava that burns anyone in it (20 per tick) for 8 seconds. 5 second cooldown.'},
@@ -1643,7 +1643,7 @@ function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p
     if(CH[w.k]){p.chg=p.chg||{};p.rc=p.rc||{};p.chg[w.k]=(p.chg[w.k]===undefined?CH[w.k]:p.chg[w.k])-1;if(!(p.rc[w.k]>0))p.rc[w.k]=5;}save();}}
 function caveIn(p){const c=[];
   for(let d=2;d<=7;d++)for(let l=-2;l<=2;l++){const x=p.x+p.fx*d-p.fy*l,y=p.y+p.fy*d+p.fx*l;
-    if(x<1||y<1||x>=W-1||y>=H-1||G.grid[y][x]!==0||G.water[y][x]||bombAt(x,y)||G.lairs.some(q=>Math.abs(x-q.x)<=3&&Math.abs(y-q.y)<=3)||G.tr.some(t=>t.x==x&&t.y==y)||G.pu.some(t=>t.x==x&&t.y==y)||G.drops.some(t=>t.x==x&&t.y==y))continue;
+    if(x<1||y<1||x>=W-1||y>=H-1||G.grid[y][x]!==0||bombAt(x,y)||G.lairs.some(q=>Math.abs(x-q.x)<=3&&Math.abs(y-q.y)<=3)||G.tr.some(t=>t.x==x&&t.y==y)||G.pu.some(t=>t.x==x&&t.y==y)||G.drops.some(t=>t.x==x&&t.y==y))continue;
     c.push([x,y]);}
   c.sort(()=>Math.random()-.5);const pick=c.slice(0,3+Math.floor(Math.random()*3));
   if(!pick.length)return false;
@@ -1854,10 +1854,15 @@ function update(dt){
       else{G.fl.push({x:t.x,y:t.y,t:.4,o:t.o,d:60,c:'#7df9ff'});for(const[dx,dy]of DIRS)for(let k=1;k<=3;k++){const a=t.x+dx*k,b=t.y+dy*k;if(G.grid[b][a]!==0)break;G.fl.push({x:a,y:b,t:.4,o:t.o,d:60,c:'#7df9ff'});}sfx('zap',t.x,t.y);}}}
   for(const d of G.drops.slice()){d.t-=dt;if(d.t>0)continue;G.drops=G.drops.filter(q=>q!==d);
     if(G.grid[d.y][d.x]!==0||bombAt(d.x,d.y)||G.prj.some(r=>r.x==d.x&&r.y==d.y))continue;
+    /* a rock that drops into water or lava fills it: the tile becomes plain floor (anything under it is still hit) */
+    const wet=bldWet(d.x,d.y),fillW=()=>{const lv=G.lava&&G.lava[d.y][d.x];G.water[d.y][d.x]=0;if(G.wsp&&G.wsp[d.y])G.wsp[d.y][d.x]=0;if(G.lava)G.lava[d.y][d.x]=0;if(G.lv)G.lv=G.lv.filter(l=>l[0]!=d.x||l[1]!=d.y);note(d.x,d.y,lv?'Lava filled!':'Water filled!','#c9b79a');sfx('stone',d.x,d.y,true);};
     if(G.gk&&G.gk.x==d.x&&G.gk.y==d.y)gkHit(d.o);
-    {const bb=bossAt(d.x,d.y);if(bb){bossHurt(bb,50,d.o);sfx('stone',d.x,d.y,true);continue;}}
+    {const bb=bossAt(d.x,d.y);if(bb){bossHurt(bb,50,d.o);sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}}
+    /* campaign creatures under the rock take 50 damage too */
+    let hitM=false;if(G.camp&&G.mons)for(const m of G.mons)if(m.alive&&Math.round(m.rx!==undefined?m.rx:m.x)==d.x&&Math.round(m.ry!==undefined?m.ry:m.y)==d.y){monHurt(m,50,d.o,0);hitM=true;}
     const hv=G.ps.filter(q=>q.alive&&!q.ug&&q.x==d.x&&q.y==d.y);
-    if(hv.length){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{v.hp-=50;v.inv=.8;if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);continue;}
+    if(hv.length||hitM){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{v.hp-=50;v.inv=.8;if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}
+    if(wet){fillW();continue;}
     const st=Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?240:120;sfx(st?'stone':'dirt',d.x,d.y,true);}
   for(const r of G.prj.slice()){
     /* campaign: crush a creature that walks into the boulder's own tile between its steps (otherwise the two can swap tiles and pass through each other) */
@@ -3868,7 +3873,7 @@ const CGEN={
   17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'lightning_strike',buff:'haste',n:{lightning_strike:6,haste:4}},mons:{spi:3,bee:2,rat:3,bat:1,mol:1},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
   19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,gasAt:1000,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
-  21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,mons:{bat:5,mol:3,rat:3},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water.']},
+  21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,kit:{main:'cave_in',buff:'flesh_mushroom',n:{cave_in:10,flesh_mushroom:3}},mons:{bat:5,mol:3,rat:3},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water. You carry <b style="display:inline;color:#c9b79a">CAVE IN</b>: rocks drop in front of you, crush creatures, and <b style="display:inline;color:#6fc3ff">fill water</b> into dry floor.']},
   22:{w:35,h:35,dir:'v',goal:'lair',rooms:7,rock:.3,veins:4,tr:10,kit:'boulder',mons:{gol:2,rat:5,bee:2},intro:['GOLEM QUARRY','Two Rock Golems work this quarry, and you carry Boulders. A boulder hits a Golem hard and stops dead in front of it: a wall between you. Bring every treasure home.']},
   23:{w:46,h:19,dir:'h',goal:'exit',rooms:8,rock:.15,veins:2,tr:10,lava:1,vents:2,mons:{spi:3,rat:3},intro:['LAVA RUN','Halfway across, lava will burst out behind you and chase you east. Do not look back!']},
   24:{w:25,h:48,dir:'v',goal:'exit',rooms:9,rock:.18,veins:3,tr:12,traps:6,vents:2,mons:{rat:4,bee:3,spi:3,mol:2,bat:2,gol:1},intro:['THE GAUNTLET','Everything the Dirt Caves can throw at you, on one long climb north.']}};
@@ -4047,7 +4052,7 @@ function newCampaign25(){const M=cMap(31,29,2);cRect(M,11,22,19,26,0);cSet(M,15,
   const gol=cMon('gol',15,8,{sleep:1,hp:700,max:700});
   cStart(25,M,p,{tr,bank:1,mons:[gol],dist:[{x:12,y:25,k:'heal',o:p},{x:18,y:25,k:'supply',o:p}]});G.cGol=gol;}
 /* level 20 plates: weight (you, the King, a rolling or resting boulder) turns the water pool nearest the King into lava.
-   It stays lava while the weight stays, and cools back to water 6 seconds after the weight is gone. Filled tiles stay floor. */
+   It stays lava only while the weight stays, and turns straight back to water once the plate is empty. Filled tiles stay floor. */
 function lavaPlates(p){const k=G.gk&&G.gk.state=='run'?G.gk:null;
   for(const q of G.plates||[]){if(!q.w)continue;
     const on=(p.alive&&p.x==q.x&&p.y==q.y)||(k&&k.x==q.x&&k.y==q.y)||G.grid[q.y][q.x]===5||G.prj.some(r=>r.x==q.x&&r.y==q.y);
@@ -4056,7 +4061,7 @@ function lavaPlates(p){const k=G.gk&&G.gk.state=='run'?G.gk:null;
       if(o&&!o.by){o.by=q;q.pool=o;for(const[x,y]of o.t)if(G.water[y][x]){G.water[y][x]=0;if(G.wsp)G.wsp[y][x]=0;setLava(x,y);}
         note(o.x,o.y,'LAVA!','#ff7a2a');sfx('boom',o.x,o.y,true);}}
     q.on=on?1:0;if(on)q.off=0;
-    else if(q.pool){if(!q.off)q.off=G.time;if(q.off-G.time>=6){const o=q.pool;for(const[x,y]of o.t)if(G.lava[y][x]){G.lava[y][x]=0;G.lv=G.lv.filter(l=>l[0]!=x||l[1]!=y);G.water[y][x]=1;}
+    else if(q.pool){{const o=q.pool;for(const[x,y]of o.t)if(G.lava[y][x]){G.lava[y][x]=0;G.lv=G.lv.filter(l=>l[0]!=x||l[1]!=y);G.water[y][x]=1;}
       o.by=null;q.pool=null;q.off=0;note(o.x,o.y,'Cooled to water','#6fc3ff');}}}}
 const cOpenNorth=(x,y0)=>{for(let y=0;y<=y0;y++){G.grid[y][x]=0;G.hp[y][x]=0;}G.exit={x,y:0,dx:0,dy:-1};};
 Object.assign(CLOGIC,{
@@ -4099,7 +4104,7 @@ Object.assign(CLOGIC,{
     if(c.kdead&&!c.free&&[[0,-1],[0,1],[1,0],[-1,0]].some(([dx,dy])=>G.grid[CAGE.y+dy][CAGE.x+dx]!==3)){c.free=1;
       c.q=[['you','I’m FREE! Thank you, Swoop! That was amazing!'],['swoop','Any time! You know... you’re a good imp to have around. From now on, I’m flying with YOU!'],()=>{campWin();}];return cScript(c);}},
   20:(p,c)=>{const k=G.gk;
-    if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE GOBLIN KING','The Goblin King <b style="display:inline;color:#ff8a6b">CANNOT BE HURT</b>, and one hit from its club takes all your gold and kills you. It walks straight at you, right through water.<br><br>The arena pools are <b style="display:inline;color:#6fc3ff">WATER</b>. Put weight on one of the two <b style="display:inline;color:#ff7a2a">PLATES</b> beside the middle pool (stand on it, or roll a <b style="display:inline;color:#c9b79a">BOULDER</b> over it) and the side pool nearest the King turns to <b style="display:inline;color:#ff7a2a">LAVA</b>. Careful: a boulder that rolls into a pool fills it in.');return 1;}
+    if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE GOBLIN KING','The Goblin King <b style="display:inline;color:#ff8a6b">CANNOT BE HURT</b>, and one hit from its club takes all your gold and kills you. It walks straight at you, right through water.<br><br>The arena pools are <b style="display:inline;color:#6fc3ff">WATER</b>. Put weight on one of the two <b style="display:inline;color:#ff7a2a">PLATES</b> beside the middle pool (stand on it, or roll a <b style="display:inline;color:#c9b79a">BOULDER</b> so it stops on it) and the side pool nearest the King turns to <b style="display:inline;color:#ff7a2a">LAVA</b>. The lava lasts only while something is on the plate. Boulders roll until something blocks them, so build a wall of boulders past the plate first. Careful: a boulder that rolls into a pool fills it in.');return 1;}
     if(!c.k&&p.y<=19){c.k=1;G.gk={x:14,y:5,nx:14,ny:5,pr:1,fx:14,fy:5,t:1e9,intro:GK.intro,st:0,sm:0,tgt:null,hoard:0,kills:0,state:'run',dead:0,face:1,prev:null,ph:0,stuck:0};
       try{audio();loadKnight();}catch(e){}evBanner('THE GOBLIN KING!','Get it into a pool, then hit a plate!','#ffd23f');
       setTimedHold('','SET THE LAVA TRAP','Lead the King into a side water pool, then put weight on a plate: the pool nearest it boils into lava. Your spike traps (glowing) <b style="display:inline;color:#7df9ff">FREEZE</b> it for 5 seconds, so you can catch it standing in a pool.');return 1;}
