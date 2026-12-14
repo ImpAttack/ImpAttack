@@ -271,7 +271,7 @@ body:has(#menu:not(.hide)) #musb{display:flex}
 <div class="row"><button id="optb" style="cursor:pointer">Options: controls, volume, full screen</button> <button id="tutb" style="cursor:pointer">Quick tutorial: how to play</button></div>
 <button id="campb" style="cursor:pointer">Campaign</button> <button id="go">Start game</button></div></div>
 <div id="cmsg"></div><div id="chbd"></div><div id="chold"></div><div id="cwin"></div>
-<div id="camp"><div class="ch"><button id="campx">Back</button><span>Campaign: 65 Levels</span><b style="width:70px"></b></div><div id="campscroll"></div><div id="camptoast"></div></div>
+<div id="camp"><div class="ch"><button id="campx">Back</button><span>Campaign: 125 Levels</span><b style="width:70px"></b></div><div id="campscroll"></div><div id="camptoast"></div></div>
 <div id="tut" class="modal"></div>
 <div id="opt" class="modal"></div>
 <div id="res" class="modal"></div>
@@ -1844,6 +1844,8 @@ function update(dt){
     const nx=r.x+r.dx,ny=r.y+r.dy;
     if(G.grid[ny][nx]>=1||bombAt(nx,ny)||(r.dx&&r.dy&&!diagOK(r.x,r.y,r.dx,r.dy))||--r.life<=0){stopBoulder(r);continue;}
     if(G.gk&&G.gk.x==nx&&G.gk.y==ny)gkHit(r.o);{const bb=bossAt(nx,ny);if(bb){bossHurt(bb,120,r.o);stopBoulder(r);continue;}}
+    /* campaign: a boulder crushes the cave creatures it rolls into and keeps rolling; a Golem takes the hit and stops it */
+    if(G.camp&&G.mons){const mm=G.mons.find(m=>m.alive&&m.k!='bat'&&!(m.k=='mol'&&m.st!='up')&&m.x==nx&&m.y==ny);if(mm){monHurt(mm,mm.k=='gol'?80:120,r.o,0);if(mm.alive){stopBoulder(r);continue;}}}
     for(const v of G.ps.filter(p=>p.alive&&!p.ug&&p.x==nx&&p.y==ny)){
       const mx=nx+r.dx,my=ny+r.dy,occ=(a,b)=>G.ps.some(q=>q.alive&&q!==v&&q.x==a&&q.y==b);
       if(free(mx,my)&&!occ(mx,my)){v.x=mx;v.y=my;}
@@ -3826,18 +3828,18 @@ var CLOGIC={
    every time you play it (treasure you claimed stays where it was). Bosses: 15 the Knight, 20 the Goblin King, 25 the Rock Golem finale. */
 var CAMP_MAX=25;
 function cRng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
-const CKIT={main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:6,flesh_mushroom:3}};
+const CKIT={main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:6,flesh_mushroom:3}},CKITB={main:'boulder',buff:'flesh_mushroom',n:{boulder:8,flesh_mushroom:3}};
 const CGEN={
   11:{w:40,h:19,dir:'h',goal:'exit',rooms:7,rock:.12,veins:2,tr:8,mons:{rat:9,bat:2},intro:['RAT WARREN','The caves are crawling with rats and a couple of Gas Bats. Find the exit on the far side.']},
-  12:{w:33,h:33,dir:'v',goal:'lair',rooms:7,rock:.15,veins:3,tr:10,mons:{bee:6,rat:4},intro:['BEETLE BURROWS','Bring every treasure home to your lair. Bomb Beetles everywhere: keep your distance, or let them blow up on the walls.']},
-  13:{w:42,h:21,dir:'h',goal:'exit',rooms:8,rock:.25,veins:2,tr:9,mons:{spi:5,rat:4,bat:1},intro:['SPIDER HALLS','Thick rock and Spitter Spiders. Keep a rock between you and a spider until you are close enough to strike.']},
+  12:{w:33,h:33,dir:'v',goal:'lair',rooms:7,rock:.15,veins:3,tr:10,kit:'boulder',mons:{bee:6,rat:4},intro:['BEETLE BURROWS','You carry BOULDERS this time: a boulder rolls the way you face and crushes every creature in its path, then stops as a stone wall. Roll them at the Bomb Beetles from far away, and bring every treasure home.']},
+  13:{w:42,h:21,dir:'h',goal:'exit',rooms:8,rock:.25,veins:2,tr:9,kit:'boulder',mons:{spi:5,rat:4,bat:1},intro:['SPIDER HALLS','Thick rock and Spitter Spiders, and you carry Boulders. Roll one down a hall to crush a spider, or leave it as a wall to block the spit. Boulders do not touch flying bats.']},
   14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,mim:3,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and 3 of the treasures are Mimics.']},
   16:{w:44,h:19,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,traps:10,mons:{rat:5,bat:2},intro:['TRAP RUN','Ten traps are set along these tunnels. Watch every step on the way to the exit.']},
   17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,mons:{spi:2,bee:3},intro:['STEAM TUNNELS','Three caves are full of steam vents. Watch the wisps and time your run north.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
   19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
   21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,mons:{bat:5,mol:3,rat:3},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water.']},
-  22:{w:35,h:35,dir:'v',goal:'lair',rooms:7,rock:.3,veins:4,tr:10,mons:{gol:2,rat:5,bee:2},intro:['GOLEM QUARRY','Two Rock Golems work this quarry. Bring every treasure home, and back off whenever a Golem raises its fists.']},
+  22:{w:35,h:35,dir:'v',goal:'lair',rooms:7,rock:.3,veins:4,tr:10,kit:'boulder',mons:{gol:2,rat:5,bee:2},intro:['GOLEM QUARRY','Two Rock Golems work this quarry, and you carry Boulders. A boulder hits a Golem hard and stops dead in front of it: a wall between you. Bring every treasure home.']},
   23:{w:46,h:19,dir:'h',goal:'exit',rooms:8,rock:.15,veins:2,tr:10,lava:1,vents:2,mons:{spi:3,rat:3},intro:['LAVA RUN','Halfway across, lava will burst out behind you and chase you east. Do not look back!']},
   24:{w:25,h:48,dir:'v',goal:'exit',rooms:9,rock:.18,veins:3,tr:12,traps:6,vents:2,mons:{rat:4,bee:3,spi:3,mol:2,bat:2,gol:1},intro:['THE GAUNTLET','Everything the Dirt Caves can throw at you, on one long climb north.']}};
 const CNAME={11:'Rat Warren',12:'Beetle Burrows',13:'Spider Halls',14:'The Mole Field',15:'The Knight',16:'Trap Run',17:'Steam Tunnels',18:'Heart of the Warren',19:'Gold Rush',20:'The Goblin King',21:'Flooded Deep',22:'Golem Quarry',23:'Lava Run',24:'The Gauntlet',25:'The Golem King'};
@@ -3874,10 +3876,10 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
   const tr=cTr(M,trc.map(([x,y],i)=>[x,y,[50,75,100][ri(0,2)],mimAt.has(i)]));
   for(let k=0;k<(L.traps||0);k++){const c=take(1,5,0)[0];if(c)traps.push({x:c[0],y:c[1],k:['spike','gas','bolt'][k%3]});}
   const mons=[];for(const k in L.mons){const c=take(L.mons[k],k=='gol'?10:8,3);for(const[x,y]of c)mons.push(cMon(k,x,y,{sleep:1}));}
-  const p=cImp(S.x,S.y,hz?1:0,hz?0:-1,CKIT);
+  const p=cImp(S.x,S.y,hz?1:0,hz?0:-1,L.kit=='boulder'?CKITB:CKIT);
   if(L.goal=='heart'){rv=cImp(E.x,E.y,-1,0,{});rv.i=1;rv.human=false;rv.alive=false;rv.rt=1e9;o.ps=[rv];}
   o.tr=tr;o.mons=mons;o.lairs=lairs;o.traps=traps.map(t=>Object.assign(t,{o:L.goal=='heart'&&t.k&&cheb(t.x,t.y,E.x,E.y)<=2?rv:null,cd:0}));
-  o.dist=lairGoal?[{x:S.x-(hz?0:2),y:S.y+(hz?2:0),k:'heal',o:p},{x:S.x+(hz?0:2),y:S.y-(hz?2:0)+(hz?0:0)+(hz?0:0),k:'supply',o:p}]:[{x:S.x+(hz?0:1),y:S.y+(hz?1:0),k:'heal',o:p}];
+  o.dist=lairGoal?[{x:S.x-(hz?0:2),y:S.y+(hz?2:0),k:'heal',o:p},{x:S.x+(hz?0:2),y:S.y-(hz?2:0)+(hz?0:0)+(hz?0:0),k:'supply',o:p}]:[{x:S.x+(hz?0:1),y:S.y+(hz?1:0),k:'heal',o:p}].concat(L.kit?[{x:S.x-(hz?0:1),y:S.y-(hz?1:0),k:'supply',o:p}]:[]);
   if(lairGoal&&hz)o.dist[1].y=S.y-2;
   cStart(lv,M,p,o);G.cfg=L;G.cS=S;G.cE=E;G.cProg=prog;
   /* steam vents: every other row (or column) of a few middle rooms; the two halves blast in turn */
@@ -3949,8 +3951,10 @@ Object.assign(CADV,{15:[p=>p.y<=18,(p,c)=>c.open],20:[p=>p.y<=19,(p,c)=>c.open],
    Anything a player already owned (bought, capacity raised, or in a loadout) or the imp they already used when this arrived stays theirs.
    Locks apply only while the campaign is playable: offline / ?nogate=1 for now. Set CUNL_ONLINE=true when the campaign opens to accounts. */
 var CUNL_ONLINE=false;
-const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,fungal_spores:30,disease:35,stalactite_rain:40,gargoyle_gaze:45,magma_maw:50,meteor:55,soul_chain:60,armageddon:65},
-  c:{Grudge:25,Sett:35,Swoop:45,Panzer:55,Galvic:65}};
+/* 5 zones of 25 levels: Dirt Caves 1-25, The Kingdom 26-50, Crystal Deep 51-75, Lava Forge 76-100, The Abyss 101-125.
+   Dirt Caves unlocks a weapon every 5 levels from 10; each later zone unlocks 2 weapons (its levels 10 and 20) and an imp at its end. Sett is last. */
+const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,fungal_spores:35,disease:45,stalactite_rain:60,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
+  c:{Grudge:25,Swoop:50,Panzer:75,Galvic:100,Sett:125}};
 function cunlOn(){if(typeof SRV!=='undefined'&&SRV.acct)return CUNL_ONLINE;return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
 function campCleared(lv){return !!(S.camp&&S.camp.done&&S.camp.done[lv]!==undefined);}
 function cunlGrand(){if(S.cgf)return S.cgf;const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
@@ -3971,7 +3975,7 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 /* the win card names what this level unlocked, the first time it is cleared */
 {const _cw=campWin;campWin=function(){const lv=G&&G.camp,first=lv&&!G.over&&!campCleared(lv);_cw.apply(this,arguments);
   if(first&&cunlOn()){const u=cunlFor(lv);if(u.length){const c=cwEl.querySelector('#cwgo');const h='<div style="margin:8px 0;padding:8px;border:2px solid #4dff9a;border-radius:8px;color:#4dff9a;font-weight:bold">&#128275; UNLOCKED: '+u.join(' and ')+'!</div>';if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);}}};}
-(function(){const BR=[[1,25],[26,35],[36,45],[46,55],[56,65]],BOSSL=new Set([10,15,20,25,35,45,55,65]),N=65,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['Fungus Grotto','#16281c','#22402b'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
+(function(){const BR=[[1,25],[26,50],[51,75],[76,100],[101,125]],BOSSL=new Set(BR.flatMap(([a])=>[a+9,a+14,a+19,a+24])),N=125,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['The Kingdom','#1c3317','#2f5a26'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const pos=i=>({x:200+Math.sin((i-1)*.85)*122,y:H-110-(i-1)*SP});
 let o='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="cg" cx="40%" cy="35%"><stop offset="0" stop-color="#6b5a4a"/><stop offset="1" stop-color="#2a211b"/></radialGradient><radialGradient id="cgb" cx="40%" cy="35%"><stop offset="0" stop-color="#8a3a2a"/><stop offset="1" stop-color="#2a0f0c"/></radialGradient><filter id="rg"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0"/></filter></defs>';
@@ -3982,7 +3986,7 @@ const near=(x,y)=>{for(let i=1;i<=N;i++){const p=pos(i);if(Math.hypot(p.x-x,p.y-
 for(let b=0;b<5;b++){const bandH=(BR[b][1]-BR[b][0]+1)*SP,top=H-110+SP/2-BR[b][1]*SP;
  for(let k=0;k<Math.round(46*bandH/780);k++){const x=rnd()*W,y=top+rnd()*bandH;if(near(x,y))continue;const r=4+rnd()*11,c=BIO[b][2];
   if(b==0)o+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+r*1.4+'" ry="'+r+'" fill="'+c+'" stroke="#0006"/>';
-  else if(b==1)o+='<rect x="'+(x-1.5)+'" y="'+y+'" width="3" height="'+r+'" fill="#cfc9a8"/><ellipse cx="'+x+'" cy="'+y+'" rx="'+r*.9+'" ry="'+r*.55+'" fill="'+(k%3?'#4aa05a':'#a0507a')+'"/>';
+  else if(b==1)o+=(k%5?'<ellipse cx="'+x+'" cy="'+y+'" rx="'+r*1.3+'" ry="'+r*.8+'" fill="#3f7a2e" stroke="#0005"/>'+(k%3?'':'<circle cx="'+(x-r*.4)+'" cy="'+(y-r*.2)+'" r="2.2" fill="#d23a4a"/><circle cx="'+(x+r*.3)+'" cy="'+(y+r*.1)+'" r="2.2" fill="#d23a4a"/>'):'<rect x="'+(x-2)+'" y="'+y+'" width="4" height="'+r*1.2+'" fill="#5a3b22"/><circle cx="'+x+'" cy="'+(y-r*.3)+'" r="'+r*1.1+'" fill="#2d6a24" stroke="#0005"/>');
   else if(b==2)o+='<polygon points="'+x+','+(y-r*2)+' '+(x+r*.6)+','+y+' '+(x-r*.6)+','+y+'" fill="#4a7ad0" stroke="#bfe0ff" stroke-opacity=".5"/>';
   else if(b==3)o+=(k%4?'<ellipse cx="'+x+'" cy="'+y+'" rx="'+r*2+'" ry="'+r*.9+'" fill="#e8601e" opacity=".75"/><ellipse cx="'+x+'" cy="'+y+'" rx="'+r*1.2+'" ry="'+r*.5+'" fill="#ffb347" opacity=".8"/>':'<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="'+r*.8+'" fill="#1a0a08"/>');
   else o+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+r*.9+'" ry="'+r*.5+'" fill="#0a0414"/><circle cx="'+x+'" cy="'+y+'" r="'+r*.25+'" fill="#c34bff" opacity=".85"/>';}
