@@ -5003,6 +5003,9 @@ function gkHit(o){const k=G&&G.gk;if(!k||k.state!='run'||k.intro>0||k.hi>0)retur
   const c=[];for(let r=0;r<=3&&!c.length;r++)for(let y=k.y-r;y<=k.y+r;y++)for(let x=k.x-r;x<=k.x+r;x++){if(x<1||y<1||x>W-2||y>H-2||G.grid[y][x]!==0||G.water[y][x]||(G.lava&&G.lava[y][x])||G.tr.some(t=>t.x==x&&t.y==y))continue;c.push([x,y,Math.hypot(x-k.x,y-k.y)]);}
   c.sort((a,b)=>a[2]-b[2]);const v=Math.max(60,Math.round(k.hoard/GK.bars/10)*10);
   if(c.length){G.tr.push({x:c[0][0],y:c[0][1],v});note(k.x,k.y-.9,'Gold bar dropped!','#ffd23f');}
+  /* every 5th hit on the Goblin King shakes a Treasure Goblin loose on a free tile right next to him */
+  k.hn=(k.hn||0)+1;if(k.hn%5==0){const fr=[];for(let r=1;r<=2&&!fr.length;r++)for(let y=k.y-r;y<=k.y+r;y++)for(let x=k.x-r;x<=k.x+r;x++){if((x==k.x&&y==k.y)||Math.max(Math.abs(x-k.x),Math.abs(y-k.y))!==r||x<1||y<1||x>W-2||y>H-2||G.grid[y][x]!==0||G.water[y][x]||(G.lava&&G.lava[y][x])||bombAt(x,y)||G.ps.some(q=>q.alive&&!q.ug&&q.x==x&&q.y==y)||(G.gobs||[]).some(q=>q.alive&&q.x==x&&q.y==y))continue;fr.push([x,y]);}
+    if(fr.length){const g2=fr[Math.floor(Math.random()*fr.length)];G.gobs=G.gobs||[];G.gobs.push({x:g2[0],y:g2[1],rx:k.x,ry:k.y,alive:true,dead:0,mv:.3,t:0,life:42,fx:1,fy:0,esc:0});note(g2[0],g2[1],'A Treasure Goblin!','#ffd23f');try{sfx('boom',g2[0],g2[1],true);}catch(e){}}}
   k.sm=Math.max(k.sm||0,.15);k.hurt=.4;try{sfx('stone',k.x,k.y,true);}catch(e){}}
 function gkUpdate(dt){const k=G&&G.gk;if(!k||G.over||G.camp)return;
   if(k.state=='dead'){k.dead-=dt;if(k.dead<=0)G.gk=null;return;}
