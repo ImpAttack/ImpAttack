@@ -82,6 +82,7 @@ button.slot{cursor:pointer;color:var(--ink);font:inherit;font-size:.8rem}button.
 .slot{width:124px;padding:8px;border-radius:8px;background:var(--panel);border:2px solid #2a2422;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.8rem}.slot img{width:44px;height:44px}.slot small{color:#a39a93}
 .ups{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:.8rem;color:#cfc6be;margin:6px 0}
 .csoon{position:relative;opacity:.8}.csoon .soonb{position:absolute;left:50%;top:34px;transform:translateX(-50%) rotate(-8deg);background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:900;font-size:.85rem;letter-spacing:.08em;padding:4px 10px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
+.pztabs{display:flex;gap:6px;margin:4px 0 10px}.pztab{flex:1;padding:8px 6px;font-weight:800;letter-spacing:.05em;background:#14100e;border:2px solid #3b3431;color:#cfc6be;border-radius:8px;cursor:pointer}.pztab.on{border-color:#f0a04a;color:#ffcf8a;background:linear-gradient(#2a1c12,#170f0a)}.pzctl{max-height:46vh;overflow-y:auto}
 .eqbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:470px;margin:10px auto 2px;padding:12px 16px;font-size:1.25rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffcf8a;background:linear-gradient(#2a1c12,#170f0a);border:2px solid #f0a04a;border-radius:10px;cursor:pointer;box-shadow:0 0 0 1px #050303,0 0 14px rgba(240,160,74,.35);animation:eqglow 2.4s ease-in-out infinite}
 .eqbtn:hover{background:linear-gradient(#3a2716,#1f150d);color:#fff0d6}
 .eqbtn .eqi{width:26px;height:26px;flex:none}
@@ -3437,11 +3438,23 @@ function pauseClose(){paused=false;pzEl.classList.remove('on');try{if(AC&&AC.res
 function pauseOpen(){if(!G||G.over||paused)return;paused=true;try{if(AC&&AC.suspend)AC.suspend();if(MUS)MUS.pause();}catch(e){}
   const tl=Math.max(0,Math.ceil(G.time)),left=G.tr.reduce((a,t)=>a+t.v,0)+G.grid.flat().filter(c=>c==6).length*60,veins=G.grid.flat().filter(c=>c==6).length;
   const row=(a,b)=>'<div style="display:flex;justify-content:space-between;gap:24px;padding:6px 0;border-bottom:1px solid #2a2422"><span style="color:#a39a93">'+a+'</span><b>'+b+'</b></div>';
-  pzEl.innerHTML='<div class="card" style="max-width:380px;width:92%"><h2>Paused</h2>'+row('Time left in match',Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'))+row('Treasures left in match',G.tr.length+(veins?' + '+veins+' gold veins':''))+row('Players alive',G.ps.filter(inGame).length+' of '+G.ps.length)+row('Treasury total for match','$'+Math.round(left)+' left of $'+Math.round(G.lvlGold||0))
-   +extractHtml()+'<div class="row" style="margin-top:14px"><button id="pzr">Resume</button><button id="pzl">Leave game</button></div><small style="display:block;margin-top:8px;color:#8f9bb0">Press Esc to resume</small></div>';
-  pzEl.classList.add('on');
-  document.getElementById('pzr').onclick=pauseClose;
-  const lb=document.getElementById('pzl');lb.onclick=()=>{if(!lb.dataset.sure){lb.dataset.sure=1;lb.textContent='Really leave?';return;}pauseClose();G=null;showMenu('Spend your cash, then start again.');shop();renderLair();};}
+  pzInfo=row('Time left in match',Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'))+row('Treasures left in match',G.tr.length+(veins?' + '+veins+' gold veins':''))+row('Players alive',G.ps.filter(inGame).length+' of '+G.ps.length)+row('Treasury total for match','$'+Math.round(left)+' left of $'+Math.round(G.lvlGold||0))+extractHtml();
+  pzTab='match';binding=null;pzRender();pzEl.classList.add('on');}
+/* the pause menu has two tabs: Match (the match info) and Controls (rebind your keys, the same keys as Options) */
+let pzInfo='',pzTab='match';
+function pzRender(){const tb=(k,l)=>'<button data-pz="'+k+'" class="pztab'+(pzTab==k?' on':'')+'">'+l+'</button>';
+  let body;
+  if(pzTab=='ctl'){const row=(a,l)=>{const on=binding&&binding[0]==0&&binding[1]==a;return '<tr><td>'+l+'</td><td><button class="kb" data-pk2="'+a+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a key...':keyName(KEYS[0][a]))+'</button></td></tr>';};
+    body='<div class="pzctl"><table class="kt"><tr><th>Action</th><th>Key</th></tr>'+ACTS.map(([a,l])=>row(a,l)).join('')+'</table></div><small style="display:block;margin-top:6px;color:#8f9bb0">Click a key, then press the new one. If it is already used, the two actions swap. Esc cancels. M (mute) and R (menu) are reserved.</small><div class="row" style="margin-top:8px"><button data-pz="reset">Reset controls</button></div>';}
+  else body=pzInfo;
+  pzEl.innerHTML='<div class="card" style="max-width:420px;width:92%"><h2>Paused</h2><div class="pztabs">'+tb('match','Match')+tb('ctl','Controls')+'</div>'+body
+   +'<div class="row" style="margin-top:14px"><button id="pzr">Resume</button><button id="pzl">Leave game</button></div><small style="display:block;margin-top:8px;color:#8f9bb0">Press Esc to resume</small></div>';
+  document.getElementById('pzr').onclick=()=>{binding=null;pauseClose();};
+  pzEl.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const k=b.dataset.pz;if(k=='reset'){KDEF.forEach((d,i)=>Object.assign(KEYS[i],d));S.keys=KEYS.map(d=>Object.assign({},d));save();binding=null;}else{pzTab=k;binding=null;}pzRender();});
+  pzEl.querySelectorAll('[data-pk2]').forEach(b=>b.onclick=()=>{binding=[0,b.dataset.pk2];pzRender();});
+  const lb=document.getElementById('pzl');lb.onclick=()=>{if(!lb.dataset.sure){lb.dataset.sure=1;lb.textContent='Really leave?';return;}binding=null;pauseClose();G=null;showMenu('Spend your cash, then start again.');shop();renderLair();};}
+/* after a key is rebound (or the rebind is cancelled) while paused, redraw the Controls tab */
+{const _bk=bindKey;bindKey=function(e){const was=optEl.classList.contains('on'),r=_bk.apply(this,arguments);if(paused&&pzEl.classList.contains('on')){if(!was)optEl.classList.remove('on');pzRender();}return r;};}
 var ERRN=0;
 function errBanner(e){try{console.error(e);ERRN++;let b=document.getElementById('errb');if(!b){b=document.createElement('div');b.id='errb';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#7a1010;color:#fff;font:12px sans-serif;padding:4px 8px;text-align:center;pointer-events:none';document.body.appendChild(b);}b.textContent='Game error (the game keeps running): '+String(e&&e.message||e).slice(0,140)+' @'+String((e&&e.stack||'').split('\n')[1]||'').trim().slice(-60);clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),8000);}catch(x){}}
 /* A late frame (slow machine, or the server's headless match engine) is split into steps of at most .05s, so game time keeps pace with real time instead of slowing down. A frame on time is one step, as before. Capped at .25s so a long stall cannot freeze the page. */
