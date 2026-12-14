@@ -2354,7 +2354,7 @@ function monUpdate(dt){if(!G.mons)return;
       else if(m.st=='up'){m.st2-=dt;if(tg&&td<=1&&m.at<=0){m.at=1.4;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1)npcBite(p,20);}
         if(m.st2<=0){m.st='dig';m.mv=.6;m.hp=Math.min(m.max,m.hp+15);m.dn={x:m.x,y:m.y};}}}
     else if(m.k=='gol'){
-      if(m.sw>0){m.sw-=dt;if(m.sw<=0){m.sw=0;sfx('boom',m.x,m.y,true);for(const p of G.ps)if(p.alive&&!p.ug){const dd=Math.max(Math.abs(p.x-m.x),Math.abs(p.y-m.y));if(dd>2)continue;const dm=dd<=1?35:17.5;if(p.sh>0){p.sh--;p.inv=1;}else{p.hp-=dm*(p.prt>0?.5:1);p.inv=.8;note(p.x,p.y,'-'+dm+' Slam','#ff6b4a');if(p.hp>0)hurtSfx(p);else kill(p,null);}}
+      if(m.sw>0){m.sw-=dt;if(m.sw<=0){m.sw=0;sfx('boom',m.x,m.y,true);for(const p of G.ps)if(p.alive&&!p.ug){const dd=Math.max(Math.abs(p.x-m.x),Math.abs(p.y-m.y));if(dd>2)continue;const dm=dd<=1?35:17.5;if(p.sh>0){p.sh--;p.inv=1;}else{p.hp-=dm*(p.prt>0?.5:1)*(G.slamK||1);p.inv=.8;note(p.x,p.y,'-'+Math.round(dm*(G.slamK||1))+' Slam','#ff6b4a');if(p.hp>0)hurtSfx(p);else kill(p,null);}}
         for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!dx&&!dy)continue;const a=m.x+dx,b=m.y+dy,r2=Math.max(Math.abs(dx),Math.abs(dy));if(G.grid[b]&&G.grid[b][a]>=2&&G.grid[b][a]!==4)hit(a,b,r2==1?9999:40,null,0);}m.mv=.5;}continue;}
       if(m.mv>0)continue;
       if(tg&&td<=1){m.sw=.7;m.at=0;m.mv=.7;const dx=Math.sign(tg.x-m.x);if(dx)m.fx=dx;continue;}
@@ -3274,7 +3274,7 @@ function evUpdate(dt){if(!G||G.over||(G.camp&&!G.cev))return;
   if(G.evb){G.evb.t-=dt;if(G.evb.t<=0)G.evb=null;}
   gasUpdate(dt);
   if(G.lv.length&&!G.lvEnd){G.lvChk=(G.lvChk||0)-dt;if(G.lvChk<=0){G.lvChk=1;lavaTrapCheck();}}
-  for(const k of['lava','wsp'])if(G.spT[k]>=0){G.spT[k]-=dt;if(G.spT[k]<=0){spreadSp(k);G.spT[k]+=2;}}
+  for(const k of['lava','wsp'])if(G.spT[k]>=0){G.spT[k]-=dt;if(G.spT[k]<=0){spreadSp(k);G.spT[k]+=(G.spRate&&G.spRate[k])||2;}}
   for(const p of G.ps){if(p.lbT>0){p.lbT-=dt;if(p.lbT<=0){p.lbT=0;p.lbCd=5;}}else if(p.lbCd>0)p.lbCd=Math.max(0,p.lbCd-dt);}
   if(G.lv.length)for(const p of G.ps)if(p.alive&&!p.ug&&G.lava[p.y]&&G.lava[p.y][p.x]&&!lbTry(p)){note(p.x,p.y,'Burned!','#ff7a2e');sfx('boom',p.x,p.y,false);kill(p,null);}
   if(G.lv.length)for(const b of G.bosses||[])if(b.alive&&G.lava[b.y][b.x]){b.hp=0;b.alive=false;b.dead=2.5;note(b.x,b.y,'Knight swallowed by lava!','#ff7a2e');sfx('boom',b.x,b.y,true);}
@@ -3946,6 +3946,14 @@ function cLockBuff(){const p=G&&G.ps&&G.ps[0];if(!p||!p.sel)return;const ib=CHAR
   const n=p.ammo[kb]||0,l=(p.load&&p.load[kb])||0,cr=(p.carry&&p.carry[kb])||0;
   if(kb){delete p.ammo[kb];if(p.load)delete p.load[kb];if(p.carry)delete p.carry[kb];}
   p.sel.buff=ib;p.ammo[ib]=n;if(p.load)p.load[ib]=l;if(p.carry)p.carry[ib]=cr;}
+/* levels built around one buff stay fair for imps that do not have it:
+   20 Goblin King (built for Haste): the King walks 25% slower unless you have Haste or Frenzy
+   23 Lava Run (built for Flesh Mushroom): the lava spreads every 2.8 s instead of 2 unless you have Flesh Mushroom, Haste or Frenzy
+   25 Golem King (built for Stoneskin): the slam does 35% less damage and an extra Hatchery waits on each side, unless you have Stoneskin */
+function cBuffBalance(lv){if(!G||!G.ps||!G.ps[0]||!G.ps[0].sel)return;const b=G.ps[0].sel.buff,p=G.ps[0];G.cBal=null;
+  if(lv==20&&b!='haste'&&b!='frenzy'){G.gkStep=GK.step*1.25;G.cBal='slower King';}
+  if(lv==23&&!['flesh_mushroom','haste','frenzy'].includes(b)){G.spRate={lava:2.8};G.cBal='slower lava';}
+  if(lv==25&&b!='stoneskin'){G.slamK=.65;for(const[x,y]of[[3,12],[27,12]])if(G.grid[y]&&G.grid[y][x]===0&&!G.dist.some(d=>d.x==x&&d.y==y))G.dist.push({x,y,k:'heal',o:p});G.cBal='softer slam';}}
 /* levels played as a set imp, whatever is picked (a generated level names it with imp:'...') */
 const cLvImp=lv=>lv<=DIGGLER_TO?'Diggler':(typeof CGEN!='undefined'&&CGEN[lv]&&CGEN[lv].imp)||null;
 function cSwapToSwoop(){const me=CHR[0],sw=CHARS.findIndex(c=>c.n=='Swoop');
@@ -4247,7 +4255,7 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 /* level 15 plays as Swoop: put your own imp back whenever the level ends or another game starts */
 {const _cf=campFail;campFail=function(){const r=_cf.apply(this,arguments);cRestoreChr();return r;};
  const _cw2=campWin;campWin=function(){const r=_cw2.apply(this,arguments);cRestoreChr();return r;};
- const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}if(lv!==15)cLockBuff();return r;};
+ const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}if(lv!==15)cLockBuff();cBuffBalance(lv);return r;};
  const _ng=newGame;newGame=function(){cRestoreChr();return _ng.apply(this,arguments);};
  const _sm=showMenu;showMenu=function(){cRestoreChr();return _sm.apply(this,arguments);};}
 (function(){const BR=[[1,25],[26,50],[51,75],[76,100],[101,125]],BOSSL=new Set(BR.flatMap(([a])=>[a+9,a+14,a+19,a+24])),N=125,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['The Kingdom','#1c3317','#2f5a26'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
@@ -5599,7 +5607,7 @@ function gkUpdate(dt){const k=G&&G.gk;if(!k||G.over||(G.camp&&!G.cev))return;
     const nx=k.x+d[0],ny=k.y+d[1];if(d[0])k.face=d[0];
     if(gkUsable(nx,ny)==2){gkCarve(nx,ny);sfx('dirt',nx,ny,true);k.sm=GK.smash;k.swg=GK.smash;}
     k.prev=[k.x,k.y];k.nx=nx;k.ny=ny;k.pr=0;if(k.sm>0)return;}
-  k.pr=Math.min(1,k.pr+dt/GK.step);k.fx=k.x+(k.nx-k.x)*k.pr;k.fy=k.y+(k.ny-k.y)*k.pr;
+  k.pr=Math.min(1,k.pr+dt/(G.gkStep||GK.step));k.fx=k.x+(k.nx-k.x)*k.pr;k.fy=k.y+(k.ny-k.y)*k.pr;
   if(k.pr>=1){k.x=k.nx;k.y=k.ny;k.fx=k.x;k.fy=k.y;}}
 {const _eu=evUpdate;evUpdate=function(dt){_eu(dt);try{gkUpdate(dt);}catch(e){console.error(e);G.gk=null;}};}
 /* ======== § GOBLIN KING RIG ======== */
