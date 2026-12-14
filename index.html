@@ -3940,6 +3940,12 @@ function cRestoreChr(){if(!cChrSwap)return;cChrSwap=0;try{assignChars(false);}ca
 var DIGGLER_TO=15;
 function cForceImp(nm){const d=CHARS.findIndex(c=>c.n==nm);if(d<0||CHR[0]===d)return;CHR[0]=d;BODY[0]=CHARS[d].body;NAMES[0]=nm;cChrSwap=1;try{IMP[0]=mkImpIcon(0);}catch(e){}}
 function cForceDiggler(){cForceImp('Diggler');}
+/* buffs are locked to the imp, as in matches: the buff slot is always your imp's own buff. The level only sets how many charges you get.
+   (Level 15 is left alone: you switch to Swoop there, and its Haste kit is already Swoop's buff.) */
+function cLockBuff(){const p=G&&G.ps&&G.ps[0];if(!p||!p.sel)return;const ib=CHARS[CHR[0]]&&CHARS[CHR[0]].buff,kb=p.sel.buff;if(!ib||ib===kb)return;
+  const n=p.ammo[kb]||0,l=(p.load&&p.load[kb])||0,cr=(p.carry&&p.carry[kb])||0;
+  if(kb){delete p.ammo[kb];if(p.load)delete p.load[kb];if(p.carry)delete p.carry[kb];}
+  p.sel.buff=ib;p.ammo[ib]=n;if(p.load)p.load[ib]=l;if(p.carry)p.carry[ib]=cr;}
 /* levels played as a set imp, whatever is picked (a generated level names it with imp:'...') */
 const cLvImp=lv=>lv<=DIGGLER_TO?'Diggler':(typeof CGEN!='undefined'&&CGEN[lv]&&CGEN[lv].imp)||null;
 function cSwapToSwoop(){const me=CHR[0],sw=CHARS.findIndex(c=>c.n=='Swoop');
@@ -4063,7 +4069,7 @@ Object.assign(CLOGIC,{
     if(c.k&&!c.open&&(!k||k.state=='dead')){c.open=1;cOpenNorth(14,2);setTimedHold('','THE KING IS GONE!','It sank in the lava and dropped its gold. Grab what you can, then take the exit north.');return 1;}},
   25:(p,c)=>{const gl=G.cGol;
     if(!c.h0){c.h0=1;setTimedHold('','FINALE: THE GOLEM KING','The biggest Golem in the Dirt Caves waits to the north, and it does not fight alone. Workshop and Hatchery are here behind you.');return 1;}
-    if(gl.sleep&&p.y<=20){gl.sleep=0;setTimedHold('buff','THE GOLEM KING WAKES!','Back off when it raises its fists. Stoneskin halves the slam.');return 1;}
+    if(gl.sleep&&p.y<=20){gl.sleep=0;setTimedHold('buff','THE GOLEM KING WAKES!','Back off when it raises its fists.'+(p.sel&&p.sel.buff=='stoneskin'?' Stoneskin halves the slam.':''));return 1;}
     if(!c.a1&&gl.alive&&gl.hp<=gl.max*2/3){c.a1=1;for(const[k,x,y]of[['bee',3,10],['bee',27,10],['bee',15,4],['rat',4,18],['rat',26,18]])if(G.grid[y][x]===0)G.mons.push(cMon(k,x,y));note(gl.x,gl.y,'Beetles pour in!','#ff6b4a');}
     if(!c.a2&&gl.alive&&gl.hp<=gl.max/3){c.a2=1;const g2=cMon('gol',4,4,{hp:200,max:200});G.mons.push(g2);c.g2=g2;for(const[x,y]of[[26,4],[3,12],[27,12]])if(G.grid[y][x]===0)G.mons.push(cMon('rat',x,y));setTimedHold('','A SECOND GOLEM!','Another Golem breaks into the arena. Bring them both down!');return 1;}
     if(!c.open&&!gl.alive&&(!c.g2||!c.g2.alive)&&c.a2){c.open=1;cOpenNorth(15,2);setTimedHold('','THE GOLEM KING FALLS!','The Dirt Caves are yours. The way north is open.');return 1;}}});
@@ -4241,7 +4247,7 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 /* level 15 plays as Swoop: put your own imp back whenever the level ends or another game starts */
 {const _cf=campFail;campFail=function(){const r=_cf.apply(this,arguments);cRestoreChr();return r;};
  const _cw2=campWin;campWin=function(){const r=_cw2.apply(this,arguments);cRestoreChr();return r;};
- const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}return r;};
+ const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}if(lv!==15)cLockBuff();return r;};
  const _ng=newGame;newGame=function(){cRestoreChr();return _ng.apply(this,arguments);};
  const _sm=showMenu;showMenu=function(){cRestoreChr();return _sm.apply(this,arguments);};}
 (function(){const BR=[[1,25],[26,50],[51,75],[76,100],[101,125]],BOSSL=new Set(BR.flatMap(([a])=>[a+9,a+14,a+19,a+24])),N=125,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['The Kingdom','#1c3317','#2f5a26'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
