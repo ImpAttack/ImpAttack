@@ -2334,7 +2334,7 @@ function monUpdate(dt){if(!G.mons)return;
     /* flame damage */
     if(m.inv>0)m.inv-=dt;else if(m.k!='mol'||m.st=='up'){let f=null;const fx=Math.round(m.k=='bat'?m.fz2||m.x:m.x),fy=Math.round(m.k=='bat'?m.fz3||m.y:m.y);for(const q of G.fl)if(q.x==m.x&&q.y==m.y&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){m.inv=.4;monHurt(m,f.d||40,f.o);if(!m.alive)continue;}}
     if(m.stn>0){m.stn-=dt;continue;}
-    if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
+    if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&G.camp==22)m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:8);
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}npcBite(p,5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -3287,7 +3287,7 @@ function evUpdate(dt){if(!G||G.over||(G.camp&&!G.cev))return;
   if(G.evb){G.evb.t-=dt;if(G.evb.t<=0)G.evb=null;}
   gasUpdate(dt);
   if(G.lv.length&&!G.lvEnd){G.lvChk=(G.lvChk||0)-dt;if(G.lvChk<=0){G.lvChk=1;lavaTrapCheck();}}
-  for(const k of['lava','wsp'])if(G.spT[k]>=0){G.spT[k]-=dt;if(G.spT[k]<=0){spreadSp(k);G.spT[k]+=2;}}
+  for(const k of['lava','wsp'])if(G.spT[k]>=0){G.spT[k]-=dt;if(G.spT[k]<=0){spreadSp(k);G.spT[k]+=(k=='lava'&&G.camp==23)?1:2;}}
   for(const p of G.ps){if(p.lbT>0){p.lbT-=dt;if(p.lbT<=0){p.lbT=0;p.lbCd=5;}}else if(p.lbCd>0)p.lbCd=Math.max(0,p.lbCd-dt);}
   if(G.lv.length)for(const p of G.ps)if(p.alive&&!p.ug&&G.lava[p.y]&&G.lava[p.y][p.x]&&!lbTry(p)){note(p.x,p.y,'Burned!','#ff7a2e');sfx('boom',p.x,p.y,false);kill(p,null);}
   if(G.lv.length)for(const b of G.bosses||[])if(b.alive&&G.lava[b.y][b.x]){b.hp=0;b.alive=false;b.dead=2.5;note(b.x,b.y,'Knight swallowed by lava!','#ff7a2e');sfx('boom',b.x,b.y,true);}
@@ -3873,7 +3873,7 @@ const CGEN={
   17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'lightning_strike',buff:'haste',n:{lightning_strike:6,haste:4}},mons:{spi:3,bee:2,rat:3,bat:1,mol:1},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
   19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,gasAt:1000,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
-  21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,kit:{main:'cave_in',buff:'flesh_mushroom',n:{cave_in:10,flesh_mushroom:3}},mons:{bat:5,mol:3,rat:3},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water. You carry <b style="display:inline;color:#c9b79a">CAVE IN</b>: rocks drop in front of you, crush creatures, and <b style="display:inline;color:#6fc3ff">fill water</b> into dry floor.']},
+  21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,kit:{main:'cave_in',buff:'flesh_mushroom',n:{cave_in:10,flesh_mushroom:3}},mons:{bat:7,mol:4,rat:5,spi:2},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water. You carry <b style="display:inline;color:#c9b79a">CAVE IN</b>: rocks drop in front of you, crush creatures, and <b style="display:inline;color:#6fc3ff">fill water</b> into dry floor.']},
   22:{w:35,h:35,dir:'v',goal:'lair',rooms:7,rock:.3,veins:4,tr:10,kit:'boulder',mons:{gol:2,rat:5,bee:2},intro:['GOLEM QUARRY','Two Rock Golems work this quarry, and you carry Boulders. A boulder hits a Golem hard and stops dead in front of it: a wall between you. Bring every treasure home.']},
   23:{w:46,h:19,dir:'h',goal:'exit',rooms:8,rock:.15,veins:2,tr:10,lava:1,vents:2,mons:{spi:3,rat:3},intro:['LAVA RUN','Halfway across, lava will burst out behind you and chase you east. Do not look back!']},
   24:{w:25,h:48,dir:'v',goal:'exit',rooms:9,rock:.18,veins:3,tr:12,traps:6,vents:2,mons:{rat:4,bee:3,spi:3,mol:2,bat:2,gol:1},intro:['THE GAUNTLET','Everything the Dirt Caves can throw at you, on one long climb north.']}};
