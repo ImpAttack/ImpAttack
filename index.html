@@ -1891,7 +1891,7 @@ function update(dt){
     for(const l of G.lairs)if(l.i!==p.i&&p.x==l.x&&p.y==l.y&&inGame(G.ps[l.i])&&!p.hearts.includes(l.i)&&!(p.sto&&p.sto.includes(l.i))){p.hearts.push(l.i);(p.sto=p.sto||[]).push(l.i);heartSfx(0,p.x,p.y);note(p.x,p.y,NAMES[l.i]+': heart stolen!',COL[l.i]);}
     if(!p.ug&&!G.camp&&G.tch){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
       if(c.mim){mimicReveal(c.x,c.y,p,true);}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
-    const t=p.ug?-1:G.tr.findIndex(u=>u.x==p.x&&u.y==p.y);
+    const t=(p.ug||p.cbot)?-1:G.tr.findIndex(u=>u.x==p.x&&u.y==p.y);
     if(t>=0&&G.tr[t].m&&(!G.camp||G.cnpc)){G.tr.splice(t,1);mimicReveal(p.x,p.y,p);}else if(t>=0){const gv=Math.round(G.tr[t].v*(p.gd>0?1.5:1));if((p.bag||0)+gv<=PURSE_MAX){if(G.camp){if(G.tr[t].c)note(p.x,p.y-1,'Already claimed: pays $0','#9a8f84');else if(!G.tr[t].x2){G.cp.newTr=(G.cp.newTr||0)+gv;(G.cp.picked=G.cp.picked||[]).push(G.tr[t].x+','+G.tr[t].y);}}p.bag=(p.bag||0)+gv;p.hv=(p.hv||0)+gv;coinSfx(G.tr[t].v,p.x,p.y);if(G.camp&&(G.camp<4||G.cbank)){p.cash+=gv;p.bk=(p.bk||0)+gv;p.bag-=gv;G.cp.coins++;note(p.x,p.y,'+$'+gv,'#ffd23f');}G.tr.splice(t,1);}else purseFull(p);}
     {const ci=p.ug?-1:(G.chests||[]).findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.chests[ci],am=Math.min(c.v,PURSE_MAX-(p.bag||0));if(am>0){p.bag=(p.bag||0)+am;if(c.o!==p){p.chIn=(p.chIn||0)+am;if(c.o)c.o.chOut=(c.o.chOut||0)+am;}c.v-=am;note(p.x,p.y,'+$'+am+' chest','#ffd23f');chestSfx(p.x,p.y);if(c.v<=0)G.chests.splice(ci,1);else purseFull(p);}else purseFull(p);}}
     const u=p.ug?-1:G.pu.findIndex(u=>u.x==p.x&&u.y==p.y);
@@ -2037,6 +2037,7 @@ function draw(){
   if(G.bosses&&G.bosses.length)drawSunHole();
   for(const q of G.dist)if(vs(q.x,q.y))drawDist(q,performance.now()/1000);
   if(G.hold&&G.hold.hi){const hi=G.hold.hi,pu=.5+.5*Math.sin(performance.now()/130),ring=(x,y)=>{g.save();g.strokeStyle='#ffd23f';g.lineWidth=3+pu*3;g.beginPath();g.arc(x*T+20,y*T+20,26+pu*4,0,7);g.stroke();g.restore();};if(/hatch/.test(hi))G.dist.filter(q=>q.k=='heal').forEach(q=>ring(q.x,q.y));if(/work/.test(hi))G.dist.filter(q=>q.k=='supply').forEach(q=>ring(q.x,q.y));if(/lair/.test(hi))G.lairs.forEach(l=>ring(l.x,l.y));if(/gold/.test(hi)&&G.hold.hx!==undefined)ring(G.hold.hx,G.hold.hy);}
+  if(G.plates)drawPlates();
   for(const t of G.traps)if(vs(t.x,t.y)){g.globalAlpha=t.cd>0?.35:.9;g.drawImage(TRPC[t.k],t.x*T+4,t.y*T+4,32,32);g.globalAlpha=1;}
   for(const c of G.chests||[])if(vs(c.x,c.y))drawChest(c);
   for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy;ell(tx*T+20,ty*T+34,13,5,'rgba(0,0,0,.4)');
@@ -3568,7 +3569,7 @@ function newCampaign(lv){
   if(lv==3)return newCampaign3();
   if(lv==4)return newCampaign4();
   if(lv>=5&&lv<=10)return [0,0,0,0,0,newCampaign5,newCampaign6,newCampaign7,newCampaign8,newCampaign9,newCampaign10][lv]();
-  if(lv==15)return newCampaign15();if(lv==20)return newCampaign20();if(lv==25)return newCampaign25();if(CGEN[lv])return cGenLevel(lv);
+  if(lv==15)return newCampaign15();if(lv==16)return newCampaign16();if(lv==20)return newCampaign20();if(lv==25)return newCampaign25();if(CGEN[lv])return cGenLevel(lv);
   const L=CAMPL[lv];W=L.W;H=L.H;const grid=[],hp=[];
   for(let y=0;y<H;y++){grid[y]=[];hp[y]=[];for(let x=0;x<W;x++){grid[y][x]=(x==0||y==0||x==W-1||y==H-1)?1:0;hp[y][x]=0;}}
   const dirt=(x,y)=>{if(x>0&&y>0&&x<W-1&&y<H-1){grid[y][x]=2;hp[y][x]=120;}},open=(x,y)=>{grid[y][x]=0;hp[y][x]=0;};
@@ -3623,7 +3624,7 @@ function campPay(lv,p){const S2=S.camp;S2.got=S2.got||{};S2.paid1=S2.paid1||{};c
 function campWin(){if(G.over)return;G.over=true;winPlay();const p=G.ps[0],lv=G.camp,tm=Math.round((performance.now()-G.cp.t0)/1000);
   S.camp=S.camp||{done:{}};const best=S.camp.done[lv];if((p.bag||0)>0){p.cash+=p.bag;p.bag=0;}S.camp.done[lv]=Math.max(best||0,p.cash);if(lv==3)S.camp.lair=1;const stars=campStars(p.cash,G.lvlGold);S.camp.st=S.camp.st||{};S.camp.st[lv]=Math.max(S.camp.st[lv]||0,stars);const paid=campPay(lv,p);S.w[0]+=paid;save();
   cmEl.style.display='none';
-  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==25?'DIRT CAVES CONQUERED!':lv==15?'THE KNIGHT IS DEFEATED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble.',15:'You and Swoop beat the Knight and broke out of the cage.',20:'The Goblin King sank in the lava.',25:'The Golem King has fallen. Next stop: The Kingdom.'}[lv]||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
+  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==25?'DIRT CAVES CONQUERED!':lv==15?'THE KNIGHT IS DEFEATED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble.',15:'You and Swoop beat the Knight and broke out of the cage.',16:'Every lock solved. Nice rolling!',20:'The Goblin King sank in the lava.',25:'The Golem King has fallen. Next stop: The Kingdom.'}[lv]||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
   cwEl.classList.add('on');document.getElementById('cwgo').onclick=()=>{cwEl.classList.remove('on');G=null;cv.style.display='none';showMenu('Level '+lv+' cleared.');shop();renderLair();touchUpdate();document.getElementById('campb').click();};}
 function campFail(){if(G.over)return;G.over=true;const lv=G.camp;cmEl.style.display='none';if(G.hold)clrHold();
   cwEl.innerHTML='<div class="card"><h2>You died!</h2><p style="margin:8px 0">The cave got you. Try again?</p><div class="row" style="margin-top:14px"><button id="cwre">Retry level</button> <button id="cwmp">Back to the map</button></div></div>';cwEl.classList.add('on');
@@ -3848,15 +3849,14 @@ const CGEN={
   12:{w:33,h:33,dir:'v',goal:'lair',rooms:7,rock:.15,veins:3,tr:10,kit:'boulder',mons:{bee:6,rat:4},intro:['BEETLE BURROWS','You carry BOULDERS this time: a boulder rolls the way you face and crushes every creature in its path, then stops as a stone wall. Roll them at the Bomb Beetles from far away, and bring every treasure home.']},
   13:{w:42,h:21,dir:'h',goal:'exit',rooms:8,rock:.25,veins:2,tr:9,kit:'boulder',mons:{spi:5,rat:4,bat:1},intro:['SPIDER HALLS','Thick rock and Spitter Spiders, and you carry Boulders. Roll one down a hall to crush a spider, or leave it as a wall to block the spit. Boulders do not touch flying bats.']},
   14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,mim:3,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and 3 of the treasures are Mimics.']},
-  16:{w:44,h:19,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,traps:10,mons:{rat:5,bat:2},intro:['TRAP RUN','Ten traps are set along these tunnels. Watch every step on the way to the exit.']},
-  17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,mons:{spi:2,bee:3},intro:['STEAM TUNNELS','Three caves are full of steam vents. Watch the wisps and time your run north.']},
+  17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,mons:{spi:4,bee:4,rat:5,bat:2,mol:2},intro:['STEAM TUNNELS','Three caves are full of steam vents. Watch the wisps and time your run north.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
   19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
   21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,mons:{bat:5,mol:3,rat:3},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water.']},
   22:{w:35,h:35,dir:'v',goal:'lair',rooms:7,rock:.3,veins:4,tr:10,kit:'boulder',mons:{gol:2,rat:5,bee:2},intro:['GOLEM QUARRY','Two Rock Golems work this quarry, and you carry Boulders. A boulder hits a Golem hard and stops dead in front of it: a wall between you. Bring every treasure home.']},
   23:{w:46,h:19,dir:'h',goal:'exit',rooms:8,rock:.15,veins:2,tr:10,lava:1,vents:2,mons:{spi:3,rat:3},intro:['LAVA RUN','Halfway across, lava will burst out behind you and chase you east. Do not look back!']},
   24:{w:25,h:48,dir:'v',goal:'exit',rooms:9,rock:.18,veins:3,tr:12,traps:6,vents:2,mons:{rat:4,bee:3,spi:3,mol:2,bat:2,gol:1},intro:['THE GAUNTLET','Everything the Dirt Caves can throw at you, on one long climb north.']}};
-const CNAME={11:'Rat Warren',12:'Beetle Burrows',13:'Spider Halls',14:'The Mole Field',15:'The Knight',16:'Trap Run',17:'Steam Tunnels',18:'Heart of the Warren',19:'Gold Rush',20:'The Goblin King',21:'Flooded Deep',22:'Golem Quarry',23:'Lava Run',24:'The Gauntlet',25:'The Golem King'};
+const CNAME={11:'Rat Warren',12:'Beetle Burrows',13:'Spider Halls',14:'The Mole Field',15:'The Knight',16:'Boulder Locks',17:'Steam Tunnels',18:'Heart of the Warren',19:'Gold Rush',20:'The Goblin King',21:'Flooded Deep',22:'Golem Quarry',23:'Lava Run',24:'The Gauntlet',25:'The Golem King'};
 function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floor(r()*(b-a+1)),w=L.w,h=L.h,hz=L.dir=='h',M=cMap(w,h,2);
   const lairGoal=L.goal!='exit',S=hz?{x:lairGoal?4:3,y:h>>1}:{x:w>>1,y:h-(lairGoal?5:4)},E=hz?{x:w-(L.goal=='heart'?5:4),y:h>>1}:{x:w>>1,y:L.goal=='heart'?4:3};
   const cheb=(a,b,x,y)=>Math.max(Math.abs(a-x),Math.abs(b-y));
@@ -3877,7 +3877,7 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
   if(lairGoal){cLair(M,S.x,S.y,0,hz?[1,0]:[0,-1]);lairs.push({x:S.x,y:S.y,i:0});}
   let rv=null;const traps=[];
   if(L.goal=='heart'){cLair(M,E.x,E.y,1,hz?[-1,0]:[0,1]);lairs.push({x:E.x,y:E.y,i:1});
-    const d=hz?[-1,0]:[0,1],px=-d[1],py=d[0];traps.push({x:E.x+d[0]*2,y:E.y+d[1]*2,k:'spike'},{x:E.x+d[0]+px,y:E.y+d[1]+py,k:'gas'},{x:E.x+d[0]-px,y:E.y+d[1]-py,k:'bolt'});}
+    const d=hz?[-1,0]:[0,1],px=-d[1],py=d[0];traps.push({x:E.x+d[0]+px,y:E.y+d[1]+py,k:'gas'},{x:E.x+d[0]-px,y:E.y+d[1]-py,k:'bolt'});}
   if(L.goal=='exit'){if(hz){for(let x=E.x;x<w;x++)cSet(M,x,E.y,0);o.exit={x:w-1,y:E.y};}else{for(let y=0;y<=E.y;y++)cSet(M,E.x,y,0);o.exit={x:E.x,y:0,dx:0,dy:-1};}}
   /* water pools in middle rooms */
   const mids=rooms.slice(1,-1);
@@ -3912,7 +3912,9 @@ function cGenLogic(p,c){const L=G.cfg;cWake(p,6);
     const l=G.lairs[0];if(c.hAll&&p.x==l.x&&p.y==l.y&&!(p.bag>0)){campWin();return 1;}}
   if(L.goal=='bank'&&p.cash>=L.bank){campWin();return 1;}
   if(L.goal=='heart'){if(!c.hh&&p.hearts.length){c.hh=1;const e=G.cE;for(const[dx,dy]of[[-4,-2],[-4,2],[-5,0],[-3,-3]]){const x=e.x+dx,y=e.y+dy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x])G.mons.push(cMon('rat',x,y));}
-      setTimedHold('','HEART STOLEN!','Half speed, and the rival’s rats are after you. Get home!');return 1;}
+      if(G.ps[1]){cGluttWake();setTimedHold('','HEART STOLEN!','Half speed, and <b style="display:inline;color:#ffb36b">Glutt</b> woke up angry! He drops a bomb every 2 seconds, and his rats are after you too. Get home!');}
+      else setTimedHold('','HEART STOLEN!','Half speed, and the rival’s rats are after you. Get home!');return 1;}
+    cGluttTick(c);
     if(G.steals.length){campWin();return 1;}}}
 
 /* LEVEL 15: BOSS, the Knight. One swing kills; only fire (bombs, lightning) hurts it */
@@ -4051,6 +4053,56 @@ Object.assign(CLOGIC,{
     if(!c.a2&&gl.alive&&gl.hp<=gl.max/3){c.a2=1;const g2=cMon('gol',4,4,{hp:200,max:200});G.mons.push(g2);c.g2=g2;for(const[x,y]of[[26,4],[3,12],[27,12]])if(G.grid[y][x]===0)G.mons.push(cMon('rat',x,y));setTimedHold('','A SECOND GOLEM!','Another Golem breaks into the arena. Bring them both down!');return 1;}
     if(!c.open&&!gl.alive&&(!c.g2||!c.g2.alive)&&c.a2){c.open=1;cOpenNorth(15,2);setTimedHold('','THE GOLEM KING FALLS!','The Dirt Caves are yours. The way north is open.');return 1;}}});
 for(const lv in CGEN){CLOGIC[lv]=cGenLogic;CSTEPS[lv]=cGenSteps(lv);CADV[lv]=CGEN[lv].goal=='lair'?[(p,c)=>c.hAll]:CGEN[lv].goal=='heart'?[p=>p.hearts.length>0]:[];}
+
+/* LEVEL 16: BOULDER LOCKS, a puzzle. Boulders roll until something stops them, then set as stone.
+   A gate opens when every plate of its colour has a boulder stopped on it. Walls and pillars are solid border rock,
+   so the gates cannot be dug or bombed round; a boulder stopped in the wrong place can be dug or bombed away. */
+const C16={A:'#4fc3f7',B:'#ffd23f',C:'#ff6b8a'};
+function newCampaign16(){const M=cMap(40,15,1);
+  cRect(M,1,4,9,10,0);cRect(M,11,3,21,11,0);cRect(M,23,3,36,11,0);
+  cSet(M,17,8,1);cSet(M,24,3,1);cSet(M,35,8,1);
+  cSet(M,38,5,0);cSet(M,39,5,0);
+  const tr=cTr(M,[[5,9,50],[7,5,50],[12,10,75],[20,4,75],[20,10,75],[26,10,100],[30,4,100],[36,11,100]]);
+  const p=cImp(2,7,1,0,{main:'boulder',buff:'flesh_mushroom',n:{boulder:12,flesh_mushroom:3}});
+  cStart(16,M,p,{tr,bank:1,exit:{x:39,y:5},dist:[{x:2,y:9,k:'heal',o:p},{x:2,y:5,k:'supply',o:p}]});
+  G.plates=[{x:9,y:7,g:'A'},{x:16,y:7,g:'B'},{x:24,y:4,g:'C'},{x:33,y:7,g:'C'}];
+  G.gates=[{x:10,y:4,g:'A'},{x:22,y:10,g:'B'},{x:37,y:5,g:'C'}];G.pillars=[[17,8],[24,3],[35,8]];}
+const plateOn=q=>G.grid[q.y][q.x]===5;
+function drawPlates(){const t=performance.now()/1000;
+  /* the pillars are solid border rock, which draws as a dark hole: paint them as rock with an iron band (cannot be dug) */
+  for(const[px,py]of G.pillars||[]){if(!vs(px,py))continue;const sp=SPR[3][Math.ceil((CHP[3]||120)/40)]||SPR[3][SPR[3].length-1];if(sp)g.drawImage(sp,px*T,py*T);g.save();g.fillStyle='rgba(20,18,16,.35)';g.fillRect(px*T,py*T,T,T);g.fillStyle='#5b616b';g.fillRect(px*T+2,py*T+T/2-3,T-4,6);g.fillStyle='#9aa1ab';for(const ox of[7,T/2,T-7]){g.beginPath();g.arc(px*T+ox,py*T+T/2,2,0,7);g.fill();}g.restore();}
+  for(const q of G.plates){if(!vs(q.x,q.y))continue;const col=C16[q.g],x=q.x*T,y=q.y*T;g.save();
+    if(plateOn(q)){g.strokeStyle=col;g.lineWidth=3;g.shadowColor=col;g.shadowBlur=12;g.strokeRect(x+2,y+2,T-4,T-4);}
+    else{g.fillStyle='#4a4640';g.fillRect(x+5,y+5,T-10,T-10);g.strokeStyle='#22201c';g.lineWidth=2;g.strokeRect(x+5,y+5,T-10,T-10);
+      g.globalAlpha=.55+.35*Math.sin(t*3);g.fillStyle=col;g.fillRect(x+10,y+10,T-20,T-20);}
+    g.restore();}
+  for(const q of G.gates){if(q.open||!vs(q.x,q.y))continue;const col=C16[q.g],x=q.x*T,y=q.y*T;g.save();
+    g.fillStyle='#1b1814';g.fillRect(x,y,T,T);g.strokeStyle=col;g.lineWidth=2;g.strokeRect(x+1,y+1,T-2,T-2);
+    g.fillStyle='#8a8f98';for(let k=0;k<4;k++)g.fillRect(x+5+k*9,y+3,4,T-6);g.fillRect(x+3,y+12,T-6,3);g.fillRect(x+3,y+T-15,T-6,3);
+    g.globalAlpha=.6+.3*Math.sin(t*3);g.fillStyle=col;g.beginPath();g.arc(x+T/2,y+T/2,4,0,7);g.fill();g.restore();}}
+function openGate(gk){for(const q of G.gates)if(q.g==gk&&!q.open){q.open=1;G.grid[q.y][q.x]=0;G.hp[q.y][q.x]=0;if(G.mc[q.y])G.mc[q.y][q.x]=0;sfx('stone',q.x,q.y,true);note(q.x,q.y,'Gate open!',C16[gk]);}}
+CLOGIC[16]=function(p,c){
+  if(!c.h0){c.h0=1;setTimedHold('','BOULDER LOCKS','Three locked gates. A gate opens when a <b style="display:inline;color:#ffd23f">boulder</b> stops on every glowing plate of its colour. Boulders roll until something stops them. Stopped one in the wrong place? Dig it or bomb it away and roll again. Refill boulders at the Workshop.');return 1;}
+  for(const gk of['A','B','C']){const k='g'+gk;if(c[k])continue;const ps=G.plates.filter(q=>q.g==gk);if(ps.every(plateOn)){c[k]=1;openGate(gk);
+    const nx={A:['GOLD LOCK','Nothing stops a boulder at the gold plate... yet. Put a boulder <b style="display:inline">next to it</b> first. The pillar can help.'],B:['PINK LOCK','Both pink plates need a boulder at the same time. One is easy. The other needs stoppers built one after another.'],C:['THE WAY OUT','All locks open. Head east to the exit!']}[gk];
+    setTimedHold('',nx[0],nx[1]);return 1;}}};
+CSTEPS[16]=[['BLUE LOCK','Roll a boulder so it stops on the blue plate.'],['GOLD LOCK','Stop a boulder on the gold plate. You need a stopper beside it first.'],['PINK LOCK','Hold BOTH pink plates with boulders.'],['EXIT','Head east through the open gate to the exit.']];
+CADV[16]=[(p,c)=>c.gA,(p,c)=>c.gB,(p,c)=>c.gC];
+
+/* LEVEL 18: once the heart is taken, the rival wakes up as Glutt: a bot that hunts you, shouts at you,
+   drops at most one bomb every 2 seconds and never picks up treasure */
+CSPK.glutt=['GLUTT','#c47a2c'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='glutt'){const b=G.ps[1];return b?{x:b.x,y:b.y}:{x:0,y:0};}return _sa.apply(this,arguments);};}
+{const _pl=place;place=function(p){if(p&&p.cbot&&G&&G.time>p.nb)return false;const r=_pl.apply(this,arguments);if(r&&p&&p.cbot)p.nb=G.time-2;return r;};}
+const GLUTT_YELL=['HEY! That\'s MY heart!','Give it BACK, you thief!','Nobody steals from GLUTT!','Come back here, you little rat!','My HEART! My beautiful heart!','I\'ll blow you to bits!','Drop it! DROP IT!','You\'ll pay for this!','THIEF! THIEF!!'];
+function cGluttWake(){const rv=G.ps[1],e=G.cE;if(!rv)return;const gi=CHARS.findIndex(q=>q.n=='Glutt');
+  CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]='Glutt';cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e2){}
+  Object.assign(rv,{alive:true,rt:0,hp:100,inv:1.5,x:e.x,y:e.y,cd:1,max:1,bombs:0,r:2,sp:.24,cbot:1,nb:G.time-1});
+  if(rv.rx!==undefined){rv.rx=e.x;rv.ry=e.y;}
+  cLive('glutt','MY HEART!! You\'ll pay for that!',2.6);G.cp.gy=performance.now()+3200;}
+function cGluttTick(c){const rv=G.ps[1];if(!rv||!rv.cbot)return;
+  if(!rv.alive){if(!c.gdead){c.gdead=1;cLive('glutt','Ugh... my... heart...',2.4);}return;}
+  if(performance.now()>(c.gy||0)){c.gy=performance.now()+3000+Math.random()*1500;cLive('glutt',GLUTT_YELL[Math.floor(Math.random()*GLUTT_YELL.length)],2.2);}}
 Object.assign(CSTEPS,{15:[['CAPTURED!','The Knight has caught you...'],['SLAY THE KNIGHT','Play as Swoop. Only fire hurts it. Use Haste to stay out of sword reach!'],['BREAK THE CAGE','Smash one side of the cage (north, south, east or west) to free your imp.']],
   20:[['PREPARE','Heal, then go north into the arena.'],['LURE THE KING','Get it to walk into a lava pool. Traps freeze it.'],['ESCAPE','Run through the exit in the north wall.']],
   25:[['PREPARE','Restock and heal, then go north into the arena.'],['TOPPLE THE GOLEM KING','Bring down every Golem.'],['ESCAPE','The Dirt Caves are yours! Take the exit north.']]});
