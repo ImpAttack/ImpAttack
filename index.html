@@ -4103,6 +4103,89 @@ function cGluttWake(){const rv=G.ps[1],e=G.cE;if(!rv)return;const gi=CHARS.findI
 function cGluttTick(c){const rv=G.ps[1];if(!rv||!rv.cbot)return;
   if(!rv.alive){if(!c.gdead){c.gdead=1;cLive('glutt','Ugh... my... heart...',2.4);}return;}
   if(performance.now()>(c.gy||0)){c.gy=performance.now()+3000+Math.random()*1500;cLive('glutt',GLUTT_YELL[Math.floor(Math.random()*GLUTT_YELL.length)],2.2);}}
+
+/* ======== CAMPAIGN DIALOG (rule for the whole campaign): characters only talk in speech bubbles over the speaker.
+   A line that pauses the game is a solid bubble (cSay); a line said while play goes on is see-through (cLive).
+   Tip windows are only for instructions. Level 15 runs its own scene. ======== */
+Object.assign(CSPK,{golem:['ROCK GOLEM','#8a7f72'],gking:['GOBLIN KING','#d4a017'],golemking:['THE GOLEM KING','#b0603a']});
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){
+  if(who=='you'&&G.camp!==15){const p=G.ps[0];return{x:p.rx===undefined?p.x:p.rx,y:p.ry===undefined?p.y:p.ry};}
+  if(who=='golem'||who=='golemking'){const m=G.cGol;return m?{x:m.rx===undefined?m.x:m.rx,y:m.ry===undefined?m.y:m.ry}:{x:W>>1,y:8};}
+  if(who=='gking'){const k=G.gk;return k?{x:k.rx===undefined?k.x:k.rx,y:k.ry===undefined?k.y:k.ry}:{x:W>>1,y:8};}
+  return _sa.apply(this,arguments);};}
+/* opening lines, said once the level's first tip is closed */
+const CTALK_OPEN={
+  1:[['you','Ooh, a brand new tunnel! Time to DIG!']],
+  2:[['you','Something shiny is buried down here... I can smell it.']],
+  3:[['you','A lair of my very own? Let\'s fill it with gold!']],
+  4:[['you','Home sweet lair. Now, what\'s this crackly thing in my hand?']],
+  5:[['you','Creepy-crawlies? In MY tunnels? Not for long.']],
+  6:[['you','A vault full of loot... and traps. Careful, careful.']],
+  7:[['you','Look at all this treasure! Some of it is even real.']],
+  8:[['you','The rival is out hunting. Their heart is all alone... hee hee.']],
+  9:[['you','Is it just me, or is it getting HOT in here?']],
+  10:[['you','That\'s a big rock... wait. Is it breathing?']],
+  11:[['you','Rats. Why is it always rats?']],
+  12:[['you','Boulders! Watch them roll, beetles!']],
+  13:[['you','Spiders. Thousands of little legs. Lovely.']],
+  14:[['you','The ground is moving... Moles. Of course.']],
+  16:[['you','Locked gates and plates? A thinking level. Okay, brain, wake up.']],
+  17:[['you','Steam vents! One wrong step and I\'m a boiled imp.']],
+  18:[['you','A sleeping rival and an unguarded heart. What could go wrong?']],
+  19:[['you','Gold everywhere! Mine, mine, all mine!']],
+  20:[['you','The Goblin King\'s vault... I can hear coins jingling up there.']],
+  21:[['you','Water again... my feet are going to be soggy for a week.']],
+  22:[['you','Golems working a quarry? I\'ll keep my distance, thanks.']],
+  23:[['you','Lava. Behind me. Chasing me. Great. Just great.']],
+  24:[['you','Everything in the caves, all in one tunnel. Deep breath...']],
+  25:[['you','The air smells like old stone... something BIG is sleeping up there.']]};
+/* said when the boss shows up (20) or wakes (25) */
+const CTALK_BOSS={20:[['gking','Who dares enter my vault?! Another greedy little imp after MY gold?'],['you','YOUR gold? You stole all of it!'],['gking','Finders keepers! Come and get it, if you can stand the heat!']],
+  25:[['golemking','WHO... DISTURBS... THE MOUNTAIN?'],['you','Uh oh. That\'s the biggest Golem I have EVER seen.'],['golemking','YOU... WILL BE... GRAVEL.']]};
+/* live quips: what each imp says, in its own voice */
+const CQUIP={
+  _:{kill:['Take that!','Got it!','One less creepy-crawly.'],gold:['Shiny!','Into the purse!','Ooh, treasure!'],hurt:['Ow!','Hey, that hurt!','Ouch!'],low:['I need a hatchery, fast!','I\'m not feeling so good...']},
+  Diggler:{kill:['Back in the dirt with you!','Dig THAT!','Small but mighty!'],gold:['Shiny! Buried treasure!','Ooh, gold in the dirt!','Finders keepers!'],hurt:['Ow! My little head!','Hey! I\'m tiny, pick on someone bigger!'],low:['Need a snack... and a hatchery!','Dig, dig... away from here!']},
+  Skrrt:{kill:['Too slow!','Zoom zoom, gotcha!','Blink and you miss me!'],gold:['Grabbed it on the run!','Fast fingers!'],hurt:['Hey! Not the legs!','Ow! Gotta go faster!'],low:['Gotta skrrt outta here!','Run, run, RUN!']},
+  Glutt:{kill:['Out of my way, I\'m busy getting rich!','Nobody touches my gold!'],gold:['MORE! I want MORE!','Mine, mine, all MINE!','Gold! Delicious gold!'],hurt:['Hands off my purse!','Ow! Was that a pickpocket?!'],low:['I can\'t die, I haven\'t spent it yet!','Somebody guard my gold!']},
+  Grudge:{kill:['HA! Who\'s next?!','That\'s what you get!','Stay DOWN!'],gold:['Fine. I\'ll take it.','Hmph. Gold.'],hurt:['Now you\'ve made me ANGRY!','You\'ll regret that!'],low:['I\'m not done being mad yet!','I\'ll remember this...']},
+  Sett:{kill:['Should have stayed in your hole.','Sneaky sneaky.'],gold:['Into the burrow it goes.','A nice quiet pile of gold.'],hurt:['Too open out here...','I need a tight tunnel!'],low:['Need a nice narrow hole to hide in...']},
+  Swoop:{kill:['Eek! ...Oh, I got it?','I-I meant to do that!','Is it gone? Is it really gone?'],gold:['Ooh, shiny! Quick, before something sees me!','Grab it and FLY!'],hurt:['AAAH! It bit me!','Why is everything always ATTACKING me?!'],low:['I wanna go home! I wanna go HOME!','Wings, don\'t fail me now!']},
+  Panzer:{kill:['Crunch.','You bounced off my scales.','Stomp.'],gold:['Heavy. Good.','Gold. Nice and solid.'],hurt:['Barely a scratch.','Hmm. That dented a scale.'],low:['Even my shell has limits...']},
+  Galvic:{kill:['Zapped!','Shocking, isn\'t it?'],gold:['Come to me, precious metal!','I can feel it humming!','Metal! Sweet, sweet metal!'],hurt:['Ow! That scrambled my sparks!','Hey! I\'m charging here!'],low:['My sparks are fading...','Low battery... very low...']}};
+const BOSS_LINES={golem:{wake:'GRRRROOOOOAAAAR!',hit:['GRRK!','*angry rumbling*','ROOOAR!']},
+  gking:{hit:['My GOLD! You\'ll never have my gold!','Guards! GUARDS! ...Anyone?','How DARE you!','Ow! My crown!'],low:['No no NO! Not the lava!','I\'ll... buy... my way out...']},
+  golemking:{hit:['PEBBLE...','YOU... TICKLE...','THE MOUNTAIN... ENDURES.'],adds:'RISE... MY CHILDREN!',low:'I... AM... CRUMBLING...'}};
+{const _mk=monKill;monKill=function(m,by){if(G&&G.camp&&m&&m.alive&&by===G.ps[0])G.cp.kills=(G.cp.kills||0)+1;return _mk.apply(this,arguments);};}
+function cQuip(kind){const n=(NAMES[0]||'');const set=(CQUIP[CHARS[CHR[0]]&&CHARS[CHR[0]].n]||CQUIP._)[kind]||CQUIP._[kind];cLive('you',set[Math.floor(Math.random()*set.length)],2.2);}
+function cTalkTick(dt){const p=G.ps[0],c=G.cp,lv=G.camp;c.tt=(c.tt||0)+dt;
+  /* opening lines: solid bubbles, one after another */
+  if(!c.topen&&c.tt>.4){c.topen=1;c.tq=(CTALK_OPEN[lv]||[]).slice();}
+  if(CTALK_BOSS[lv]&&!c.tboss&&(lv==20?!!G.gk:G.cGol&&G.cGol.sleep===0)){c.tboss=1;c.tq=(c.tq||[]).concat(CTALK_BOSS[lv]);}
+  if(c.tq&&c.tq.length){const[who,txt]=c.tq.shift();cSay(who,txt);return;}
+  /* bosses */
+  const boss=lv==10?'golem':lv==25?'golemking':lv==20?'gking':null;
+  if(boss=='gking'){const k=G.gk,bl=BOSS_LINES.gking;
+    if(k&&k.state=='run'&&(k.hi||0)>0&&!c.gkHi&&c.tt>(c.bt||0)){c.bt=c.tt+3.5;cLive('gking',bl.hit[Math.floor(Math.random()*bl.hit.length)],2.2);}
+    if(k)c.gkHi=(k.hi||0)>0;
+    if(k&&!c.gkL&&(k.state=='dead'||(G.lava&&G.lava[k.y]&&G.lava[k.y][k.x]))){c.gkL=1;cLive('gking',bl.low[0],2.6);}}
+  else if(boss){const b=G.cGol,bl=BOSS_LINES[boss];
+    if(b){const hp=b.hp,mx=b.max||b.mhp||hp;
+      if(boss=='golem'&&!c.bw&&b.sleep===0){c.bw=1;cLive(boss,bl.wake,2.4);}
+      if(c.bhp!==undefined&&hp<c.bhp&&c.tt>(c.bt||0)){c.bt=c.tt+3.5;
+        if(bl.low&&hp<mx*.25&&!c.blow){c.blow=1;cLive(boss,typeof bl.low=='string'?bl.low:bl.low[Math.floor(Math.random()*bl.low.length)],2.6);}
+        else cLive(boss,bl.hit[Math.floor(Math.random()*bl.hit.length)],2.2);}
+      if(boss=='golemking'&&c.bhp!==undefined){const k=hp<=mx/3?2:hp<=mx*2/3?1:0;if(k>(c.badd||0)){c.badd=k;cLive(boss,bl.adds,2.6);}}
+      c.bhp=hp;}}
+  /* your imp's quips, at most one every 6 seconds */
+  const gold=p.cash+(p.bag||0),hp=p.hp;
+  if(c.qg===undefined){c.qg=gold;c.qh=hp;c.qk=c.kills||0;c.qt=c.tt+3;}
+  let k=null;
+  if(hp<c.qh)k=hp<35&&!(c.qlow>c.tt)?'low':'hurt';else if((c.kills||0)>c.qk)k='kill';else if(gold>c.qg)k='gold';
+  if(k=='low')c.qlow=c.tt+20;
+  c.qg=gold;c.qh=hp;c.qk=c.kills||0;
+  if(k&&c.tt>=c.qt&&(k=='low'||Math.random()<(k=='hurt'?.6:.45))){c.qt=c.tt+6;cQuip(k);}}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.camp&&G.camp!==15&&!G.over&&!G.hold&&G.ps&&G.ps[0]&&G.ps[0].alive){try{cTalkTick(dt);}catch(e){console.error(e);}}return r;};}
 Object.assign(CSTEPS,{15:[['CAPTURED!','The Knight has caught you...'],['SLAY THE KNIGHT','Play as Swoop. Only fire hurts it. Use Haste to stay out of sword reach!'],['BREAK THE CAGE','Smash one side of the cage (north, south, east or west) to free your imp.']],
   20:[['PREPARE','Heal, then go north into the arena.'],['LURE THE KING','Get it to walk into a lava pool. Traps freeze it.'],['ESCAPE','Run through the exit in the north wall.']],
   25:[['PREPARE','Restock and heal, then go north into the arena.'],['TOPPLE THE GOLEM KING','Bring down every Golem.'],['ESCAPE','The Dirt Caves are yours! Take the exit north.']]});
