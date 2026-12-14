@@ -3915,6 +3915,9 @@ function cGenLogic(p,c){const L=G.cfg;cWake(p,6);
    While Swoop is played, slot 0 draws as Swoop and spare slot 7 draws your own imp in the cage; cRestoreChr puts both back. */
 const CAGE={x:13,y:12};var cChrSwap=0;
 function cRestoreChr(){if(!cChrSwap)return;cChrSwap=0;try{assignChars(false);}catch(e){}}
+/* campaign levels 1-15 are played as Diggler (in 15 Diggler is the one the Knight cages), whatever imp is picked; your colour stays */
+var DIGGLER_TO=15;
+function cForceDiggler(){const d=CHARS.findIndex(c=>c.n=='Diggler');if(CHR[0]===d)return;CHR[0]=d;BODY[0]=CHARS[d].body;NAMES[0]='Diggler';cChrSwap=1;try{IMP[0]=mkImpIcon(0);}catch(e){}}
 function cSwapToSwoop(){const me=CHR[0],sw=CHARS.findIndex(c=>c.n=='Swoop');
   CHR[7]=me;COL[7]=COL[0];BODY[7]=BODY[0];NAMES[7]=NAMES[0];Object.assign(VAR[7],VAR[0]);
   CHR[0]=sw;BODY[0]=CHARS[sw].body;NAMES[0]='Swoop';cChrSwap=1;try{IMP[0]=mkImpIcon(0);IMP[7]=mkImpIcon(7);}catch(e){}}
@@ -4070,7 +4073,7 @@ try{cunlGrand();}catch(e){}
   const lv=impLockLv(Math.min(7,Math.max(0,S.ch|0)));if(lv)el.insertAdjacentHTML('afterbegin','<div id="implock" style="background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:bold;border-radius:8px;padding:6px 10px;margin-bottom:6px;text-align:center">&#128274; '+CHARS[S.ch|0].n+' is locked: clear campaign level '+lv+'</div>');};}
 function impBlock(){const lv=impLockLv(Math.min(7,Math.max(0,S.ch|0)));if(!lv)return false;cunlToast('&#128274; '+CHARS[S.ch|0].n+' is locked.<br>Clear campaign level '+lv+' to play as this imp.');return true;}
 for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEventListener('click',e=>{if(impBlock()){e.stopImmediatePropagation();e.preventDefault();}},true);}
-{const _sc=startCampaign;startCampaign=function(lv){if(impBlock())return;return _sc.apply(this,arguments);};}
+{const _sc=startCampaign;startCampaign=function(lv){if(lv>DIGGLER_TO&&impBlock())return;return _sc.apply(this,arguments);};}
 /* the win card names what this level unlocked, the first time it is cleared */
 {const _cw=campWin;campWin=function(){const lv=G&&G.camp,first=lv&&!G.over&&!campCleared(lv);_cw.apply(this,arguments);
   if(first&&cunlOn()){const c=cwEl.querySelector('#cwgo'),put=h=>{if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);};
@@ -4081,7 +4084,7 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 /* level 15 plays as Swoop: put your own imp back whenever the level ends or another game starts */
 {const _cf=campFail;campFail=function(){const r=_cf.apply(this,arguments);cRestoreChr();return r;};
  const _cw2=campWin;campWin=function(){const r=_cw2.apply(this,arguments);cRestoreChr();return r;};
- const _s0=startCampaign0;startCampaign0=function(){cRestoreChr();return _s0.apply(this,arguments);};
+ const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);if(lv<=DIGGLER_TO)cForceDiggler();return r;};
  const _ng=newGame;newGame=function(){cRestoreChr();return _ng.apply(this,arguments);};
  const _sm=showMenu;showMenu=function(){cRestoreChr();return _sm.apply(this,arguments);};}
 (function(){const BR=[[1,25],[26,50],[51,75],[76,100],[101,125]],BOSSL=new Set(BR.flatMap(([a])=>[a+9,a+14,a+19,a+24])),N=125,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['The Kingdom','#1c3317','#2f5a26'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
