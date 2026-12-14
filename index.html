@@ -1037,8 +1037,8 @@ function eqS(i,sel,t){if(t=='buff'&&i===0)return CHARS[CHR[0]].buff;if(sel[t]&&W
 function eqSN(i,sel,t){if(t=='buff')return eqS(i,sel,t);return sel&&sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t)?sel[t]:null;}
 function eqN(i,t){S.sel=S.sel||[{},{}];loOf(i);return eqSN(i,S.sel[i],t);}
 shopEl.onclick=e=>{const i=+spEl.value,q=e.target.dataset.eq;const ldb=e.target.closest&&e.target.closest('[data-ld]');if(ldb){ldSet(i,+ldb.dataset.ld);shop();return;}
-  if(q){const w=WEAPONS.find(x=>x.k==q);eq(i,w.t);S.sel[i][w.t]=q;save();shop();return;}
-  const k=e.target.dataset.k;if(!k)return;const t=ITEMS.find(x=>x.k==k);
+  if(q){if(typeof wLocked=='function'&&wLocked(q))return;const w=WEAPONS.find(x=>x.k==q);eq(i,w.t);S.sel[i][w.t]=q;save();shop();return;}
+  const k=e.target.dataset.k;if(!k)return;const t=ITEMS.find(x=>x.k==k);if(typeof wLocked=='function'&&wLocked(k))return;
   if(!PTUP(k)&&S.w[i]>=t.c&&(S.inv[i][k]||0)<capP(i,k)){S.w[i]-=t.c;S.inv[i][k]=(S.inv[i][k]||0)+1;save();shop();renderLair();}};
 spEl.onchange=()=>{shop();renderLair();};shop();renderLair();renderMenu();['n','h'].forEach(id=>document.getElementById(id).onchange=renderMenu);
 
@@ -2559,7 +2559,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
   else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k),z0=t.t=='buff'||capOf(t.k)<2;return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(capP(i,t.k),capOf(t.k),1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<=0||(cu>0&&own1>cu)?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(cu<0?(S.w[i]<UNLOCK$?' disabled':''):(ptsFree(i)<1||cu>=mx?' disabled':''))+'>'+(cu<0?'Unlock $'+UNLOCK$:'+')+'</button></span>';};
-    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
+    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{if(wLocked(t.k))return '<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffb15c;font-weight:bold">Locked: clear campaign level '+CUNL.w[t.k]+'</span></div>';const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
   pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;}
 
@@ -2578,6 +2578,7 @@ pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target=
   if(d.al){const a=d.al.split(':');allocLocal(i,a[0],a[1],+a[2]);renderPick();renderImp();shop();return;}
   if(d.pl){placeCell(PK.arg,d.pl);closePick();shop();renderLair();return;}
   if(d.rm){placeCell(PK.arg,'erase');closePick();shop();renderLair();return;}
+  if((d.eq&&wLocked(d.eq))||(d.k&&wLocked(d.k))||(d.al&&d.al.startsWith('cap:')&&wLocked(d.al.split(':')[1])))return;
   if(d.eq){const w=WEAPONS.find(x=>x.k==d.eq);eq(i,w.t);S.sel[i][w.t]=d.eq;save();closePick();shop();renderImp();return;}
   if(d.sell)return; /* selling needs a 2 second hold: see sellHold */
   if(d.k){const t=ITEMS.find(x=>x.k==d.k);if(!PTUP(d.k)&&S.w[i]>=t.c&&own0(i,d.k)<capP(i,d.k)){S.w[i]-=t.c;S.inv[i][d.k]=own0(i,d.k)+1;save();shop();renderLair();}}};
@@ -3943,6 +3944,33 @@ Object.assign(CSTEPS,{15:[['PREPARE','Restock and heal, then go north into the a
   20:[['PREPARE','Heal, then go north into the arena.'],['LURE THE KING','Get it to walk into a lava pool. Traps freeze it.'],['ESCAPE','Run through the exit in the north wall.']],
   25:[['PREPARE','Restock and heal, then go north into the arena.'],['TOPPLE THE GOLEM KING','Bring down every Golem.'],['ESCAPE','The Dirt Caves are yours! Take the exit north.']]});
 Object.assign(CADV,{15:[p=>p.y<=18,(p,c)=>c.open],20:[p=>p.y<=19,(p,c)=>c.open],25:[p=>p.y<=20,(p,c)=>c.open]});
+/* ======== § CAMPAIGN UNLOCKS ========
+   12 weapons unlock one every 5 campaign levels from level 10; 5 imps unlock at the end of each campaign zone.
+   Anything a player already owned (bought, capacity raised, or in a loadout) or the imp they already used when this arrived stays theirs.
+   Locks apply only while the campaign is playable: offline / ?nogate=1 for now. Set CUNL_ONLINE=true when the campaign opens to accounts. */
+var CUNL_ONLINE=false;
+const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,fungal_spores:30,disease:35,stalactite_rain:40,gargoyle_gaze:45,magma_maw:50,meteor:55,soul_chain:60,armageddon:65},
+  c:{Grudge:25,Sett:35,Swoop:45,Panzer:55,Galvic:65}};
+function cunlOn(){if(typeof SRV!=='undefined'&&SRV.acct)return CUNL_ONLINE;return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
+function campCleared(lv){return !!(S.camp&&S.camp.done&&S.camp.done[lv]!==undefined);}
+function cunlGrand(){if(S.cgf)return S.cgf;const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
+  for(const k in CUNL.w)if((inv[k]|0)>0||(cap[k]|0)>0||sl.some(s=>s&&(s.main==k||s.sec==k)))g.w[k]=1;const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(CUNL.c[cn])g.c[cn]=1;}catch(e){}
+  S.cgf=g;try{save();}catch(e){}return g;}
+function wLocked(k){const lv=CUNL.w[k];return !!lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().w[k];}
+function impLockLv(ci){const n=CHARS[ci]&&CHARS[ci].n,lv=CUNL.c[n];return lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().c[n]?lv:0;}
+function cunlFor(lv){const o=[];for(const k in CUNL.w)if(CUNL.w[k]==lv){const w=WEAPONS.find(x=>x.k==k);o.push((w?w.n:k)+' ('+(w&&w.t=='main'?'Primary':'Secondary')+')');}for(const n in CUNL.c)if(CUNL.c[n]==lv)o.push('the imp '+n);return o;}
+function cunlToast(t){let W=document.getElementById('cunlt');if(!W){W=document.createElement('div');W.id='cunlt';W.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:700;padding:10px 18px;border-radius:8px;z-index:200;pointer-events:none;text-align:center;transition:opacity .2s';document.body.appendChild(W);}
+  W.innerHTML=t;W.style.opacity=1;clearTimeout(W._t);W._t=setTimeout(()=>{W.style.opacity=0;},2600);}
+try{cunlGrand();}catch(e){}
+/* locked imp: shown in the imp card, and it cannot start a match or a campaign level */
+{const _ri=renderImp;renderImp=function(){_ri.apply(this,arguments);const el=document.getElementById('impcard');if(!el)return;const old=document.getElementById('implock');if(old)old.remove();
+  const lv=impLockLv(Math.min(7,Math.max(0,S.ch|0)));if(lv)el.insertAdjacentHTML('afterbegin','<div id="implock" style="background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:bold;border-radius:8px;padding:6px 10px;margin-bottom:6px;text-align:center">&#128274; '+CHARS[S.ch|0].n+' is locked: clear campaign level '+lv+'</div>');};}
+function impBlock(){const lv=impLockLv(Math.min(7,Math.max(0,S.ch|0)));if(!lv)return false;cunlToast('&#128274; '+CHARS[S.ch|0].n+' is locked.<br>Clear campaign level '+lv+' to play as this imp.');return true;}
+for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEventListener('click',e=>{if(impBlock()){e.stopImmediatePropagation();e.preventDefault();}},true);}
+{const _sc=startCampaign;startCampaign=function(lv){if(impBlock())return;return _sc.apply(this,arguments);};}
+/* the win card names what this level unlocked, the first time it is cleared */
+{const _cw=campWin;campWin=function(){const lv=G&&G.camp,first=lv&&!G.over&&!campCleared(lv);_cw.apply(this,arguments);
+  if(first&&cunlOn()){const u=cunlFor(lv);if(u.length){const c=cwEl.querySelector('#cwgo');const h='<div style="margin:8px 0;padding:8px;border:2px solid #4dff9a;border-radius:8px;color:#4dff9a;font-weight:bold">&#128275; UNLOCKED: '+u.join(' and ')+'!</div>';if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);}}};}
 (function(){const BR=[[1,25],[26,35],[36,45],[46,55],[56,65]],BOSSL=new Set([10,15,20,25,35,45,55,65]),N=65,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['Fungus Grotto','#16281c','#22402b'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const pos=i=>({x:200+Math.sin((i-1)*.85)*122,y:H-110-(i-1)*SP});
