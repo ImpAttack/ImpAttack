@@ -3395,9 +3395,10 @@ function pauseOpen(){if(!G||G.over||paused)return;paused=true;try{if(AC&&AC.susp
   const lb=document.getElementById('pzl');lb.onclick=()=>{if(!lb.dataset.sure){lb.dataset.sure=1;lb.textContent='Really leave?';return;}pauseClose();G=null;showMenu('Spend your cash, then start again.');shop();renderLair();};}
 var ERRN=0;
 function errBanner(e){try{console.error(e);ERRN++;let b=document.getElementById('errb');if(!b){b=document.createElement('div');b.id='errb';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#7a1010;color:#fff;font:12px sans-serif;padding:4px 8px;text-align:center;pointer-events:none';document.body.appendChild(b);}b.textContent='Game error (the game keeps running): '+String(e&&e.message||e).slice(0,140)+' @'+String((e&&e.stack||'').split('\n')[1]||'').trim().slice(-60);clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),8000);}catch(x){}}
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;
+/* A late frame (slow machine, or the server's headless match engine) is split into steps of at most .05s, so game time keeps pace with real time instead of slowing down. A frame on time is one step, as before. Capped at .25s so a long stall cannot freeze the page. */
+function loop(t){requestAnimationFrame(loop);let ft=Math.min(.25,Math.max(0,(t-last)/1000||0));last=t;
   try{padPoll();}catch(e){}
-  if(!paused){try{update(dt);}catch(e){errBanner(e);
+  if(!paused){try{const n=Math.max(1,Math.ceil(ft/.05-1e-9)),dt=ft/n;for(let i=0;i<n;i++){update(dt);if(paused)break;}}catch(e){errBanner(e);
     try{if(G&&G.over&&!G.resShown&&!(document.getElementById('res')||{classList:{contains:()=>false}}).classList.contains('on')){G.resShown=1;setTimeout(()=>{try{showResults(buildResults(G.ps.find(inGame)||null),'Match over.');}catch(x){errBanner(x);}},900);}}catch(x){}}}
   try{if((hdN=(hdN+1)%30)==0)hiDpi();}catch(e){errBanner(e);}
   try{draw();}catch(e){errBanner(e);}}
