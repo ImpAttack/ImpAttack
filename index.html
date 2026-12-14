@@ -1575,7 +1575,7 @@ function slay(p){p.rl=0;note(p.x,p.y,'Slain by the Knight!','#ff4d4d');kill(p,nu
 function bossZone(b){if(b.fx&&b.fy)return[[b.fx,b.fy],[b.fx,0],[0,b.fy],[b.fx,-b.fy],[-b.fx,b.fy]].map(([a,c])=>[b.x+a,b.y+c]);const px=-b.fy,py=b.fx;return[[b.fx,b.fy],[b.fx+px,b.fy+py],[b.fx-px,b.fy-py],[px,py],[-px,-py]].map(([a,c])=>[b.x+a,b.y+c]);}
 function bossPath(b){const q=[[b.x,b.y,null]],seen=new Set([b.x+','+b.y]),tg=new Set(G.ps.filter(p=>p.alive&&!p.ug).map(p=>p.x+','+p.y));let i=0;
   while(i<q.length){const[x,y,f]=q[i++];
-    for(const[dx,dy]of(OCT()?DIRS8:DIRS)){const a=x+dx,c=y+dy,k=a+','+c;if(seen.has(k)||a<1||c<1||a>=W-1||c>=H-1)continue;const t=G.grid[c][a];if(t===1||t===4||(G.lava&&G.lava[c][a]))continue;if(dx&&dy){const u=G.grid[y][a],v=G.grid[c][x];if(u===1||u===4||v===1||v===4)continue;}seen.add(k);const ff=f||[dx,dy];if(tg.has(k))return ff;q.push([a,c,ff]);}}
+    for(const[dx,dy]of(OCT()?DIRS8:DIRS)){const a=x+dx,c=y+dy,k=a+','+c;if(seen.has(k)||a<1||c<1||a>=W-1||c>=H-1)continue;const t=G.grid[c][a];if(t===1||t===4||(G.lava&&G.lava[c][a])||(G.noKn&&G.noKn.has(k)))continue;if(dx&&dy){const u=G.grid[y][a],v=G.grid[c][x];if(u===1||u===4||v===1||v===4||(G.noKn&&(G.noKn.has(a+','+y)||G.noKn.has(x+','+c))))continue;}seen.add(k);/* G.noKn: tiles the Knight walks around and never chops (the level 15 cage) */const ff=f||[dx,dy];if(tg.has(k))return ff;q.push([a,c,ff]);}}
   return null;}
 function slugHop(b){const c=[];
   for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){if(!dx&&!dy)continue;const x=b.x+dx,y=b.y+dy;
@@ -3945,11 +3945,16 @@ function cSay(who,txt){if(who=='tip'){setTimedHold('',txt[0],txt[1]);return;}
   G.hold={cat:'none',tap:1,wait:1,hi:''};G.bub={who,nm,col:s[1],txt,t0:performance.now()};try{sfx('web',cSpeakerAt(who).x,cSpeakerAt(who).y,true);}catch(e){}}
 {const _ch=clrHold;clrHold=function(){if(G)G.bub=null;return _ch.apply(this,arguments);};}
 function bubWrap(c,txt,maxW){const words=txt.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}
-function bubDraw(){const b=G&&G.bub;if(!b)return;const at=cSpeakerAt(b.who),cx=Math.round(G.cam.x),cy=Math.round(G.cam.y);
-  const sx=(at.x*T+20-cx)*Z,sy=(at.y*T+20-cy)*Z*TYS;const c=g;c.save();c.setTransform(KS,0,0,KS,0,0);
-  const age=(performance.now()-b.t0)/1000,pop=Math.min(1,age/.15),fs=15,maxW=Math.min(260,VW*.6);
+/* live bubbles: short see-through lines that pop up without pausing the game (the caged imp cheering), gone after b.dur seconds */
+function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[cChrSwap?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:dur||1.8,live:1});}
+function bubDraw(){if(!G)return;const now=performance.now();
+  if(G.lbub){G.lbub=G.lbub.filter(b=>(now-b.t0)/1000<b.dur);for(const b of G.lbub){const age=(now-b.t0)/1000;bubPaint(b,Math.min(.72,age/.15*.72,(b.dur-age)/.3*.72));}}
+  if(G.bub)bubPaint(G.bub,1);}
+function bubPaint(b,alpha){const at=cSpeakerAt(b.who),cx=Math.round(G.cam.x),cy=Math.round(G.cam.y);
+  const sx=(at.x*T+20-cx)*Z,sy=(at.y*T+20-cy)*Z*TYS;const c=g;c.save();c.setTransform(KS,0,0,KS,0,0);c.globalAlpha=Math.max(0,alpha);
+  const age=(performance.now()-b.t0)/1000,pop=Math.min(1,age/.15),fs=b.live?13:15,maxW=Math.min(b.live?180:260,VW*.6);
   c.font='bold '+fs+'px Georgia,serif';const lines=bubWrap(c,'“'+b.txt+'”',maxW);c.font='bold 12px sans-serif';const nmW=c.measureText(b.nm).width;
-  c.font='bold '+fs+'px Georgia,serif';const tw=Math.max(nmW,...lines.map(l=>c.measureText(l).width)),bw=tw+24,bh=26+lines.length*(fs+4)+(G.hold&&G.hold.wait<=0?14:0);
+  c.font='bold '+fs+'px Georgia,serif';const tw=Math.max(nmW,...lines.map(l=>c.measureText(l).width)),bw=tw+24,bh=26+lines.length*(fs+4)+(!b.live&&G.hold&&G.hold.wait<=0?14:0);
   const above=sy-34*Z-bh-14>6;let bx=Math.max(6,Math.min(VW-bw-6,sx-bw/2)),by=above?sy-34*Z-bh-12:sy+26*Z+12;by=Math.max(6,Math.min(VH-bh-6,by));
   c.translate(sx,sy);c.scale(.6+.4*pop,.6+.4*pop);c.translate(-sx,-sy);
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.roundRect(bx+3,by+4,bw,bh,12);c.fill();
@@ -3960,7 +3965,7 @@ function bubDraw(){const b=G&&G.bub;if(!b)return;const at=cSpeakerAt(b.who),cx=M
   c.beginPath();c.moveTo(tx-9,ty);c.lineTo(sx+(tx<sx?-2:2),tip);c.lineTo(tx+9,ty);c.stroke();c.fillStyle='#fffaf0';c.fillRect(tx-8,above?ty-3:ty,16,3);
   c.textBaseline='top';c.font='bold 12px sans-serif';c.fillStyle=b.col;c.fillText(b.nm,bx+12,by+8);
   c.font='bold '+fs+'px Georgia,serif';c.fillStyle='#1a1410';lines.forEach((l,i)=>c.fillText(l,bx+12,by+24+i*(fs+4)));
-  if(G.hold&&G.hold.wait<=0){c.font='11px sans-serif';c.fillStyle='rgba(26,20,16,'+(.45+.35*Math.sin(age*5))+')';c.textAlign='right';c.fillText('press any key ▶',bx+bw-10,by+bh-15);}
+  if(!b.live&&G.hold&&G.hold.wait<=0){c.font='11px sans-serif';c.fillStyle='rgba(26,20,16,'+(.45+.35*Math.sin(age*5))+')';c.textAlign='right';c.fillText('press any key ▶',bx+bw-10,by+bh-15);}
   c.restore();}
 {const _dw=draw;draw=function(){_dw.apply(this,arguments);try{bubDraw();}catch(e){}};}
 /* runs a queue of steps: [who,text] shows a line, a function acts, a number waits that many seconds of play */
@@ -4011,9 +4016,17 @@ Object.assign(CLOGIC,{
     if(cScript(c))return 1;
     /* the cage holds until the Knight is down: its sword cannot break it, and you cannot dig it yet */
     if(c.caged&&!c.kdead)for(const[x,y]of cg)if(G.grid[y][x]!==3&&!(kn&&kn.alive&&kn.x==x&&kn.y==y)&&!(p.x==x&&p.y==y)){G.grid[y][x]=3;G.hp[y][x]=99999;}
-    if(c.fight&&!c.kdead&&kn&&!kn.alive){c.kdead=1;for(const[x,y]of cg)if(G.grid[y][x]===3)G.hp[y][x]=240;
-      c.q=[['knight','Ugh... beaten... by a... flying rat...'],['swoop','Who are you calling a rat?! Now, let’s get you out of there.'],['tip',['BREAK THE CAGE!','The bars are loose now. Slap or zap every side of the cage to set your imp free.']]];return cScript(c);}
-    if(c.kdead&&!c.free&&cg.every(([x,y])=>G.grid[y][x]!==3)){c.free=1;
+    /* the Knight walks around the cage instead of hacking at it */
+    G.noKn=c.caged&&!c.kdead?new Set(cg.map(([x,y])=>x+','+y)):null;
+    /* your caged imp cheers Swoop on whenever the Knight gets hurt, and gasps when Swoop does */
+    if(c.fight&&kn){if(c.khp===undefined)c.khp=kn.hp;const now=performance.now();
+      if(kn.hp<c.khp&&kn.alive&&now-(c.cheerT||0)>1400){c.cheerT=now;const C=kn.hp<=kn.max*.3?['He is wobbling! Finish him!','One more hit, Swoop!','Almost there!!']:['YEAH! Get him, Swoop!','Woo-hoo! Right in the helmet!','Ha! Take THAT, tin can!','Zap him again!','Go Swoop, GO!'];cLive('you',C[Math.floor(Math.random()*C.length)],1.8);}
+      c.khp=kn.hp;
+      if(p.hp<(c.php===undefined?p.hp:c.php)&&now-(c.cheerT||0)>1400){c.cheerT=now;cLive('you',['Look out!!','Careful, Swoop!','Get away from that sword!'][Math.floor(Math.random()*3)],1.6);}
+      c.php=p.hp;}
+    if(c.fight&&!c.kdead&&kn&&!kn.alive){c.kdead=1;G.noKn=null;for(const[x,y]of cg)if(G.grid[y][x]===3)G.hp[y][x]=240;
+      c.q=[['knight','Ugh... beaten... by a... flying rat...'],['you','WOOHOOO! You did it, Swoop!'],['swoop','Who are you calling a rat?! Now, let’s get you out of there.'],['tip',['BREAK THE CAGE!','The bars are loose now. Smash one side of the cage (north, south, east or west) to set your imp free.']]];return cScript(c);}
+    if(c.kdead&&!c.free&&[[0,-1],[0,1],[1,0],[-1,0]].some(([dx,dy])=>G.grid[CAGE.y+dy][CAGE.x+dx]!==3)){c.free=1;
       c.q=[['you','I’m FREE! Thank you, Swoop! That was amazing!'],['swoop','Any time! You know... you’re a good imp to have around. From now on, I’m flying with YOU!'],()=>{campWin();}];return cScript(c);}},
   20:(p,c)=>{const k=G.gk;
     if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE GOBLIN KING','The Goblin King <b style="display:inline;color:#ff8a6b">CANNOT BE HURT</b>, and one hit from its club takes all your gold and kills you. It walks straight at you and never steps around lava.');return 1;}
@@ -4028,7 +4041,7 @@ Object.assign(CLOGIC,{
     if(!c.a2&&gl.alive&&gl.hp<=gl.max/3){c.a2=1;const g2=cMon('gol',4,4,{hp:200,max:200});G.mons.push(g2);c.g2=g2;for(const[x,y]of[[26,4],[3,12],[27,12]])if(G.grid[y][x]===0)G.mons.push(cMon('rat',x,y));setTimedHold('','A SECOND GOLEM!','Another Golem breaks into the arena. Bring them both down!');return 1;}
     if(!c.open&&!gl.alive&&(!c.g2||!c.g2.alive)&&c.a2){c.open=1;cOpenNorth(15,2);setTimedHold('','THE GOLEM KING FALLS!','The Dirt Caves are yours. The way north is open.');return 1;}}});
 for(const lv in CGEN){CLOGIC[lv]=cGenLogic;CSTEPS[lv]=cGenSteps(lv);CADV[lv]=CGEN[lv].goal=='lair'?[(p,c)=>c.hAll]:CGEN[lv].goal=='heart'?[p=>p.hearts.length>0]:[];}
-Object.assign(CSTEPS,{15:[['CAPTURED!','The Knight has caught you...'],['SLAY THE KNIGHT','Play as Swoop. Only fire hurts it. Use Haste to stay out of sword reach!'],['BREAK THE CAGE','Smash every side of the cage to free your imp.']],
+Object.assign(CSTEPS,{15:[['CAPTURED!','The Knight has caught you...'],['SLAY THE KNIGHT','Play as Swoop. Only fire hurts it. Use Haste to stay out of sword reach!'],['BREAK THE CAGE','Smash one side of the cage (north, south, east or west) to free your imp.']],
   20:[['PREPARE','Heal, then go north into the arena.'],['LURE THE KING','Get it to walk into a lava pool. Traps freeze it.'],['ESCAPE','Run through the exit in the north wall.']],
   25:[['PREPARE','Restock and heal, then go north into the arena.'],['TOPPLE THE GOLEM KING','Bring down every Golem.'],['ESCAPE','The Dirt Caves are yours! Take the exit north.']]});
 Object.assign(CADV,{15:[(p,c)=>c.fight,(p,c)=>c.kdead],20:[p=>p.y<=19,(p,c)=>c.open],25:[p=>p.y<=20,(p,c)=>c.open]});
