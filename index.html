@@ -4121,6 +4121,16 @@ function cGluttWake(){const rv=G.ps[1],e=G.cE;if(!rv)return;const gi=CHARS.findI
   Object.assign(rv,{alive:true,rt:0,hp:100,inv:1.5,x:e.x,y:e.y,cd:1,max:1,bombs:0,r:2,sp:.24,cbot:1,nb:G.time-1});
   if(rv.rx!==undefined){rv.rx=e.x;rv.ry=e.y;}
   cLive('glutt','MY HEART!! You\'ll pay for that!',2.6);G.cp.gy=performance.now()+3200;}
+/* Glutt's own brain: dodge blasts, otherwise chase you (digging through if no open way), and only drop a bomb when its blast would reach you.
+   It ignores treasure, dirt and crates. The 2-second bomb limit is the place() wrapper above. */
+function gluttAI(p){CB=p;const d=danger();p.cd=.06;const t=G.ps[0];
+  if(hazardAt(p)||d.has(p.x+','+p.y)){const s=bfs(p,(x,y)=>!d.has(x+','+y),30,null);if(s){move(p,...s);return;}const st=escapeDig(p,d);if(st){const a=p.x+st[0],b=p.y+st[1];if(G.grid[b][a]>=2)chip(p,a,b);else move(p,...st);}return;}
+  if(!t||!t.alive||t.ug)return;
+  if(enemyNear(p,p.x,p.y)&&!bombAt(p.x,p.y)&&G.time<=p.nb){const d2=danger([{x:p.x,y:p.y,r:p.r,o:p}]);if(bfs(p,(x,y)=>!d2.has(x+','+y),6,null)){if(place(p))return;}}
+  /* chase: walk the open way if there is one, otherwise dig straight at you */
+  const s=bfs(p,(x,y)=>Math.abs(x-t.x)+Math.abs(y-t.y)<=1,200,d);if(s){move(p,...s);return;}
+  digTo(p,t,d);}
+{const _ai=ai;ai=function(p){if(p&&p.cbot&&G&&G.camp)return gluttAI(p);return _ai.apply(this,arguments);};}
 function cGluttTick(c){const rv=G.ps[1];if(!rv||!rv.cbot)return;
   if(!rv.alive){if(!c.gdead){c.gdead=1;cLive('glutt','Ugh... my... heart...',2.4);}return;}
   if(performance.now()>(c.gy||0)){c.gy=performance.now()+3000+Math.random()*1500;cLive('glutt',GLUTT_YELL[Math.floor(Math.random()*GLUTT_YELL.length)],2.2);}}
