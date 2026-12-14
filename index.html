@@ -1035,6 +1035,8 @@ const shopEl=document.getElementById('shop'),spEl=document.getElementById('sp');
 function loOf(i){S.sel=S.sel||[{},{}];S.lo=S.lo||[];S.lc=S.lc||[];let lo=S.lo[i];if(!Array.isArray(lo)||lo.length!=3){lo=S.lo[i]=[S.sel[i]||{},{},{}];S.lc[i]=0;}
   let c=S.lc[i]|0;if(c<0||c>2)c=S.lc[i]=0;for(let k=0;k<3;k++)if(!lo[k]||typeof lo[k]!='object')lo[k]={};S.sel[i]=lo[c];return lo;}
 function ldSet(i,k){const lo=loOf(i);S.lc[i]=k;S.sel[i]=lo[k];save();}
+/* the menu arrows step through the imps in this order (Swoop right after Diggler); the CHARS list itself keeps its order so saves and online picks stay the same */
+function chStep(cur,dir){const ord=['Diggler','Swoop','Skrrt','Glutt','Grudge','Sett','Panzer','Galvic'].map(n=>CHARS.findIndex(c=>c.n==n)).filter(i=>i>=0);for(let i=0;i<CHARS.length;i++)if(!ord.includes(i))ord.push(i);const k=ord.indexOf(cur);return ord[((k<0?0:k)+dir+ord.length)%ord.length];}
 function eq(i,t){S.sel=S.sel||[{},{}];loOf(i);return eqS(i,S.sel[i],t);}
 function eqS(i,sel,t){if(t=='buff'&&i===0)return CHARS[CHR[0]].buff;if(sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t))return sel[t];const l=WEAPONS.filter(w=>w.t==t);return l[0].k;/* the default never depends on what you own, so a slot only changes when you pick a weapon for it */}
 /* nothing chosen yet for primary/secondary: null (the slot shows '+ Add Weapon'); eqS keeps its default for tutorials and buffs */
@@ -2898,7 +2900,7 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
   scrI.onclick=e=>{const b=e.target.closest('[data-pk],[data-ch],[data-col],[data-ld]');if(!b)return;
     if(b.dataset.ld!==undefined){ldSet(+spEl.value,+b.dataset.ld);renderImp();return;}
     if(b.dataset.pk){openPick(b.dataset.pk);return;}
-    if(b.dataset.ch){S.ch=(((S.ch|0)+(+b.dataset.ch))%8+8)%8;}else S.colr=+b.dataset.col;
+    if(b.dataset.ch){S.ch=chStep(S.ch|0,+b.dataset.ch);}else S.colr=+b.dataset.col;
     assignChars(true);save();renderImp();renderLair();renderMenu();if(b.dataset.ch){I3.yaw=0;I3.rest=performance.now()/1000+1.5;}};
   [$('impc'),$('impg')].forEach(cv3=>{cv3.onpointerdown=e=>{I3.drag=e.pointerId;I3.dx=e.clientX;try{cv3.setPointerCapture(e.pointerId);}catch(x){}};
     cv3.onpointermove=e=>{if(I3.drag!==e.pointerId)return;I3.yaw+=(e.clientX-I3.dx)*.012;I3.dx=e.clientX;};
@@ -5095,7 +5097,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
       if(d.rm){stop(e);gsend({ctl:'lair',cell:PK.arg,put:'erase'});closePick();return;}return;}
     const ci=t.closest('#scrI,#colrow');
     if(ci){const b=t.closest('[data-ch],[data-col]');if(!b)return;stop(e);
-      if(b.dataset.ch)gsend({ctl:'look',ch:(((SRV.prof.ch|0)+(+b.dataset.ch))%8+8)%8});else gsend({ctl:'look',colr:+b.dataset.col});
+      if(b.dataset.ch)gsend({ctl:'look',ch:chStep(SRV.prof.ch|0,+b.dataset.ch)});else gsend({ctl:'look',colr:+b.dataset.col});
       if(b.dataset.ch){I3.yaw=0;I3.rest=performance.now()/1000+1.5;}return;}
     const lr=t.closest('#lair');
     if(lr){const w=t.closest('[data-lw]');if(w){stop(e);gsend({ctl:'buylw',k:w.dataset.lw});return;}
