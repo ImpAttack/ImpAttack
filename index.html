@@ -903,6 +903,8 @@ const TRD={
  100:c=>{c.fillStyle='#8f5f0c';c.fillRect(9,32,22,6);c.fillStyle='#b97d12';c.fillRect(12,27,16,5);Pc(c,[14,27,26,27,25,15,15,15],'#e0a31a');c.fillStyle='#c98d14';c.fillRect(9,17,5,4);c.fillRect(26,17,5,4);Ec(c,20,11,6.5,6.5,'#f0b820');Pc(c,[14,8,15,2,18,7],'#ffd23f');Pc(c,[18,6,20,0,22,6],'#ffd23f');Pc(c,[22,7,25,2,26,8],'#ffd23f');Ec(c,17.5,11,1.7,1.7,'#2ecc71');Ec(c,22.5,11,1.7,1.7,'#2ecc71');c.fillStyle='#7a4d00';c.fillRect(18,15,4,1.6);}
 };
 const TRS={},TRI={};for(const v in TRD){const[cc,cx]=mk(40,40);TRD[v](cx);TRS[v]=cc;TRI[v]=cc.toDataURL();}
+/* silver copies of each treasure, for campaign treasure already claimed on an earlier win: brightness kept, colour swapped for a cool silver */
+const TRSV={};for(const v in TRS){const[cc,cx]=mk(40,40);cx.drawImage(TRS[v],0,0);try{const d=cx.getImageData(0,0,40,40),a=d.data;for(let i=0;i<a.length;i+=4){const l=.3*a[i]+.59*a[i+1]+.11*a[i+2],s=Math.min(255,60+l*1.05);a[i]=s*.9;a[i+1]=s*.94;a[i+2]=s;}cx.putImageData(d,0,0);}catch(e){}TRSV[v]=cc;}
 const mkImpIcon0=i=>{const[cc,cx]=mk(80,80);cx.scale(1.2,1.2);drawImp(cx,33,35,i,0,1);return cc.toDataURL();};
 /* the roster icons are redrawn at start-up, on every new match and whenever a 3D sheet finishes loading: remember them per look so a repeat costs nothing */
 const IMPC=new Map(),mkImpIcon=i=>{let k=null;try{const D=dgOf(i),v=VAR[i];k=[CHR[i],COL[i],BODY[i],v.sz,v.hl,v.ear,v.eye,v.mk,D&&D.ok?1:0].join('|');}catch(e){}
@@ -2022,9 +2024,9 @@ function draw(){
   if(G.hold&&G.hold.hi){const hi=G.hold.hi,pu=.5+.5*Math.sin(performance.now()/130),ring=(x,y)=>{g.save();g.strokeStyle='#ffd23f';g.lineWidth=3+pu*3;g.beginPath();g.arc(x*T+20,y*T+20,26+pu*4,0,7);g.stroke();g.restore();};if(/hatch/.test(hi))G.dist.filter(q=>q.k=='heal').forEach(q=>ring(q.x,q.y));if(/work/.test(hi))G.dist.filter(q=>q.k=='supply').forEach(q=>ring(q.x,q.y));if(/lair/.test(hi))G.lairs.forEach(l=>ring(l.x,l.y));if(/gold/.test(hi)&&G.hold.hx!==undefined)ring(G.hold.hx,G.hold.hy);}
   for(const t of G.traps)if(vs(t.x,t.y)){g.globalAlpha=t.cd>0?.35:.9;g.drawImage(TRPC[t.k],t.x*T+4,t.y*T+4,32,32);g.globalAlpha=1;}
   for(const c of G.chests||[])if(vs(c.x,c.y))drawChest(c);
-  for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy;if(t.c){g.save();g.globalAlpha=.55;}ell(tx*T+20,ty*T+34,13,5,'rgba(0,0,0,.4)');g.drawImage(TRS[t.v]||TRS[25],tx*T,ty*T);
-    /* claimed on an earlier win: still collectable and counts for the level, but pays nothing. Half see-through with a silver ring, so it reads as "already claimed", not "gone" */
-    if(t.c){g.globalAlpha=.75+.2*Math.sin(performance.now()/300);g.strokeStyle='#d8dde6';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.arc(tx*T+20,ty*T+22,17,0,7);g.stroke();g.restore();}}
+  for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy;ell(tx*T+20,ty*T+34,13,5,'rgba(0,0,0,.4)');
+    /* claimed on an earlier win: drawn in silver. Still collectable and counts for the level, but pays nothing */
+    g.drawImage(t.c?(TRSV[t.v]||TRSV[25]):(TRS[t.v]||TRS[25]),tx*T,ty*T);}
   for(const u of G.pu){if(!vs(u.x,u.y))continue;if(u.k=='s'){const tb=performance.now()/1000,bx=u.x*T+20,by=u.y*T+22+Math.sin(tb*4)*2;ell(bx,u.y*T+34,12,4,'rgba(0,0,0,.4)');g.fillStyle='#7dd3ff';g.beginPath();g.arc(bx,by,14,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#0b2a3a';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText('RUN',bx,by+4);continue;}g.fillStyle=u.k=='b'?'#7bd88f':'#ff6b6b';g.fillRect(u.x*T+9,u.y*T+9,22,22);g.fillStyle='#111';g.fillText(u.k=='b'?'+B':'+R',u.x*T+20,u.y*T+25);}
   for(const m of G.mines){if(!vs(m.x,m.y))continue;g.save();g.translate((m.ox||0)*T,(m.oy||0)*T);ell(m.x*T+20,m.y*T+24,13,8,'#5a1408');ell(m.x*T+20,m.y*T+24,10,5.5,'#e8431a');if(m.arm<=0&&Math.floor(performance.now()/300)%2)ell(m.x*T+17,m.y*T+23,4,2.5,'#ffd23f');g.restore();}
   drawDust();drawWebs();drawMinions();drawNsw();if(G.slaps){const nw=performance.now();G.slaps=G.slaps.filter(q=>nw-q.t<220);for(const q of G.slaps){const pr=(nw-q.t)/220,ox=(q.p&&q.p.rx!==undefined?q.p.rx:q.ox)*T+20,oy=(q.p&&q.p.ry!==undefined?q.p.ry:q.oy)*T+20;if(!vs(Math.round(ox/T),Math.round(oy/T)))continue;
