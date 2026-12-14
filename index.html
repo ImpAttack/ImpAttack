@@ -1440,6 +1440,9 @@ function bldCrush(r,x,y){let stop=false;
   for(const m of G.mons){if(!m.alive||m.k=='bat'||(m.k=='mol'&&m.st!='up')||m.x!=x||m.y!=y)continue;
     if(m.k=='gol'){monHurt(m,80,r.o,0);if(m.alive)stop=true;}else{m.hp=0;monKill(m,r.o,false);}}
   if(stop)stopBoulder(r);return stop;}
+const bldWet=(x,y)=>!!((G.water[y]&&G.water[y][x])||(G.lava&&G.lava[y]&&G.lava[y][x]));
+function bldFill(r,x,y){G.prj=G.prj.filter(q=>q!==r);const lv=G.lava&&G.lava[y][x];G.water[y][x]=0;if(G.wsp&&G.wsp[y])G.wsp[y][x]=0;if(G.lava)G.lava[y][x]=0;if(G.lv)G.lv=G.lv.filter(l=>l[0]!=x||l[1]!=y);
+  note(x,y,lv?'Lava filled!':'Water filled!','#c9b79a');sfx('stone',x,y,true);try{for(let i=0;i<8;i++)if(DUST.length<150)DUST.push({x:x+.5+(Math.random()-.5)*.8,y:y+.5+(Math.random()-.5)*.8,t:performance.now(),life:600,r:6,a:.5,c:lv?'255,120,50':'150,190,230'});}catch(e){}}
 function stopBoulder(r){G.prj=G.prj.filter(q=>q!==r);
   if(G.grid[r.y][r.x]===0){G.grid[r.y][r.x]=5;G.hp[r.y][r.x]=240;sfx('stone',r.x,r.y,true);}}
 function blast(x,y,r,pi,o){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y*W+x,0]]);let front=[[x,y,0]];
@@ -1860,8 +1863,11 @@ function update(dt){
     /* campaign: crush a creature that walks into the boulder's own tile between its steps (otherwise the two can swap tiles and pass through each other) */
     if(G.camp&&G.mons&&bldCrush(r,r.x,r.y))continue;
     r.cd-=dt;if(r.cd>0)continue;r.cd=.15;
+    /* a boulder that rolls into water or lava sinks and fills it: the tile becomes plain floor */
+    if(bldWet(r.x,r.y)){bldFill(r,r.x,r.y);continue;}
     const nx=r.x+r.dx,ny=r.y+r.dy;
     if(G.grid[ny][nx]>=1||bombAt(nx,ny)||(r.dx&&r.dy&&!diagOK(r.x,r.y,r.dx,r.dy))||--r.life<=0){stopBoulder(r);continue;}
+    if(bldWet(nx,ny)){bldFill(r,nx,ny);continue;}
     if(G.gk&&G.gk.x==nx&&G.gk.y==ny)gkHit(r.o);{const bb=bossAt(nx,ny);if(bb){bossHurt(bb,120,r.o);stopBoulder(r);continue;}}
     /* campaign: a boulder crushes the cave creatures it rolls into and keeps rolling; a Golem takes the hit and stops it */
     if(G.camp&&G.mons&&bldCrush(r,nx,ny))continue;
@@ -3634,7 +3640,7 @@ function campPay(lv,p){const S2=S.camp;S2.got=S2.got||{};S2.paid1=S2.paid1||{};c
 function campWin(){if(G.over)return;G.over=true;winPlay();const p=G.ps[0],lv=G.camp,tm=Math.round((performance.now()-G.cp.t0)/1000);
   S.camp=S.camp||{done:{}};const best=S.camp.done[lv];if((p.bag||0)>0){p.cash+=p.bag;p.bag=0;}S.camp.done[lv]=Math.max(best||0,p.cash);if(lv==3)S.camp.lair=1;const stars=campStars(p.cash,G.lvlGold);S.camp.st=S.camp.st||{};S.camp.st[lv]=Math.max(S.camp.st[lv]||0,stars);const paid=campPay(lv,p);S.w[0]+=paid;save();
   cmEl.style.display='none';
-  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==25?'DIRT CAVES CONQUERED!':lv==15?'THE KNIGHT IS DEFEATED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble.',15:'You and Swoop beat the Knight and broke out of the cage.',16:'Every lock solved. Nice rolling!',20:'The Goblin King sank in the lava.',25:'The Golem King has fallen. Next stop: The Kingdom.'}[lv]||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
+  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==25?'DIRT CAVES CONQUERED!':lv==15?'THE KNIGHT IS DEFEATED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble.',15:'You and Swoop beat the Knight and broke out of the cage.',16:'Every lock solved. Nice rolling!',20:'The Goblin King sank in your lava trap.',25:'The Golem King has fallen. Next stop: The Kingdom.'}[lv]||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
   cwEl.classList.add('on');document.getElementById('cwgo').onclick=()=>{cwEl.classList.remove('on');G=null;cv.style.display='none';showMenu('Level '+lv+' cleared.');shop();renderLair();touchUpdate();document.getElementById('campb').click();};}
 function campFail(){if(G.over)return;G.over=true;const lv=G.camp;cmEl.style.display='none';if(G.hold)clrHold();
   cwEl.innerHTML='<div class="card"><h2>You died!</h2><p style="margin:8px 0">The cave got you. Try again?</p><div class="row" style="margin-top:14px"><button id="cwre">Retry level</button> <button id="cwmp">Back to the map</button></div></div>';cwEl.classList.add('on');
@@ -4026,10 +4032,13 @@ function cScript(c){while(c.q&&c.q.length){const s=c.q[0];
 function newCampaign20(){const M=cMap(29,27,2);cRect(M,10,21,18,25,0);cSet(M,14,20,0);cRect(M,2,3,26,19,0);
   [[4,11],[24,11],[14,3]].forEach(([x,y])=>cRect(M,x,y,x,y+1,3));
   const tr=cTr(M,[[3,4,100],[25,4,100],[3,18,75],[25,18,75]]);
-  const p=cImp(14,23,0,-1,{main:'lightning_strike',buff:'haste',n:{lightning_strike:4,haste:3}});
+  const p=cImp(14,23,0,-1,{main:'boulder',buff:'haste',n:{boulder:10,haste:3}});
   const traps=[[10,15],[18,15],[14,8],[5,6],[23,6],[14,17]].map(([x,y])=>({x,y,k:'spike',o:p,cd:0}));
   cStart(20,M,p,{tr,bank:1,ev:1,traps,dist:[{x:11,y:24,k:'heal',o:p},{x:17,y:24,k:'supply',o:p}]});
-  for(const[cx,cy]of[[7,7],[21,7],[14,12],[7,16],[21,16]])for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++)setLava(x,y);}
+  /* five WATER pools; the two plates either side of the middle pool turn a side pool (never the middle one) into lava */
+  const pool=(cx,cy)=>{const t=[];for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++){G.water[y][x]=1;t.push([x,y]);}return t;};pool(14,12);
+  G.lpools=[[7,7],[21,7],[7,16],[21,16]].map(([x,y])=>({x,y,t:pool(x,y),by:null}));
+  G.plates=[{x:10,y:12,g:'L',w:1,on:0,pool:null,off:0},{x:18,y:12,g:'L',w:1,on:0,pool:null,off:0}];G.gates=[];}
 /* LEVEL 25: FINALE, the Golem King: a huge Golem, beetles and rats at two thirds health, a second Golem at one third */
 function newCampaign25(){const M=cMap(31,29,2);cRect(M,11,22,19,26,0);cSet(M,15,21,0);cRect(M,2,3,28,20,0);
   [[5,6],[24,6],[5,16],[24,16],[11,11],[18,11]].forEach(([x,y])=>cRect(M,x,y,x+1,y+1,3));
@@ -4037,6 +4046,18 @@ function newCampaign25(){const M=cMap(31,29,2);cRect(M,11,22,19,26,0);cSet(M,15,
   const p=cImp(15,24,0,-1,{main:'lightning_strike',buff:'stoneskin',n:{lightning_strike:8,stoneskin:4}});
   const gol=cMon('gol',15,8,{sleep:1,hp:700,max:700});
   cStart(25,M,p,{tr,bank:1,mons:[gol],dist:[{x:12,y:25,k:'heal',o:p},{x:18,y:25,k:'supply',o:p}]});G.cGol=gol;}
+/* level 20 plates: weight (you, the King, a rolling or resting boulder) turns the water pool nearest the King into lava.
+   It stays lava while the weight stays, and cools back to water 6 seconds after the weight is gone. Filled tiles stay floor. */
+function lavaPlates(p){const k=G.gk&&G.gk.state=='run'?G.gk:null;
+  for(const q of G.plates||[]){if(!q.w)continue;
+    const on=(p.alive&&p.x==q.x&&p.y==q.y)||(k&&k.x==q.x&&k.y==q.y)||G.grid[q.y][q.x]===5||G.prj.some(r=>r.x==q.x&&r.y==q.y);
+    if(on&&!q.on){const free=G.lpools.filter(o=>!o.by&&o.t.some(([x,y])=>G.water[y][x]));
+      const ref=k||p;free.sort((a,b)=>Math.hypot(a.x-ref.x,a.y-ref.y)-Math.hypot(b.x-ref.x,b.y-ref.y));const o=q.pool||free[0];
+      if(o&&!o.by){o.by=q;q.pool=o;for(const[x,y]of o.t)if(G.water[y][x]){G.water[y][x]=0;if(G.wsp)G.wsp[y][x]=0;setLava(x,y);}
+        note(o.x,o.y,'LAVA!','#ff7a2a');sfx('boom',o.x,o.y,true);}}
+    q.on=on?1:0;if(on)q.off=0;
+    else if(q.pool){if(!q.off)q.off=G.time;if(q.off-G.time>=6){const o=q.pool;for(const[x,y]of o.t)if(G.lava[y][x]){G.lava[y][x]=0;G.lv=G.lv.filter(l=>l[0]!=x||l[1]!=y);G.water[y][x]=1;}
+      o.by=null;q.pool=null;q.off=0;note(o.x,o.y,'Cooled to water','#6fc3ff');}}}}
 const cOpenNorth=(x,y0)=>{for(let y=0;y<=y0;y++){G.grid[y][x]=0;G.hp[y][x]=0;}G.exit={x,y:0,dx:0,dy:-1};};
 Object.assign(CLOGIC,{
   15:(p,c)=>{const kn=G.bosses[0],cg=cageTiles();
@@ -4078,10 +4099,11 @@ Object.assign(CLOGIC,{
     if(c.kdead&&!c.free&&[[0,-1],[0,1],[1,0],[-1,0]].some(([dx,dy])=>G.grid[CAGE.y+dy][CAGE.x+dx]!==3)){c.free=1;
       c.q=[['you','I’m FREE! Thank you, Swoop! That was amazing!'],['swoop','Any time! You know... you’re a good imp to have around. From now on, I’m flying with YOU!'],()=>{campWin();}];return cScript(c);}},
   20:(p,c)=>{const k=G.gk;
-    if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE GOBLIN KING','The Goblin King <b style="display:inline;color:#ff8a6b">CANNOT BE HURT</b>, and one hit from its club takes all your gold and kills you. It walks straight at you and never steps around lava.');return 1;}
+    if(!c.h0){c.h0=1;setTimedHold('','BOSS: THE GOBLIN KING','The Goblin King <b style="display:inline;color:#ff8a6b">CANNOT BE HURT</b>, and one hit from its club takes all your gold and kills you. It walks straight at you, right through water.<br><br>The arena pools are <b style="display:inline;color:#6fc3ff">WATER</b>. Put weight on one of the two <b style="display:inline;color:#ff7a2a">PLATES</b> beside the middle pool (stand on it, or roll a <b style="display:inline;color:#c9b79a">BOULDER</b> over it) and the side pool nearest the King turns to <b style="display:inline;color:#ff7a2a">LAVA</b>. Careful: a boulder that rolls into a pool fills it in.');return 1;}
     if(!c.k&&p.y<=19){c.k=1;G.gk={x:14,y:5,nx:14,ny:5,pr:1,fx:14,fy:5,t:1e9,intro:GK.intro,st:0,sm:0,tgt:null,hoard:0,kills:0,state:'run',dead:0,face:1,prev:null,ph:0,stuck:0};
-      try{audio();loadKnight();}catch(e){}evBanner('THE GOBLIN KING!','Lure it into the lava!','#ffd23f');
-      setTimedHold('','LURE IT INTO THE LAVA','Stand with a lava pool between you and the King. Your spike traps (glowing) <b style="display:inline;color:#7df9ff">FREEZE</b> it for 5 seconds when it walks over one.');return 1;}
+      try{audio();loadKnight();}catch(e){}evBanner('THE GOBLIN KING!','Get it into a pool, then hit a plate!','#ffd23f');
+      setTimedHold('','SET THE LAVA TRAP','Lead the King into a side water pool, then put weight on a plate: the pool nearest it boils into lava. Your spike traps (glowing) <b style="display:inline;color:#7df9ff">FREEZE</b> it for 5 seconds, so you can catch it standing in a pool.');return 1;}
+    lavaPlates(p);
     if(c.k&&!c.open&&(!k||k.state=='dead')){c.open=1;cOpenNorth(14,2);setTimedHold('','THE KING IS GONE!','It sank in the lava and dropped its gold. Grab what you can, then take the exit north.');return 1;}},
   25:(p,c)=>{const gl=G.cGol;
     if(!c.h0){c.h0=1;setTimedHold('','FINALE: THE GOLEM KING','The biggest Golem in the Dirt Caves waits to the north, and it does not fight alone. Workshop and Hatchery are here behind you.');return 1;}
@@ -4094,7 +4116,7 @@ for(const lv in CGEN){CLOGIC[lv]=cGenLogic;CSTEPS[lv]=cGenSteps(lv);CADV[lv]=CGE
 /* LEVEL 16: BOULDER LOCKS, a puzzle. Boulders roll until something stops them, then set as stone.
    A gate opens when every plate of its colour has a boulder stopped on it. Walls and pillars are solid border rock,
    so the gates cannot be dug or bombed round; a boulder stopped in the wrong place can be dug or bombed away. */
-const C16={A:'#4fc3f7',B:'#ffd23f',C:'#ff6b8a'};
+const C16={A:'#4fc3f7',B:'#ffd23f',C:'#ff6b8a',L:'#ff7a2a'};
 function newCampaign16(){const M=cMap(40,15,1);
   cRect(M,1,4,9,10,0);cRect(M,11,3,21,11,0);cRect(M,23,3,36,11,0);
   cSet(M,17,8,1);cSet(M,24,3,1);cSet(M,35,8,1);
@@ -4104,7 +4126,7 @@ function newCampaign16(){const M=cMap(40,15,1);
   cStart(16,M,p,{tr,bank:1,exit:{x:39,y:5},dist:[{x:2,y:9,k:'heal',o:p},{x:2,y:5,k:'supply',o:p}]});
   G.plates=[{x:9,y:7,g:'A'},{x:16,y:7,g:'B'},{x:24,y:4,g:'C'},{x:33,y:7,g:'C'}];
   G.gates=[{x:10,y:4,g:'A'},{x:22,y:10,g:'B'},{x:37,y:5,g:'C'}];G.pillars=[[17,8],[24,3],[35,8]];}
-const plateOn=q=>G.grid[q.y][q.x]===5;
+const plateOn=q=>q.w?!!q.on:G.grid[q.y][q.x]===5;
 function drawPlates(){const t=performance.now()/1000;
   /* the pillars are solid border rock, which draws as a dark hole: paint them as rock with an iron band (cannot be dug) */
   for(const[px,py]of G.pillars||[]){if(!vs(px,py))continue;const sp=SPR[3][Math.ceil((CHP[3]||120)/40)]||SPR[3][SPR[3].length-1];if(sp)g.drawImage(sp,px*T,py*T);g.save();g.fillStyle='rgba(20,18,16,.35)';g.fillRect(px*T,py*T,T,T);g.fillStyle='#5b616b';g.fillRect(px*T+2,py*T+T/2-3,T-4,6);g.fillStyle='#9aa1ab';for(const ox of[7,T/2,T-7]){g.beginPath();g.arc(px*T+ox,py*T+T/2,2,0,7);g.fill();}g.restore();}
@@ -4234,7 +4256,7 @@ function cTalkTick(dt){const p=G.ps[0],c=G.cp,lv=G.camp;c.tt=(c.tt||0)+dt;
   if(k&&c.tt>=c.qt&&(k=='low'||Math.random()<(k=='hurt'?.6:.45))){c.qt=c.tt+6;cQuip(k);}}
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.camp&&G.camp!==15&&!G.over&&!G.hold&&G.ps&&G.ps[0]&&G.ps[0].alive){try{cTalkTick(dt);}catch(e){console.error(e);}}return r;};}
 Object.assign(CSTEPS,{15:[['CAPTURED!','The Knight has caught you...'],['SLAY THE KNIGHT','Play as Swoop. Only fire hurts it. Use Haste to stay out of sword reach!'],['BREAK THE CAGE','Smash one side of the cage (north, south, east or west) to free your imp.']],
-  20:[['PREPARE','Heal, then go north into the arena.'],['LURE THE KING','Get it to walk into a lava pool. Traps freeze it.'],['ESCAPE','Run through the exit in the north wall.']],
+  20:[['PREPARE','Heal, then go north into the arena.'],['LURE THE KING','Get it into a water pool, then put weight on a plate to turn that pool to lava.'],['ESCAPE','Run through the exit in the north wall.']],
   25:[['PREPARE','Restock and heal, then go north into the arena.'],['TOPPLE THE GOLEM KING','Bring down every Golem.'],['ESCAPE','The Dirt Caves are yours! Take the exit north.']]});
 Object.assign(CADV,{15:[(p,c)=>c.fight,(p,c)=>c.kdead],20:[p=>p.y<=19,(p,c)=>c.open],25:[p=>p.y<=20,(p,c)=>c.open]});
 /* ======== § CAMPAIGN UNLOCKS ========
