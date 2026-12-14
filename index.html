@@ -4247,6 +4247,7 @@ function onmApply(m){
   if(G.grid&&!G.fogInit){G.fogInit=1;G.fog=S.fog?1:0;G.vis=G.grid.map(r=>r.map(()=>0));G.exp=G.grid.map(r=>r.map(()=>0));G.mc=G.grid.map(r=>r.slice());G.mh=(G.hp||G.grid).map(r=>r.slice());G.soeT=null;}
   if(!G.cam)G.cam={x:0,y:0};if(!ONM.camSet&&G.ps[ONM.me]){ONM.camSet=1;try{follow(true);}catch(e){}}
   if(m.x&&m.x.length){for(const f of m.x){try{if(f[0]=='D'){const o=f[1];DUST.push(Object.assign({},o,{t:performance.now()}));}
+      else if(f[0]=='stepSfx'){/* guests make their own footsteps (onmGuestTick) */}
       else{const fn=window[f[0]];if(typeof fn=='function'){const a=f.slice(1).map(x=>x&&typeof x=='object'&&x.$p!==undefined?G.ps[x.$p]:x);fn.apply(null,a);}}}catch(e){}}}}
 function onmVec(){const k=KEYS[0];let ix=(down[k.r]?1:0)-(down[k.l]?1:0),iy=(down[k.d]?1:0)-(down[k.u]?1:0),mag=0;
   if(JOYV&&Math.hypot(JOYV.x,JOYV.y)>.2){ix=JOYV.x;iy=JOYV.y;const L=Math.hypot(ix,iy);mag=Math.max(.5,Math.min(1,(L-.2)/.55));ix/=L;iy/=L;}
@@ -4257,6 +4258,9 @@ function onmGuestTick(dt){
   const hp=ONL.peers[0];
   if(!G){return;}
   {const k=1-Math.exp(-Math.min(dt,.05)*20);for(const p of G.ps)if(p&&p._tx!==undefined&&p.rx!==undefined){p.rx+=(p._tx-p.rx)*k;p.ry+=(p._ty-p.ry)*k;}}
+  /* footsteps are made here from the smoothed movement (same stride rule as offline), not played from the host's step events: those arrive in bursts that follow the host's frame rate and sounded fast and uneven */
+  for(const p of G.ps){if(!p||!p.alive||p.ug||p.rx===undefined)continue;const d=Math.hypot(p.rx-(p._sx===undefined?p.rx:p._sx),p.ry-(p._sy===undefined?p.ry:p._sy));p._sx=p.rx;p._sy=p.ry;
+    if(d>.0005&&d<1.5){p.gstp=(p.gstp||0)+d;if(p.gstp>stepDist(p)){p.gstp=0;try{stepSfx(p,!!(G.water[p.y]&&G.water[p.y][p.x]));}catch(e){}}}}
   try{follow(false);}catch(e){}
   if(G.fogInit)try{updateFog();}catch(e){}
   ONM.ia+=dt;if(ONM.ia<.033)return;
