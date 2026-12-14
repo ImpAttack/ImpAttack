@@ -1424,6 +1424,12 @@ function sfx(kind,x,y,big){
 /* ======== § BOMBS & PLAYER ACTIONS ======== */
 const bombAt=(x,y)=>G.bombs.find(b=>b.x==x&&b.y==y);
 const free=(x,y)=>G.grid[y][x]==0&&!bombAt(x,y)&&!G.prj.some(r=>r.x==x&&r.y==y)&&!(G.bosses||[]).some(b=>b.alive&&b.x==x&&b.y==y)&&!(G.mimics||[]).some(m=>m.alive&&m.x==x&&m.y==y)&&!monAt(x,y);
+/* campaign: a boulder crushes the cave creatures on tile (x,y) and keeps rolling; a Golem takes 80 and stops it (returns true when the boulder stopped).
+   A crushed Bomb Beetle is squashed flat: no blast, since a boulder is not fire. Flying bats and dug-in moles are missed. */
+function bldCrush(r,x,y){let stop=false;
+  for(const m of G.mons){if(!m.alive||m.k=='bat'||(m.k=='mol'&&m.st!='up')||m.x!=x||m.y!=y)continue;
+    if(m.k=='gol'){monHurt(m,80,r.o,0);if(m.alive)stop=true;}else{m.hp=0;monKill(m,r.o,false);}}
+  if(stop)stopBoulder(r);return stop;}
 function stopBoulder(r){G.prj=G.prj.filter(q=>q!==r);
   if(G.grid[r.y][r.x]===0){G.grid[r.y][r.x]=5;G.hp[r.y][r.x]=240;sfx('stone',r.x,r.y,true);}}
 function blast(x,y,r,pi,o){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y*W+x,0]]);let front=[[x,y,0]];
@@ -1840,12 +1846,15 @@ function update(dt){
     const hv=G.ps.filter(q=>q.alive&&!q.ug&&q.x==d.x&&q.y==d.y);
     if(hv.length){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{v.hp-=50;v.inv=.8;if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);continue;}
     const st=Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?240:120;sfx(st?'stone':'dirt',d.x,d.y,true);}
-  for(const r of G.prj.slice()){r.cd-=dt;if(r.cd>0)continue;r.cd=.15;
+  for(const r of G.prj.slice()){
+    /* campaign: crush a creature that walks into the boulder's own tile between its steps (otherwise the two can swap tiles and pass through each other) */
+    if(G.camp&&G.mons&&bldCrush(r,r.x,r.y))continue;
+    r.cd-=dt;if(r.cd>0)continue;r.cd=.15;
     const nx=r.x+r.dx,ny=r.y+r.dy;
     if(G.grid[ny][nx]>=1||bombAt(nx,ny)||(r.dx&&r.dy&&!diagOK(r.x,r.y,r.dx,r.dy))||--r.life<=0){stopBoulder(r);continue;}
     if(G.gk&&G.gk.x==nx&&G.gk.y==ny)gkHit(r.o);{const bb=bossAt(nx,ny);if(bb){bossHurt(bb,120,r.o);stopBoulder(r);continue;}}
     /* campaign: a boulder crushes the cave creatures it rolls into and keeps rolling; a Golem takes the hit and stops it */
-    if(G.camp&&G.mons){const mm=G.mons.find(m=>m.alive&&m.k!='bat'&&!(m.k=='mol'&&m.st!='up')&&m.x==nx&&m.y==ny);if(mm){monHurt(mm,mm.k=='gol'?80:120,r.o,0);if(mm.alive){stopBoulder(r);continue;}}}
+    if(G.camp&&G.mons&&bldCrush(r,nx,ny))continue;
     for(const v of G.ps.filter(p=>p.alive&&!p.ug&&p.x==nx&&p.y==ny)){
       const mx=nx+r.dx,my=ny+r.dy,occ=(a,b)=>G.ps.some(q=>q.alive&&q!==v&&q.x==a&&q.y==b);
       if(free(mx,my)&&!occ(mx,my)){v.x=mx;v.y=my;}
