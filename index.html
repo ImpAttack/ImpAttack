@@ -2346,22 +2346,24 @@ function drawNpcBars(){
 }
 var NPS={spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]},gol:{u:'golem/walk.webp',S:160,D:100,fb:.89,st:1.5,sh:[23,7],ND:24,su:'golem/slam.webp'}};
 var NPT=null;
-function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;
+/* sprite animation state lives here, not on the monster object: on a guest the whole monster list is replaced by every network snapshot, which wiped the walk phase and made the golem animate wrongly online */
+var NMS=[];
+function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.indexOf(m):-1;let st=_i>=0?NMS[_i]:null;if(!st||st.k!=m.k){st={k:m.k};if(_i>=0)NMS[_i]=st;}
   if(!c.img){c.img=new Image();c.img.onload=()=>{c.ok=1;c.nw=Math.round(c.img.width/c.S)-1;};avifSrc(c.img,c.u);}
   if(!c.ok)return false;
-  /* own tracker (slx/sly): the grid-gliding monsters (golem) already use lx/ly for their cell, which made the sprite think it moved backwards, very fast */const dx=m.rx-(m.slx===undefined?m.rx:m.slx),dy=m.ry-(m.sly===undefined?m.ry:m.sly);m.slx=m.rx;m.sly=m.ry;
+  /* own tracker (slx/sly): the grid-gliding monsters (golem) already use lx/ly for their cell, which made the sprite think it moved backwards, very fast */const dx=m.rx-(st.slx===undefined?m.rx:st.slx),dy=m.ry-(st.sly===undefined?m.ry:st.sly);st.slx=m.rx;st.sly=m.ry;
   const d=Math.hypot(dx,dy);
-  if(d>.0008&&d<2){m.sfx=dx/d;m.sfy=dy/d;m.dph=(m.dph||0)+d/c.st;m.mvT=performance.now();}
-  else if(m.sfx===undefined){m.sfx=m.fx||1;m.sfy=m.fy||0;}
+  if(d>.0008&&d<2){st.sfx=dx/d;st.sfy=dy/d;st.dph=(st.dph||0)+d/c.st;st.mvT=performance.now();}
+  else if(st.sfx===undefined){st.sfx=m.fx||1;st.sfy=m.fy||0;}
   if(m.fx<0)g.scale(-1,1);
-  const moving=performance.now()-(m.mvT||0)<160;
-  const ND=c.ND||16,row=((Math.round(Math.atan2(m.sfx,m.sfy)/(2*Math.PI)*ND)%ND)+ND)%ND;
-  let col=moving?Math.floor(((m.dph%1)+1)%1*c.nw)%c.nw:c.nw;const S=c.S,D=c.D;
+  const moving=performance.now()-(st.mvT||0)<160;
+  const ND=c.ND||16,row=((Math.round(Math.atan2(st.sfx,st.sfy)/(2*Math.PI)*ND)%ND)+ND)%ND;
+  let col=moving?Math.floor(((st.dph%1)+1)%1*c.nw)%c.nw:c.nw;const S=c.S,D=c.D;
   ell(0,12,c.sh[0],c.sh[1],'rgba(0,0,0,.42)');
   const x=-D/2,y=12-c.fb*D;
   if(c.su&&m.sw>0){/* golem slam: 8 facings x 8 frames, raise then smash over the 0.7 s wind-up */
     if(!c.simg){c.simg=new Image();c.simg.onload=()=>{c.sok=1;};avifSrc(c.simg,c.su);}
-    if(c.sok){const sr=((Math.round(Math.atan2(m.sfx,m.sfy)/(2*Math.PI)*8)%8)+8)%8,sf=Math.min(7,Math.floor((1-m.sw/.7)*8));
+    if(c.sok){const sr=((Math.round(Math.atan2(st.sfx,st.sfy)/(2*Math.PI)*8)%8)+8)%8,sf=Math.min(7,Math.floor((1-m.sw/.7)*8));
       if(fl){if(!NPT)NPT=document.createElement('canvas');if(NPT.width!=S||NPT.height!=S){NPT.width=S;NPT.height=S;}const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.simg,sf*S,sr*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(NPT,0,0,S,S,x,y,D,D);}
       else g.drawImage(c.simg,sf*S,sr*S,S,S,x,y,D,D);
       return true;}}
