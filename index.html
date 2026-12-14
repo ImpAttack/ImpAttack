@@ -3857,7 +3857,7 @@ const CGEN={
   12:{w:33,h:33,dir:'v',goal:'lair',rooms:7,rock:.15,veins:3,tr:10,kit:'boulder',mons:{bee:6,rat:4},intro:['BEETLE BURROWS','You carry BOULDERS this time: a boulder rolls the way you face and crushes every creature in its path, then stops as a stone wall. Roll them at the Bomb Beetles from far away, and bring every treasure home.']},
   13:{w:42,h:21,dir:'h',goal:'exit',rooms:8,rock:.25,veins:2,tr:9,kit:'boulder',mons:{spi:5,rat:4,bat:1},intro:['SPIDER HALLS','Thick rock and Spitter Spiders, and you carry Boulders. Roll one down a hall to crush a spider, or leave it as a wall to block the spit. Boulders do not touch flying bats.']},
   14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,mim:3,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and 3 of the treasures are Mimics.']},
-  17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,mons:{spi:4,bee:4,rat:5,bat:2,mol:2},intro:['STEAM TUNNELS','Three caves are full of steam vents. Watch the wisps and time your run north.']},
+  17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'lightning_strike',buff:'haste',n:{lightning_strike:6,haste:4}},mons:{spi:4,bee:4,rat:5,bat:2,mol:2},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
   19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
   21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,mons:{bat:5,mol:3,rat:3},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water.']},
@@ -3881,7 +3881,7 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
     if(r()<.7){const mid=cells.slice(Math.floor(cells.length/3),Math.ceil(cells.length*2/3)).filter(([cx,cy])=>!inRoom.has(cx+','+cy));if(mid.length>1){const k=ri(0,mid.length-2);for(const[cx,cy]of mid.slice(k,k+2))cSet(M,cx,cy,2);}}}
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)if(M.grid[y][x]==2&&cheb(x,y,S.x,S.y)>3&&r()<L.rock)cSet(M,x,y,3);
   for(let n=0,t=0;n<(L.veins||0)&&t<500;t++){const x=ri(2,w-3),y=ri(2,h-3);if(M.grid[y][x]<2||cheb(x,y,S.x,S.y)<7)continue;cSet(M,x,y,6);n++;}
-  const lairs=[],o={bank:!lairGoal,npc:!!(L.mim||L.gob),ev:!!(L.vents||L.lava),gold:60*(L.veins||0)};
+  const lairs=[],o={bank:!lairGoal,npc:!!(L.mim||L.gob),ev:!!(L.vents||L.lava||L.wsp),gold:60*(L.veins||0)};
   if(lairGoal){cLair(M,S.x,S.y,0,hz?[1,0]:[0,-1]);lairs.push({x:S.x,y:S.y,i:0});}
   let rv=null;const traps=[];
   if(L.goal=='heart'){cLair(M,E.x,E.y,1,hz?[-1,0]:[0,1]);lairs.push({x:E.x,y:E.y,i:1});
@@ -3898,7 +3898,7 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
   const tr=cTr(M,trc.map(([x,y],i)=>[x,y,[50,75,100][ri(0,2)],mimAt.has(i)]));
   for(let k=0;k<(L.traps||0);k++){const c=take(1,5,0)[0];if(c)traps.push({x:c[0],y:c[1],k:['spike','gas','bolt'][k%3]});}
   const mons=[];for(const k in L.mons){const c=take(L.mons[k],k=='gol'?10:8,3);for(const[x,y]of c)mons.push(cMon(k,x,y,{sleep:1}));}
-  const p=cImp(S.x,S.y,hz?1:0,hz?0:-1,L.kit=='boulder'?CKITB:CKIT);
+  const p=cImp(S.x,S.y,hz?1:0,hz?0:-1,L.kit=='boulder'?CKITB:typeof L.kit=='object'?L.kit:CKIT);
   if(L.goal=='heart'){rv=cImp(E.x,E.y,-1,0,{});rv.i=1;rv.human=false;rv.alive=false;rv.rt=1e9;o.ps=[rv];}
   o.tr=tr;o.mons=mons;o.lairs=lairs;o.traps=traps.map(t=>Object.assign(t,{o:L.goal=='heart'&&t.k&&cheb(t.x,t.y,E.x,E.y)<=2?rv:null,cd:0}));
   o.dist=lairGoal?[{x:S.x-(hz?0:2),y:S.y+(hz?2:0),k:'heal',o:p},{x:S.x+(hz?0:2),y:S.y-(hz?2:0)+(hz?0:0)+(hz?0:0),k:'supply',o:p}]:[{x:S.x+(hz?0:1),y:S.y+(hz?1:0),k:'heal',o:p}].concat(L.kit?[{x:S.x-(hz?0:1),y:S.y-(hz?1:0),k:'supply',o:p}]:[]);
@@ -3915,6 +3915,10 @@ function cGenSteps(lv){const L=CGEN[lv],nT=L.tr-(L.mim||0);
 function cGenLogic(p,c){const L=G.cfg;cWake(p,6);
   if(!c.h0){c.h0=1;setTimedHold('',L.intro[0],L.intro[1]);return 1;}
   if(L.lava&&!c.lava&&G.cProg(p.x,p.y)>=.4){c.lava=1;const s=G.cS;setLava(s.x,s.y);G.spT.lava=2;evBanner('LAVA SPOUT!','Lava erupts and spreads. Touch it and you die.','#ff9a3c');setTimedHold('buff','LAVA!','Lava burst out where you started and is spreading after you. <b style="display:inline;color:#ff8a6b">One touch kills.</b> Keep moving!');return 1;}
+  /* water spout: bursts where you started once you are 40% of the way, then floods after you (water slows you down) */
+  if(L.wsp&&!c.wsp&&G.cProg(p.x,p.y)>=.4){c.wsp=1;const s=G.cS;setWat(s.x,s.y);G.spT.wsp=2;note(s.x,s.y,'WATER SPOUT!','#7ad0ff');evBanner('WATER SPOUT!','Water gushes out and floods the tunnels behind you.','#7ad0ff');try{sfx('boom',p.x,p.y,true);}catch(e){}
+    setTimedHold('buff','WATER SPOUT!','Water burst out where you started and is flooding the tunnels after you. Water <b style="display:inline;color:#7dd3ff">slows you down</b>, so use <b style="display:inline;color:#7dffa8">HASTE</b> and keep moving north!');return 1;}
+  if(c.wsp==1){c.wsp=2;cLive('you',(CHARS[CHR[0]]&&CHARS[CHR[0]].n)=='Swoop'?'EEK! Water! My wings will get soggy!':'Whoa! Where did all that water come from?!',2.6);}
   if(L.gob&&!c.gob&&(p.bk||0)>0){c.gob=1;const sp=gobSpot();if(sp){G.gobs.push({x:sp[0],y:sp[1],rx:sp[0],ry:sp[1],alive:true,dead:0,mv:.3,t:0,life:42,fx:1,fy:0,esc:0});note(sp[0],sp[1],'A Treasure Goblin!','#ffd23f');}}
   if(L.goal=='lair'){if(!c.hAll&&!G.tr.some(t=>!t.m)){c.hAll=1;setTimedHold('lair','All the treasure!','Take it home: step on your lair waypoint.');return 1;}
     const l=G.lairs[0];if(c.hAll&&p.x==l.x&&p.y==l.y&&!(p.bag>0)){campWin();return 1;}}
@@ -3934,7 +3938,10 @@ const CAGE={x:13,y:12};var cChrSwap=0;
 function cRestoreChr(){if(!cChrSwap)return;cChrSwap=0;try{assignChars(false);}catch(e){}}
 /* campaign levels 1-15 are played as Diggler (in 15 Diggler is the one the Knight cages), whatever imp is picked; your colour stays */
 var DIGGLER_TO=15;
-function cForceDiggler(){const d=CHARS.findIndex(c=>c.n=='Diggler');if(CHR[0]===d)return;CHR[0]=d;BODY[0]=CHARS[d].body;NAMES[0]='Diggler';cChrSwap=1;try{IMP[0]=mkImpIcon(0);}catch(e){}}
+function cForceImp(nm){const d=CHARS.findIndex(c=>c.n==nm);if(d<0||CHR[0]===d)return;CHR[0]=d;BODY[0]=CHARS[d].body;NAMES[0]=nm;cChrSwap=1;try{IMP[0]=mkImpIcon(0);}catch(e){}}
+function cForceDiggler(){cForceImp('Diggler');}
+/* levels played as a set imp, whatever is picked (a generated level names it with imp:'...') */
+const cLvImp=lv=>lv<=DIGGLER_TO?'Diggler':(typeof CGEN!='undefined'&&CGEN[lv]&&CGEN[lv].imp)||null;
 function cSwapToSwoop(){const me=CHR[0],sw=CHARS.findIndex(c=>c.n=='Swoop');
   CHR[7]=me;COL[7]=COL[0];BODY[7]=BODY[0];NAMES[7]=NAMES[0];Object.assign(VAR[7],VAR[0]);
   CHR[0]=sw;BODY[0]=CHARS[sw].body;NAMES[0]='Swoop';cChrSwap=1;try{IMP[0]=mkImpIcon(0);IMP[7]=mkImpIcon(7);}catch(e){}}
@@ -4223,7 +4230,7 @@ try{cunlGrand();}catch(e){}
   const lv=impLockLv(Math.min(7,Math.max(0,S.ch|0)));if(lv)el.insertAdjacentHTML('afterbegin','<div id="implock" style="background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:bold;border-radius:8px;padding:6px 10px;margin-bottom:6px;text-align:center">&#128274; '+CHARS[S.ch|0].n+' is locked: clear campaign level '+lv+'</div>');};}
 function impBlock(){const lv=impLockLv(Math.min(7,Math.max(0,S.ch|0)));if(!lv)return false;cunlToast('&#128274; '+CHARS[S.ch|0].n+' is locked.<br>Clear campaign level '+lv+' to play as this imp.');return true;}
 for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEventListener('click',e=>{if(impBlock()){e.stopImmediatePropagation();e.preventDefault();}},true);}
-{const _sc=startCampaign;startCampaign=function(lv){if(lv>DIGGLER_TO&&impBlock())return;return _sc.apply(this,arguments);};}
+{const _sc=startCampaign;startCampaign=function(lv){if(!cLvImp(lv)&&impBlock())return;return _sc.apply(this,arguments);};}
 /* the win card names what this level unlocked, the first time it is cleared */
 {const _cw=campWin;campWin=function(){const lv=G&&G.camp,first=lv&&!G.over&&!campCleared(lv);_cw.apply(this,arguments);
   if(first&&cunlOn()){const c=cwEl.querySelector('#cwgo'),put=h=>{if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);};
@@ -4234,7 +4241,7 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 /* level 15 plays as Swoop: put your own imp back whenever the level ends or another game starts */
 {const _cf=campFail;campFail=function(){const r=_cf.apply(this,arguments);cRestoreChr();return r;};
  const _cw2=campWin;campWin=function(){const r=_cw2.apply(this,arguments);cRestoreChr();return r;};
- const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);if(lv<=DIGGLER_TO)cForceDiggler();return r;};
+ const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}return r;};
  const _ng=newGame;newGame=function(){cRestoreChr();return _ng.apply(this,arguments);};
  const _sm=showMenu;showMenu=function(){cRestoreChr();return _sm.apply(this,arguments);};}
 (function(){const BR=[[1,25],[26,50],[51,75],[76,100],[101,125]],BOSSL=new Set(BR.flatMap(([a])=>[a+9,a+14,a+19,a+24])),N=125,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['The Kingdom','#1c3317','#2f5a26'],['Crystal Deep','#151e33','#223557'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
