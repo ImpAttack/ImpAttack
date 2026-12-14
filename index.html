@@ -4468,7 +4468,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
   const stop=e=>{e.stopPropagation();e.preventDefault();};
   /* feedback for main-screen purchases: a refusal shows a message, and so does silence (an out-of-date server never answers) */
   window.srvToast=function(t){let d=document.getElementById('srvtoast');if(!d){d=document.createElement('div');d.id='srvtoast';d.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#3a1212;border:1px solid #ff6b4a;color:#ffd9cf;padding:9px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;max-width:86vw;text-align:center;box-shadow:0 4px 18px #000a';document.body.appendChild(d);}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',4200);};
-  const gsend=m=>{const r0=SRV.rx||0;srvSend(m);setTimeout(()=>{if((SRV.rx||0)===r0)srvToast(SRV.ws&&SRV.ws.readyState==1?'The server did not answer. It may be out of date or busy; try again in a moment.':'Not connected to the server. Reconnecting...');},2600);};
+  const gsend=m=>{const r0=SRV.rx||0;srvSend(m);setTimeout(()=>{if((SRV.rx||0)===r0)srvToast(SRV.ws&&SRV.ws.readyState==1?'The server did not answer. It may be out of date or busy; try again in a moment.':'Not connected to the server. Reconnecting...');},2600);};window.gsend=gsend;
   document.addEventListener('click',e=>{if(!SRV.acct||!SRV.prof)return;const t=e.target;if(!t.closest)return;
     const ldb=t.closest('[data-ld]');if(ldb){stop(e);gsend({ctl:'look',lc:+ldb.dataset.ld});return;}
     const pk=t.closest('#pick');
