@@ -5299,7 +5299,8 @@ function dcd(im,f){const g=()=>{try{f();}catch(e){}};try{if(im.decode){im.decode
 function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */
   /* decode the big sheet off the main thread first, so the first frame that draws it does not stall; and refresh the menu once for all eight sheets, not once each */
   dcd(im,()=>{DG.ok=true;if(!window.__ir)window.__ir=setTimeout(()=>{window.__ir=0;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}},150);});};im.onerror=()=>{DG.ok=false;};dgSrc(im,DG,'walk');DG.img=im;const dm=new Image();dm.onload=()=>{DG.dN=Math.round(dm.naturalWidth/128)-1;DG.dND=Math.round(dm.naturalHeight/128);dcd(dm,()=>{DG.dok=true;});};dgSrc(dm,DG,'dig');DG.dimg=dm;const km=new Image();km.onload=()=>{dcd(km,()=>{DG.kok=true;});};dgSrc(km,DG,'kick');DG.kimg=km;const tm_=new Image();tm_.onload=()=>{dcd(tm_,()=>{DG.tok=true;});};dgSrc(tm_,DG,'death');DG.timg=tm_;/* new 16-facing sheets (128 px): dig 12 frames, kick 10 frames, death 12 frames *//* arms-only digging sheet: 8 facings x 8 frames */}
-for(const n in DGDEF)dgLoad(dgOfName(n));
+/* the server's match engine never draws: skip the 32 big sheets (about 10 MB of AVIF), whose decoding without a GPU froze matches at the start. Game logic only uses the numbers in DGDEF. */
+if(!DED)for(const n in DGDEF)dgLoad(dgOfName(n));
 function dgFrame(DG,c,dir,fr,dx,dy,w,h){dir=((dir%DG.ND)+DG.ND)%DG.ND;c.drawImage(DG.img,fr*DG.S,dir*DG.S,DG.S,DG.S,dx,dy,w,h);}
 var DGSLOW=2.1;/* longer stride = slower leg cycle for the same ground speed */
 var DGBIG=1.25;/* all 3D characters are drawn 25% bigger in game */
