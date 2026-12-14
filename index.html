@@ -4219,12 +4219,13 @@ var CUNL_ONLINE=false;
 /* 5 zones of 25 levels: Dirt Caves 1-25, The Kingdom 26-50, Crystal Deep 51-75, Lava Forge 76-100, The Abyss 101-125.
    Dirt Caves unlocks a weapon every 5 levels from 10; each later zone unlocks 2 weapons (its levels 10 and 20) and an imp at its end. Sett is last. */
 const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,fungal_spores:35,disease:45,stalactite_rain:60,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
-  c:{Swoop:15,Grudge:25,Panzer:50,Galvic:75,Sett:125}};
+  c:{Swoop:15,Grudge:25,Skrrt:40,Panzer:50,Galvic:75,Glutt:100,Sett:125}};
+/* new players start with Diggler only. Skrrt and Glutt were added to the locks later: a save that already has one of them picked keeps it */
 function cunlOn(){if(typeof SRV!=='undefined'&&SRV.acct)return CUNL_ONLINE;return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
 function campCleared(lv){return !!(S.camp&&S.camp.done&&S.camp.done[lv]!==undefined);}
-function cunlGrand(){if(S.cgf)return S.cgf;const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
+function cunlGrand(){if(S.cgf){if(!S.cgf.v2){S.cgf.v2=1;try{const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(cn=='Skrrt'||cn=='Glutt')S.cgf.c[cn]=1;save();}catch(e){}}return S.cgf;}const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
   for(const k in CUNL.w)if((inv[k]|0)>0||(cap[k]|0)>0||sl.some(s=>s&&(s.main==k||s.sec==k)))g.w[k]=1;const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(CUNL.c[cn])g.c[cn]=1;}catch(e){}
-  S.cgf=g;try{save();}catch(e){}return g;}
+  g.v2=1;S.cgf=g;try{save();}catch(e){}return g;}
 function wLocked(k){const lv=CUNL.w[k];return !!lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().w[k];}
 function impLockLv(ci){const n=CHARS[ci]&&CHARS[ci].n,lv=CUNL.c[n];return lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().c[n]?lv:0;}
 function cunlFor(lv){const o=[];for(const k in CUNL.w)if(CUNL.w[k]==lv){const w=WEAPONS.find(x=>x.k==k);o.push((w?w.n:k)+' ('+(w&&w.t=='main'?'Primary':'Secondary')+')');}for(const n in CUNL.c)if(CUNL.c[n]==lv)o.push('the imp '+n);return o;}
