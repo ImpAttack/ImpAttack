@@ -34,9 +34,9 @@ const FREEPTS = 3; /* every new player starts with 3 free points */
 const LVMAX = 100, xpCum = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2);
 const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; return L; };
 const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
-const PCOST = { backspin: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
+const PCOST = { backspin: 2, lava_boots: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
-const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
+const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
 const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' || t.t == 'sec') cap[k] = -1; /* new players start with capacity 0 on primary and secondary weapons */
   return { v: 2, nc: 1, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' } }; }
@@ -61,7 +61,6 @@ function clean(p) {
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
     let over = spentOf(o) - (levelOf(o.xp) - 1 + FREEPTS);
     for (const [k, t] of ITEM) { while (over > 0 && isPtUp(t) && o.inv[k] > 0) { o.inv[k]--; over -= pcost(k); if (!o.inv[k]) delete o.inv[k]; } }
-    for (const k in o.bp) { if (over <= 0) break; delete o.bp[k]; over--; o.cap[k] = -1; o.inv[k] = 0; delete o.inv[k]; }
     for (const [k, t] of ITEM) { while (over > 0 && isWeapon(t) && o.cap[k] > 0) { o.cap[k]--; over--; if (!o.cap[k]) delete o.cap[k]; if ((o.inv[k] || 0) > 1 + (o.cap[k] || 0)) o.inv[k] = 1 + (o.cap[k] || 0); } }
   }
   const cs = s => { const r = {}; for (const ty of ['main', 'sec', 'buff']) { const k = s && s[ty]; const it = ITEM.get(k); if (it && it.t == ty) r[ty] = k; } return r; };
@@ -154,7 +153,7 @@ function alloc(id, ty, k, d) {
   const avail = levelOf(p.xp) - 1 + FREEPTS - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
-    if (d > 0 && cur < 0) { if (avail < 1) return { err: 'No level points left.' }; delete p.cap[k]; (p.bp = p.bp || {})[k] = 1; } /* from capacity 0 to 1 costs a point */
+    if (d > 0 && cur < 0) { delete p.cap[k]; (p.bp = p.bp || {})[k] = 1; } /* the grey diamond (capacity 0) is free */
     else if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (1 + cur >= t.cap) return { err: 'Already at the highest capacity.' }; p.cap[k] = cur + 1; }
     else if (cur == 0) { if (t.t == 'buff' || t.cap < 2) return { err: 'This weapon always keeps capacity 1.' }; if ((p.inv[k] || 0) > 0) return { err: 'You hold some of it. Sell or use it first.' }; p.cap[k] = -1; if (p.bp) delete p.bp[k]; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if ((p.inv[k] || 0) > cur) return { err: 'You hold more of it than that. Use some first.' }; if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }

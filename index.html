@@ -239,8 +239,6 @@ body:has(#menu.hide) #bgfx{display:none}
 #menu.ph #impw{margin-bottom:-44px}
 #menu.ph #impcard{position:relative;z-index:3;pointer-events:none}
 #menu.ph #impcard [data-pk],#menu.ph #impcard [data-ld],#menu.ph #impcard [data-ch],#menu.ph #impcard button,#menu.ph #impcard select{pointer-events:auto}
-@media (max-width:520px),(max-height:520px){#menu.ph:not([data-tab=match]) #acctbar{display:none}}
-#menu.ph[data-tab=match] #acctbar{order:0}
 #musb{position:fixed;top:6px;right:6px;z-index:60;width:42px;height:42px;padding:0;border-radius:8px;border:2px solid #050303;background:linear-gradient(#3a2a22,#17100c);box-shadow:inset 0 0 0 1px #86715f,0 0 10px rgba(255,80,20,.25);cursor:pointer;display:none;align-items:center;justify-content:center}
 body:has(#menu:not(.hide)) #musb{display:flex}
 #musb svg{width:26px;height:26px}#musb .x{display:none}#musb.off .w{display:none}#musb.off .x{display:block}
@@ -342,7 +340,7 @@ const VAR=Array.from({length:8},()=>({sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0})),CHR=
 const SP=[[1,1],[39,33],[39,1],[1,33],[20,1],[20,33],[1,17],[39,17]];
 const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const KEYS=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',b:'Space',f:'KeyE',c:'KeyQ',z:'ShiftLeft',w:'Digit2'},{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',b:'Enter',f:'Slash',c:'Period',z:'ShiftRight',w:''}];
-const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'}];
+const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'},{k:'lava_boots',n:'Lava Boots',c:0,d:'Costs 2 level points. When you step onto lava you become immune for 5 seconds and can walk on it. Then 5 seconds of cooldown.'}];
 const WEAPONS=[
  {k:'cave_in',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. 1 second cooldown.'},
  {k:'word_of_power',t:'sec',n:'Word of Power',c:200,d:'Five delayed bursts in a cross pattern. 5 second cooldown.'},
@@ -398,21 +396,21 @@ WEAPONS.push(
 const ITEMS=UPG.concat(WEAPONS);
 const BUFF={haste:p=>p.spd>0,stoneskin:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,flesh_mushroom:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,silent_creeper:p=>p.cr>0},BUFFCD=4;
 WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{silent_creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
-const CD={call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2},CAP={backspin:1,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
+const CD={call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2},CAP={backspin:1,lava_boots:1,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
 /* ---- XP, level points, weapon capacity ---- */
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
 function capP(i,k){const t=WEAPONS.find(w=>w.k==k);if(!t||t.t=='base')return capOf(k);const e=((((typeof S!=='undefined'&&S.cap)||[])[i])||{})[k]|0;return Math.min(capOf(k),1+e);}
 var SELLF=.75; /* selling gives back 75% of the price (you lose 25%) */
 const sellP=t=>Math.floor(t.c*SELLF);
-var PCOST={backspin:2};const pcost=k=>PCOST[k]||1;
-function ptsSpent(i){let n=0;for(const w of WEAPONS)if(w.t!='base')n+=Math.max(0,((((S.cap||[])[i])||{})[w.k])|0)+((((S.bp||[])[i])||{})[w.k]?1:0);for(const u of UPG)if(PTUP(u.k))n+=(((S.inv[i]||{})[u.k])|0)*pcost(u.k);return n;}
+var PCOST={backspin:2,lava_boots:2};const pcost=k=>PCOST[k]||1;
+function ptsSpent(i){let n=0;for(const w of WEAPONS)if(w.t!='base')n+=Math.max(0,((((S.cap||[])[i])||{})[w.k])|0)+0;for(const u of UPG)if(PTUP(u.k))n+=(((S.inv[i]||{})[u.k])|0)*pcost(u.k);return n;}
 var FREEPTS=3; /* every new player starts with 3 free points */
 function dia(n,mx,base){const sl=Math.min(5,mx==null?5:mx);if(sl<1)return '';const full=mx!=null&&n>=mx;let h='<span class="dia">';for(let j=0;j<sl;j++){const red=n>5+j,on=n>j;let c=full?'o':red?'r':(base&&j==0)?'g':on?'f':'',ch=(full||on||(c=='g'&&n>0))?'\u25C6':'\u25C7';h+='<i class="'+c+'">'+ch+'</i>';}return h+'</span>';}
 const BDI='<span class="bd">\u25C6</span>';
 function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1+FREEPTS-ptsSpent(i);}
 function allocLocal(i,ty,k,d){const t=ITEMS.find(x=>x.k==k);if(!t)return;S.cap=S.cap||[];const cap=S.cap[i]||(S.cap[i]={});S.inv[i]=S.inv[i]||{};d=d>0?1:-1;const free=ptsFree(i);
-  if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(cur<0){if(free<1)return;delete cap[k];(S.bp=S.bp||[])[i]=S.bp[i]||{};S.bp[i][k]=1;}else{if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}}else{if(cur<0)return;if(cur==0){if(t.t=='buff'||capOf(k)<2||(S.inv[i][k]||0)>0)return;cap[k]=-1;if(S.bp&&S.bp[i])delete S.bp[i][k];}else{if((S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}}
+  if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(cur<0){delete cap[k];(S.bp=S.bp||[])[i]=S.bp[i]||{};S.bp[i][k]=1;}else{if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}}else{if(cur<0)return;if(cur==0){if(t.t=='buff'||capOf(k)<2||(S.inv[i][k]||0)>0)return;cap[k]=-1;if(S.bp&&S.bp[i])delete S.bp[i][k];}else{if((S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}}
   else if(ty=='up'){if(!PTUP(k))return;const cur=S.inv[i][k]||0;if(d>0){if(free<pcost(k)||cur>=capOf(k))return;S.inv[i][k]=cur+1;}else{if(cur<1)return;if(cur==1)delete S.inv[i][k];else S.inv[i][k]=cur-1;}}
   save();}
 function xpBarHtml(i){const xp=((S.xp||[])[i])|0,L=lvlOf(xp),a=xpCum(L),b=L>=100?a:xpCum(L+1),pc=L>=100?100:Math.round((xp-a)/(b-a)*100),fr=ptsFree(i);
@@ -841,6 +839,7 @@ ICD.drain_life=c=>{Ec(c,24,44,13,3,'rgba(0,0,0,.3)');const gr=c.createLinearGrad
 ICD.meteor=c=>{c.strokeStyle='rgba(255,150,40,.6)';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(4,4);c.lineTo(24,24);c.stroke();c.strokeStyle='rgba(255,220,120,.7)';c.lineWidth=4;c.beginPath();c.moveTo(8,3);c.lineTo(26,21);c.stroke();const gr=c.createRadialGradient(31,31,2,31,31,13);gr.addColorStop(0,'#c9885a');gr.addColorStop(1,'#4a2a18');c.fillStyle=gr;c.strokeStyle='#2a140a';c.lineWidth=1.5;c.beginPath();c.arc(31,31,12,0,7);c.fill();c.stroke();c.fillStyle='rgba(0,0,0,.3)';for(const[x,y,r]of[[27,28,3],[35,34,2.4],[33,26,1.8]]){c.beginPath();c.arc(x,y,r,0,7);c.fill();}};
 ICD.sight_of_evil=c=>{Ec(c,24,26,20,12,'#f4ecd8');c.strokeStyle='#3a1a1a';c.lineWidth=1.8;c.beginPath();c.moveTo(3,24);c.quadraticCurveTo(24,4,45,24);c.quadraticCurveTo(24,44,3,24);c.stroke();const gr=c.createRadialGradient(24,24,1,24,24,9);gr.addColorStop(0,'#ff4a2a');gr.addColorStop(1,'#a01010');c.fillStyle=gr;c.beginPath();c.arc(24,24,9,0,7);c.fill();c.fillStyle='#000';c.beginPath();c.ellipse(24,24,2.6,7,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.arc(21,20,1.8,0,7);c.fill();};
 ICD.spike_trap=c=>{Ec(c,24,40,19,5,'rgba(0,0,0,.35)');c.fillStyle='#6a6e78';c.strokeStyle='#2a2d33';c.lineWidth=1.4;c.fillRect(6,34,36,6);c.strokeRect(6,34,36,6);for(let k=0;k<5;k++){const x=9+k*7.5;const gr=c.createLinearGradient(x-4,0,x+4,0);gr.addColorStop(0,'#cfd3da');gr.addColorStop(1,'#7a7f8a');c.fillStyle=gr;c.beginPath();c.moveTo(x-4,34);c.lineTo(x,10+(k%2)*5);c.lineTo(x+4,34);c.closePath();c.fill();c.stroke();}};
+ICD.lava_boots=c=>{Ec(c,24,43,17,3.5,'rgba(0,0,0,.35)');Pc(c,[12,8,28,8,29,28,40,34,41,41,10,41,10,30],'#5a3a22');Pc(c,[12,8,28,8,28,16,12,16],'#7a4f2e');c.fillStyle='#ff6a1f';c.fillRect(10,38,31,4);c.fillStyle='#ffd23f';c.fillRect(13,39,6,2);c.fillRect(24,39,6,2);c.fillStyle='#ff9a3c';c.beginPath();c.moveTo(20,28);c.quadraticCurveTo(24,18,26,26);c.quadraticCurveTo(29,22,29,30);c.lineTo(20,30);c.fill();};
 ICD.backspin=c=>{Ec(c,24,41,17,4,'rgba(0,0,0,.3)');Ec(c,22,29,13,12,'#2b2f3a');Ec(c,18,24,5,4,'rgba(255,255,255,.22)');
   c.strokeStyle='#d9c08a';c.lineWidth=3;c.beginPath();c.moveTo(26,17);c.quadraticCurveTo(30,11,35,8);c.stroke();Ec(c,36,7,3,3,'#ffd23f');
   c.strokeStyle='#7df9ff';c.lineWidth=3.2;c.lineCap='round';c.beginPath();c.arc(24,27,19,-.35,1.2);c.stroke();c.fillStyle='#7df9ff';c.beginPath();c.moveTo(24,50-3);c.lineTo(15,40);c.lineTo(26,38);c.closePath();c.fill();
@@ -1432,11 +1431,13 @@ function armCycle(p){p.lc=((p.lc|0)+1)%3;const s=p.lo[p.lc];p.sel=s;const v=(S.i
   for(const c in s){const k=s[c];if(k&&p.carry[k]===undefined){const n=c=='buff'?capP(p.i,k):Math.min(capP(p.i,k),v[k]||0);p.ammo[k]=p.load[k]=p.carry[k]=n;}}
   const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:'-';};note(p.x,p.y,'Loadout '+(p.lc+1)+': '+nm(s.main)+' / '+nm(s.sec)+' / '+nm(s.buff),'#ff8a7a');try{armSfx(p.x,p.y);}catch(e){}}
 function cycleBase(p){if(!p)return;if(armOn(p)){armCycle(p);return;}p.base=p.base=='slap'?'bomb':'slap';note(p.x,p.y,p.base=='slap'?'Base: Slap':'Base: Bomb','#ffd23f');}
+function hasLB(p){return p&&p.human&&((S.inv[p.i]||{}).lava_boots>0);}
+function lbTry(p){if(!hasLB(p))return false;if(p.lbT>0)return true;if(p.lbCd>0)return false;p.lbT=5;note(p.x,p.y,'Lava Boots!','#ff9a3c');sfx('rage',p.x,p.y,true);return true;}
 function hasBack(p){return p&&p.human&&((S.inv[p.i]||{}).backspin>0)&&!(S.bsOff&&S.bsOff[p.i]);}
 function flLvl(i){const o=Math.min(CAP.fat_leg,(S.inv[i]||{}).fat_leg||0),c=S.flSel&&S.flSel[i];return c==null?o:Math.max(0,Math.min(o,c));}
 function bsBtn(i,t){if(t.k=='fat_leg'&&((S.inv[i]||{}).fat_leg>0)){const o=S.inv[i].fat_leg;return '<span class="flsel">Active level: <button data-fl="-1:'+i+'">-</button> <b>'+flLvl(i)+'</b> / '+o+' <button data-fl="1:'+i+'">+</button></span>';}return t.k=='backspin'&&((S.inv[i]||{}).backspin>0)?'<button data-bs="'+i+'">'+((S.bsOff&&S.bsOff[i])?'Equip':'Equipped - click to unequip')+'</button>':'';}
 document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('[data-fl]');if(f){const[d,pi]=f.dataset.fl.split(':').map(Number);S.flSel=S.flSel||[null,null];S.flSel[pi]=Math.max(0,Math.min(S.inv[pi].fat_leg||0,flLvl(pi)+d));try{save();}catch(x){}try{shop();renderLair();}catch(x){}return;}const b=e.target.closest&&e.target.closest('[data-bs]');if(!b)return;const i=+b.dataset.bs;S.bsOff=S.bsOff||[0,0];S.bsOff[i]=S.bsOff[i]?0:1;try{save();}catch(x){}try{shop();renderLair();}catch(x){}});
-function baseUse(p){if(hasBack(p)){const sb=G.bombs.find(b=>b.sl&&(b.sl.kb===p||b.sl.ig===p));if(sb){sb.sl=null;sb.ox=sb.oy=0;note(p.x,p.y,'Backspin!','#7df9ff');sfx('stone',sb.x,sb.y,false);return;}}if(p.base=='slap'){if(!p.alive||G.over||p.chk>0||p.dash||p.ug||p.sc>0)return;if(slapHit(p))p.sc=CD.slap;return;}if(!kick(p))place(p);}
+function baseUse(p){if(hasBack(p)){const sb=G.bombs.find(b=>b.sl&&(b.sl.kb===p||b.sl.ig===p));if(sb){sb.sl=null;sb.ox=sb.oy=0;note(p.x,p.y,'Backspin!','#7df9ff');sfx('stone',sb.x,sb.y,false);return;}}if(p.base=='slap'){if(!p.alive||G.over||p.chk>0||p.dash||p.ug)return;if(kick(p))return;if(p.sc>0)return;if(slapHit(p))p.sc=CD.slap;return;}if(!kick(p))place(p);}
 /* Human imps carry a limited bomb stock (bsup): placing uses one, exploding gives nothing back; only the Workshop refills it, up to the capacity (max, 5 at most). */
 const bcap=p=>Math.min(5,p.max),bleft=p=>p.bsup!==undefined?p.bsup:Math.max(0,p.max-p.bombs);
 function bombOut(p){if(p.human&&p.base=='bomb'&&!G.camp&&!G.hold){p.base='slap';note(p.x,p.y,'Out of bombs: Slap','#ffd23f');}}
@@ -1573,10 +1574,15 @@ function slugHop(b){const c=[];
 function detonate(bx,by,r,d,pi,o,big,lava,tier){if(lava)lavaSfx(bx,by);else sfx('boom',bx,by,big);
   for(const[x,y]of blast(bx,by,r,pi,o)){
     let dd=d;if(tier){const di=Math.max(Math.abs(x-bx),Math.abs(y-by));dd=d/40*20*(di<=1?3:di==2?2:1)*(G.grid[y][x]==2||G.grid[y][x]==3?2:1);}
+    const di0=tier?Math.max(Math.abs(x-bx),Math.abs(y-by)):0;
+    if(di0>0){(G.fq=G.fq||[]).push({w:di0*.07,x,y,d,dd,o});continue;}
     G.fl.push({x,y,t:.4,o,d});
     if(G.grid[y][x]>=2){hit(x,y,dd,o);
       }
     const q=bombAt(x,y);if(q)q.t=0;}}
+/* blast rings: tiles further from the centre light up a moment later (called every update) */
+function fqStep(dt){const q=G.fq;if(!q||!q.length)return;const keep=[];for(const e of q){if((e.w-=dt)>0){keep.push(e);continue;}
+  const x=e.x,y=e.y;G.fl.push({x,y,t:.4,o:e.o,d:e.d});if(G.grid[y][x]>=2)hit(x,y,e.dd,e.o);const b=bombAt(x,y);if(b)b.t=0;}G.fq=keep;}
 function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p.w],inv=p.ammo;if(!(inv[w.k]>0)||(p.cdw&&p.cdw[w.k]>0)||(CH[w.k]&&(p.chg&&p.chg[w.k]!==undefined?p.chg[w.k]:CH[w.k])<=0))return;let ok=false;
   if(w.k=='cave_in'){ok=caveIn(p);}
   else if(w.k=='word_of_power'){for(const[ox,oy]of[[0,0],[2,0],[-2,0],[0,2],[0,-2]]){const x=p.x+ox,y=p.y+oy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!bombAt(x,y)){G.bombs.push({x,y,ox:(Math.random()-.5)*.6,oy:(Math.random()-.5)*.6,t:1.8+Math.random()*.8,r:p.r,free:1,o:p});ok=true;}}}
@@ -1624,6 +1630,7 @@ function slot(p,cat){if(!p.sel||G.over)return;if(p.dash)return;if(p.ug){if(cat==
 function lavaDz(){const n=G.lv.length,gl=G.gl;if(!G._lz||G._lzn!==n||G._lzg!==gl||G._lzv!==G.lv){const z=new Set(gl||[]);for(const l of G.lv)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)z.add((l[0]+dx)+','+(l[1]+dy));G._lz=z;G._lzn=n;G._lzg=gl;G._lzv=G.lv;}return G._lz;}
 function danger(extra){const s=new Set((G.lv&&G.lv.length)||(G.gl&&G.gl.size)?lavaDz():undefined);
   for(const b of G.bombs.concat(extra||[]))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o))s.add(x+','+y);
+  if(G.fq)for(const e of G.fq)s.add(e.x+','+e.y);
   for(const r of G.prj)for(let k=0;k<=4;k++)s.add((r.x+r.dx*k)+','+(r.y+r.dy*k));
   for(const f of G.fl)s.add(f.x+','+f.y);for(const m of G.mines.concat(G.traps))s.add(m.x+','+m.y);
   if(G.elecAny)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.elec[y][x]>0)s.add(x+','+y);
@@ -1805,10 +1812,11 @@ function update(dt){
     const nx=b.x+b.sl.dx,ny=b.y+b.sl.dy;
     if(G.grid[ny][nx]===0&&!G.water[ny][nx]&&bombStrike(b,nx,ny)){b.sl=null;continue;}
     if(G.grid[ny][nx]===0&&G.water[ny][nx]){G.bombs=G.bombs.filter(q=>q!==b);if(!b.free&&b.o)b.o.bombs--;try{note(nx,ny,'Splash!','#7fc8ff');sfx('stone',nx,ny,false);}catch(e){}continue;}
+    {const hb=G.grid[ny][nx]===0&&!G.water[ny][nx]?bombAt(nx,ny):null;if(hb&&hb!==b&&!hb.sl){hb.sl={dx:b.sl.dx,dy:b.sl.dy,n:3,cd:0,kb:b.sl.kb,ig:b.sl.ig};note(nx,ny,'Bump!','#ffd23f');sfx('stone',nx,ny,false);b.sl=null;continue;}}
     if(G.grid[ny][nx]!==0||G.water[ny][nx]||bombAt(nx,ny)||G.ps.some(q=>q!==b.sl.ig&&q!==b.sl.kb&&q.alive&&!q.ug&&q.x==nx&&q.y==ny)||G.prj.some(r=>r.x==nx&&r.y==ny)||(b.sl.dx&&b.sl.dy&&!diagOK(b.x,b.y,b.sl.dx,b.sl.dy))){b.sl=null;continue;}
     b.x=nx;b.y=ny;if(--b.sl.n<=0)b.sl=null;}
   for(const b of G.bombs.slice()){b.t-=dt;if(b.t<=0&&G.bombs.includes(b))explode(b);}
-  G.fl=G.fl.filter(f=>(f.t-=dt)>0);G.bolts=G.bolts.filter(b=>(b.t-=dt)>0);G.notes=G.notes.filter(n=>(n.t-=dt)>0);
+  fqStep(dt);G.fl=G.fl.filter(f=>(f.t-=dt)>0);G.bolts=G.bolts.filter(b=>(b.t-=dt)>0);G.notes=G.notes.filter(n=>(n.t-=dt)>0);
   for(const m of G.mines.slice()){m.arm-=dt;if(m.arm>0)continue;
     if(G.ps.some(p=>p.alive&&!p.ug&&p!==m.o&&p.x==m.x&&p.y==m.y)||bossAt(m.x,m.y)){G.mines=G.mines.filter(q=>q!==m);detonate(m.x,m.y,2,60,1,m.o,true,true);try{lavaPool(m.x,m.y,m.o);}catch(e){}}}
   for(const t of G.traps.slice()){t.cd-=dt;if(t.cd>0)continue;
@@ -1843,6 +1851,7 @@ function update(dt){
       else{p.dash=null;p.cd=.1;}}}
     if(p.ug){p.ug.t-=dt;if(p.ug.t<=0)burrowFail(p);}
     let f=null;for(const q of G.fl)if(q.x==p.x&&q.y==p.y&&(!f||(q.d||40)>(f.d||40)))f=q;
+    if(f&&f.nv&&lbTry(p))f=null;
     if(f&&p.inv<=0&&!p.ug&&(!G.water[p.y][p.x]||f.c==='rgba(110,210,80,.6)')){
       if(p.sh>0){p.sh--;p.inv=1;}
       else{p.hp-=(f.d||40)*(p.prt>0?.5:1);p.inv=.8;if(p.hp>0)hurtSfx(p);if(p.hp<=0){kill(p,f.o);continue;}}}
@@ -1876,10 +1885,10 @@ function update(dt){
   if(!G.over){const pt=Math.ceil(G.time);G.time-=dt;const nt=Math.ceil(G.time);
     if(nt<pt&&(nt==30||(nt<=10&&nt>=1))){const l=listener();sfx('tele',l.x,l.y,true);}}
   const tOut=G.time<=0,noTr=G.tr.length==0;
-  if(!G.over&&!G.camp&&((G.ps.filter(inGame).length<=1&&G.fl.length==0)||G.ps.every(p=>!inGame(p))||tOut||noTr)){
+  if(!G.over&&!G.camp&&((G.ps.filter(inGame).length<=1&&G.fl.length==0&&!(G.fq&&G.fq.length))||G.ps.every(p=>!inGame(p))||tOut||noTr)){
     G.over=true;const sm=applySteals();let w=G.ps.find(inGame),why='';
     G.ps.forEach(p=>{p.pen=0;if(!inGame(p)){p.pen=Math.floor(Math.max(0,p.cash)/2);p.cash-=p.pen;if(p.pen>0)note(p.x,p.y,'Fully dead: -$'+p.pen,'#ff6b6b');}});
-    if(G.ps.filter(inGame).length>1){const live=G.ps.filter(inGame),top=Math.max(...live.map(p=>p.cash)),ws=live.filter(p=>p.cash===top);w=ws.length==1?ws[0]:null;why=(tOut?'Time is up. ':'All treasure is gone. ')+(w?'Most cash: $'+top+'. ':'Tied on cash. ');}
+    if(G.ps.filter(inGame).length>1){const live=G.ps.filter(inGame),top=Math.max(...live.map(p=>p.cash)),ws=live.filter(p=>p.cash===top);w=ws.length==1?ws[0]:null;why=(tOut?(G.lvEnd?'Lava overran the map. ':'Time is up. '):'All treasure is gone. ')+(w?'Most cash: $'+top+'. ':'Tied on cash. ');}
     let m=why+(w?NAMES[w.i]+' (Player '+(w.i+1)+') wins!':why?'It is a draw.':'Draw - nobody survived.')+sm;
     if(w&&!G.camp)xpAdd(w,100);
     G.ps.filter(p=>p.human).forEach(p=>{const e=p.cash+(p===w?200:0);S.w[p.i]+=e;if(!(typeof SRV!=='undefined'&&SRV&&SRV.acct)&&!G.camp){S.xp=S.xp||[];const _x=p.xpe|0;S.xp[p.i]=(S.xp[p.i]|0)+_x;p.xpg=_x;}for(const k in p.carry)S.inv[p.i][k]=Math.max(0,(S.inv[p.i][k]||0)-p.carry[k]+(p.ammo[k]||0));m+=' P'+(p.i+1)+' earned $'+e+'.'+(p.pen>0?' (Fully dead: half of your banked cash, $'+p.pen+', was lost.)':'')+(p.bag>0?' ($'+p.bag+' left in the bag was lost.)':'');});
@@ -2513,7 +2522,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
     body='<div class="row">'+UPG.map(t=>PTUP(t.k)?card(t,al('up',t.k,own(t.k),capOf(t.k))+bsBtn(i,t)):card(t,'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>'+bsBtn(i,t))).join('')+'</div>';}
   else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
-    const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k),z0=t.t=='buff'||capOf(t.k)<2;return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(capP(i,t.k),capOf(t.k),1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<0||(cu==0&&(z0||own1>0))||(cu>0&&own1>cu)?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(cu<0?(ptsFree(i)<1?' disabled':''):(ptsFree(i)<1||cu>=mx?' disabled':''))+'>+</button></span>';};
+    const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k),z0=t.t=='buff'||capOf(t.k)<2;return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(capP(i,t.k),capOf(t.k),1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<0||(cu==0&&(z0||own1>0))||(cu>0&&own1>cu)?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(cu<0?'':(ptsFree(i)<1||cu>=mx?' disabled':''))+'>+</button></span>';};
     body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
   pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;}
@@ -3189,6 +3198,12 @@ function drawSpeedBar(p,y){const h=11,col={gold:'#e8b923',blue:'#3d8fe0',red:'#e
     if(si.buff&&gw>0){g.save();g.beginPath();g.rect(0,y,gw,h);g.clip();g.fillStyle='rgba(185,255,190,.6)';g.fillRect(0,y,gw,h);g.fillStyle='rgba(255,255,255,.35)';for(let sx=-20+(t*40)%20;sx<gw;sx+=20){g.beginPath();g.moveTo(sx,y+h);g.lineTo(sx+8,y);g.lineTo(sx+14,y);g.lineTo(sx+6,y+h);g.fill();}g.restore();}
     g.textAlign='left';g.font='bold 9px sans-serif';g.fillStyle='#fff';g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=2;const lb='P'+(p.i+1)+' SPEED '+Math.round(si.net*100)+'%'+(si.buff?'  BUFF':'');g.strokeText(lb,6,y+8.8);g.fillText(lb,6,y+8.8);}
   g.strokeStyle='rgba(120,135,160,.5)';g.lineWidth=1;g.strokeRect(.5,y+.5,VW-1,h-1);}
+/* when lava has cut every living imp off inside its own lair, the match ends after 10 seconds */
+function lavaTrapCheck(){const al=G.ps.filter(p=>p.alive&&inGame(p));if(!al.length)return;
+  for(const p of al){const seen=new Set([p.x+','+p.y]);let q=[[p.x,p.y]],out=!inLair(p.x,p.y)&&!(G.lava[p.y]&&G.lava[p.y][p.x]);
+    while(q.length&&!out){const nq=[];for(const[x,y]of q)for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(seen.has(k)||!G.grid[ny]||G.grid[ny][nx]===undefined)continue;const v=G.grid[ny][nx];if(v!==0&&v!==2&&v!==3)continue;if(G.lava[ny]&&G.lava[ny][nx])continue;seen.add(k);if(!inLair(nx,ny)){out=true;break;}nq.push([nx,ny]);}q=nq;}
+    if(out)return;}
+  G.lvEnd=true;if(G.time>10)G.time=10;evBanner('LAVA HAS OVERRUN THE MAP','Everyone is trapped. Match ends in 10 seconds','#ff9a3c');}
 function evUpdate(dt){if(!G||G.over||G.camp)return;
   if(!G.evPlan)evInit();
   G.clk+=dt;const el=G.tmax-G.time;
@@ -3196,8 +3211,10 @@ function evUpdate(dt){if(!G||G.over||G.camp)return;
   while(G.subPlan&&G.subPlan.length&&el>=G.subPlan[0].at){const e=G.subPlan.shift();if(!(e.k=='trem'&&G.trem))evStart(e.k);}
   if(G.evb){G.evb.t-=dt;if(G.evb.t<=0)G.evb=null;}
   gasUpdate(dt);
+  if(G.lv.length&&!G.lvEnd){G.lvChk=(G.lvChk||0)-dt;if(G.lvChk<=0){G.lvChk=1;lavaTrapCheck();}}
   for(const k of['lava','wsp'])if(G.spT[k]>=0){G.spT[k]-=dt;if(G.spT[k]<=0){spreadSp(k);G.spT[k]+=2;}}
-  if(G.lv.length)for(const p of G.ps)if(p.alive&&!p.ug&&G.lava[p.y]&&G.lava[p.y][p.x]){note(p.x,p.y,'Burned!','#ff7a2e');sfx('boom',p.x,p.y,false);kill(p,null);}
+  for(const p of G.ps){if(p.lbT>0){p.lbT-=dt;if(p.lbT<=0){p.lbT=0;p.lbCd=5;}}else if(p.lbCd>0)p.lbCd=Math.max(0,p.lbCd-dt);}
+  if(G.lv.length)for(const p of G.ps)if(p.alive&&!p.ug&&G.lava[p.y]&&G.lava[p.y][p.x]&&!lbTry(p)){note(p.x,p.y,'Burned!','#ff7a2e');sfx('boom',p.x,p.y,false);kill(p,null);}
   if(G.lv.length)for(const b of G.bosses||[])if(b.alive&&G.lava[b.y][b.x]){b.hp=0;b.alive=false;b.dead=2.5;note(b.x,b.y,'Knight swallowed by lava!','#ff7a2e');sfx('boom',b.x,b.y,true);}
   if(G.vents.length){for(const p of G.ps)if(p.stm>0)p.stm-=dt;for(const b of G.bosses||[])if(b.stm>0)b.stm-=dt;
     for(const v of G.vents){if(G.grid[v.y][v.x]!==0||G.lava[v.y][v.x]||(G.clk+v.ph)%4<2.6)continue;
@@ -3760,7 +3777,7 @@ function mWander(m,dt,spd){m.wt=(m.wt||0)-dt;const stuck=m.mvd!==undefined&&m.wa
 
 /* ======== § ACCOUNT-BOUND UPGRADES ======== */
 var ACC=null,ACCST='local',ACCLAST='';
-var PERMK=['bomb','range','shield','fat_leg','backspin'];
+var PERMK=['bomb','range','shield','fat_leg','backspin','lava_boots'];
 function permObj(){const v=S.inv[0]||{},o={};for(const k of PERMK)o[k]=v[k]||0;return o;}
 function accText(){return ACCST=='bound'?'✔ Saved to your Claude account. Your upgrades follow you on any device.':ACCST=='syncing'?'Connecting to your Claude account...':'Saved on this device only. Open the game signed in to Claude to bind upgrades to your account.';}
 function accShow(){const el=document.getElementById('accnote');if(el)el.textContent=accText();}
@@ -4406,14 +4423,24 @@ if(!NOGATE){(function(){
     else if(SRV.busy)h+='<div style="color:#ffd23f;margin:8px 0">One moment...</div>';
     else h+='<input id="gu" placeholder="name" maxlength="16" autocomplete="username"><input id="gp" type="password" placeholder="password" autocomplete="current-password"><div><button data-g="login">Sign in</button><button data-g="reg">Create account</button></div><div style="margin-top:10px;font-size:12px;color:#c8b49a">New here? Pick a name and password and press Create account. There is no email, so write your password down.</div>';
     return h+'</div>';}
-  function barHtml(){const P=SRV.prof;return SRV.acct&&P?'<span>Signed in as <b style="color:#7dff9a">'+SRV.acct.name+'</b> &nbsp; <b style="color:#ffd23f">$'+P.w+'</b></span><button data-g="shop">Shop &amp; look</button><button data-g="out">Sign out</button>':'';}
+  function barHtml(){const P=SRV.prof;return SRV.acct&&P?'<button class="acn" data-g="menu">'+SRV.acct.name.replace(/[<>&]/g,'')+' <span>&#9662;</span></button><div class="acd"><button data-g="shop">Shop &amp; look</button><button data-g="out">Sign out</button></div>':'';}
   gate.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const a=b.dataset.g;
     if(a=='retry'){lastTry=0;return;}if(a=='offline'){try{location.search='?nogate=1';}catch(e){location.href=location.pathname+'?nogate=1';}return;}
     const n=(document.getElementById('gu')||{}).value||'',p=(document.getElementById('gp')||{}).value||'';
     if(!n.trim()||!p){SRV.err='Type a name and a password.';gkey='';return;}
     SRV.err='';SRV.busy=1;gkey='';srvSend({ctl:a=='reg'?'register':'login',name:n.trim(),pass:p});});
   gate.addEventListener('keydown',e=>{if(e.key=='Enter'){const b=gate.querySelector('[data-g=login]');if(b)b.click();}});
+  {const cs=document.createElement('style');cs.textContent=`#acctbar{position:fixed;top:8px;right:56px;z-index:61;display:none;margin:0;padding:0;border:0;background:none;box-shadow:none}
+#acctbar .acn{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 10px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #b3342c;border-radius:8px;background:linear-gradient(#3a1512,#1d0a09);color:#7dff9a;font-weight:bold;font-size:13px;cursor:pointer}
+#acctbar .acn span{color:#c9b9a8;font-size:11px}
+#acctbar .acd{display:none;position:absolute;right:0;top:100%;margin-top:3px;min-width:140px;padding:4px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #b3342c,0 6px 16px rgba(0,0,0,.6);border-radius:8px;background:#1d0a09}
+#acctbar.open .acd{display:block}
+#acctbar .acd button{display:block;width:100%;margin:2px 0;text-align:left}
+body:has(#menu.hide) #acctbar{display:none!important}
+@media (max-width:830px){#acctbar{top:58px;right:14px}#menu.ph .walv{margin-top:30px!important}}`;document.head.appendChild(cs);
+  document.addEventListener('click',e=>{if(!bar.contains(e.target))bar.classList.remove('open');},true);}
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;
+    if(b.dataset.g=='menu'){bar.classList.toggle('open');return;}bar.classList.remove('open');
     if(b.dataset.g=='shop'){SRV.view='shop';SRV.shopErr='';onlRender();document.getElementById('onl').classList.add('on');}
     if(b.dataset.g=='out')onlAct('srvout');});
   /* Start = solo match on the server (so earnings can't be faked). Campaign waits until it runs on the server too. */
