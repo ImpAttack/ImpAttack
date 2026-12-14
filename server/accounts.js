@@ -40,7 +40,36 @@ const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
 const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
 const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' || t.t == 'sec') cap[k] = -1; /* new players start with capacity 0 on primary and secondary weapons */
-  return { v: 2, nc: 1, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' } }; }
+  return { v: 2, nc: 1, newc: 1, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' }, camp: campFresh() }; }
+/* ---- CAMPAIGN on the account ----
+   Levels run on the server (the room's headless game page); this file keeps each account's record: done[lv] = best gold, st[lv] = best stars,
+   got[lv] = treasure tiles already claimed, paid1[lv] = the level's other gold was paid once. Every account starts at level 1 and opens one level at a time.
+   newc marks accounts made after the campaign went online: only they earn imps and weapons through it (older accounts keep everything). */
+const CAMP_ONLINE_MAX = 25; /* levels playable online (Dirt Caves) */
+const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {} });
+/* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
+const CUNL_W = { boulder: 10, lava_trap: 15, cave_in: 20, quake_stomp: 25, fungal_spores: 35, disease: 45, stalactite_rain: 60, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
+const CUNL_C = { Swoop: 15, Skrrt: 40, Panzer: 50, Galvic: 75, Grudge: 90, Glutt: 100, Sett: 125 };
+const CAMP_W = new Set(['lightning_strike', 'boulder', 'cave_in', 'lava_trap', 'quake_stomp']), MINION_STARS = 75;
+const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic'];
+const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
+const campStars = p => { let n = 0; for (const k in (p.camp && p.camp.st) || {}) n += p.camp.st[k] | 0; return n; };
+const campOk = (p, lv) => Number.isInteger(lv) && lv >= 1 && lv <= CAMP_ONLINE_MAX && lv <= campMax(p) + 1;
+const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
+function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
+  if (!p.newc) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
+  if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: earn ' + MINION_STARS + ' campaign stars.' : '';
+  if (CUNL_W[k] && !cleared(p, CUNL_W[k])) return (t.n || k) + ' is locked: clear campaign level ' + CUNL_W[k] + '.';
+  if (!CAMP_W.has(k)) return (t.n || k) + ' is coming soon.';
+  return ''; }
+function impLock(p, ch) { if (!p.newc) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
+function cleanCamp(c) { const o = campFresh(); if (!c || typeof c != 'object') return o;
+  for (let lv = 1; lv <= 125; lv++) {
+    if (c.done && c.done[lv] !== undefined) o.done[lv] = int(c.done[lv], 0, 1e6, 0);
+    if (c.st && c.st[lv]) o.st[lv] = int(c.st[lv], 1, 3, 1);
+    if (c.got && Array.isArray(c.got[lv])) { const g = c.got[lv].filter(s => typeof s == 'string' && /^\d{1,3},\d{1,3}$/.test(s)).slice(0, 300); if (g.length) o.got[lv] = Array.from(new Set(g)); }
+    if (c.paid1 && c.paid1[lv]) o.paid1[lv] = 1; }
+  if (c.lair) o.lair = 1; return o; }
 const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
 /* Make any profile safe: only known items, counts within caps, valid selections. */
 /* the old internal weapon names are renamed to the in-game names; saved profiles are converted when they load */
@@ -74,6 +103,7 @@ function clean(p) {
   const ls = p.lw && p.lw.sel; o.lw = { own, sel: ls == 'slate' || own[ls] ? ls : 'slate' };
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
+  o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp);
   return o;
 }
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
@@ -131,6 +161,7 @@ const logout = tok => { try { q.sDel.run(sha(String(tok || ''))); } catch (e) {}
 function buy(id, k) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id), have = p.inv[k] || 0;
   if (isPtUp(t)) return { err: 'This upgrade is bought with a level point, not gold.' };
+  { const lk = weaponLock(p, k); if (lk) return { err: lk }; }
   if (have >= (isWeapon(t) ? 1 + (p.cap[k] || 0) : t.cap)) return { err: isWeapon(t) ? 'You are carrying your full capacity of this weapon. Spend a level point to raise it.' : 'You already own the most you can carry.' };
   if (p.w < t.c) return { err: 'Not enough money.' };
   p.w -= t.c; p.inv[k] = have + 1; saveProfile(id, p); return { p };
@@ -146,7 +177,10 @@ function buyLw(id, k) {
   p.lw.sel = k; saveProfile(id, p); return { p };
 }
 function setLook(id, m) {
-  const p = profile(id), lc = m.lc != null ? int(m.lc, 0, 2, p.lc) : p.lc, lo = p.lo.map(x => Object.assign({}, x)); lo[lc] = Object.assign({}, lo[lc], m.sel || {});
+  const p = profile(id);
+  if (m.ch != null && +m.ch !== p.ch) { const lk = impLock(p, int(m.ch, 0, ECON.chars - 1, 0)); if (lk) return { err: lk }; }
+  if (m.sel && typeof m.sel == 'object') for (const ty in m.sel) { const lk = weaponLock(p, String(m.sel[ty])); if (lk) return { err: lk }; }
+  const lc = m.lc != null ? int(m.lc, 0, 2, p.lc) : p.lc, lo = p.lo.map(x => Object.assign({}, x)); lo[lc] = Object.assign({}, lo[lc], m.sel || {});
   const n = clean(Object.assign({}, p, { lo, lc, sel: lo[lc], ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
   saveProfile(id, n); return { p: n };
 }
@@ -155,6 +189,7 @@ function alloc(id, ty, k, d) {
   const avail = levelOf(p.xp) - 1 + FREEPTS - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
+    if (d > 0) { const lk = weaponLock(p, k); if (lk) return { err: lk }; }
     if (d > 0 && cur < 0) { const uc = unlockCost(k); if (p.w < uc) return { err: 'Unlocking ' + (t.n || 'this weapon') + ' costs $' + uc + '.' }; p.w -= uc; delete p.cap[k]; } /* capacity 0 to 1 is bought with gold */
     else if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (1 + cur >= t.cap) return { err: 'Already at the highest capacity.' }; p.cap[k] = cur + 1; }
     else if (cur == 0) { return { err: 'A weapon you have unlocked cannot go back to capacity 0.' }; }
@@ -184,5 +219,12 @@ function applyResult(id, earn, inv, xp) {
   p.w = Math.max(0, Math.min(MAX_CASH, p.w + earn)); const n = clean(Object.assign({}, p, { inv })); for (const [k, t] of ITEM) if (isPtUp(t)) { if (p.inv[k]) n.inv[k] = p.inv[k]; else delete n.inv[k]; } p.inv = n.inv; p.xp = Math.min(1e8, p.xp + xpGain(xp)); saveProfile(id, p);
   q.stat.run(Math.max(0, earn), id); return p;
 }
+/* ---- result of a campaign level the server ran: the room's game page worked out the pay with the account's own record (no double dipping) ---- */
+function applyCamp(id, lv, r) {
+  const p = profile(id); if (!campOk(p, lv) || !r || !r.won) return p;
+  const c = p.camp; c.done[lv] = Math.max(c.done[lv] || 0, int(r.cash, 0, 1e6, 0)); c.st[lv] = Math.max(c.st[lv] || 0, int(r.stars, 1, 3, 1));
+  c.got[lv] = Array.from(new Set((c.got[lv] || []).concat(Array.isArray(r.got) ? r.got : []))); c.paid1[lv] = 1; if (lv == 3) c.lair = 1;
+  const paid = int(r.paid, 0, MAX_EARN, 0); p.w = Math.min(MAX_CASH, p.w + paid); saveProfile(id, p); q.stat.run(paid, id); return profile(id);
+}
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
