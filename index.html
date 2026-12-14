@@ -3876,8 +3876,10 @@ function nwUpdate(dt){if(!G||G.over)return;nwInit();
 (function(){const _f=updateFog;updateFog=function(){_f();if(!G)return;if(!G.soeT||G.soeT.length!==H)G.soeT=Array.from({length:H},()=>new Uint8Array(W));else for(const r of G.soeT)r.fill(0);if(!G.fogOn)return;
   for(const s of ((ONM.active&&!DED)?[G.ps[ONM.guest?ONM.me:0]||{}]:G.ps)){if(!s.human||!(s.soe>0)||!s.alive)continue;const R=10;
     for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(dx*dx+dy*dy>R*R+R)continue;const x=s.x+dx,y=s.y+dy;
-      if(x<0||y<0||x>=W||y>=H||G.lairs.some(l=>l.i!==s.i&&Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2))continue;
-      if(!G.vis[y][x])G.soeT[y][x]=1;G.vis[y][x]=1;G.exp[y][x]=1;G.mc[y][x]=G.grid[y][x];G.mh[y][x]=G.hp[y][x];}}};})();
+      if(x<0||y<0||x>=W||y>=H)continue;
+      /* other imps' lairs are revealed too, but only while Sight of Evil is active and within range: nothing of them is remembered afterwards */
+      const inL=G.lairs.some(l=>l.i!==s.i&&Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2);
+      if(!G.vis[y][x])G.soeT[y][x]=1;G.vis[y][x]=1;if(!inL){G.exp[y][x]=1;G.mc[y][x]=G.grid[y][x];G.mh[y][x]=G.hp[y][x];}}}};})();
 function drawNewW(){if(!G)return;const now=performance.now()/1000;
   for(const q of G.lpool||[]){if(!vs(q.x,q.y))continue;const a=Math.min(1,q.t/1.5),x=q.x*T,y=q.y*T,w=.5+.5*Math.sin(now*3+q.s);g.save();g.globalAlpha=a;
     const gr=g.createLinearGradient(x,y,x,y+T);gr.addColorStop(0,'#ff9a2a');gr.addColorStop(1,'#c92a0a');g.fillStyle=gr;g.beginPath();g.roundRect?g.roundRect(x+1,y+1,T-2,T-2,10):g.rect(x+1,y+1,T-2,T-2);g.fill();
