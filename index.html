@@ -1157,11 +1157,15 @@ function resizeView(){S.view.mode='fill';const tc=document.body.classList.contai
   document.body.classList.add('fill');applyFit();hiDpi();if(G)follow(true);}
 var QL=0;let LAND=false,TCH=true;let KS=1;function hiDpi(){const cw=cv.clientWidth;if(!cw)return;let k=Math.min(3,Math.max(1,Math.round(cw/VW*(window.devicePixelRatio||1)*4)/4));k=Math.min(k,Math.sqrt((QL>=2?2.2e6:QL>=1?3.8e6:5.5e6)/(VW*VH)));k=Math.max(1,k);const tw=Math.round(VW*k),th=Math.round(VH*k);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}KS=cv.width/VW;}
 addEventListener('resize',resizeView);addEventListener('orientationchange',()=>setTimeout(resizeView,250));
+const PLUS_ICO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 12v24M12 24h24" stroke="#e3d3bb" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/></svg>');
 function touchRefresh(){const p=MYP();if(!p||!p.human||!p.sel)return;
   touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span');
     if(a=='r')return;
     if(a=='b'){const k=p.base=='slap'?'slap':'bomb';if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):bleft(p);b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
-    else{const k=p.sel[a=='c'?'main':a=='f'?'sec':'buff'];if(!k){img.removeAttribute('src');img.dataset.k='';sp.textContent='';b.style.opacity=.25;return;}const n=p.ammo[k]||0;if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent='x'+n;b.style.opacity=n>0&&p.alive?1:.4;}});}
+    else{const k=p.sel[a=='c'?'main':a=='f'?'sec':'buff'];
+      /* primary/secondary with nothing equipped (or no charges given in this level): an empty button with a + */
+      if((a=='c'||a=='f')&&(!k||(!(p.ammo[k]>0)&&!(p.load&&p.load[k]>0)))){if(img.dataset.k!=='+'){img.src=PLUS_ICO;img.dataset.k='+';}sp.textContent='';b.style.opacity=.55;return;}
+      if(!k){img.removeAttribute('src');img.dataset.k='';sp.textContent='';b.style.opacity=.25;return;}const n=p.ammo[k]||0;if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent='x'+n;b.style.opacity=n>0&&p.alive?1:.4;}});}
 function touchUpdate(){const on=tchOn()&&cv.style.display!=='none';touchEl.style.display=on?'flex':'none';document.body.classList.toggle('touch',on);if(!on)joyRelease();else touchRefresh();applyTouchStyle();resizeView();}
 setInterval(()=>{if(touchEl.style.display!=='none')touchRefresh();},250);
 /* ======== § MAP GENERATION ======== */
@@ -3194,7 +3198,11 @@ function drawSkillBar(p){
   const sl=p.base=='slap',bk=sl?'slap':'bomb',left=bleft(p);
   slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[bk],sl?(p.sc>0?'':'ready'):'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&left<=0);
   sx+=SW+SG;g.fillStyle='rgba(138,114,88,.45)';g.fillRect(sx-SG/2-1,sy+4,2,SW-8);
-  ['main','sec','buff'].forEach((cat,s)=>{const k=p.sel&&p.sel[cat];if(!k){sx+=SW+GP;return;}const n=p.ammo[k]||0,bt=p.ug?p.ug.t:p.dig>0?p.dig:0,act=cat=='buff'&&bt>0;
+  ['main','sec','buff'].forEach((cat,s)=>{const k=p.sel&&p.sel[cat];
+    /* nothing equipped in this slot (or the level gave it no charges at all): an empty button with a + */
+    if(cat!='buff'&&(!k||(!(p.ammo[k]>0)&&!(p.load&&p.load[k]>0)))){slot(sx,labs[s],null,'',0,false,0,false,0,0,true);
+      g.save();g.strokeStyle='rgba(227,211,187,.45)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(sx+SW/2-9,sy+SW/2+2);g.lineTo(sx+SW/2+9,sy+SW/2+2);g.moveTo(sx+SW/2,sy+SW/2-7);g.lineTo(sx+SW/2,sy+SW/2+11);g.stroke();g.restore();sx+=SW+GP;return;}
+    if(!k){sx+=SW+GP;return;}const n=p.ammo[k]||0,bt=p.ug?p.ug.t:p.dig>0?p.dig:0,act=cat=='buff'&&bt>0;
     let cw=p.cdw&&p.cdw[k]>0?p.cdw[k]:0,c0=0;if(CH[k]){c0=p.chg&&p.chg[k]!==undefined?p.chg[k]:CH[k];if(c0<=0)cw=(p.rc&&p.rc[k])||0;}
     slot(sx,labs[s],ICI[k],'x'+n,cw,act,bt,hiHas(cat),CH[k]||0,c0,n<=0);sx+=SW+GP;});
   hudTx('['+keyName(KEYS[0].w)+'] switch bomb / slap',px+pw/2,py+ph-6,'bold 8px "Trebuchet MS",sans-serif',sl?'#ffd23f':'#bfae98','center');
