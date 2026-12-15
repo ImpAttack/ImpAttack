@@ -6723,7 +6723,7 @@ function onmSnap(first,only){
     if(s.length>1500){if(ch)big.push('"'+k+'":'+s);}else if(ch||kfNow)small.push('"'+k+'":'+s);}
   const fx=ONM.fx.length?JSON.stringify(ONM.fx.splice(0,50)):'[]';ONM.fx.length=0;
   const mk=(d,x)=>'{"t":"s","q":'+ONM.q+',"hn":'+Math.round(performance.now())+',"d":{'+d.join(',')+'},"x":'+x+'}';
-  const peers=only||ONL.peers.filter(p=>p.st=='open'&&p.slot!=null);
+  const peers=only||ONL.peers.filter(p=>p.st=='open'&&(p.slot!=null||p.gh));/* ghost players (joined mid-match) watch too */
   if(big.length){const m=mk(big,'[]');oSendMany(peers,m,true);}
   if(small.length||fx!='[]'){const m=mk(small,fx);oSendMany(peers,m,false);}}
 /* ---------- host: messages from friends ---------- */
@@ -6867,7 +6867,7 @@ function srvHomeHtml(){
     let o='';for(let n=2;n<=8;n++)o+='<option value="'+n+'"'+(n==SRV.soloN?' selected':'')+'>'+n+'</option>';
     h+=srvBox('<b>Play</b><div style="margin:8px 0"><button data-o="srvquick" style="'+SRVB+'">Quick play (public)</button> <button data-o="srvsolo" style="'+SRVB+'">Solo vs bots</button> <select id="onsn" data-oc="srvsn" title="Imps in a solo match">'+o+'</select><div style="font-size:12px;color:#c8b49a">Solo runs on the server so your earnings count. Imps = you plus bots.</div></div><div><button data-o="srvnewpub" style="'+SRVB+'">Create public room</button> <button data-o="srvnew" style="'+SRVB+'">Create private room</button></div>');
     const L=SRV.list||[];
-    h+=srvBox('<b>Public rooms</b> <small style="color:#c8b49a">('+L.length+')</small>'+(L.length?'<div style="margin-top:6px">'+L.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid #1d3a28"><span><b style="font:bold 15px monospace;color:#7dff9a">'+r.code+'</b> &nbsp; '+r.n+'/8 players &middot; '+r.by+(r.busy?' &middot; <span style="color:#ffd23f">match running</span>':'')+'</span><button data-o="srvjoinr" data-c="'+r.code+'"'+(r.busy||r.n>=8?' disabled':'')+'>Join</button></div>').join('')+'</div>':'<div style="margin:6px 0;color:#c8b49a">No public rooms right now. Press Quick play to start one.</div>'));
+    h+=srvBox('<b>Public lobbies</b> <small style="color:#c8b49a">('+L.length+') &middot; join or leave any time, no code needed</small>'+(L.length?'<div style="margin-top:6px">'+L.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1d3a28"><span style="flex:1;min-width:0"><b>'+srvEsc(r.by)+'\'s lobby</b> &nbsp;<small style="color:#c8b49a">'+r.n+'/8'+(r.busy?' &middot; <span style="color:#ffd23f">match running</span>':'')+'</small><br><small style="color:#c8b49a">'+(r.pl||[]).map((q,i)=>(i?'':'&#9733; ')+srvEsc(q.n)+(q.lv?' (Lv '+q.lv+')':'')).join(', ')+'</small></span><button data-o="srvjoinr" data-c="'+r.code+'"'+(r.n>=8?' disabled':'')+'>'+(r.n>=8?'Full':'Join')+'</button></div>').join('')+'</div>':'<div style="margin:6px 0;color:#c8b49a">No public rooms right now. Press Quick play to start one.</div>'));
   }
   h+=srvBox('Private room code: <input id="onroom" maxlength="4" size="5" style="text-transform:uppercase;font:bold 15px monospace"> <button data-o="srvjoin">Join</button>'+(SRV.acct?'':' <button data-o="srvnew">Create room (no account)</button>')+'<details style="margin-top:6px"><summary style="cursor:pointer;color:#c8b49a">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"><small style="color:#c8b49a">Leave this as it is unless you run your own server.</small></details>');
   return h;}
@@ -6881,12 +6881,14 @@ function srvShopHtml(){
    +'<div style="margin:10px 0">Imp <select data-oc="srvch">'+opt(CHARS.map(c=>c.n),P.ch)+'</select> Colour <select data-oc="srvcol">'+opt(PAL.map(c=>c[1]),P.colr)+'</select></div>'
    +grp('Upgrades',UPG)+grp('Main weapons',WEAPONS.filter(t=>t.t=='main'))+grp('Secondary weapons',WEAPONS.filter(t=>t.t=='sec'))+grp('Buffs',WEAPONS.filter(t=>t.t=='buff'))
    +'<div style="margin:10px 0 2px;color:#ffd23f"><b>Lair walls</b></div><div>'+LWK.map(w=>{const o=w.c==0||P.lw.own[w.k],on=P.lw.sel==w.k;return '<button data-o="srvlw" data-k="'+w.k+'" style="margin:3px 4px 3px 0"'+(on||(!o&&P.w<w.c)?' disabled':'')+'>'+w.n+' '+(on?'(using)':o?'(use)':'$'+w.c)+'</button>';}).join('')+'</div>';}
+function srvEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
 function srvLobbyHtml(){
   const lob=SRV.lob;let h='<div style="padding:10px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #b3342c;border-radius:8px;background:linear-gradient(#3a1512,#1d0a09)"><div style="font-size:13px;color:#c8b49a">'+(SRV.solo?'Solo match':SRV.pub?'Public room':'Private room')+(SRV.solo?'':' &middot; code (tell your friends)')+'</div>'+(SRV.solo?'':'<div style="font:bold 34px monospace;letter-spacing:6px;color:#7dff9a">'+SRV.room+'</div>');
   if(SRV.err)h+='<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>';
   if(!lob)return h+'<div style="margin:8px 0;color:#ffd23f">Starting the match engine... the first room can take about 10 seconds.</div></div>';
-  h+='<div style="margin:8px 0"><b>Players ('+lob.players.length+'/8)</b><br>'+lob.players.map(q=>'<span style="display:inline-block;margin:2px 8px 2px 0">'+(q.cid==lob.leader?'&#9733; ':'')+q.name+(q.cid==SRV.id?' (you)':'')+'</span>').join('')+'</div>';
-  if(ONM.active||lob.busy)return h+'<p style="color:#7dff9a">A match is running.</p></div>';
+  h+='<div style="margin:8px 0"><b>Players ('+lob.players.length+'/8)</b>'+lob.players.map(q=>'<div style="display:flex;justify-content:space-between;padding:3px 6px;margin-top:3px;border-radius:4px;background:'+(q.cid==SRV.id?'rgba(125,255,154,.12)':'rgba(0,0,0,.25)')+'"><span>'+(q.cid==lob.leader?'<b style="color:#ffd23f" title="Room leader">&#9733;</b> ':'<span style="display:inline-block;width:1em"></span> ')+srvEsc(q.name)+(q.cid==SRV.id?' <small style="color:#7dff9a">(you)</small>':'')+(q.cid==lob.leader?' <small style="color:#ffd23f">leader</small>':'')+'</span><span style="color:#c8b49a">'+(q.lv?'Lv '+q.lv:'guest')+'</span></div>').join('')+'</div>';
+  if(!SRV.solo)h+='<div style="margin:6px 0"><button data-o="leave">Leave room</button></div>';
+  if(ONM.active||lob.busy)return h+'<p style="color:#7dff9a">A match is running.'+(ONM.active?'':' You will play in the next one.')+'</p></div>';
   if(SRV.solo)return h+'<div style="color:#ffd23f">Starting your match...</div></div>';
   if(lob.leader==SRV.id){const hn=lob.players.length;let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==Math.max(4,hn)?' selected':'')+'>'+n+'</option>';
     h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="srvstart" style="margin-left:6px">Start match</button>'+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub"'+(SRV.pub?' checked':'')+'> Public (listed in the lobby)</label></div>':'');}
@@ -6897,8 +6899,9 @@ const DED=new URLSearchParams(location.search).get('dedicated');
 var dedSend=null;
 function dedLeader(){const o=ONL.peers.filter(p=>p.st=='open'&&p.prof);return o.length?o.reduce((a,b)=>a.n<b.n?a:b):null;}
 function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='open'),L=dedLeader();
-  const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted}));
+  const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted,lv:p.trusted&&p.prof?lvlOf(p.prof.xp|0):0}));
   for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active},true);}
+{const _dc=dedCtl;dedCtl=function(o){try{if(o&&o.result)for(const r of o.result){const p=ONL.peers.find(q=>q.n==r.cid);if(p&&p.prof)p.prof.xp=(p.prof.xp|0)+Math.max(0,Math.min(2000,r.xp|0));}}catch(e){}const x=_dc.apply(this,arguments);try{if(o&&o.result)dedLob();}catch(e){}return x;};}
 function dedStart(p,m){
   if(ONM.active||p!==dedLeader())return;
   if(p.camp){dedCamp(p);return;}try{if(m.o&&typeof m.o=='object')for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])S[k]=m.o[k]?1:0;}catch(e){}
@@ -7002,6 +7005,57 @@ function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.over)return;
     for(const k in p.carry||{})inv[k]=Math.max(0,(inv[k]||0)-p.carry[k]+(lost.indexOf(k)>=0?0:(p.ammo[k]||0)));
     q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,xp:xpe}]});}catch(e){}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{dedEarlyPay();}catch(e){}};}
+/* ======== § GHOST JOINERS (2026-12-15): a player who joins a room while a match is running plays as a GHOST until that match ends.
+   The ghost is theirs to steer (twice as fast as an ordinary ghost), flies through walls, and spooks and slows any imp it touches, like the
+   ordinary ghosts do. They earn nothing from that match; when it ends they are back in the room and play the next match as an imp ======== */
+const PG_SP=2.1;/* tiles a second: twice an ordinary ghost (1.05) */
+function pgSpot(){for(let t=0;t<400;t++){const x=1+Math.floor(Math.random()*(W-2)),y=1+Math.floor(Math.random()*(H-2));if(G.grid[y][x]===0&&!G.ps.some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<5))return[x,y];}return[W>>1,H>>1];}
+/* host: remember the roster sent at the start of the match, so a late joiner gets the same one */
+{const _os=oSend;oSend=function(p,m,rel){if(m&&typeof m=='object'&&m.t=='start'&&m.ros&&!m.ghost)ONM.ros=m.ros;return _os.apply(this,arguments);};}
+/* host: a whole snapshot for one late joiner, without touching what the other players have been sent */
+function pgFull(p){try{const d=onmPackKeys().map(([k,s])=>'"'+k+'":'+s);oSendMany([p],'{"t":"s","q":'+ONM.q+',"hn":'+Math.round(performance.now())+',"d":{'+d.join(',')+'},"x":[]}',true);}catch(e){}}
+function pgTick(){if(!DED||!ONM.active||!ONM.host||!G||G.over||G.camp||!ONM.ros)return;G.ghosts=G.ghosts||[];
+  for(const p of ONL.peers){
+    if(p.gh&&(p.st!='open'||p.gh.gone)){G.ghosts=G.ghosts.filter(q=>q!==p.gh);p.gh=null;continue;}
+    if(p.st=='open'&&p.slot==null&&!p.gh&&p.prof&&!p.camp){const[x,y]=pgSpot(),nm=String(p.prof.name||'Ghost').slice(0,20);
+      p.gh={o:{i:0},pg:p.n,nm,x,y,rx:x,ry:y,t:0,dur:1e9,a:0,out:0,v:null};G.ghosts.push(p.gh);
+      oSend(p,{t:'start',me:-1,ghost:p.n,ros:ONM.ros},true);pgFull(p);try{note(x,y,nm+' joins as a ghost!','#d9d0ff');}catch(e){}}}}
+if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{pgTick();}catch(e){}};
+  const _ds=dedStart;dedStart=function(){for(const p of ONL.peers)p.gh=null;return _ds.apply(this,arguments);};}
+/* host: a ghost player's controls steer the ghost; their other keys do nothing */
+{const _fg=onmFromGuest;onmFromGuest=function(p,m){if(p&&p.gh&&ONM.host&&G){if(m.t=='i'&&m.v){p.gh.v={x:+m.v.x||0,y:+m.v.y||0,m:+m.v.m||0,t:performance.now()};return true;}if(m.t=='a')return true;if(m.t=='quit'){p.gh.gone=1;return true;}}return _fg.apply(this,arguments);};}
+/* ghost players move by their controls (the ordinary ghost brain skips them), and spook any imp they touch */
+{const _nu=npcUpdate;npcUpdate=function(dt){const pg=G&&G.ghosts?G.ghosts.filter(q=>q.pg):[];if(pg.length)G.ghosts=G.ghosts.filter(q=>!q.pg);
+  try{_nu.apply(this,arguments);}finally{if(pg.length&&G){G.ghosts=G.ghosts||[];
+    for(const gh of pg){gh.t+=dt;gh.a=Math.min(1,gh.t/.5);const v=gh.v;
+      if(v&&performance.now()-v.t<700&&v.m>0){const L=Math.hypot(v.x,v.y)||1,s=Math.min(1,v.m)*PG_SP*dt;gh.rx+=v.x/L*s;gh.ry+=v.y/L*s;if(Math.abs(v.x)>.2)gh.fx=Math.sign(v.x);}
+      gh.rx=Math.max(1,Math.min(W-2,gh.rx));gh.ry=Math.max(1,Math.min(H-2,gh.ry));gh.x=Math.round(gh.rx);gh.y=Math.round(gh.ry);
+      if(!G.over)for(const tg of G.ps)if(tg.alive&&!tg.ug&&!(tg.gi>0)&&Math.hypot(tg.x-gh.rx,tg.y-gh.ry)<.75){tg.gs=3;tg.gi=7;note(tg.x,tg.y,'Spooked by '+gh.nm+'! Slowed','#d9d0ff');try{sfx('stone',tg.x,tg.y,true);}catch(e){}}}
+    G.ghosts.push(...pg);}}};}
+/* drawing a ghost player: a pale blue ghost with its name over it (yours has a ring under it) */
+{const _dn=drawNpcs;drawNpcs=function(){const pg=G&&G.ghosts?G.ghosts.filter(q=>q.pg):[];if(pg.length)G.ghosts=G.ghosts.filter(q=>!q.pg);
+  try{_dn.apply(this,arguments);}finally{if(pg.length&&G){G.ghosts.push(...pg);const t=performance.now()/1000;
+    for(const gh of pg){if(!vs(Math.round(gh.rx),Math.round(gh.ry)))continue;const cx=gh.rx*T+20,cy=gh.ry*T+18+Math.sin(t*2.4+gh.t)*3,mine=ONM.guest&&ONM.ghost==gh.pg;
+      g.save();if(mine){g.strokeStyle='rgba(160,220,255,.7)';g.lineWidth=2;g.beginPath();g.ellipse(cx,gh.ry*T+36,15,5,0,0,7);g.stroke();}
+      g.globalAlpha=.72*(gh.a||1);const gr=g.createLinearGradient(0,cy-16,0,cy+26);gr.addColorStop(0,'rgba(200,235,255,.95)');gr.addColorStop(1,'rgba(160,210,255,.15)');g.fillStyle=gr;
+      g.beginPath();g.arc(cx,cy-2,14,Math.PI,0);g.lineTo(cx+14,cy+14);for(let k=4;k>=0;k--)g.lineTo(cx-14+k*7,cy+20+(k%2?5:-1)+Math.sin(t*6+k)*2);g.closePath();g.fill();
+      g.fillStyle='#1a2a40';g.globalAlpha=.9*(gh.a||1);g.beginPath();g.ellipse(cx-5,cy-3,2.4,3.2,0,0,7);g.ellipse(cx+5,cy-3,2.4,3.2,0,0,7);g.fill();g.beginPath();g.ellipse(cx,cy+5,2.5,2,0,0,7);g.fill();
+      g.globalAlpha=1;g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.6)';g.fillText(gh.nm,cx+1,cy-20);g.fillStyle=mine?'#bfe6ff':'#e6e0ff';g.fillText(gh.nm,cx,cy-21);g.restore();}}}};}
+/* player side: you are a ghost: the camera follows your ghost, and a note at the top says what is going on */
+{const _gs=onmGuestStart;onmGuestStart=function(m){ONM.ghost=m&&m.ghost?m.ghost:0;return _gs.apply(this,arguments);};}
+{const _ls=listener;listener=function(){if(ONM.guest&&ONM.ghost&&G&&G.ghosts){const gh=G.ghosts.find(q=>q.pg==ONM.ghost);if(gh)return gh;}return _ls.apply(this,arguments);};}
+/* host: when the match ends, ghost players are told so, and stop being ghosts */
+{const _sr=showResults;showResults=function(){try{if(ONM.host)for(const p of ONL.peers)if(p.gh){if(p.st=='open')oSend(p,{t:'gend'},true);if(G&&G.ghosts)G.ghosts=G.ghosts.filter(q=>q!==p.gh);p.gh=null;}}catch(e){}return _sr.apply(this,arguments);};}
+/* in a server room, the room comes back by itself after a match (after the results, or straight away for a ghost), so the leader and everyone else see it */
+function srvRoomBack(){if(ONL.role!='srv'||!SRV.room||ONM.active)return;try{document.getElementById('loadp').classList.remove('on');}catch(e){}try{onlRender();document.getElementById('onl').classList.add('on');}catch(e){}}
+{const _om=ONL.onmsg;ONL.onmsg=function(p,m){if(m&&m.t=='end'&&ONM.guest&&ONL.role=='srv'&&!ONM.ghost){const x=_om?_om.apply(this,arguments):undefined;try{const f=resEl.onclick;resEl.onclick=function(e){const r=f?f.apply(this,arguments):undefined;if(e&&e.target&&e.target.dataset&&e.target.dataset.r=='go')setTimeout(srvRoomBack,50);return r;};}catch(e){}return x;}
+  if(m&&m.t=='bye'&&ONM.guest&&ONL.role=='srv'&&!ONM.ghost){const x=_om?_om.apply(this,arguments):undefined;setTimeout(()=>{if(!document.getElementById('res').classList.contains('on'))srvRoomBack();},1100);return x;}
+  if(m&&(m.t=='bye'||m.t=='gend')&&ONM.guest&&ONM.ghost){ONM.ghost=0;try{showMenuSoft('');}catch(e){}setTimeout(srvRoomBack,1000);return;}return _om?_om.apply(this,arguments):undefined;};}
+setInterval(()=>{let el=document.getElementById('pghud');const on=!!(ONM.active&&ONM.guest&&ONM.ghost);if(!ONM.active)ONM.ghost=0;
+  if(on&&!el){el=document.createElement('div');el.id='pghud';el.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:40;max-width:92vw;padding:6px 12px;border-radius:8px;background:rgba(10,20,40,.78);border:1px solid #7fb8ff;color:#d8ecff;font:bold 13px sans-serif;text-align:center;pointer-events:none';
+    el.innerHTML='&#128123; You joined during a match, so you are a <span style="color:#9fd8ff">GHOST</span> until it ends.<br><span style="font-weight:normal">Fly through walls and touch imps to spook and slow them. You play the next match as an imp.</span>';document.body.appendChild(el);}
+  if(el)el.style.display=on?'':'none';},400);
+
 /* ======== § ONLINE PREDICTION (player side): your own imp moves the moment you press a key ========
    Before: your imp only moved when the server's answer came back (a full round trip, plus easing).
    Now: this page runs the same movement as the server (freeStep) for your imp straight away.
@@ -8162,7 +8216,7 @@ function xpGraph(rs){try{if(!xpOn(rs))return;const rows=rs.rows||[];if(!document
 /* test aid for offline play: add ?xptest=700 to the address to set your XP (and ?gold=5000 for gold) */
 try{const _q=new URLSearchParams(location.search),_x=_q.get('xptest'),_g=_q.get('gold');if(_x!==null&&/^\d+$/.test(_x)){S.xp=S.xp||[];S.xp[0]=Math.min(1e6,+_x);save();}if(_g!==null&&/^\d+$/.test(_g)){S.w[0]=Math.min(1e7,+_g);save();}try{renderImp();shop();}catch(e){}}catch(e){}
 /* boot finished: take the LOADING popup away once the menu has been drawn */
-const _rdy=()=>{try{window.fitMenu&&window.fitMenu();}catch(e){}document.body.classList.add('mready');};setTimeout(_rdy,2500);/* safety: never leave the menu hidden */
+const _rdy=()=>{try{window.fitMenu&&window.fitMenu();}catch(e){}document.body.classList.add('mready');};setTimeout(()=>{_rdy();if(!SOFT)loadShow(0);},2500);/* safety: never leave the menu hidden, nor the loading box up (a page that loads in a hidden tab gets no animation frames) */
 try{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{_rdy();if(!SOFT)loadShow(0);},350)));}catch(e){_rdy();loadShow(0);}
 /* ======== § MAIN MENU TABS: Campaign / Start Game (Single Player) / Multiplayer in one fixed row, music icon ======== */
 (function(){const $=id=>document.getElementById(id);
