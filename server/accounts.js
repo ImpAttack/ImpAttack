@@ -48,9 +48,9 @@ function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' 
 const CAMP_ONLINE_MAX = 25; /* levels playable online (Dirt Caves) */
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {} });
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
-const CUNL_W = { pebble_toss: 4, boulder: 10, lava_trap: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, fungal_spores: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
+const CUNL_W = { pebble_toss: 4, boulder: 10, lava_trap: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
 const CUNL_C = { Swoop: 15, Skrrt: 30, Panzer: 60, Galvic: 75, Grudge: 90, Glutt: 100, Sett: 125 };
-const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'lava_trap', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'fungal_spores', 'disease']), MINION_STARS = 75;
+const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'lava_trap', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic'];
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
 const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
