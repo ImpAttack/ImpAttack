@@ -1666,7 +1666,7 @@ function chargeFoe(p,a,b){if((G.mons||[]).some(m=>m.alive&&m.x==a&&m.y==b&&!(m.k
   for(const q of G.ps)if(q!==p&&q.alive&&!q.ug&&q.x==a&&q.y==b)return G.camp&&q.cally?0:1;return null;}
 function chargeTick(p,dt){const D=p.dash;D.cd-=dt;if(D.cd>0)return;D.cd=.05;const a=p.x+D.dx,b=p.y+D.dy,end=()=>{p.dash=null;p.cd=.1;};
   const out=a<1||b<1||a>=W-1||b>=H-1,foe=out?null:chargeFoe(p,a,b);
-  if(foe===1){G.fl.push({x:a,y:b,t:.15,o:p,d:25,nv:1});note(a,b,'SLAM! 25','#ffd23f');try{sfx('stone',a,b,true);}catch(e){}
+  if(foe===1){/* a creature or NPC takes it straight away, even asleep (it wakes up); anything else through the hidden flame */const cm=(G.mons||[]).find(m=>m.alive&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up'));if(cm){cm.sleep=0;monHurt(cm,25,p,0);}else G.fl.push({x:a,y:b,t:.15,o:p,d:25,nv:1});note(a,b,'SLAM! 25','#ffd23f');try{sfx('stone',a,b,true);}catch(e){}
     for(let q=0;q<5;q++)if(DUST.length<140)DUST.push({x:a-D.dx*.4+Math.random()*.6-.3,y:b-D.dy*.4+Math.random()*.6-.3,t:performance.now(),life:500,r:6,a:.6,c:'230,210,170'});end();return;}
   if(foe===0){end();return;}
   if(out||G.grid[b][a]!==0||bombAt(a,b)||G.prj.some(r=>r.x==a&&r.y==b)||(D.dx&&D.dy&&!diagOK(p.x,p.y,D.dx,D.dy))){end();p.stn=1;note(p.x,p.y,'Stunned!','#ff8a6b');try{sfx('stone',p.x,p.y,true);}catch(e){}return;}
