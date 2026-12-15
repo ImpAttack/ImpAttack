@@ -4476,7 +4476,7 @@ function kHumAI(m,tg,td,dt){const D=KHUM[m.k];if(m.sw2>0)m.sw2-=dt;
         else{mSteer(m,dt,dx,dy,D.sp*.5);const l=Math.hypot(m.vx,m.vy);if(l>.2){m.lfx=m.vx/l;m.lfy=m.vy/l;}}
         return;}}}
   if(m.k=='wdn'){if(m.slam>0){m.slam-=dt;mSteer(m,dt,0,0,0);if(m.slam<=0){m.slam=0;kSlam(m);}return;}
-    m.slt=(m.slt===undefined?4:m.slt)-dt;if(tg&&td<=2&&m.slt<=0&&!(m.wu>0)){m.slam=.9;m.slt=6.5;note(m.x,m.y,'SLAM!','#ff6b4a');mSteer(m,dt,0,0,0);return;}}
+    m.slt=(m.slt===undefined?2.5:m.slt)-dt;if(tg&&td<=2&&m.slt<=0&&!(m.wu>0)){m.slam=.8;m.slt=m.hp<=m.max*.5?3.2:4.4;note(m.x,m.y,'SLAM!','#ff6b4a');mSteer(m,dt,0,0,0);return;}}
   if(m.k=='shf'&&m.hp<=m.max*.5){m.nt=(m.nt===undefined?1.5:m.nt)-dt;
     if(tg&&td>=2&&td<=5&&m.nt<=0&&!(tg.wi>0)&&los(m.x,m.y,tg.x,tg.y)){m.nt=6;tg.gs=1.6;tg.wi=4;note(tg.x,tg.y,'Netted!','#e8e8ff');G.knet=(G.knet||[]).concat([{ax:m.rx,ay:m.ry,bx:tg.x,by:tg.y,t:.35}]);try{sfx('web',tg.x,tg.y,true);}catch(e){}}}
   if(D.melee){
@@ -4865,7 +4865,7 @@ var KLV={
     const p=cImp(13,53,0,-1,KK('stalactite_rain',8,'lava_trap',3)),al=kAllyNew(12,53);
     kStart(34,M,p,{tr,bank:1,mons,ps:[al],exit:{x:22,y:0,dx:0,dy:-1},dist:[{x:11,y:54,k:'heal',o:p},{x:15,y:54,k:'supply',o:p},{x:13,y:54,k:'heal',o:al},{x:11,y:26,k:'heal',o:p},{x:15,y:26,k:'supply',o:p}]},{night:1,amb:.8,ally:'Skrrt'});}},
 35:{name:'The Warden',
-  intro:['BOSS: THE WARDEN','The prison yard. The Warden is huge, armoured, and holds the keys to the castle gate. Skrrt fights beside you.<br><br>His mace hits for 30. When a <b style="display:inline;color:#ff8a6b">red ring</b> grows around him, he is about to SLAM the ground: get out of the ring! Hatchery and Workshop are behind you.'],
+  intro:['BOSS: THE WARDEN','The prison yard. The Warden is huge, armoured, and holds the keys to the castle gate. Skrrt fights beside you.<br><br>His mace hits for 30. When a <b style="display:inline;color:#ff8a6b">red ring</b> grows around him, he is about to SLAM the ground: get out of the ring! He is fast, too.<br><br>Watch the <b style="display:inline;color:#ff6b4a">steel plates</b> in the yard: when one glows red, spikes shoot up out of it. The Warden knows where every plate is and never steps on one, and his slam sets off the plates around him. Hatchery and Workshop are behind you.'],
   open:[['ally','He\'s got the keys on his belt. I can SEE them.'],['you','Then let\'s go get them.']],
   win:'The Warden\'s keys opened the castle gate. Out in the dark woods, somewhere, lives the witch...',
   steps:[['PREPARE','Restock and heal, then go north into the prison yard.'],['DEFEAT THE WARDEN','Bring him down. Get out of the red ring before he slams!'],['ESCAPE','Take his keys, and the exit north!']],
@@ -4877,15 +4877,17 @@ var KLV={
     const tr=cTr(M,[[3,4,100],[27,4,100],[3,19,100],[27,19,100],[15,4,100]]);
     const b=cMon('wdn',15,8,{sleep:1,home:[15,8]});
     const p=cImp(15,24,0,-1,KK('lightning_strike',8,'lava_trap',3)),al=kAllyNew(14,24);
-    kStart(35,M,p,{tr,bank:1,mons:[b],ps:[al],dist:[{x:12,y:25,k:'heal',o:p},{x:18,y:25,k:'supply',o:p},{x:15,y:26,k:'heal',o:al}]},{night:1,amb:.6,ally:'Skrrt'});G.kboss=b;},
+    kStart(35,M,p,{tr,bank:1,mons:[b],ps:[al],dist:[{x:12,y:25,k:'heal',o:p},{x:18,y:25,k:'supply',o:p},{x:15,y:26,k:'heal',o:al}]},{night:1,amb:.6,ally:'Skrrt'});G.kboss=b;KHUM.wdn.sp=2.3;
+    kSpikes([[[4,9],[5,9],[6,9],[7,9],[8,9],[9,9],[21,9],[22,9],[23,9],[24,9],[25,9],[26,9]],[[15,11],[15,12],[15,13],[15,14],[15,15],[15,16],[15,17],[3,13],[4,13],[26,13],[27,13]],
+      [[8,14],[9,14],[10,14],[11,14],[12,14],[13,14],[17,14],[18,14],[19,14],[20,14],[21,14],[22,14]],[[12,5],[13,5],[14,5],[15,5],[16,5],[17,5],[18,5],[9,18],[10,18],[20,18],[21,18]]]);},
   logic(p,c){const b=G.kboss;
-    if(b.sleep&&p.y<=20){b.sleep=0;b.alert=1;c.kf=1;c.q=[['warden','So. The pie thief, and his little friends. Out of their cells.'],['ally','Technically it was ONE pie.'],['warden','Nobody leaves MY prison. Nobody. EVER.'],['you','Watch us!']];}
+    if(b.sleep&&p.y<=20){b.sleep=0;b.alert=1;c.kf=1;c.q=[['warden','So. The pie thief, and his little friends. Out of their cells.'],['ally','Technically it was ONE pie.'],['warden','Nobody leaves MY prison. Nobody. EVER.'],['you','Watch us!']];if(G.kspike)G.kspike.on=1;}
     if(cScript(c))return 1;
     if(!c.kf||c.dead)return;
     kBossTalk(c,'warden',['Hmph.','Is that all?','You tickle, vermin.','I have broken BIGGER imps than you.'],['No... nobody escapes...','My... keys...']);
-    if(!c.a1&&b.hp<=b.max*2/3){c.a1=1;cLive('warden','GUARDS! To me!',2.4);for(const[k,x,y]of[['grd',3,12],['grd',27,12],['arc',8,4],['arc',22,4]])if(G.grid[y][x]===0)G.mons.push(cMon(k,x,y,{sleep:0,post:k=='arc'?1:0}));}
+    if(!c.a1&&b.hp<=b.max*2/3){c.a1=1;KHUM.wdn.sp=2.7;cLive('warden','GUARDS! To me!',2.4);for(const[k,x,y]of[['grd',3,12],['grd',27,12],['arc',8,4],['arc',22,4]])if(G.grid[y][x]===0)G.mons.push(cMon(k,x,y,{sleep:0,post:k=='arc'?1:0}));}
     if(!c.a2&&b.hp<=b.max/3){c.a2=1;cLive('warden','ALL OF YOU! NOW!',2.4);for(const[x,y]of[[3,8],[27,8],[3,16],[27,16]])if(G.grid[y][x]===0)G.mons.push(cMon('grd',x,y,{sleep:0}));}
-    if(!b.alive){c.dead=1;for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}cOpenNorth(15,2);
+    if(!b.alive){c.dead=1;if(G.kspike){G.kspike.on=0;}for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}cOpenNorth(15,2);
       c.q=[['warden','My... keys...'],['ally','Ooh, shiny keys! Mine now!'],['tip',['THE WARDEN FALLS!','His keys opened the castle gate. Take the exit north!']]];return cScript(c);}}}};
 for(const lv in KLV){const L=KLV[lv];CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=L.name;}
 
@@ -5336,7 +5338,7 @@ for(let lv=36;lv<=45;lv++){const L=KLV[lv];CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;
 
 /* ======== § KINGDOM TUNING (2026-12-15): tougher humans, enemy bombs, bomb dodging, the Marshal (boss 30) ======== */
 /* everything in the Kingdom hits harder and runs faster than at first (playtest: it was easier than the Dirt Caves) */
-(function(){const T_={grd:[18,2.5,1.1],thg:[12,3.2,.9],arc:[15,2.1,1.6],wdn:[34,1.6,1.5],wlf:[10,3.8,1.0],hnt:[16,2.2,2.1],trn:[26,1.2,1.7],brb:[24,2.0,1.2],plt:[7,3.4,.8],tod:[14,2.5,1.2],tsh:[13,2.0,2.2],tch:[22,1.9,1.3]};
+(function(){const T_={grd:[18,2.5,1.1],thg:[12,3.2,.9],arc:[15,2.1,1.6],wdn:[34,2.3,1.3],wlf:[10,3.8,1.0],hnt:[16,2.2,2.1],trn:[26,1.2,1.7],brb:[24,2.0,1.2],plt:[7,3.4,.8],tod:[14,2.5,1.2],tsh:[13,2.0,2.2],tch:[22,1.9,1.3]};
   for(const k in T_){const D=KHUM[k];if(!D)continue;[D.dmg,D.sp,D.cd]=T_[k];}
   KHUM.arc.wu=.6;KHUM.arc.range=8;})();
 Object.assign(MON,{msh:{hp:650,rw:0,xp:10,nm:'The Marshal'}});
@@ -5402,6 +5404,35 @@ function kLobs(dt){if(!G.klob||!G.klob.length)return;for(const l of G.klob){l.t+
     if(m.k=='msh'&&m.vol>0){const k=1-m.vol/(m.vn>3?.5:.65);for(let i=0;i<m.vn;i++){const a=m.va+(i-(m.vn-1)/2)*.26;line(X,Y,X+Math.cos(a)*T*11,Y+Math.sin(a)*T*11,k);}}}
   for(const l of G.klob||[]){const k=Math.min(1,l.t/l.T),x=(l.sx+(l.tx-l.sx)*k)*T+20,y=(l.sy+(l.ty-l.sy)*k)*T+20-Math.sin(k*Math.PI)*T*1.6;
     g.strokeStyle='rgba(255,60,40,.8)';g.lineWidth=3;g.beginPath();g.arc(l.tx*T+20,l.ty*T+20,10+8*(1-k),0,7);g.stroke();g.fillStyle='#16161a';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.fillStyle='#ffb03a';g.fillRect(x+3,y-11,3,4);}
+  g.restore();};}
+
+/* ======== § WARDEN SPIKES (level 35): steel plates in the prison yard. They glow red, then spikes shoot up. The Warden knows where they are and never steps on them ======== */
+function kSpikes(groups){const S={on:0,pl:[],gi:0,t:2};groups.forEach((g0,gi)=>{for(const[x,y]of g0)if(G.grid[y]&&G.grid[y][x]===0)S.pl.push({x,y,g:gi,ph:0,t:0,hit:null});});
+  S.ng=groups.length;G.kspike=S;G.kspS=new Set(S.pl.map(q=>q.x+','+q.y));}
+function kSpikeArm(q,w){if(q.ph)return;q.ph=1;q.t=w;}
+function kSpikeTick(dt){const S=G.kspike;if(!S)return;
+  if(S.on){S.t-=dt;if(S.t<=0){const b=G.kboss,fast=b&&b.alive&&b.hp<=b.max*.5;S.t=fast?2.1:3.1;for(const q of S.pl)if(q.g==S.gi)kSpikeArm(q,.85);S.gi=(S.gi+1)%S.ng;}}
+  for(const q of S.pl){if(!q.ph)continue;q.t-=dt;
+    if(q.ph==1&&q.t<=0){q.ph=2;q.t=1.0;q.hit=new Set();try{sfx('stone',q.x,q.y,false);}catch(e){}}
+    else if(q.ph==2){for(const p of G.ps)if(p.alive&&p.human&&!p.ug&&p.x==q.x&&p.y==q.y&&!q.hit.has(p)){q.hit.add(p);const iv=p.inv;p.inv=0;kHit(p,20,'Spikes');if(!(p.inv>0))p.inv=iv;p.gs=Math.max(p.gs||0,.7);}
+      if(q.t<=0){q.ph=0;q.hit=null;}}}}
+{const _t=kTick;kTick=function(dt){_t.apply(this,arguments);if(G&&G.kspike)kSpikeTick(dt);};}
+{const _ks=kStart;kStart=function(){G&&(G.kspike=null,G.kspS=null);const r=_ks.apply(this,arguments);G.kspike=null;G.kspS=null;return r;};}
+/* the Warden treats every spike plate as a wall */
+{const _ms=mSolidAt;mSolidAt=function(m,tx,ty){if(m&&m.k=='wdn'&&G.kspS&&G.kspS.has(tx+','+ty))return true;return _ms.apply(this,arguments);};}
+{const _mf=monFreeAt;monFreeAt=function(m,x,y){if(m&&m.k=='wdn'&&G.kspS&&G.kspS.has(x+','+y))return false;return _mf.apply(this,arguments);};}
+/* his SLAM also sets off every spike plate near him */
+{const _sl=kSlam;kSlam=function(m){_sl.apply(this,arguments);if(m&&m.k=='wdn'&&G.kspike)for(const q of G.kspike.pl)if(Math.max(Math.abs(q.x-m.x),Math.abs(q.y-m.y))<=4)kSpikeArm(q,.3);};}
+/* drawing: the plate on the floor, then (above the darkness) the red warning and the raised spikes */
+function kSpikePlate(q){const X=q.x*T,Y=q.y*T;g.fillStyle='#2a2c31';g.fillRect(X+3,Y+3,T-6,T-6);g.strokeStyle='#4a4e57';g.lineWidth=2;g.strokeRect(X+4,Y+4,T-8,T-8);
+  g.fillStyle='#0e0f12';for(let i=0;i<3;i++)for(let j=0;j<3;j++){g.beginPath();g.arc(X+11+i*9,Y+11+j*9,2.6,0,7);g.fill();}}
+{const _kd=kDecor;kDecor=function(x0,x1,y0,y1){_kd.apply(this,arguments);if(!G.kspike)return;for(const q of G.kspike.pl)if(q.x>=x0-1&&q.x<=x1+1&&q.y>=y0-1&&q.y<=y1+1)kSpikePlate(q);};}
+{const _dl=drawLighting;drawLighting=function(cx,cy){_dl.apply(this,arguments);if(!G||!G.kspike)return;g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);const tm=performance.now()/1000;
+  for(const q of G.kspike.pl){if(!q.ph)continue;const X=q.x*T,Y=q.y*T;
+    if(q.ph==1){const k=.45+.45*Math.abs(Math.sin(tm*14));g.fillStyle='rgba(255,40,20,'+(.22+.25*k)+')';g.fillRect(X+2,Y+2,T-4,T-4);g.strokeStyle='rgba(255,70,40,'+(.6+.4*k)+')';g.lineWidth=2.5;g.strokeRect(X+3,Y+3,T-6,T-6);
+      g.fillStyle='#d8dde6';for(let i=0;i<3;i++)for(let j=0;j<3;j++){const sx=X+11+i*9,sy=Y+11+j*9;g.beginPath();g.moveTo(sx-2,sy);g.lineTo(sx,sy-3);g.lineTo(sx+2,sy);g.fill();}}
+    else{const up=Math.min(1,(1-q.t)/.08);g.fillStyle='rgba(255,40,20,.25)';g.fillRect(X+2,Y+2,T-4,T-4);
+      for(let j=0;j<3;j++)for(let i=0;i<3;i++){const sx=X+11+i*9,sy=Y+13+j*9,h=12*up;g.fillStyle='#8a909c';g.beginPath();g.moveTo(sx-3.2,sy);g.lineTo(sx,sy-h);g.lineTo(sx+3.2,sy);g.fill();g.fillStyle='#e8ecf2';g.beginPath();g.moveTo(sx-.8,sy-h*.6);g.lineTo(sx,sy-h);g.lineTo(sx+1.2,sy-h*.5);g.fill();}}}
   g.restore();};}
 
 /* ======== § CAMPAIGN UNLOCKS ========
