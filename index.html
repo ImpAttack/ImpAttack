@@ -2107,7 +2107,7 @@ function draw(){
     g.strokeStyle='#b08a4a';g.lineWidth=2.5;g.beginPath();g.moveTo(fx0,fy0+2);g.quadraticCurveTo(fx0+2,fy0-5,sx,sy);g.stroke();
     const gl=g.createRadialGradient(sx,sy,0,sx,sy,10+fk*5);gl.addColorStop(0,'rgba(255,240,170,.95)');gl.addColorStop(.4,'rgba(255,150,30,.6)');gl.addColorStop(1,'rgba(255,100,0,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,10+fk*5,0,7);g.fill();ell(sx,sy,2.2+fk,2.2+fk,'#fff6cf');g.restore();}
   for(const d of G.drops){if(!vs(d.x,d.y))continue;const k=Math.min(1,d.t/.9);ell(d.x*T+20,d.y*T+24,18-8*k,12-5*k,'rgba(0,0,0,.45)');const ry=d.y*T+20-k*90;ell(d.x*T+20,ry,13,13,'#7a756e');ell(d.x*T+16,ry-4,5,4,'#a39d95');}
-  pebDraw();for(const r of G.prj){if(!vs(r.x,r.y))continue;ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();}
+  for(const r of G.prj){if(!vs(r.x,r.y))continue;ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();}
   let BL=null;for(const f of G.fl){if(!vs(f.x,f.y)||f.nv)continue;if(f.c==='rgba(110,210,80,.6)'){drawGas(f,performance.now()/1000);continue;}if(f.c==='#ff6a1f'){drawFire(f);continue;}if(!f.c){(BL=BL||[]).push(f);continue;}g.fillStyle=f.c;g.fillRect(f.x*T+3,f.y*T+3,T-6,T-6);g.fillStyle='#fff3c4';g.fillRect(f.x*T+12,f.y*T+12,T-24,T-24);}
   if(BL){try{drawBlastFx(BL);}catch(e){}}
   for(const b of G.bolts){if(!vs(b.sx,b.sy)&&!vs(b.tx,b.ty))continue;
@@ -5960,8 +5960,11 @@ function pebTick(dt){for(const r of G.peb.slice()){r.cd-=dt;if(r.cd>0)continue;
 NEWW.pebble_toss=pebToss;
 /* drawn between tiles, with a little toss arc */
 function pebDraw(){for(const r of G.peb||[]){if(!vs(r.x,r.y))continue;const u=Math.max(0,Math.min(1,1-r.cd/.15)),k=r.cd>0?u:1,
-  X=(r.x-r.dx*(1-k))*T+20,Y=(r.y-r.dy*(1-k))*T+20,s=(r.s-1+k)/5,lift=Math.sin(Math.max(0,Math.min(1,s))*Math.PI)*10;
-  ell(X,Y+6,5,2.5,'rgba(0,0,0,.35)');ell(X,Y-lift,4.6,4.3,'#6e6a66');ell(X-1.3,Y-lift-1.4,1.8,1.4,'#a39d95');}}
+  X=(r.x-r.dx*(1-k))*T+20,Y=(r.y-r.dy*(1-k))*T+22,s=Math.max(0,Math.min(1,(r.s-1+k)/5)),lift=14*(1-s)+Math.sin(s*Math.PI)*8;
+  /* it leaves your hand at head height and comes down along its arc; the shadow stays on the ground */
+  ell(X,Y+6,5,2.5,'rgba(0,0,0,.4)');g.strokeStyle='rgba(20,16,12,.85)';g.lineWidth=1.4;g.beginPath();g.ellipse(X,Y-lift,4.8,4.4,0,0,7);g.stroke();ell(X,Y-lift,4.6,4.3,'#7d7871');ell(X-1.3,Y-lift-1.4,1.8,1.4,'#bdb7ad');}}
+/* drawn late, over the scenery and imps, so it never vanishes behind a wall top or the thrower */
+{const _dl=drawLighting;drawLighting=function(cx,cy){_dl.apply(this,arguments);if(!G||!G.peb||!G.peb.length)return;g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);pebDraw();g.restore();};}
 ICD.pebble_toss=c=>{for(const[x,y,r]of[[14,32,7],[26,22,5.5],[35,13,4.5]]){Ec(c,x,y,r,r*.9,'#6e6a66');Ec(c,x-r*.3,y-r*.35,r*.4,r*.3,'#a39d95');}
   c.strokeStyle='rgba(230,220,200,.55)';c.lineWidth=1.5;c.setLineDash([2,3]);c.beginPath();c.moveTo(8,40);c.quadraticCurveTo(20,14,42,8);c.stroke();c.setLineDash([]);};
 
