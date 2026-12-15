@@ -30,7 +30,7 @@ const int = (v, lo, hi, d) => { v = Math.floor(+v); return Number.isFinite(v) ? 
 /* ---- XP, levels and level points ----
    Level 1 needs 0 XP; going from level n to n+1 takes 100 + 50*(n-1) XP. Every level up gives 1 point.
    Points raise a weapon's carry capacity (starts at 1) or buy the permanent upgrades (everything except the shield, which stays gold). */
-const FREEPTS = 3; /* every new player starts with 3 free points */
+const FREEPTS = 3; /* free points for accounts made before 2026-12-15 (fp missing); newer accounts have fp 0 */
 const LVMAX = 100, xpCum = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2);
 const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; return L; };
 const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
@@ -40,7 +40,7 @@ const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
 const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
 const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' || t.t == 'sec') cap[k] = -1; /* new players start with capacity 0 on primary and secondary weapons */
-  return { v: 2, nc: 1, newc: 1, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' }, camp: campFresh() }; }
+  return { v: 2, nc: 1, newc: 1, fp: 0, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' }, camp: campFresh() }; }
 /* ---- CAMPAIGN on the account ----
    Levels run on the server (the room's headless game page); this file keeps each account's record: done[lv] = best gold, st[lv] = best stars,
    got[lv] = treasure tiles already claimed, paid1[lv] = the level's other gold was paid once. Every account starts at level 1 and opens one level at a time.
@@ -85,11 +85,12 @@ function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh(); o.cap = {}; /* a profile only keeps capacity 0 if it says so itself (nc marks the new-start rules; older rows never had capacity 0 as a start) */
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
+  o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
   o.bp = {}; for (const [k, t] of ITEM) if (isWeapon(t) && p.bp && p.bp[k] && (o.cap[k] || 0) >= 0) o.bp[k] = 1;
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
-    let over = spentOf(o) - (levelOf(o.xp) - 1 + FREEPTS);
+    let over = spentOf(o) - (levelOf(o.xp) - 1 + o.fp);
     for (const [k, t] of ITEM) { while (over > 0 && isPtUp(t) && o.inv[k] > 0) { o.inv[k]--; over -= pcost(k); if (!o.inv[k]) delete o.inv[k]; } }
     for (const k in o.bp) { if (over <= 0) break; delete o.bp[k]; over--; o.cap[k] = -1; o.inv[k] = 0; delete o.inv[k]; }
     for (const [k, t] of ITEM) { while (over > 0 && isWeapon(t) && o.cap[k] > 0) { o.cap[k]--; over--; if (!o.cap[k]) delete o.cap[k]; if ((o.inv[k] || 0) > 1 + (o.cap[k] || 0)) o.inv[k] = 1 + (o.cap[k] || 0); } }
@@ -186,7 +187,7 @@ function setLook(id, m) {
 }
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
-  const avail = levelOf(p.xp) - 1 + FREEPTS - spentOf(p);
+  const avail = levelOf(p.xp) - 1 + p.fp - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
     if (d > 0) { const lk = weaponLock(p, k); if (lk) return { err: lk }; }
@@ -222,7 +223,8 @@ function applyResult(id, earn, inv, xp) {
 /* ---- result of a campaign level the server ran: the room's game page worked out the pay with the account's own record (no double dipping) ---- */
 function applyCamp(id, lv, r) {
   const p = profile(id); if (!campOk(p, lv) || !r || !r.won) return p;
-  const c = p.camp; c.done[lv] = Math.max(c.done[lv] || 0, int(r.cash, 0, 1e6, 0)); c.st[lv] = Math.max(c.st[lv] || 0, int(r.stars, 1, 3, 1));
+  const c = p.camp, st0 = c.st[lv] | 0; c.done[lv] = Math.max(c.done[lv] || 0, int(r.cash, 0, 1e6, 0));
+  if (st0 < 3) p.xp = Math.min(1e8, p.xp + xpGain(r.xp)); /* campaign kills count as XP until the level has 3 stars */ c.st[lv] = Math.max(c.st[lv] || 0, int(r.stars, 1, 3, 1));
   const first = c.done[lv] === undefined || !c.paid1[lv];
   c.got[lv] = Array.from(new Set((c.got[lv] || []).concat(Array.isArray(r.got) ? r.got : []))); c.paid1[lv] = 1; if (lv == 3) c.lair = 1;
   /* the first clear of level 4 puts Pebble Toss in Loadout 1's primary; level 15 puts Lava Trap in its secondary */

@@ -422,7 +422,9 @@ function ptsSpent(i){let n=0;for(const w of WEAPONS)if(w.t!='base')n+=Math.max(0
 var FREEPTS=3; /* every new player starts with 3 free points */
 function dia(n,mx,base){const sl=Math.min(5,mx==null?5:mx);if(sl<1)return '';const full=mx!=null&&n>=mx;let h='<span class="dia">';for(let j=0;j<sl;j++){const red=n>5+j,on=n>j;let c=full?'o':red?'r':(base&&j==0)?'g':on?'f':'',ch=(full||on||(c=='g'&&n>0))?'\u25C6':'\u25C7';h+='<i class="'+c+'">'+ch+'</i>';}return h+'</span>';}
 const BDI='<span class="bd">\u25C6</span>';
-function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1+FREEPTS-ptsSpent(i);}
+function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1+ptsGift(i)-ptsSpent(i);}
+/* accounts made after 2026-12-15 start with no free points (the server marks them fp:0); older accounts and offline keep 3 */
+function ptsGift(i){try{if(i===0&&acctOn()&&SRV.prof&&SRV.prof.fp===0)return 0;}catch(e){}return FREEPTS;}
 function allocLocal(i,ty,k,d){const t=ITEMS.find(x=>x.k==k);if(!t)return;S.cap=S.cap||[];const cap=S.cap[i]||(S.cap[i]={});S.inv[i]=S.inv[i]||{};d=d>0?1:-1;const free=ptsFree(i);
   if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(cur<0){if((S.w[i]|0)<unlockC(k))return;S.w[i]-=unlockC(k);delete cap[k];}else{if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}}else{if(cur<0)return;if(cur==0){return;}else{if((S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}}
   else if(ty=='up'){if(!PTUP(k))return;const cur=S.inv[i][k]||0;if(d>0){if(free<pcost(k)||cur>=capOf(k))return;S.inv[i][k]=cur+1;}else{if(cur<1)return;if(cur==1)delete S.inv[i][k];else S.inv[i][k]=cur-1;}}
@@ -5711,6 +5713,17 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
  const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}if(lv!==15)cLockBuff();return r;};
  const _ng=newGame;newGame=function(){cRestoreChr();return _ng.apply(this,arguments);};
  const _sm=showMenu;showMenu=function(){cRestoreChr();return _sm.apply(this,arguments);};}
+/* ======== § CAMPAIGN XP (2026-12-15): creature kills in a campaign level count as XP when you clear it, until the level has 3 stars.
+   The clear that first earns the third star still pays; replays of a 3-star level give no XP. Offline it goes on the browser's imp,
+   signed in the server adds it to the account (it checks the stars itself). A failed level gives none. Only kills count: a campaign win gives no XP,
+   and on a level that already has 3 stars kills earn nothing (no +XP pop-ups either) ======== */
+{const _xa=xpAdd;xpAdd=function(p,n){try{if(G&&G.camp&&((S.camp&&S.camp.st&&S.camp.st[G.camp])|0)>=3)return;}catch(e){}return _xa.apply(this,arguments);};}
+{const _cw=campWin;campWin=function(){const g=G,lv=g&&g.camp,p=g&&g.ps&&g.ps[0],st0=(S.camp&&S.camp.st&&S.camp.st[lv])|0,xe=p?(p.xpe|0):0,run=g&&!g.over;
+  const r=_cw.apply(this,arguments);
+  if(run&&lv&&(xe>0||st0>=3))try{const ok=st0<3;
+    if(ok&&!acctOn()&&!(typeof DED!=='undefined'&&DED)){S.xp=S.xp||[];S.xp[0]=(S.xp[0]|0)+xe;save();}
+    const h=cwEl.querySelector('.card h2');if(h)h.insertAdjacentHTML('afterend','<p style="margin:4px 0;font-weight:bold;color:'+(ok?'#7dd3ff">+'+xe+' XP':'#9a8f86">No XP: this level already has 3 stars')+'</p>');}catch(e){}
+  return r;};}
 /* ======== § CAMPAIGN MAP ART (2026-12-15): hand-placed level spots and painted scenery for the Dirt Caves (1-25) and the Kingdom (26-50).
    Each level button sits on something from its level: a mushroom ring, a mine cart, a web, a house, a campfire, a lily pad... ======== */
 /* x of each level, and a small y nudge (the map's own spacing stays) */
@@ -6675,7 +6688,7 @@ if(DED){(function(){
   /* the level ended: the server stores a win (gold, stars, claimed treasure), the player gets the same card as offline, then the room closes */
   const campEnd=won=>{const p=campPeer(),lv=G&&G.camp;
     try{if(p&&lv){const pl=G.ps[0],c=S.camp||{};
-      if(won)dedCtl({campres:{cid:p.n,won:1,cash:pl?pl.cash|0:0,stars:(c.st&&c.st[lv])|0,paid:Math.round(S.w[0]||0),got:(c.got&&c.got[lv])||[]}});
+      if(won)dedCtl({campres:{cid:p.n,won:1,xp:pl?pl.xpe|0:0,cash:pl?pl.cash|0:0,stars:(c.st&&c.st[lv])|0,paid:Math.round(S.w[0]||0),got:(c.got&&c.got[lv])||[]}});
       oSend(p,{t:'cend',won:won?1:0,lv,html:cwEl.innerHTML},true);}}catch(e){errBanner(e);}
     cwEl.classList.remove('on');paused=false;
     setTimeout(()=>{try{if(G)clrHold();}catch(e){}cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';dedReset();},1200);};
