@@ -1172,7 +1172,7 @@ const PLUS_ICO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.
 function touchRefresh(){const p=MYP();if(!p||!p.human||!p.sel)return;
   touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span');
     if(a=='r')return;
-    if(a=='b'){const k=p.base=='slap'?'slap':'bomb';if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):bleft(p);b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
+    if(a=='b'){const k=p.base=='slap'?'slap':'bomb';if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):G&&G.camp?'\u221E':bleft(p);sp.style.fontSize=k=='bomb'&&G&&G.camp?'1.5em':'';/* campaign bombs never run out: show infinity, not the number you can have down at once */b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
     else{const k=p.sel[a=='c'?'main':a=='f'?'sec':'buff'];
       /* primary/secondary with nothing equipped (or no charges given in this level): an empty button with a + */
       if((a=='c'||a=='f')&&(!k||(!(p.ammo[k]>0)&&!(p.load&&p.load[k]>0)))){if(img.dataset.k!=='+'){img.src=PLUS_ICO;img.dataset.k='+';}sp.textContent='';b.style.opacity=.55;return;}
@@ -3218,9 +3218,9 @@ function drawSkillBar(p){
     if(cd>0){g.fillStyle='rgba(0,0,0,.62)';g.beginPath();g.roundRect(x+1,sy+1,SW-2,SW-2,5);g.fill();hudTx(cd.toFixed(1),x+SW/2,sy+SW/2+6,'bold 17px "Trebuchet MS",sans-serif','#fff','center');}
     hudTx(key,x+4,sy+11,'bold 9px "Trebuchet MS",sans-serif','#e3d3bb');
     if(act)hudTx(Math.ceil(actT)+'s',x+4,sy+SW-5,'bold 10px "Trebuchet MS",sans-serif','#ffd0d8');
-    hudTx(cnt,x+SW-4,sy+SW-5,'bold 13px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');};
+    if(cnt=='\u221E')hudTx(cnt,x+SW-4,sy+SW-2,'bold 26px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');else hudTx(cnt,x+SW-4,sy+SW-5,'bold 13px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');};
   const sl=p.base=='slap',bk=sl?'slap':'bomb',left=bleft(p);
-  slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[bk],sl?(p.sc>0?'':'ready'):'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&left<=0);
+  slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[bk],sl?(p.sc>0?'':'ready'):G.camp?'\u221E':'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&left<=0);
   sx+=SW+SG;g.fillStyle='rgba(138,114,88,.45)';g.fillRect(sx-SG/2-1,sy+4,2,SW-8);
   ['main','sec','buff'].forEach((cat,s)=>{const k=p.sel&&p.sel[cat];
     /* nothing equipped in this slot (or the level gave it no charges at all): an empty button with a + */
