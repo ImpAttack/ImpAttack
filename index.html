@@ -2043,7 +2043,7 @@ var FACEH=Math.round(15*WALLK);const FACES={};function faceSprite(k,l,r,v,ts){v=
   q.restore();
   q.save();q.globalCompositeOperation='destination-over';q.fillStyle='rgba(0,0,0,.16)';q.beginPath();q.moveTo(JP[0][0],2);for(const[xx,yy]of JP)q.lineTo(xx,Math.min(FACEH+8,yy+2.5));q.lineTo(0,2);q.closePath();q.fill();q.restore();
   return FACES[key]=c;}
-function drawRaised(x0,x1,y0,y1){
+function drawFaces(x0,x1,y0,y1){
   const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]);
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const c=cell(x,y);if(c<2||c==5)continue;
     const nF=cell(x,y-1)===0,wF=cell(x-1,y)===0,eF=cell(x+1,y)===0,sF=cell(x,y+1)===0;
@@ -2059,6 +2059,7 @@ function drawRaised(x0,x1,y0,y1){
       if(m&8){g.moveTo(X+R,Y+T-1.5);g.arc(X+R,Y+T-R,R-1.5,.5*Math.PI,Math.PI);}
       g.stroke();g.lineCap='butt';}
   }}
+var drawRaised=drawFaces;
 
 /* ---- terrain cache: each 8x8 tile chunk is painted once and only repainted when its tiles change ---- */
 var TCACHE={g:null,m:{}},TCH_=8;
@@ -4496,11 +4497,12 @@ function kLever(l){const now=performance.now();if(now-(l.t||0)<450)return;l.t=no
   l.on=!l.on;for(const q of gs)kGateSet(q,!q.open);note(l.x,l.y,'CLUNK!','#ffd23f');G.kpull=(G.kpull||0)+1;}
 /* a slap at a lever in front of you flips it too (walking into it works through dig/hit) */
 {const _sh=slapHit;slapHit=function(p){if(G&&G.klev&&G.klev.length&&p&&(p.fx||p.fy)){const l=G.klev.find(q=>q.x==p.x+p.fx&&q.y==p.y+p.fy);if(l){kLever(l);return true;}}return _sh.apply(this,arguments);};}
-/* a broken berry shrub heals 25: the imp that broke it if that is a player, otherwise (Skrrt, a bomb with no owner) the nearest player. The note shows over the imp healed */
-function kBerry(x,y,p){if(!p||!p.alive||!p.human){let b=null,bd=1e9;for(const q of G.ps)if(q.human&&q.alive){const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q;}}if(b)p=b;}if(!p||!p.alive)return;const a=Math.max(0,Math.min(25,100-p.hp));p.hp=Math.min(100,p.hp+25);note(p.x,p.y,a>0?'+'+Math.round(a)+' HP berries!':'Berries! (already full)','#ff6b8a');try{sfx('web',x,y,true);}catch(e){}}
+/* a berry shrub broken by digging (or any hit that is not fire) heals 8: the imp that broke it if that is a player, otherwise (Skrrt) the nearest player. Bomb fire burns the berries: no heal. The note shows over the imp healed */
+var KFIRE=0;{const _d=detonate;detonate=function(){KFIRE++;try{return _d.apply(this,arguments);}finally{KFIRE--;}};const _q=fqStep;fqStep=function(){KFIRE++;try{return _q.apply(this,arguments);}finally{KFIRE--;}};}
+function kBerry(x,y,p){if(!p||!p.alive||!p.human){let b=null,bd=1e9;for(const q of G.ps)if(q.human&&q.alive){const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q;}}if(b)p=b;}if(!p||!p.alive)return;const a=Math.max(0,Math.min(8,100-p.hp));p.hp=Math.min(100,p.hp+8);note(p.x,p.y,a>0?'+'+Math.round(a)+' HP berries!':'Berries! (already full)','#ff6b8a');try{sfx('web',x,y,true);}catch(e){}}
 {const _h=hit;hit=function(x,y,d,o,dig){if(G&&G.klev&&G.klev.length){const l=G.klev.find(q=>q.x==x&&q.y==y);if(l){kLever(l);return;}}
   const ber=!!(G&&G.kber&&G.grid[y]&&G.grid[y][x]===2&&G.kber.has(x+','+y));const r=_h.apply(this,arguments);
-  if(ber&&G.grid[y][x]===0){G.kber.delete(x+','+y);const p=o&&o.hp!==undefined&&o.alive&&o.cash!==undefined?o:G.ps[0];kBerry(x,y,p);}return r;};}
+  if(ber&&G.grid[y][x]===0){G.kber.delete(x+','+y);if(KFIRE){note(x,y,'Berries burnt!','#c98a5a');return r;}const p=o&&o.hp!==undefined&&o.alive&&o.cash!==undefined?o:G.ps[0];kBerry(x,y,p);}return r;};}
 
 /* ---- humans: their stats and their brain (called from monUpdate) ----
    melee: wind up (wu seconds, they flash), then hit everything in reach. reach 2 = the spear also hits 2 tiles away in a straight open line.
@@ -4716,7 +4718,7 @@ const KK=(main,n,sec,ns)=>{const k={main,buff:'flesh_mushroom',n:{flesh_mushroom
 /* ---- the levels ---- */
 var KLV={
 26:{name:'The Road Out',
-  intro:['THE KINGDOM','You made it out of the caves, into the sunshine! Up here, <b style="display:inline;color:#7dffa8">SHRUBS</b> are the soft tiles: dig or blast through them. Shrubs with <b style="display:inline;color:#ff6b8a">RED BERRIES</b> heal you 25 when you break them. Trees are as solid as cave walls.<br><br>Follow the dirt road east, to the edge of the woods.'],
+  intro:['THE KINGDOM','You made it out of the caves, into the sunshine! Up here, <b style="display:inline;color:#7dffa8">SHRUBS</b> are the soft tiles: dig or blast through them. Shrubs with <b style="display:inline;color:#ff6b8a">RED BERRIES</b> heal you 8 when you dig through them, but bomb fire burns the berries. Trees are as solid as cave walls.<br><br>Follow the dirt road east, to the edge of the woods.'],
   open:[['you','Fresh air! Grass! And SO much sky. Is it always this... big?'],['you','Right. We\'re rich. Time to find somewhere to SPEND it.']],
   win:'You followed the road out of the woods. Travellers whisper about a witch who sells real magic... to anyone with enough gold.',
   steps:[['THE ROAD OUT','Follow the dirt road east and grab the treasure along the way.'],['THE EDGE OF THE WOODS','Run through the glowing arrow exit in the east.']],
@@ -7436,13 +7438,36 @@ function teethSprite(side,kind,sx,sy,v){const key=side+kind+sx+'_'+sy+'_'+v;if(T
   q.beginPath();let a=pt(0,0);q.moveTo(a[0],a[1]);for(const[uu,dd]of pts){a=pt(uu,dd);q.lineTo(a[0],a[1]);}a=pt(T,0);q.lineTo(a[0],a[1]);q.closePath();
   q.save();q.clip();q.drawImage(kind=='d'?DIRTTEX:STONETEX,sx*T,sy*T,T,T,0,0,T,T);q.restore();
   return TEETH[key]=c;}
-(function(){const _r=drawRaised;drawRaised=function(x0,x1,y0,y1){_r(x0,x1,y0,y1);try{
+var drawTeeth=null;(function(){const _r=drawRaised;drawTeeth=function(x0,x1,y0,y1){try{
   const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]);
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const c=cell(x,y);if(c!==2&&c!==3&&c!==6)continue;const kind=c==2?'d':'s',v=(x*7+y*13)&3;
     if(cell(x+1,y)===0&&x+1<W-1)g.drawImage(teethSprite(0,kind,(x+1)%8,y%8,v),(x+1)*T,y*T);
     if(cell(x-1,y)===0&&x-1>0)g.drawImage(teethSprite(2,kind,(x-1)%8,y%8,v),(x-1)*T,y*T);
     if(cell(x,y-1)===0&&y-1>0)g.drawImage(teethSprite(3,kind,x%8,(y-1)%8,v),x*T,(y-1)*T);}
-  }catch(e){}};})();
+  }catch(e){}};drawRaised=function(x0,x1,y0,y1){_r(x0,x1,y0,y1);drawTeeth(x0,x1,y0,y1);};})();
+/* ---- raised-tile cache (performance): wall faces and jagged wall edges are painted once per 8x8 tile chunk into two offscreen layers,
+   and drawn as a handful of chunk images instead of hundreds of small sprites a frame. A chunk is repainted only when a tile in or next to it
+   changes. Order is kept: every chunk's face layer, then the Kingdom decor (drawn live: it animates), then every chunk's edge layer.
+   Chunks off screen for a few seconds are dropped to save memory. Calls into another canvas, or for a few tiles (the lava overlay), draw directly */
+var RCACHE={g:null,m:{},f:0};
+(function(){const _all=drawRaised,_kz=typeof kDecor=='function';
+  function rSig(cx,cy){let h=(G.fogOn?7:3)+CAMA*13;const xa=Math.max(0,cx*TCH_-2),xb=Math.min(W,cx*TCH_+TCH_+2),ya=Math.max(0,cy*TCH_-2),yb=Math.min(H,cy*TCH_+TCH_+2);
+    for(let y=ya;y<yb;y++){const gr=G.grid[y],ow=G.own[y];if(G.fogOn){const vi=G.vis[y],mc=G.mc[y];for(let x=xa;x<xb;x++){const c=vi[x]?gr[x]:mc[x];h=(Math.imul(h,31)+c*5+(c==4?ow[x]*97:0))|0;}}
+      else for(let x=xa;x<xb;x++){const c=gr[x];h=(Math.imul(h,31)+c*5+(c==4?ow[x]*97:0))|0;}}
+    return (Math.imul(h,31)+LWS.join('').length)|0;}
+  function paint(e,cx,cy,fn){const q=e.q,ox=(cx*TCH_-1)*T,oy=(cy*TCH_-1)*T;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,e.c.width,e.c.height);q.translate(-ox,-oy);
+    const x0=cx*TCH_,y0=cy*TCH_;g=q;try{fn(x0,Math.min(W,x0+TCH_),y0,Math.min(H,y0+TCH_));}finally{g=g0;}}
+  drawRaised=function(x0,x1,y0,y1){
+    if(g!==g0||!G||(x1-x0)*(y1-y0)<64||typeof drawFaces!='function'||!drawTeeth)return _all.apply(this,arguments);
+    if(RCACHE.g!==G){RCACHE.g=G;RCACHE.m={};}const fr=++RCACHE.f,list=[];
+    for(let cy=Math.floor(y0/TCH_);cy<=Math.floor((y1-1)/TCH_);cy++)for(let cx=Math.floor(x0/TCH_);cx<=Math.floor((x1-1)/TCH_);cx++){
+      if(cx*TCH_>=W||cy*TCH_>=H)continue;const k=cy*1000+cx;let e=RCACHE.m[k];
+      if(!e){const mk=()=>{const c=document.createElement('canvas');c.width=(TCH_+2)*T;c.height=(TCH_+3)*T;return{c,q:c.getContext('2d')};};e=RCACHE.m[k]={a:mk(),b:mk(),sig:null};}
+      e.u=fr;const sg=rSig(cx,cy);if(e.sig!==sg){e.sig=sg;paint(e.a,cx,cy,drawFaces);paint(e.b,cx,cy,drawTeeth);}list.push([e,(cx*TCH_-1)*T,(cy*TCH_-1)*T]);}
+    for(const[e,x,y]of list)g.drawImage(e.a.c,x,y);
+    if(G.kz&&_kz)try{kDecor(x0,x1,y0,y1);}catch(err){console.error(err);}
+    for(const[e,x,y]of list)g.drawImage(e.b.c,x,y);
+    if(fr%120==0)for(const k in RCACHE.m)if(fr-RCACHE.m[k].u>240)delete RCACHE.m[k];};})();
 
 /* ---- automatic quality: if frames run slow for a few seconds, drop glow/smoke and lower the render resolution ---- */
 var QS={n:0,sum:0,t0:0,good:0};
