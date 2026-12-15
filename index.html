@@ -3769,8 +3769,10 @@ function cImp(x,y,fx,fy,kit){const p={x,y,i:0,human:true,base:'slap',alive:true,
 function cMon(k,x,y,o){return Object.assign({k,x,y,rx:x,ry:y,hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:.6,at:0,inv:0,fl:0,fx:0,fy:1,st:k=='mol'?'dig':'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null},o||{});}
 function cStart(lv,M,p,o){const grid=M.grid,hp=M.hp,z=()=>grid.map(r=>r.map(()=>0)),tr=o.tr||[];
   G={grid,hp,ps:[p].concat(o.ps||[]),bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:M.water,notes:[],steals:[],lairs:o.lairs||[],own:M.own,over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:lv,exit:o.exit||null,traps:o.traps||[],dist:o.dist||[],bosses:[],bossDone:1,evPlan:[]};
-  G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,t0:performance.now()};/* star goal: treasure + the gold veins really on the map ( each) + a boss's dropped gold (bgold). It used to take a typed number, which on levels 9 and 10 promised gold that did not exist, so 3 stars could not be reached */
-  G.lvlGold=tr.reduce((a,t)=>a+(t.m?0:t.v),0)+grid.flat().filter(c=>c==6).length*60+(o.bgold||0);
+  G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,t0:performance.now()};
+  /* star goal: the treasure on the map + a boss's dropped gold (bgold). Gold veins are a bonus on top: breaking one takes bombs or 7 lightning hits, and some levels give neither,
+     so counting them made 3 stars need every treasure AND a vein (level 17). (It used to take a typed number, which on levels 9 and 10 promised gold that did not exist.) */
+  G.lvlGold=tr.reduce((a,t)=>a+(t.m?0:t.v),0)+(o.bgold||0);
   G.cbank=!!o.bank;G.cnpc=!!o.npc;G.cev=!!o.ev;cmLast='';
   evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.gobs=[];G.mimics=[];G.ghosts=[];G.tch=[];G.gobT=1e9;G.mim=new Set();G.mons=o.mons||[];
   updateFog();follow(true);}
