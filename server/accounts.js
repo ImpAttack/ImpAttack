@@ -103,7 +103,7 @@ function clean(p) {
   const ls = p.lw && p.lw.sel; o.lw = { own, sel: ls == 'slate' || own[ls] ? ls : 'slate' };
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
-  o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp);
+  o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
   return o;
 }
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
