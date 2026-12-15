@@ -3713,7 +3713,7 @@ function campPay(lv,p){const S2=S.camp;S2.got=S2.got||{};S2.paid1=S2.paid1||{};c
 function campWin(){if(G.over)return;G.over=true;winPlay();const p=G.ps[0],lv=G.camp,tm=Math.round((performance.now()-G.cp.t0)/1000);
   S.camp=S.camp||{done:{}};const best=S.camp.done[lv];if((p.bag||0)>0){p.cash+=p.bag;p.bag=0;}S.camp.done[lv]=Math.max(best||0,p.cash);if(lv==3)S.camp.lair=1;const stars=campStars(p.cash,G.lvlGold);S.camp.st=S.camp.st||{};S.camp.st[lv]=Math.max(S.camp.st[lv]||0,stars);const paid=campPay(lv,p);S.w[0]+=paid;campFreeUnl();save();
   cmEl.style.display='none';
-  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==25?'DIRT CAVES CONQUERED!':lv==15?'THE KNIGHT IS DEFEATED!':lv==30?'THE SHERIFF IS DOWN!':lv==35?'THE WARDEN FALLS!':lv==40?'THE GIANT BOAR FALLS!':lv==45?'THE WITCH IS BEATEN!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble.',15:'You and Swoop beat the Knight and broke out of the cage.',16:'Every lock solved. Nice rolling!',20:'The Goblin King sank in your lava trap.',25:'The Golem King has fallen. Next stop: The Kingdom.'}[lv]||(typeof KLV!='undefined'&&KLV[lv]&&KLV[lv].win)||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
+  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==25?'DIRT CAVES CONQUERED!':lv==15?'THE KNIGHT IS DEFEATED!':lv==30?'THE SHERIFF IS DOWN!':lv==35?'THE WARDEN FALLS!':lv==40?'THE GIANT BOAR FALLS!':lv==45?'THE WITCH IS BEATEN!':lv==50?'THE KING IS DEFEATED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble.',15:'You and Swoop beat the Knight and broke out of the cage.',16:'Every lock solved. Nice rolling!',20:'The Goblin King sank in your lava trap.',25:'The Golem King has fallen. Next stop: The Kingdom.'}[lv]||(typeof KLV!='undefined'&&KLV[lv]&&KLV[lv].win)||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
   cwEl.classList.add('on');document.getElementById('cwgo').onclick=()=>{cwEl.classList.remove('on');G=null;cv.style.display='none';showMenu('Level '+lv+' cleared.');shop();renderLair();touchUpdate();document.getElementById('campb').click();};}
 function campFail(){if(G.over)return;G.over=true;const lv=G.camp;cmEl.style.display='none';if(G.hold)clrHold();
   cwEl.innerHTML='<div class="card"><h2>You died!</h2><p style="margin:8px 0">The cave got you. Try again?</p><div class="row" style="margin-top:14px"><button id="cwre">Retry level</button> <button id="cwmp">Back to the map</button></div></div>';cwEl.classList.add('on');
@@ -3935,7 +3935,7 @@ var CLOGIC={
    Levels 11-24 (not 15 or 20) are built by cGenLevel from a recipe in CGEN. Each map comes from a fixed seed, so a level is the same
    every time you play it (treasure you claimed stays where it was). Bosses: 15 the Knight, 20 the Goblin King, 25 the Rock Golem finale. */
 /* signed in (online) the campaign stops at 25; offline and on a test copy The Kingdom's first levels (26-KMAX) are open */
-var KMAX=45;Object.defineProperty(window,'CAMP_MAX',{get(){return acctOn()?25:KMAX;},configurable:true});
+var KMAX=50;Object.defineProperty(window,'CAMP_MAX',{get(){return acctOn()?25:KMAX;},configurable:true});
 function cRng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
 const CKIT={main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:3}},CKITB={main:'boulder',buff:'flesh_mushroom',n:{boulder:8,flesh_mushroom:3}};
 const CGEN={
@@ -4148,7 +4148,7 @@ function cAllySet(){const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n,an=me=='Swoop'?'Digg
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),an=='Swoop'?'#3d7a1c':'#8a5a2b'];}
 /* the ally's brain: dodge danger, heal at its own Hatchery when hurt, otherwise hunt the nearest awake creature and bomb it
    from a tile in line with it. It never drops a bomb whose blast would reach you (yours can still hit it). */
-const ALLY_FREE=new Set([25,30,35,40,45]),ALLY_LEASH=8; /* boss levels: the ally roams and fights anywhere */
+const ALLY_FREE=new Set([25,30,35,40,45,50]),ALLY_LEASH=8; /* boss levels: the ally roams and fights anywhere */
 function allyAI(p){CB=p;const d=danger();p.cd=.06;const me=G.ps[0];
   if(hazardAt(p)||d.has(p.x+','+p.y)){const s=bfs(p,(x,y)=>!d.has(x+','+y),30,null);if(s){move(p,...s);return;}const st=escapeDig(p,d);if(st){const a=p.x+st[0],b=p.y+st[1];if(G.grid[b][a]>=2)chip(p,a,b);else move(p,...st);}return;}
   const hd=G.dist.find(q=>q.o===p&&q.k=='heal');
@@ -4478,7 +4478,7 @@ function kAllyNew(x,y){const al=cImp(x,y,0,-1,{});Object.assign(al,{i:1,human:fa
 function kAllySet(nm){if(!nm)return cAllySet();const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n;let an=nm;if(an==me)an=me=='Swoop'?'Diggler':'Swoop';const gi=CHARS.findIndex(q=>q.n==an);if(gi<0)return cAllySet();
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),{Swoop:'#3d7a1c',Diggler:'#8a5a2b',Skrrt:'#4f7a36'}[an]||'#555'];}
 /* K: night (fog + dark), amb (darkness 0-1), gates, levers, plates */
-function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![30,35,40,45].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
+function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![30,35,40,45,50].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
   Object.assign(G,{kz:M.z,k1:M.k1,kroad:M.road,kdec:M.dec,kfire:M.fire,kber:M.ber,fog:(K.night||M.z=='i')?1:0,amb:K.amb!==undefined?K.amb:(K.night?.8:.06),night:!!K.night,torches:[],karw:[],kgate:K.gates||[],klev:K.levers||[]});
   if(K.plates){G.plates=K.plates;G.gates=[];G.pillars=[];}
   for(const q of G.kgate)if(!q.open){G.grid[q.y][q.x]=1;G.hp[q.y][q.x]=0;G.mc[q.y][q.x]=1;}
@@ -5713,6 +5713,289 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
  const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}if(lv!==15)cLockBuff();return r;};
  const _ng=newGame;newGame=function(){cRestoreChr();return _ng.apply(this,arguments);};
  const _sm=showMenu;showMenu=function(){cRestoreChr();return _sm.apply(this,arguments);};}
+/* ======== § KINGDOM 46-50 (2026-12-15): The Kingdom Strikes Back. Riders, shield knights, catapults, the Captain of the Guard, THE KING ======== */
+Object.assign(MON,{rdr:{hp:70,rw:0,xp:5,nm:'Rider'},kng:{hp:100,rw:0,xp:5,nm:'Shield Knight'},cpt:{hp:380,rw:0,xp:10,nm:'Captain of the Guard'},cat:{hp:160,rw:0,xp:5,nm:'Catapult'},kin:{hp:1300,rw:0,xp:10,nm:'The King'}});
+Object.assign(KHUM,{rdr:{melee:1,reach:1,dmg:12,wu:.35,cd:1.1,sp:3.0,verb:'Hoof',bar:50},kng:{melee:1,reach:1,dmg:16,wu:.5,cd:1.4,sp:1.7,verb:'Mace',bar:46},
+  cpt:{melee:1,reach:2,dmg:18,wu:.45,cd:1.3,sp:2.1,verb:'Halberd',bar:50},cat:{melee:0,range:18,dmg:0,wu:9,cd:9,sp:0,verb:'Boulder',bar:44},
+  kin:{melee:1,reach:1,dmg:26,wu:.5,cd:1.25,sp:2.0,verb:'Greatsword',boss:1,bar:96}});
+KDODGE.add('cpt');
+Object.assign(CSPK,{king:['THE KING','#7a2a8a']});
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(G&&G.kz&&G.camp>=46&&(who=='king'||who=='captain')){const b=G.kboss;if(b)return{x:b.rx===undefined?b.x:b.rx,y:b.ry===undefined?b.y:b.ry};return{x:W>>1,y:5};}return _sa.apply(this,arguments);};}
+Object.assign(KMT,{rdr:['RIDERS','The King\'s riders <b style="display:inline;color:#ff8a6b">CHARGE</b> in a straight line: watch for the <b style="display:inline;color:#ff8a6b">red line</b>, then step out of it! A rider that charges into a tree, a rock or a wall is stunned for a moment and takes extra damage.'],
+  kng:['SHIELD KNIGHTS','A knight holds its <b style="display:inline;color:#9fc4ff">shield</b> toward the imp it is fighting: hits from that side do only a fifth of the damage. Bomb fire, lava, poison clouds and Disease get past the shield, and so does Skrrt hitting it from the other side!'],
+  cat:['CATAPULTS','Catapults lob boulders from far away. A <b style="display:inline;color:#ff8a6b">red circle</b> shows where each boulder will land: get out of it! Walk up and wreck the catapult with bombs.']});
+
+/* ---- charging (riders and the King): a wind-up with a red line, then a straight run that stops at anything in the way ---- */
+const KCH={rdr:{sp:9,dur:1.3,wind:.75,dmg:18,stun:1.8,cd:4,min:3,max:9,cry:'CHARGE!',verb:'Lance'},kin:{sp:11,dur:1.1,wind:.8,dmg:25,stun:2.2,cd:5.5,cdLow:3.8,min:4,max:10,cry:'FOR THE CROWN!',verb:'Charge'}};
+function kChBlocked(tx,ty){return tx<=0||ty<=0||tx>=W-1||ty>=H-1||G.grid[ty][tx]!==0||G.water[ty][tx]||bombAt(tx,ty);}
+function kChStop(m,t,txt){m.cg=null;m.stn=t;note(m.x,m.y,txt,t>1?'#ffd23f':'#cfc6be');try{sfx(t>1?'boom':'stone',m.x,m.y,true);}catch(e){}kPuff(m.px,m.py,'170,150,120');}
+function kChRun(m,dt,P){
+  if(m.cg=='wind'){m.cgt-=dt;mSteer(m,dt,0,0,0);if(m.cgt<=0){m.cg='run';m.cgt=P.dur;m.khit=[];}return true;}
+  if(m.cg!='run')return false;
+  const sp=P.sp,n=Math.max(1,Math.ceil(sp*dt/.1));
+  for(let i=0;i<n;i++){const nx=m.px+m.cdx*sp*dt/n,ny=m.py+m.cdy*sp*dt/n,tx=Math.round(nx+m.cdx*.45),ty=Math.round(ny+m.cdy*.45);
+    if(kChBlocked(tx,ty)){const hard=tx<=0||ty<=0||tx>=W-1||ty>=H-1||G.grid[ty][tx]===1||G.grid[ty][tx]===3;kChStop(m,hard?P.stun:.5,hard?'STUNNED!':'Whoa!');m.cdl=P.cd;return true;}
+    m.px=nx;m.py=ny;
+    for(const p of G.ps)if(p.alive&&!p.ug&&!m.khit.includes(p)){const px=p.rx===undefined?p.x:p.rx,py=p.ry===undefined?p.y:p.ry;if(Math.hypot(px-m.px,py-m.py)<1.0){m.khit.push(p);kHit(p,P.dmg,P.verb);p.gs=Math.max(p.gs||0,.5);}}}
+  m.rx=m.px;m.ry=m.py;m.x=Math.round(m.px);m.y=Math.round(m.py);m.vx=m.vy=0;
+  m.cgt-=dt;if(m.cgt<=0){m.cg=null;m.cdl=(m.hp<m.max*.5&&P.cdLow?P.cdLow:P.cd)*(.8+Math.random()*.4);}return true;}
+function kChTry(m,tg,td,dt,P){m.cdl=(m.cdl===undefined?1.5+Math.random()*2:m.cdl)-dt;
+  if(!tg||m.cdl>0||td<P.min||td>P.max||m.wu>0||!los(m.x,m.y,tg.x,tg.y))return false;
+  const dx=tg.x-m.x,dy=tg.y-m.y,l=Math.hypot(dx,dy)||1;m.cdx=dx/l;m.cdy=dy/l;
+  let L=0;const mx=P.sp*P.dur;for(let s=.5;s<=mx;s+=.5){if(kChBlocked(Math.round(m.x+m.cdx*s),Math.round(m.y+m.cdy*s)))break;L=s;}m.clen=L+.5;
+  m.cg='wind';m.cgt=P.wind;kFace(m,tg);note(m.x,m.y,P.cry,'#ff8a6b');mSteer(m,dt,0,0,0);return true;}
+function kChLine(m){if(m.cg!='wind'||m.cdx===undefined)return;const k=1-m.cgt/(KCH[m.k]||KCH.rdr).wind;g.save();g.strokeStyle='rgba(255,40,20,'+(.45+.45*k)+')';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(0,-4);g.lineTo(m.cdx*T*m.clen,m.cdy*T*m.clen-4);g.stroke();
+  g.fillStyle='rgba(255,40,20,.8)';g.beginPath();g.arc(m.cdx*T*m.clen,m.cdy*T*m.clen-4,6,0,7);g.fill();g.restore();}
+
+/* ---- disease in the campaign: a vial also shatters on the first creature it meets; that creature catches Disease (6 damage a second for 8 s, 4 s for a boss)
+   and passes it to any creature standing next to it ---- */
+var KBYP=0;
+function kInfect(m,o){if(!m||!m.alive||m.k=='cat')return;const boss=KHUM[m.k]&&KHUM[m.k].boss;m.dis=boss?4:8;m.disd=performance.now();m.disO=o;m.dtk=0;note(m.x,m.y,'Diseased!','#9fe870');}
+function kDisTick(dt){const now=performance.now();
+  for(const m of G.mons){if(!m.alive||!(m.dis>0))continue;m.dis-=dt;m.dtk=(m.dtk||0)+dt;if(m.dtk<1)continue;m.dtk-=1;
+    KBYP=1;try{monHurt(m,6,m.disO||null,0);}finally{KBYP=0;}if(!m.alive)continue;
+    for(const o of G.mons)if(o!==m&&o.alive&&!(o.dis>0)&&now-(o.disd||0)>10000&&Math.max(Math.abs(o.x-m.x),Math.abs(o.y-m.y))<=1)kInfect(o,m.disO);}}
+{const _vu=vialUpdate;vialUpdate=function(dt){if(G&&G.camp&&G.vials&&G.vials.length&&G.mons){
+    for(const v of G.vials.slice()){if(v.cd-dt>0)continue;const nx=v.x+v.dx,ny=v.y+v.dy,m=G.mons.find(q=>q.alive&&q.k!='mol'&&q.k!='bat'&&((q.x==nx&&q.y==ny)||(q.x==v.x&&q.y==v.y)));
+      if(m){shatter(v,m.x,m.y);kInfect(m,v.o);}}}
+  return _vu.apply(this,arguments);};}
+
+/* ---- knights' shields, and knockback for the heavy ones ---- */
+{const _mh=monHurt;monHurt=function(m,d,by,kb){
+  if(m&&G&&G.kz&&m.alive){
+    if(m.k=='cat')kb=0;
+    if(m.k=='kin'){kb=(kb===undefined?1:kb)*.2;if(m.stn>0)d*=1.5;}
+    if(m.k=='rdr'&&m.stn>0)d*=1.5;
+    if(m.k=='kng'&&!KBYP&&by&&by.x!==undefined&&!(m.stn>0)&&!G.fl.some(q=>q.x==m.x&&q.y==m.y)){const dx=by.x-m.x,dy=by.y-m.y,l=Math.hypot(dx,dy),fx=m.lfx===undefined?(m.fx||1):m.lfx,fy=m.lfy||0,fl=Math.hypot(fx,fy)||1;
+      if(l>0&&(dx*fx+dy*fy)/(l*fl)>.35){d=Math.max(1,Math.round(d*.2));kb=0;const now=performance.now();if(now-(m.bln||0)>700){m.bln=now;note(m.x,m.y,'BLOCKED!','#cfd4dc');try{sfx('stone',m.x,m.y,true);}catch(e){}}}}}
+  return _mh.call(this,m,d,by,kb);};}
+
+/* ---- catapults: they never move; every few seconds they lob a boulder at the nearest imp within 18 tiles. A red circle marks where it lands ---- */
+function kBoulTick(dt){if(!G.kboul||!G.kboul.length)return;
+  for(const b of G.kboul){b.t+=dt;if(b.t<b.T)continue;b.done=1;kPuff(b.tx,b.ty,'150,130,110');try{sfx('boom',b.tx,b.ty,true);}catch(e){}
+    for(const p of G.ps)if(p.alive&&!p.ug&&Math.max(Math.abs(p.x-b.tx),Math.abs(p.y-b.ty))<=1)kHit(p,18,'Boulder');
+    for(let y=b.ty-1;y<=b.ty+1;y++)for(let x=b.tx-1;x<=b.tx+1;x++)if(G.grid[y]&&G.grid[y][x]===2){G.grid[y][x]=0;G.hp[y][x]=0;if(G.mc)G.mc[y][x]=0;if(G.kber)G.kber.delete(x+','+y);}}
+  G.kboul=G.kboul.filter(b=>!b.done);}
+{const _t=kTick;kTick=function(dt){_t.apply(this,arguments);try{kDisTick(dt);kBoulTick(dt);}catch(e){console.error(e);}};}
+
+KAI.cat=function(m,tg,td,dt){mSteer(m,dt,0,0,0);m.vx=m.vy=0;if(m.sw>0)m.sw-=dt;
+  let best=null,bd=99;for(const p of G.ps)if(p.alive&&!p.ug){const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<bd){bd=d;best=p;}}
+  m.ct=(m.ct===undefined?1.5+Math.random()*2:m.ct)-dt;
+  if(best&&bd<=18&&bd>=2&&m.ct<=0){m.ct=3.4+Math.random()*1.2;m.sw=.5;(G.kboul=G.kboul||[]).push({sx:m.x,sy:m.y-1,tx:best.x,ty:best.y,t:0,T:1.3});note(m.x,m.y,'THWUMP!','#d9b36a');try{sfx('stone',m.x,m.y,true);}catch(e){}}
+  return true;};
+KAI.rdr=function(m,tg,td,dt){if(kChRun(m,dt,KCH.rdr))return true;if(kChTry(m,tg,td,dt,KCH.rdr))return true;return false;};
+/* a knight turns its shield toward the imp it is fighting */
+KAI.kng=function(m,tg,td,dt){if(tg){const dx=tg.x-m.x,dy=tg.y-m.y,l=Math.hypot(dx,dy)||1,k=Math.min(1,dt*6);m.lfx=(m.lfx===undefined?dx/l:m.lfx+(dx/l-m.lfx)*k);m.lfy=(m.lfy||0)+(dy/l-(m.lfy||0))*k;if(Math.abs(dx)>.3)m.fx=Math.sign(dx);}return false;};
+KAI.cpt=function(m,tg,td,dt){/* the Captain blows his horn when he is hurt badly (level 47 logic) and otherwise fights like a guard with a halberd */return false;};
+KAI.kin=function(m,tg,td,dt){const low=m.hp<m.max*.5;
+  if(m.slam>0){m.slam-=dt;mSteer(m,dt,0,0,0);if(m.slam<=0){m.slam=0;kSlam(m);}return true;}
+  if(kChRun(m,dt,KCH.kin))return true;
+  if(m.cast>0){m.cast-=dt;mSteer(m,dt,0,0,0);if(tg)kFace(m,tg);if(m.cast<=0){m.cast=0;if(tg){for(let i=0;i<5;i++)kOrb(m,tg,7,14,'#ffd23f','Royal Bolt',(i-2)*.28);try{sfx('cloak',m.x,m.y,true);}catch(e){}}}return true;}
+  m.slt=(m.slt===undefined?3:m.slt)-dt;
+  if(tg&&td<=2&&m.slt<=0&&!(m.wu>0)){m.slam=.9;m.slt=low?3.2:4.6;note(m.x,m.y,'SPIN!','#ff6b4a');mSteer(m,dt,0,0,0);return true;}
+  if(low){m.bt=(m.bt===undefined?1.5:m.bt)-dt;if(tg&&m.bt<=0&&td>=3&&los(m.x,m.y,tg.x,tg.y)){m.cast=.7;m.bt=3.6;kFace(m,tg);note(m.x,m.y,'KNEEL!','#ffd23f');mSteer(m,dt,0,0,0);return true;}}
+  if(kChTry(m,tg,td,dt,KCH.kin))return true;
+  return false;};
+
+/* ---- drawing ---- */
+Object.assign(KBEAST,{
+  rdr(m,fl,sw){const C=c=>fl?'#fff':c,run=m.cg=='run'?1:0,gal=sw*(1+run),tm=performance.now()/1000;kChLine(m);ell(0,11,17,5,'rgba(0,0,0,.4)');if(m.fx<0)g.scale(-1,1);
+    for(const[x,ph]of[[-11,0],[-7,1],[7,1],[11,0]]){g.save();g.translate(x,-2);g.rotate((ph?gal:-gal)*.6);g.fillStyle=C('#4a2e16');g.fillRect(-1.6,0,3.2,12);g.fillStyle=C('#1a1008');g.fillRect(-1.8,10,3.6,2.5);g.restore();}
+    g.translate(0,-Math.abs(sw)*(1+run));
+    g.strokeStyle=C('#2a1a0c');g.lineWidth=3;g.beginPath();g.moveTo(-14,-8);g.quadraticCurveTo(-20,-4+sw*3,-19,4);g.stroke();
+    g.fillStyle=C('#7a4a24');g.beginPath();g.ellipse(0,-6,15,7,0,0,7);g.fill();
+    g.beginPath();g.moveTo(9,-10);g.lineTo(14,-22);g.lineTo(19,-20);g.lineTo(15,-7);g.closePath();g.fill();g.beginPath();g.ellipse(19,-20,6,3.5,.5,0,7);g.fill();
+    g.fillStyle=C('#2a1a0c');g.fillRect(12,-24,3,9);g.fillStyle=fl?'#fff':'#111';g.fillRect(18,-22,1.6,1.6);
+    g.fillStyle=C('#9b2226');g.fillRect(-10,-11,18,9);g.fillStyle=C('#d4a017');g.fillRect(-10,-3,18,1.6);
+    g.save();g.translate(-1,-12);g.fillStyle=C('#9b2226');g.beginPath();g.moveTo(-6,2);g.lineTo(-5,-12);g.quadraticCurveTo(0,-15,5,-12);g.lineTo(6,2);g.closePath();g.fill();
+    g.fillStyle=C('#a7adb8');g.beginPath();g.ellipse(0,-6,4.5,5,0,0,7);g.fill();
+    g.fillStyle=C('#e2b48c');g.beginPath();g.arc(0,-17,5,0,7);g.fill();g.fillStyle=C('#8d949e');g.beginPath();g.arc(0,-18,6,Math.PI,2*Math.PI);g.fill();g.fillRect(-6,-19,12,2);g.fillStyle=C('#c0392b');g.beginPath();g.ellipse(-1,-25,1.6,3.5,-.3,0,7);g.fill();
+    g.rotate(m.cg?.05:-.5);g.strokeStyle=C('#6b4a2a');g.lineWidth=2.5;g.beginPath();g.moveTo(-6,-6);g.lineTo(28,-6);g.stroke();g.fillStyle=C('#cfd4dc');g.beginPath();g.moveTo(28,-9);g.lineTo(36,-6);g.lineTo(28,-3);g.closePath();g.fill();g.restore();
+    if(m.stn>0)for(let k=0;k<3;k++){const a=tm*4+k*2.1;g.fillStyle='#ffd23f';g.beginPath();g.arc(Math.cos(a)*9,-40+Math.sin(a)*2.5,1.8,0,7);g.fill();}},
+  kng(m,fl,sw){const q=Object.create(m);q.k='wdn';kHuman(q,fl,sw);const C=c=>fl?'#fff':c;
+    g.fillStyle=C('#c9ced6');g.fillRect(-7.5,-30,15,3);g.fillStyle=C('#2a5aa8');g.beginPath();g.ellipse(-2,-36,2.2,5,-.3,0,7);g.fill();
+    g.save();g.translate(8,-8);g.fillStyle=C('#1f3f7a');g.beginPath();g.moveTo(-6,-10);g.lineTo(6,-10);g.lineTo(6,2);g.quadraticCurveTo(6,9,0,13);g.quadraticCurveTo(-6,9,-6,2);g.closePath();g.fill();
+    g.strokeStyle=C('#d4a017');g.lineWidth=1.6;g.stroke();g.fillStyle=C('#d4a017');g.fillRect(-1,-8,2,17);g.fillRect(-5,-3,10,2);g.restore();},
+  cpt(m,fl,sw){const q=Object.create(m);q.k='grd';kHuman(q,fl,sw);const C=c=>fl?'#fff':c;
+    g.fillStyle=C('#d4a017');g.beginPath();g.arc(0,-22,7.8,Math.PI,2*Math.PI);g.fill();g.fillRect(-7.8,-23,15.6,2.5);g.fillStyle=C('#ffd23f');g.beginPath();g.ellipse(-1,-33,2.5,6,-.3,0,7);g.fill();
+    g.fillStyle=C('#d4a017');g.beginPath();g.ellipse(-7,-13,4,3,0,0,7);g.fill();g.beginPath();g.ellipse(7,-13,4,3,0,0,7);g.fill();
+    g.fillStyle=C('#e8e2d0');g.beginPath();g.moveTo(-9,-4);g.quadraticCurveTo(-14,-2,-13,3);g.lineTo(-10,1);g.closePath();g.fill();},
+  cat(m,fl,sw){const C=c=>fl?'#fff':c,a=m.sw>0?-.9+m.sw*.6:.95;ell(0,10,20,5,'rgba(0,0,0,.4)');
+    g.fillStyle=C('#5a3b22');g.fillRect(-18,-2,36,6);g.fillRect(-15,-6,4,8);g.fillRect(11,-6,4,8);
+    for(const x of[-13,13]){g.fillStyle=C('#3a2412');g.beginPath();g.arc(x,5,6,0,7);g.fill();g.strokeStyle=C('#8a6a44');g.lineWidth=1.5;g.beginPath();for(let k=0;k<4;k++){const q=k*.785;g.moveTo(x+Math.cos(q)*5,5+Math.sin(q)*5);g.lineTo(x-Math.cos(q)*5,5-Math.sin(q)*5);}g.stroke();}
+    g.fillStyle=C('#6b4a2a');g.beginPath();g.moveTo(-8,0);g.lineTo(-2,-20);g.lineTo(2,-20);g.lineTo(8,0);g.lineTo(4,0);g.lineTo(0,-14);g.lineTo(-4,0);g.closePath();g.fill();
+    g.save();g.translate(0,-17);g.rotate(a);g.fillStyle=C('#7a5a34');g.fillRect(-2,-2,26,4);g.fillStyle=C('#3a2412');g.beginPath();g.arc(25,-2,5,Math.PI,2*Math.PI);g.fill();
+    if(!(m.sw>0)){g.fillStyle=C('#8a8f96');g.beginPath();g.arc(25,-5,4,0,7);g.fill();}g.restore();
+    g.fillStyle=C('#3a3a40');g.beginPath();g.arc(0,-17,2.2,0,7);g.fill();},
+  kin(m,fl,sw){const C=c=>fl?'#fff':c,tm=performance.now()/1000,wind=m.wu>0?1-m.wu/KHUM.kin.wu:0,strike=m.sw2>0?m.sw2/.3:0;kChLine(m);g.scale(1.6,1.6);ell(0,12,14,4.5,'rgba(0,0,0,.45)');if(m.fx<0)g.scale(-1,1);
+    g.fillStyle=C('#8a1f24');g.beginPath();g.moveTo(-8,-16);g.quadraticCurveTo(-14,-2,-13,11);g.lineTo(-4,10);g.lineTo(-2,-14);g.closePath();g.fill();
+    g.fillStyle=C('#2a1a2a');g.save();g.translate(-4,1);g.rotate(sw*.5);g.fillRect(-2.5,0,5,11);g.restore();g.save();g.translate(4,1);g.rotate(-sw*.5);g.fillRect(-2.5,0,5,11);g.restore();
+    g.fillStyle=C('#1a1010');g.fillRect(-7+sw*3,10,6,3);g.fillRect(1-sw*3,10,6,3);g.translate(0,-Math.abs(sw)*1.5);g.rotate(wind*.1-strike*.06);
+    g.fillStyle=C('#5a1f6a');g.beginPath();g.moveTo(-10,9);g.lineTo(-7,-14);g.quadraticCurveTo(0,-18,7,-14);g.lineTo(10,9);g.closePath();g.fill();
+    g.fillStyle=C('#f2eee4');g.fillRect(-10,6,20,4);g.fillRect(-1.5,-15,3,21);g.fillStyle=C('#1a1a1a');for(const x of[-7,-3,2,6])g.fillRect(x,7,1.5,2);
+    g.fillStyle=C('#d4a017');g.fillRect(-8,-2,16,3);g.fillStyle=C('#c0392b');g.fillRect(-1.5,-2,3,3);
+    g.fillStyle=C('#e8c09a');g.beginPath();g.arc(0,-21,6.5,0,7);g.fill();g.fillStyle=C('#d8d0c0');g.beginPath();g.moveTo(-6,-20);g.quadraticCurveTo(0,-8,6,-20);g.lineTo(4,-17);g.lineTo(-4,-17);g.closePath();g.fill();
+    g.fillStyle=fl?'#fff':'#1a1a1a';g.fillRect(2.5,-23,2,2);g.fillStyle=C('#8a7a6a');g.fillRect(1.5,-25.5,4,1.2);
+    g.fillStyle=C('#ffd23f');g.fillRect(-6.5,-30,13,4);g.beginPath();for(const x of[-6.5,-3.2,0,3.2,6.5]){g.moveTo(x-1.6,-29.5);g.lineTo(x,-35);g.lineTo(x+1.6,-29.5);}g.fill();g.fillStyle=C('#c0392b');g.fillRect(-1,-29,2,2);g.fillStyle=C('#2a5aa8');g.fillRect(-5,-29,1.6,1.6);g.fillRect(3.4,-29,1.6,1.6);
+    g.save();g.translate(5,-9);const a=m.slam>0?tm*14:(wind>0||strike>0)?(m.fy?(m.fy<0?-1.2:1.2):0)-wind*.9+strike*.9:-1.0;g.rotate(a);
+    g.fillStyle=C('#5a3b22');g.fillRect(-2,-1.5,6,3);g.fillStyle=C('#d4a017');g.fillRect(4,-5,2.5,10);g.fillStyle=C('#dfe4ec');g.beginPath();g.moveTo(6.5,-2.5);g.lineTo(32,-2);g.lineTo(36,0);g.lineTo(32,2);g.lineTo(6.5,2.5);g.closePath();g.fill();g.fillStyle=C('rgba(255,255,255,.5)');g.fillRect(8,-.6,22,1.2);g.restore();
+    if(m.stn>0)for(let k=0;k<3;k++){const q=tm*4+k*2.1;g.fillStyle='#ffd23f';g.beginPath();g.arc(Math.cos(q)*9,-40+Math.sin(q)*2.5,1.8,0,7);g.fill();}}});
+/* a throne on its dais */
+KDEC.throne=function(d){const X=d.x*T,Y=d.y*T,w=d.w*T,h=d.h*T;ell(X+w/2,Y+h-4,w*.55,10,'rgba(0,0,0,.35)');
+  g.fillStyle='#5a5f6a';g.fillRect(X,Y+h-16,w,14);g.fillStyle='#6e7480';g.fillRect(X+8,Y+h-26,w-16,10);
+  g.fillStyle='#9b2226';g.fillRect(X+w/2-26,Y+h-30,52,8);
+  g.fillStyle='#d4a017';g.fillRect(X+w/2-24,Y-T*.8,48,T*.8+h-36);g.fillStyle='#7a1f6a';g.fillRect(X+w/2-18,Y-T*.8+8,36,T*.8+h-50);
+  g.fillStyle='#ffd23f';g.beginPath();for(const x of[-18,-6,6,18]){g.moveTo(X+w/2+x-6,Y-T*.8);g.lineTo(X+w/2+x,Y-T*.8-12);g.lineTo(X+w/2+x+6,Y-T*.8);}g.fill();
+  g.fillStyle='#d4a017';g.fillRect(X+w/2-30,Y+h-46,8,22);g.fillRect(X+w/2+22,Y+h-46,8,22);};
+/* boulders in flight (with their landing circles), and the green bubbles over diseased creatures; sleeping bosses do not snore */
+{const _dh=kDrawHums;kDrawHums=function(list){const sl=[];for(const m of list)if((m.k=='kin'||m.k=='cpt'||m.k=='cat')&&m.sleep){m.sleep=0;sl.push(m);}
+  try{_dh.apply(this,arguments);}finally{for(const m of sl)m.sleep=1;}
+  const tm=performance.now()/1000;
+  for(const m of list)if(m.alive&&m.dis>0&&vs(m.x,m.y)){const X=(m.rx===undefined?m.x:m.rx)*T+20,Y=(m.ry===undefined?m.y:m.ry)*T-14;for(let k=0;k<3;k++){const ph=(tm*.9+k/3)%1;g.fillStyle='rgba(140,230,90,'+(1-ph)*.9+')';g.beginPath();g.arc(X-6+k*6,Y-ph*14,2+ph*1.5,0,7);g.fill();}}
+  for(const b of G.kboul||[]){const k=Math.min(1,b.t/b.T),TX=b.tx*T+20,TY=b.ty*T+20;
+    g.save();g.strokeStyle='rgba(255,50,30,'+(.35+.55*k)+')';g.lineWidth=3;g.fillStyle='rgba(255,50,30,'+(.08+.18*k)+')';g.beginPath();g.ellipse(TX,TY,T*1.5,T*1.5*.8,0,0,7);g.fill();g.stroke();
+    const x=(b.sx+(b.tx-b.sx)*k)*T+20,y=(b.sy+(b.ty-b.sy)*k)*T+20-Math.sin(Math.PI*k)*T*4;ell(x,(b.sy+(b.ty-b.sy)*k)*T+26,7,3,'rgba(0,0,0,.3)');
+    g.fillStyle='#7a7f86';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.fillStyle='#9aa0a8';g.beginPath();g.arc(x-2,y-2,3.5,0,7);g.fill();g.restore();}};}
+
+/* soldiers that arrive in a wave (level 46): marked, awake and alert */
+function kWave(list){const n0=G.mons.length;kSummon(list);for(let i=n0;i<G.mons.length;i++){const m=G.mons[i];m.wv=1;m.alert=1;m.sleep=0;}}
+function kFleeAll(txt,col,keep){for(const m of G.mons)if(m.alive&&m!==keep){m.alive=false;m.dead=.6;note(m.x,m.y,txt,col||'#cfc6be');}}
+
+Object.assign(KLV,{
+46:{name:'Ambush',
+  intro:['AMBUSH','The witch is beaten, and her spellbook is yours. But the King has sent his army after you, and his <b style="display:inline;color:#ff8a6b">riders</b> watch every road.<br><br>You have the witch\'s favourite magic: <b style="display:inline;color:#9fe870">DISEASE</b>. Throw a vial and it shatters on the first creature it hits into a poison cloud. That creature catches Disease, and passes it to anyone standing next to it. The King\'s soldiers march close together...'],
+  open:[['ally','A real spellbook! We\'re WIZARDS now!'],['you','Shh. The King\'s soldiers are on every road. Keep moving, wizard.']],
+  win:'You broke the ambush and slipped away north. But the King\'s whole army is camped in the fields ahead.',
+  steps:[['THE ROAD','Follow the road north with Skrrt.'],['AMBUSH!','Fight off the King\'s riders. Disease spreads through their ranks!'],['RUN!','The road north is clear. Take the exit!']],
+  adv:[(p,c)=>c.amb,(p,c)=>c.clear],
+  b(){const M=kMap(40,40,'o'),r=cRng(46*7919+5),sx=20,sy=36,av=(x,y)=>Math.abs(x-sx)+Math.abs(y-sy)<5||Math.abs(x-20)<=2||(x>=12&&x<=28&&y>=16&&y<=26);
+    kEdges(M,r,[1,3],[0,1],[1,3],[1,3]);kTrees(M,r,10,[3,3,36,34],[1,2],av);kShrubs(M,r,22,[3,3,36,36],[1,2.4],.35,av);
+    kOpen(M,12,16,28,26);kShrubs(M,r,7,[13,17,27,25],[.5,.9],.4,(x,y)=>Math.abs(x-20)<=2);
+    kRoad(M,[[20,39],[20,22],[17,14],[20,6],[20,0]],1);
+    kHouse(M,5,29,4,3,'#8a3a2a');kHouse(M,31,28,4,3,'#6a4a2a');kHouse(M,30,8,3,2,'#7a5a3a');
+    kRectK(M,15,1,25,4,0);kOpen(M,17,34,23,37);
+    const R=kFlood(M,sx,sy),u=new Set([sx+','+sy]);
+    const tr=kTr(M,R,[[6,6,75],[33,6,75],[8,20,75],[31,21,75],[11,33,50],[28,33,50],[20,11,100],[24,30,50]],u);
+    const mons=kMons(M,R,[['grd',10,10],['grd',30,12],['arc',8,24],['arc',33,25],['thg',14,30,{skin:'farm'}],['thg',27,31,{skin:'farm'}]],u);
+    const p=cImp(sx,sy,0,-1,KK('disease',8,'lava_trap',4)),al=kAllyNew(19,36);
+    kStart(46,M,p,{tr,bank:1,mons,ps:[al],dist:[{x:17,y:36,k:'supply',o:p}]},{amb:.42,ally:'Skrrt'});},
+  logic(p,c){
+    if(!c.amb&&p.y<=24){c.amb=1;c.w=0;c.q=[['ally','...Do you hear hooves?'],()=>{try{sfx('rage',p.x,p.y,true);}catch(e){}evBanner('AMBUSH!','The King\'s riders!','#ff6b4a');kWave([['rdr',3,19],['rdr',36,21],['rdr',4,25],['grd',35,25],['grd',5,16]]);},['you','RIDERS! Skrrt, watch for their charge!']];}
+    if(cScript(c))return 1;
+    if(c.amb&&!c.clear&&!G.mons.some(m=>m.alive&&m.wv)){if(c.wt===undefined)c.wt=G.time-2.5;
+      if(G.time<=c.wt){c.wt=undefined;c.w++;
+        if(c.w==1){cLive('ally','More of them! From the north!',2.2);kWave([['rdr',12,5],['rdr',28,5],['arc',16,9],['arc',24,9],['grd',20,8],['rdr',36,30]]);}
+        else if(c.w==2){cLive('ally','Here comes the last lot... I hope!',2.2);kWave([['rdr',3,18],['rdr',36,18],['rdr',3,27],['rdr',36,27],['grd',20,14],['grd',14,30],['arc',26,29]]);}
+        else{c.clear=1;cOpenNorth(20,4);c.q=[['ally','They\'re running away!'],['you','So are we. North, before more of them come!']];return cScript(c);}}}}},
+47:{name:'Open Field',
+  intro:['OPEN FIELD','The King\'s army stands across the fields in <b style="display:inline;color:#ff8a6b">battle lines</b>: <b style="display:inline;color:#9fc4ff">shield knights</b> in front, archers behind them, riders on the flanks. Their commander, the <b style="display:inline;color:#ffd23f">Captain of the Guard</b>, waits by his banner at the far end.<br><br>Use the rocks and bushes for cover. Beat the Captain and the army breaks.'],
+  open:[['ally','That\'s... the whole army.'],['you','Not the WHOLE army. Just most of it.'],['ally','Oh good. That\'s much better.']],
+  win:'The Captain fell and his army scattered. Behind the fields, the King\'s siege camp is getting ready to march.',
+  steps:[['THE BATTLE LINES','Break through the King\'s battle lines.'],['THE CAPTAIN','Defeat the Captain of the Guard by his banner.'],['ONWARD','The army is broken. Take the exit north!']],
+  adv:[p=>p.y<=20,(p,c)=>c.cdead],
+  b(){const M=kMap(50,46,'o'),r=cRng(47*7919+5),sx=25,sy=43,av=(x,y)=>(Math.abs(x-sx)<5&&y>=39)||(x>=18&&x<=32&&y<=13);
+    kEdges(M,r,[1,2],[0,1],[1,3],[1,3]);kTrees(M,r,7,[3,3,46,38],[.8,1.6],av);kShrubs(M,r,28,[3,4,46,40],[.6,1.3],.25,av);
+    for(const[x,y]of[[10,35],[38,35],[17,29],[32,28],[8,22],[41,21],[21,18],[28,18],[13,12],[36,12],[24,32]])cRect(M,x,y,x+1,y,3);
+    kOpen(M,18,4,32,12);kTent(M,20,5,'#9b2226');kTent(M,29,5,'#9b2226');kFireAt(M,22,10,'fire',3);kFireAt(M,28,10,'fire',3);
+    M.dec.push({k:'banner',x:25,y:4,c:'#9b2226'},{k:'banner',x:19,y:9,c:'#8a1f1f'},{k:'banner',x:31,y:9,c:'#8a1f1f'});
+    kRectK(M,22,1,28,3,0);kOpen(M,22,41,28,44);
+    const R=kFlood(M,sx,sy),u=new Set([sx+','+sy]);
+    const tr=kTr(M,R,[[5,40,50],[45,40,50],[5,28,75],[45,28,75],[12,18,75],[38,18,75],[25,24,100],[20,8,100],[30,8,100]],u);
+    const L=[];for(const x of[12,17,22,28,33,38])L.push(['kng',x,33]);for(const x of[15,25,35])L.push(['arc',x,30,{post:1}]);
+    for(const x of[16,22,28,34])L.push(['kng',x,24]);L.push(['rdr',6,25],['rdr',44,25]);for(const x of[19,25,31])L.push(['arc',x,21,{post:1}]);
+    for(const x of[21,25,29])L.push(['kng',x,15]);L.push(['arc',23,11,{post:1}],['arc',27,11,{post:1}]);
+    const mons=kMons(M,R,L,u);const cp=cMon('cpt',25,8,{sleep:1,home:[25,8],kview:10});mons.push(cp);
+    const p=cImp(sx,sy,0,-1,KK('pebble_toss',10,'lava_trap',4)),al=kAllyNew(24,43);
+    kStart(47,M,p,{tr,bank:1,mons,ps:[al],dist:[{x:22,y:43,k:'supply',o:p}]},{ally:'Skrrt'});G.kboss=cp;},
+  logic(p,c){const b=G.kboss;
+    if(!c.cs&&(p.y<=18||b.hp<b.max||!b.sleep)){c.cs=1;b.sleep=0;b.alert=1;c.q=[['captain','Shield wall, HOLD! Archers, LOOSE! Nobody gets past the King\'s army!'],['ally','He\'s got a BANNER. I want that banner.'],['you','Then let\'s go and get it!']];}
+    if(cScript(c))return 1;
+    if(c.cs&&!c.cdead){kBossTalk(c,'captain',['Hold the line!','For the King!','You little pests!'],['Retreat... sound the retreat...']);
+      if(!c.a1&&b.hp<=b.max*.5){c.a1=1;cLive('captain','To me! Riders, knights, TO ME!',2.4);try{sfx('rage',b.x,b.y,true);}catch(e){}kSummon([['rdr',4,10],['rdr',45,10],['kng',19,6],['kng',31,6]]);}
+      if(!b.alive){c.cdead=1;kFleeAll('Retreat!');cOpenNorth(25,3);
+        c.q=[['ally','They\'re all running away!'],['ally','...He dropped the banner. Can I keep it?'],['you','Keep it! Now, north!']];return cScript(c);}}}},
+48:{name:'Siege Camp',
+  intro:['SIEGE CAMP','Night. The King\'s army has made camp, and four great <b style="display:inline;color:#d9b36a">catapults</b> stand ready to flatten the woods where you hide. You go in alone.<br><br><b style="display:inline;color:#ff8a6b">Wreck all four catapults.</b> They lob boulders at you from far away: watch for the red circles. Most of the camp is asleep... for now.'],
+  open:[],
+  win:'All four catapults lie in pieces. Without them, the King\'s army cannot march. There is only one place left to go: the castle.',
+  steps:[['THE CAMP','Sneak into the siege camp. Watch out for boulders!'],['WRECK THE CATAPULTS','Wreck all four catapults.'],['GET OUT','Take the exit north.']],
+  adv:[p=>p.y<=30,(p,c)=>c.done],
+  b(){const M=kMap(44,40,'o'),r=cRng(48*7919+5),sx=22,sy=37,cx=22,cy=17,inC=(x,y)=>((x-cx)/16)**2+((y-cy)/12)**2<=1,av=(x,y)=>inC(x,y)||(Math.abs(x-sx)<4&&y>=33)||Math.abs(x-22)<=1;
+    kEdges(M,r,[1,3],[0,1],[1,3],[1,3]);kTrees(M,r,10,[3,3,40,36],[1,2],av);kShrubs(M,r,18,[3,3,40,36],[1,2],.3,av);
+    for(let y=4;y<=30;y++)for(let x=5;x<=39;x++)if(inC(x,y)){cSet(M,x,y,0);M.k1[y][x]=0;M.ber.delete(x+','+y);}
+    kRoad(M,[[22,39],[22,28]],1);
+    const tc=['#9b2226','#7a6a4a','#8a3a2a','#6a5a3a'];[[10,10],[16,6],[27,6],[33,10],[9,21],[33,21],[15,25],[28,25]].forEach(([x,y],i)=>kTent(M,x,y,tc[i%4]));
+    kFireAt(M,22,17,'fire',4.5);kFireAt(M,13,15,'fire',3.5);kFireAt(M,31,15,'fire',3.5);kFireAt(M,22,25,'fire',3);
+    kCrates(M,r,[8,6,36,28],.05,(x,y)=>Math.hypot(x-22,y-17)<3||Math.abs(x-22)<=1||Math.hypot(x-13,y-15)<2||Math.hypot(x-31,y-15)<2);
+    M.dec.push({k:'banner',x:20,y:12,c:'#9b2226'},{k:'banner',x:24,y:12,c:'#9b2226'});
+    kRectK(M,19,1,25,3,0);kOpen(M,19,35,25,38);
+    const R=kFlood(M,sx,sy),u=new Set([sx+','+sy]);
+    const tr=kTr(M,R,[[5,30,50],[38,30,50],[12,12,75],[32,12,75],[22,8,100],[8,26,75],[36,26,75],[22,21,100]],u);
+    const mons=kMons(M,R,[['grd',12,17],['grd',32,17],['grd',22,20],['arc',18,9],['arc',26,9],['kng',22,14],['rdr',6,30],['rdr',38,30],['thg',17,22],['thg',27,22],['kng',10,24],['kng',34,24]],u);
+    const cats=[[7,14],[37,14],[14,4],[30,4]].map(([x,y])=>{const[a,b2]=kSpot(M,R,x,y,true,u);return cMon('cat',a,b2,{sleep:0,kview:14});});mons.push(...cats);
+    const p=cImp(sx,sy,0,-1,KK('pebble_toss',10,'lava_trap',4));
+    kStart(48,M,p,{tr,bank:1,mons,dist:[{x:19,y:37,k:'supply',o:p}]},{night:1,amb:.78});G.kcats=cats;},
+  logic(p,c){const n=(G.kcats||[]).filter(m=>!m.alive).length;
+    if(!c.in&&p.y<=31){c.in=1;c.q=[['you','Look at the size of those catapults... and they\'re aimed at the woods. At ME.'],['you','Time to wreck some siege engines. Quietly. ...Ish.']];}
+    if(cScript(c))return 1;
+    if(n>(c.cn|0)){c.cn=n;evBanner('CATAPULT WRECKED!',n+' of 4','#ff9a3c');
+      if(n==1){for(const m of G.mons)if(m.alive&&m.sleep){m.sleep=0;m.alert=1;}cLive('you','Oops. That was LOUD.',2.2);}
+      if(n>=4&&!c.done){c.done=1;cOpenNorth(22,3);c.q=[['you','That\'s the last one! Now, out of here before they catch me!']];return cScript(c);}}}},
+49:{name:'The Castle Gate',
+  intro:['THE CASTLE GATE','Back to the castle, but this time you are breaking IN. The gate is shut tight behind an iron <b style="display:inline;color:#cfd4dc">portcullis</b>.<br><br>There is a <b style="display:inline;color:#ffd23f">winch lever</b> in each of the two towers. Pull <b style="display:inline">both</b> to raise the portcullis. Then run the gatehouse: its <b style="display:inline;color:#ff6b4a">steel plates</b> shoot spikes when they glow red!'],
+  open:[['ally','Didn\'t we just break OUT of this castle?'],['you','And now we\'re breaking back IN. To see the King.'],['ally','I\'m not sure he wants to see us.']],
+  win:'The gate is open. At the top of the castle, in the throne room, the King is waiting.',
+  steps:[['THE MOAT','Cross the bridge to the castle.'],['THE WINCHES','Pull the winch levers in BOTH towers to raise the portcullis.'],['THE GATEHOUSE','Run the gatehouse, past the spikes, into the castle!']],
+  adv:[p=>p.y<=28,(p,c)=>c.open],
+  b(){const M=kMap(35,44,'i');kRectK(M,1,1,33,42,0);
+    kOpen(M,2,32,32,42);kOpen(M,2,28,32,31);for(let y=29;y<=30;y++)for(let x=2;x<=32;x++)if(x<16||x>18)M.water[y][x]=1;
+    kOpen(M,10,14,24,27);kOpen(M,16,28,18,28);
+    kOpen(M,2,16,7,24);kOpen(M,8,20,9,20);kOpen(M,27,16,32,24);kOpen(M,25,20,26,20);
+    for(const[x,y]of[[12,18],[22,18],[12,24],[22,24]])cRect(M,x,y,x,y,3);
+    kOpen(M,15,4,19,12);kOpen(M,16,13,18,13);kOpen(M,17,0,17,3);
+    for(const[x,y]of[[10,15],[24,15],[10,27],[24,27],[15,4],[19,4],[2,32],[32,32]])kFireAt(M,x,y,'braz',4);
+    M.dec.push({k:'banner',x:14,y:13,c:'#8a1f1f'},{k:'banner',x:20,y:13,c:'#8a1f1f'},{k:'banner',x:4,y:15,c:'#8a1f1f'},{k:'banner',x:30,y:15,c:'#8a1f1f'});
+    const gates=[16,17,18].map(x=>({x,y:13,g:'P',c:'A',bars:1}));
+    const levers=[{x:3,y:17,g:[],c:'B',n:'W'},{x:31,y:17,g:[],c:'B',n:'E'}];for(const l of levers){cSet(M,l.x,l.y,3);M.hp[l.y][l.x]=99999;}
+    const tr=cTr(M,[[3,23,75],[31,23,75],[11,15,75],[23,15,75],[4,40,50],[30,40,50],[17,8,100],[2,34,50]]);
+    const mons=[['kng',13,16],['kng',21,16],['kng',17,22],['arc',12,15,{post:1}],['arc',22,15,{post:1}],['kng',5,22],['grd',4,19],['kng',29,22],['grd',30,19],['grd',14,31],['grd',20,31],['arc',5,32,{post:1}],['arc',29,32,{post:1}]].map(([k,x,y,o])=>cMon(k,x,y,Object.assign({sleep:1,home:[x,y]},o||{})));
+    const p=cImp(17,41,0,-1,KK('pebble_toss',10,'lava_trap',4)),al=kAllyNew(16,41);
+    kStart(49,M,p,{tr,bank:1,mons,ps:[al],exit:{x:17,y:0,dx:0,dy:-1},dist:[{x:19,y:41,k:'supply',o:p}]},{night:1,amb:.62,gates,levers,ally:'Skrrt'});
+    kSpikes([[[15,11],[16,11],[17,11],[18,11],[19,11]],[[15,9],[16,9],[17,9],[18,9],[19,9]],[[15,7],[16,7],[17,7],[18,7],[19,7]],[[15,5],[16,5],[17,5],[18,5],[19,5]]]);},
+  logic(p,c){const L=G.klev||[],on=L.filter(l=>l.on).length;
+    if(!c.br&&p.y<=28){c.br=1;c.q=[['ally','The gate. And it\'s SHUT.'],['you','There must be a winch in each tower. One on the left, one on the right!']];}
+    if(cScript(c))return 1;
+    if(!c.open){if(on>(c.on|0)&&on<L.length)cLive('ally','That\'s one winch! Now the other tower!',2.4);c.on=on;
+      if(L.length&&on>=L.length){c.open=1;kOpenGates('P');if(G.kspike)G.kspike.on=1;evBanner('THE GATE RISES!','Now run the gatehouse!','#ffd23f');cLive('ally','It\'s open! GO GO GO!',2.2);
+        for(const m of G.mons)if(m.alive&&m.sleep){m.sleep=0;m.alert=1;}}}}},
+50:{name:'The King',
+  intro:['BOSS: THE KING','The throne room. The King himself sits on his golden throne, a huge greatsword across his knees. Skrrt is with you.<br><br>When a <b style="display:inline;color:#ff8a6b">red ring</b> grows around him, he SPINS his sword: get out of the ring! A <b style="display:inline;color:#ff8a6b">red line</b> means he is about to CHARGE: step aside, and if he crashes into a pillar he is stunned. Hurt him badly and he throws fans of <b style="display:inline;color:#ffd23f">royal bolts</b>: hide behind the pillars. His royal guard joins the fight. Hatchery and Workshop are behind you.'],
+  open:[],
+  win:'The King is beaten and his crown rolls across the floor. The Kingdom is free of its greedy King... and you are the most famous imps in the land.',
+  steps:[['THE THRONE ROOM','Walk up to the throne.'],['DEFEAT THE KING','Dodge his spin and his charge, and bring him down!'],['THE WAY OUT','Take the way out, top right!']],
+  adv:[(p,c)=>c.kf,(p,c)=>c.dead],
+  b(){const M=kMap(33,33,'i');kRectK(M,1,1,31,31,0);kOpen(M,3,3,29,25);kOpen(M,13,26,19,30);
+    for(const[x,y]of[[6,7],[25,7],[6,13],[25,13],[6,19],[25,19]])cRect(M,x,y,x+1,y+1,3);
+    cRect(M,15,3,17,4,3);M.dec.push({k:'throne',x:15,y:3,w:3,h:2});
+    for(const[x,y]of[[3,3],[29,3],[3,25],[29,25],[13,27],[19,27]])kFireAt(M,x,y,'braz',4.4);
+    M.dec.push({k:'banner',x:8,y:2,c:'#5a1f6a'},{k:'banner',x:12,y:2,c:'#9b2226'},{k:'banner',x:20,y:2,c:'#9b2226'},{k:'banner',x:24,y:2,c:'#5a1f6a'});
+    const tr=cTr(M,[[4,4,100],[28,4,100],[4,24,75],[28,24,75],[16,14,100]]);
+    const b=cMon('kin',16,7,{sleep:1,home:[16,7],kview:16});
+    const p=cImp(16,29,0,-1,KK('pebble_toss',10,'lava_trap',4)),al=kAllyNew(15,29);
+    kStart(50,M,p,{tr,bank:1,mons:[b],ps:[al],dist:[{x:14,y:30,k:'heal',o:p},{x:18,y:30,k:'supply',o:p},{x:16,y:30,k:'heal',o:al}]},{night:1,amb:.45,ally:'Skrrt'});G.kboss=b;},
+  logic(p,c){const b=G.kboss;
+    if(b.sleep&&p.y<=22){b.sleep=0;b.alert=1;c.kf=1;c.q=[['king','So. The imps who robbed my caves, beat my Marshal, broke out of my prison and smashed my army.'],['ally','And we beat the witch! Don\'t forget the witch.'],['king','SILENCE! Everything in this kingdom is MINE. Every coin, every tree, every tiny little imp ear!'],['you','We only came up here to buy some magic!'],['king','Then let me show you the magic of a royal BLADE!'],
+      ()=>{for(const[k,x,y]of[['kng',10,9],['kng',22,9]])kSummon([[k,x,y]]);}];}
+    if(cScript(c))return 1;if(!c.kf||c.dead)return;
+    kBossTalk(c,'king',['Insolent pest!','KNEEL before your King!','A scratch? A SCRATCH?!','You dare touch the crown?!'],['Impossible... I am the KING!','My crown... my kingdom...']);
+    if(!c.a1&&b.hp<=b.max*.75){c.a1=1;cLive('king','ROYAL GUARD! Defend your King!',2.4);kSummon([['kng',4,10],['kng',28,10]]);}
+    if(!c.a2&&b.hp<=b.max*.5){c.a2=1;cLive('king','Enough games. KNEEL!',2.4);kSummon([['arc',4,4],['arc',28,4]]);}
+    if(!c.a3&&b.hp<=b.max*.25){c.a3=1;cLive('king','ALL OF YOU! SAVE YOUR KING!',2.4);kSummon([['kng',4,16],['kng',28,16],['grd',10,22],['grd',22,22]]);}
+    if(!b.alive){c.dead=1;kFleeAll('Flees!');G.korb=[];cOpenNorth(27,2);const u=(typeof cunlFor=='function'?cunlFor(50):[]).map(s=>'<b style="display:inline;color:#9fe870">'+s.toUpperCase()+'</b>');
+      c.q=[['king','My... crown...'],['ally','He dropped his CROWN! Can I keep it? Can I? CAN I?'],['you','Keep it, King Skrrt. We beat the whole Kingdom!'],['ally','King Skrrt... I like the sound of that.'],
+        ['tip',['THE KING IS DEFEATED!','You beat The Kingdom!'+(u.length?' You unlocked '+u.join(' and ')+'!':'')+' Take the way out, top right.']]];return cScript(c);}}}});
+for(let lv=46;lv<=50;lv++){const L=KLV[lv];CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=L.name;}
+
 /* ======== § CAMPAIGN XP (2026-12-15): creature kills in a campaign level count as XP when you clear it, until the level has 3 stars.
    The clear that first earns the third star still pays; replays of a 3-star level give no XP. Offline it goes on the browser's imp,
    signed in the server adds it to the account (it checks the stars itself). A failed level gives none. Only kills count: a campaign win gives no XP,
@@ -5895,7 +6178,7 @@ for(let i=1;i<=N;i++){const p=pos(i),boss=BOSSL.has(i),r=boss?30:23;
 /* zones with no levels built yet are heavily darkened, with COMING SOON over them (clicks pass through to the level circles) */
 for(let b=1;b<5;b++){const nb=b==1?BR[b][1]-KMAX:BR[b][1]-BR[b][0]+1,bh=nb*SP,top=H-110+SP/2-BR[b][1]*SP,y0=b==4?0:top,hh=b==4?top+bh:bh,cy=top+bh/2;
  if(b==1){const ky=top+bh,kh=(KMAX-BR[b][0]+1)*SP;o+='<g id="kz26" pointer-events="none" style="display:none"><rect x="0" y="'+ky+'" width="'+W+'" height="'+kh+'" fill="#030202" opacity=".94"/><rect x="60" y="'+(ky+kh/2-34)+'" width="280" height="68" rx="10" fill="#140b08" stroke="#ff7a2e" stroke-width="2" opacity=".95"/><text x="200" y="'+(ky+kh/2-6)+'" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="#ffd9b0" letter-spacing="3">COMING SOON</text><text x="200" y="'+(ky+kh/2+20)+'" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#c9a27a">The Kingdom  (levels 26-'+KMAX+')</text></g>';}
- o+='<g pointer-events="none"><rect x="0" y="'+y0+'" width="'+W+'" height="'+hh+'" fill="#030202" opacity=".94"/><rect x="60" y="'+(cy-34)+'" width="280" height="68" rx="10" fill="#140b08" stroke="#ff7a2e" stroke-width="2" opacity=".95"/><text x="200" y="'+(cy-6)+'" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="#ffd9b0" letter-spacing="3">COMING SOON</text><text x="200" y="'+(cy+20)+'" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#c9a27a">'+BIO[b][0]+'  (levels '+(b==1?KMAX+1:BR[b][0])+'-'+BR[b][1]+')</text></g>';}
+ if(nb>0)o+='<g pointer-events="none"><rect x="0" y="'+y0+'" width="'+W+'" height="'+hh+'" fill="#030202" opacity=".94"/><rect x="60" y="'+(cy-34)+'" width="280" height="68" rx="10" fill="#140b08" stroke="#ff7a2e" stroke-width="2" opacity=".95"/><text x="200" y="'+(cy-6)+'" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="#ffd9b0" letter-spacing="3">COMING SOON</text><text x="200" y="'+(cy+20)+'" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#c9a27a">'+BIO[b][0]+'  (levels '+(b==1?KMAX+1:BR[b][0])+'-'+BR[b][1]+')</text></g>';}
 o+='<text x="200" y="'+(H-30)+'" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#ffffff99">Your Lair</text></svg>';
 const sc=document.getElementById('campscroll'),cp=document.getElementById('camp'),tt=document.getElementById('camptoast');sc.innerHTML=o;
 let tm;sc.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('.nd');if(!g)return;if(+g.dataset.l>=1&&+g.dataset.l<=CAMP_MAX){cp.classList.remove('on');startCampaign(+g.dataset.l);return;}tt.textContent='Level '+g.dataset.l+' coming soon';tt.style.display='block';clearTimeout(tm);tm=setTimeout(()=>tt.style.display='none',1400);});
