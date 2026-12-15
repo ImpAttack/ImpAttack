@@ -357,7 +357,7 @@ const WEAPONS=[
  {k:'cave_in',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. A rock that drops into water or lava fills it in as floor. 1 second cooldown.'},
  {k:'word_of_power',t:'sec',n:'Word of Power',c:200,d:'Five delayed bursts in a cross pattern. 5 second cooldown.'},
  {k:'boulder',t:'main',n:'Boulder',c:250,d:'A slow boulder rolls the way you face, shoving imps ahead of it. Pinned imps are pushed aside or squished. It stops at the first block and stays as a stone wall. 2 second cooldown.'},
- {k:'lava_trap',t:'sec',n:'Lava Trap',c:150,d:'Armed after 1 second. Erupts when an enemy steps on it, then leaves a 3 by 3 pool of lava that burns anyone in it (20 per tick) for 8 seconds. 5 second cooldown.'},
+ {k:'lava_trap',t:'sec',n:'Lava Trap',c:150,d:'Armed after 1 second. Erupts when an enemy steps on it, then leaves a 3 by 3 pool of lava that burns anyone in it (20 per tick) for 7 seconds. 5 second cooldown.'},
  {k:'lightning_strike',t:'main',n:'Lightning Strike',c:300,d:'A thin bolt of lightning: 10 tiles, stops at the first block and cracks it, 35 damage. 3 second cooldown. It skips the tile right in front of you.'},
  {k:'pebble_toss',t:'main',n:'Pebble Toss',c:150,d:'Toss a small stone the way you face. It flies up to 5 tiles and hits the first enemy for 25 damage. It does not go through enemies and never turns into a rock. Carry up to 10. 1.25 second cooldown.'},
  {k:'charge',t:'main',n:'Charge',c:300,d:'Charge up to 7 tiles straight ahead. Slam into an enemy for 25 damage. Run into a wall or block and you are stunned for 1 second. Holds 3 charges, and each one recharges in 5 seconds. 1 second cooldown.'},
@@ -4148,14 +4148,15 @@ function allyAI(p){CB=p;const d=danger();p.cd=.06;const me=G.ps[0];
   const lsh=me&&me.alive&&!ALLY_FREE.has(G.camp),md=(x,y)=>Math.abs(x-me.x)+Math.abs(y-me.y);
   /* leashed paths stay in a zone around you (a detour around danger would otherwise lead it far away); outside the zone only steps back in count */
   const zd=md(p.x,p.y),zone=lsh?{has:k=>{if(d.has(k))return true;const c=k.indexOf(','),x=+k.slice(0,c),y=+k.slice(c+1);return md(x,y)>Math.max(ALLY_LEASH+2,zd);}}:d;
-  if(lsh&&zd>ALLY_LEASH+1){const s=bfs(p,(x,y)=>md(x,y)<=2,40,zone);if(s){move(p,...s);return;}if(digTo(p,me,d))return;}
+  if(lsh&&zd>ALLY_LEASH+1){const s=bfs(p,(x,y)=>md(x,y)==2,40,zone)||bfs(p,(x,y)=>md(x,y)<=3&&md(x,y)>=2,40,zone);if(s){move(p,...s);return;}if(digTo(p,me,d))return;}
   let t=null,bd=1e9;for(const m of G.mons)if(m.alive&&!m.sleep&&!(m.k=='mol'&&m.st!='up')&&!(lsh&&md(m.x,m.y)>ALLY_LEASH)){const k=Math.abs(m.x-p.x)+Math.abs(m.y-p.y);if(k<bd){bd=k;t=m;}}
-  if(!t){if(me&&me.alive&&Math.abs(me.x-p.x)+Math.abs(me.y-p.y)>3){const s=bfs(p,(x,y)=>Math.abs(x-me.x)+Math.abs(y-me.y)<=2,80,zone);if(s)move(p,...s);}return;}
+  /* nothing to fight: keep about 2 tiles from you, never crowding the tile next to you */
+  if(!t){if(me&&me.alive){const k=md(p.x,p.y);if(k>3||k<2){const s=bfs(p,(x,y)=>md(x,y)==2,k<2?8:80,zone);if(s)move(p,...s);}}return;}
   const inL=(x,y)=>(t.x==x&&Math.abs(t.y-y)<=p.r)||(t.y==y&&Math.abs(t.x-x)<=p.r);
   if(inL(p.x,p.y)&&!bombAt(p.x,p.y)&&p.bombs<p.max){const d2=danger([{x:p.x,y:p.y,r:p.r,o:p}]);if(!(me&&me.alive&&d2.has(me.x+','+me.y))&&bfs(p,(x,y)=>!d2.has(x+','+y),6,null)){if(place(p))return;}}
   const near=(x,y)=>!lsh||md(x,y)<=ALLY_LEASH,bl=lsh?12:60;/* leashed: aim only from tiles near you, by a short path */
   const s=bfs(p,(x,y)=>near(x,y)&&((x==t.x&&Math.abs(y-t.y)==2)||(y==t.y&&Math.abs(x-t.x)==2)),bl,zone)||bfs(p,(x,y)=>near(x,y)&&inL(x,y)&&!(x==t.x&&y==t.y),bl,zone);if(s){move(p,...s);return;}
-  if(lsh&&md(p.x,p.y)>3){const s2=bfs(p,(x,y)=>md(x,y)<=2,40,zone);if(s2){move(p,...s2);return;}return;}
+  if(lsh&&md(p.x,p.y)>3){const s2=bfs(p,(x,y)=>md(x,y)==2,40,zone);if(s2){move(p,...s2);return;}return;}
   digTo(p,t,d);}
 {const _ai=ai;ai=function(p){if(p&&p.cally&&G&&G.camp)return allyAI(p);return _ai.apply(this,arguments);};}
 /* hitting your ally earns nothing */
@@ -4836,7 +4837,7 @@ var KLV={
     kStart(31,M,p,{tr,bank:1,mons,ps:[al],dist:[{x:26,y:6,k:'heal',o:p},{x:9,y:15,k:'supply',o:p},{x:27,y:6,k:'heal',o:al}]},{night:1,amb:.72,gates,levers,ally:'Skrrt'});
     cSet(G,33,16,0);G.grid[16][33]=0;G.mc[16][33]=0;G.exit=null;G.kExit={x:33,y:16};
     G.kdec.find(d=>d.k=='chest').on=q=>{q.sel.main='pebble_toss';q.ammo.pebble_toss=10;q.load.pebble_toss=10;q.carry.pebble_toss=0;G.cp.kgear=1;note(q.x,q.y,'GEAR BACK!','#7dffa8');try{cArmGive(q);if(q.cArm&&!G.dist.some(d=>d.k=='armoury'))cArmPlace(q,10,14);}catch(e){}
-      setTimedHold('main','YOUR GEAR!','You got your <b style="display:inline;color:#7dd3ff">Pebble Toss</b> back! The Workshop in this room refills it.<br><br>You also found the <b style="display:inline;color:#ff8a7a">ARMOURY</b>, right beside the chest. Stand on it and press the switch key (bomb / slap) to swap to one of your own loadouts. From now on, an Armoury waits at the start of most levels.');};},
+      setTimedHold('main','YOUR GEAR!','You got your <b style="display:inline;color:#7dd3ff">Pebble Toss</b> back! The Workshop in this room refills it.<br><br>You also found the <b style="display:inline;color:#ff8a7a">ARMOURY</b>, right beside the chest. Stand on it and press the switch key (bomb / slap) to swap to one of your own loadouts.');};},
   logic(p,c){
     if(!c.lt&&p.y<=2){c.lt=1;c.q=[['you','A crawlspace! Hee hee. Nobody ever checks the crawlspace.']];}
     if(!c.lv&&p.x>=26&&p.y<=6){c.lv=1;c.q=[['tip',['THE LEVER ROOM','Slap a lever (or walk into it) to flip it. Each lever flips <b style="display:inline">two</b> of the three gates: <b style="display:inline;color:#7dffa8">Skrrt\'s cell</b>, the <b style="display:inline;color:#ff9a3c">gear room</b> and the <b style="display:inline;color:#9b6bff">exit door</b>. Watch which gates move! Get your gear, free Skrrt, and leave with the exit door open.']]];}
@@ -5369,6 +5370,10 @@ Object.assign(KLV,{
   logic(p,c){const b=G.kboss;
     if(b.sleep&&p.y<=21){b.sleep=0;b.alert=1;c.kf=1;c.q=[['witch','Visitors! Oh, how lovely. Three little imps... that\'s SIX little imp ears!'],['you','We came to BUY magic! We have gold! Lots of gold!'],['witch','Gold? Pah! My new potion needs IMP EARS, dearie.'],['ally','I LIKE my ears! They\'re attached to my HEAD!'],['witch','Then hold STILL!']];}
     if(cScript(c))return 1;if(!c.kf||c.dead)return;
+    /* her swamp folk keep coming: two toads join when the fight starts, then a toad warrior or shaman and a wisp every 12 seconds while fewer than 6 are up (from the edges, away from you) */
+    {const SP=[[5,13],[27,13],[6,6],[26,6],[16,21],[8,22],[24,22],[3,18],[29,18],[10,4],[22,4]],pick=n=>SP.filter(([x,y])=>G.grid[y]&&G.grid[y][x]===0&&Math.hypot(x-p.x,y-p.y)>=6&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)).sort(()=>Math.random()-.5).slice(0,n);
+      if(c.wn===undefined){c.wn=G.time-12;kSummon(pick(2).map(([x,y])=>['tod',x,y]));}
+      else if(G.time<=c.wn){c.wn=G.time-12;if(G.mons.filter(m=>m.alive&&m!==b).length<6){const s=pick(2);kSummon(s.map(([x,y],i)=>[i?'wsp':(Math.random()<.35?'tsh':'tod'),x,y]));}}}
     kBossTalk(c,'witch',['Ooh, you nasty little thing!','Hee hee hee! Missed me!','My warts! Mind my WARTS!','Hold still, dearie!'],['No! My potion! My EARS!','You\'ll... pay for this...']);
     if(!c.a1&&b.hp<=b.max*.75){c.a1=1;cLive('witch','Come, my toadies! Fetch me some ears!',2.4);kSummon([['tod',5,13],['tod',27,13]]);}
     if(!c.a2&&b.hp<=b.max*.5){c.a2=1;cLive('witch','Little lights, little lights... BURN them!',2.4);kSummon([['wsp',6,6],['wsp',26,6],['wsp',16,21]]);}
@@ -5577,19 +5582,19 @@ KBEAST.brb=function(m,fl,sw){const C=c=>fl?'#fff':c,wind=m.cg=='wind'?1:0,run=m.
 const CARM_SKIP=new Set([33,36]);
 function cArmOk(k){if(!k)return false;const w=WEAPONS.find(x=>x.k==k);if(!w||(w.t!='main'&&w.t!='sec'))return false;
   const inv=(S.inv&&S.inv[0])||{},cap=((S.cap||[])[0])||{};if((cap[k]|0)<0)return false;return (inv[k]|0)>0||k=='lightning_strike'||(CUNL.w[k]!==undefined&&campCleared(CUNL.w[k]));}
-function cArmGive(p){if(!p||!p.human||p.i!==0||p.lo&&p.cArm)return;const kit={main:p.sel.main,sec:p.sel.sec};p.kitA=Object.assign({},p.load);
+function cArmGive(p){if(!p||!p.human||p.i!==0||p.lo&&p.cArm)return;/* the level's kit: only weapons it actually hands out (a slot it leaves empty shows your menu pick with no charges) */const kit={main:p.load[p.sel.main]>0?p.sel.main:null,sec:p.load[p.sel.sec]>0?p.sel.sec:null};p.kitA=Object.assign({},p.load);
   let los=[];try{los=loOf(0)||[];}catch(e){}
-  p.lo=[{main:kit.main,sec:kit.sec,buff:p.sel.buff,kit:1}].concat(los.map(sl=>{const m=eqSN(0,sl,'main'),s=eqSN(0,sl,'sec');return{main:cArmOk(m)?m:kit.main,sec:cArmOk(s)?s:kit.sec,buff:p.sel.buff};}));
+  p.lo=[{main:kit.main||p.sel.main,sec:kit.sec||p.sel.sec,buff:p.sel.buff,kit:1}].concat(los.map(sl=>{const m=eqSN(0,sl,'main'),s=eqSN(0,sl,'sec');return{main:cArmOk(m)?m:kit.main,sec:cArmOk(s)?s:kit.sec,buff:p.sel.buff};}));
   p.lc=0;p.cArm=1;}
 {const _ac=armCycle;armCycle=function(p){if(!G||!G.camp||!p.cArm)return _ac.apply(this,arguments);
   p.lc=((p.lc|0)+1)%p.lo.length;const s=p.lo[p.lc];p.sel={main:s.main,sec:s.sec,buff:p.sel.buff};
-  /* a weapon gets its charges the first time it is picked (swapping back and forth does not refill it) */for(const k of[s.main,s.sec])if(k&&!(p.load[k]>0)){const n=p.kitA[k]>0?p.kitA[k]:Math.min(capOf(k),8);p.ammo[k]=p.load[k]=n;}
+  /* a weapon gets its charges the first time it is picked (swapping back and forth does not refill it) */for(const k of[s.main,s.sec])if(k&&!(p.load[k]>0)){const n=p.kitA[k]>0?p.kitA[k]:Math.min(capOf(k),k=='pebble_toss'?10:8);p.ammo[k]=p.load[k]=n;}
   const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:'-';};note(p.x,p.y,(s.kit?'Level kit':'Loadout '+p.lc)+': '+nm(s.main)+' / '+nm(s.sec),'#ff8a7a');try{armSfx(p.x,p.y);}catch(e){}};}
 /* put the Armoury on a free tile right beside (x0,y0) */
 function cArmPlace(p,x0,y0){const used=(x,y)=>G.dist.some(d=>d.x==x&&d.y==y)||G.tr.some(t=>t.x==x&&t.y==y)||(G.exit&&G.exit.x==x&&G.exit.y==y)||(G.kExit&&G.kExit.x==x&&G.kExit.y==y)||G.ps.some(q=>q.x==x&&q.y==y)||(G.mons||[]).some(m=>m.x==x&&m.y==y);
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2],[2,1],[-2,1],[2,-1],[-2,-1]]){const x=x0+dx,y=y0+dy;
     if(x<1||y<1||x>=W-1||y>=H-1||G.grid[y][x]!==0||G.water[y][x]||(G.lava&&G.lava[y][x])||used(x,y))continue;G.dist.push({x,y,k:'armoury',o:p});return true;}return false;}
-{const _cs=cStart;cStart=function(lv){const r=_cs.apply(this,arguments);try{if(lv>=32&&!CARM_SKIP.has(lv)&&G&&G.camp==lv){const p=G.ps[0];cArmGive(p);if(p.cArm)cArmPlace(p,p.x,p.y);}}catch(e){}return r;};}
+{const _cs=cStart;cStart=function(lv){const r=_cs.apply(this,arguments);try{cLoStart(lv);}catch(e){}return r;};}
 /* Kingdom roads with rounded corners: outer corners curve off into the grass, inner corners get a curved fillet */
 function kRoadTile(g,x,y,FT){const R=G.kroad,me=!!R[y][x],rd=(a,b)=>(b<0||b>=H||a<0||a>=W)?me:!!R[b][a],X=x*T,Y=y*T,r=T*.45,sx=(x%8)*T,sy=(y%8)*T;
   const im=s=>g.drawImage(s,sx,sy,T,T,X,Y,T,T);
@@ -5602,6 +5607,37 @@ function kRoadTile(g,x,y,FT){const R=G.kroad,me=!!R[y][x],rd=(a,b)=>(b<0||b>=H||
   if(rd(x,y+1)&&rd(x+1,y)&&rd(x+1,y+1))f.push([X+T,Y+T,X+T-r,Y+T,X+T-r,Y+T-r,Math.PI/2,0,X+T,Y+T-r]);
   if(rd(x,y+1)&&rd(x-1,y)&&rd(x-1,y+1))f.push([X,Y+T,X,Y+T-r,X+r,Y+T-r,Math.PI,Math.PI/2,X+r,Y+T]);
   if(!f.length)return;g.save();g.beginPath();for(const[cx,cy,lx,ly,ox,oy,a0,a1]of f){g.moveTo(cx,cy);g.lineTo(lx,ly);g.arc(ox,oy,r,a0,a1,true);g.closePath();}g.clip();im(KT.road);g.restore();}
+/* ======== § CAMPAIGN LOADOUTS (2026-12-15): from level 5 on (the Armoury is unlocked by clearing level 4), a level that does not need its own weapon
+   starts you with the loadout picked on the campaign map (Loadout 1 unless you pick another), and an Armoury waits beside you to switch.
+   A level "needs" its kit when the kit has any weapon other than Pebble Toss and Lava Trap (the levels that teach or need a weapon), and up to level 4 ======== */
+function cKitNeeded(lv,p){if(lv<=4||CARM_SKIP.has(lv))return true;const kw=[p.sel.main,p.sel.sec].filter(k=>k&&p.load[k]>0);
+  if(!kw.length)return true;return kw.some(k=>k!='pebble_toss'&&k!='lava_trap');}
+function cLoStart(lv){if(!G||G.camp!=lv||lv<5)return;const p=G.ps[0];if(!p||!p.human||cKitNeeded(lv,p))return;
+  cArmGive(p);if(!p.cArm)return;let want=0;try{loOf(0);want=S.lc[0]|0;}catch(e){}
+  if(want>0||p.lo[1].main!==p.sel.main||p.lo[1].sec!==p.sel.sec){p.lc=want;/* armCycle steps to the next entry: 0 is the level kit, 1-3 your loadouts */armCycle(p);}
+  cArmPlace(p,p.x,p.y);}
+/* the first clear of level 4 puts Pebble Toss in Loadout 1's primary; level 15 puts Lava Trap in its secondary. Signed in, the server does this itself */
+const CAUTO={4:['main','pebble_toss'],15:['sec','lava_trap']};
+function cAutoEquip(lv){const a=CAUTO[lv];if(!a||acctOn())return;try{const lo=loOf(0);lo[0][a[0]]=a[1];if((S.lc[0]|0)==0)S.sel[0]=lo[0];save();}catch(e){}}
+{const _ca=cunlAnnounce;cunlAnnounce=function(lv,first){if(first)cAutoEquip(lv);const r=_ca.apply(this,arguments);
+  try{if(first&&lv==4){const c=cwEl.querySelector('#cwgo'),h='<div style="margin:8px 0;padding:8px;border:2px solid #ff8a7a;border-radius:8px;color:#ff8a7a;font-weight:bold">&#128275; UNLOCKED: the ARMOURY! From now on, most levels start you with your Loadout 1 (pick another at the bottom of the campaign map), with an Armoury beside you to switch. Pebble Toss is now your Loadout 1 primary.</div>';if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);}
+    if(first&&lv==15){const c=cwEl.querySelector('#cwgo'),h='<div style="margin:8px 0;padding:8px;border:2px solid #ff8a3c;border-radius:8px;color:#ff8a3c;font-weight:bold">Lava Trap is now your Loadout 1 secondary.</div>';if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);}}catch(e){}
+  return r;};}
+/* the loadout bar along the bottom of the campaign map: pick which loadout the next level starts with */
+(function(){const cp=document.getElementById('camp');if(!cp)return;const bar=document.createElement('div');bar.id='campld';cp.appendChild(bar);
+  const st=document.createElement('style');st.textContent='#campld{display:flex;gap:8px;justify-content:center;align-items:stretch;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#17110e;border-top:2px solid #5a3a20;flex-wrap:wrap}'+
+    '#campld .lh{color:#e8832f;font-weight:bold;font-size:.8rem;align-self:center;text-align:center;max-width:110px;line-height:1.15}'+
+    '#campld button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:96px;padding:6px 8px;background:#241913;border:2px solid #5a3a20;border-radius:10px;color:#e9dcc8;cursor:pointer;font:600 12px system-ui,sans-serif}'+
+    '#campld button.on{border-color:#ffd23f;background:#3a2a12;box-shadow:0 0 10px #ffd23f55}#campld .ic{display:flex;gap:4px}#campld img,#campld .no{width:30px;height:30px;border-radius:6px;background:#120c09}'+
+    '#campld .no{display:inline-block}#campld .nm{font-size:10.5px;color:#cdbfa9;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}';
+  document.head.appendChild(st);let key='';
+  const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:'none';},ic=k=>k&&ICO[k]?'<img src="'+ICO[k]+'" alt="">':'<span class="no"></span>';
+  function render(){if(!cp.classList.contains('on'))return;let lo=[{},{},{}],lc=0;try{lo=loOf(0);lc=S.lc[0]|0;}catch(e){}
+    const k2=JSON.stringify(lo)+lc;if(k2===key)return;key=k2;
+    bar.innerHTML='<div class="lh">Start levels with:</div>'+lo.map((s,i)=>{const m=eqSN(0,s,'main'),c=eqSN(0,s,'sec');return '<button data-cld="'+i+'" class="'+(i==lc?'on':'')+'" title="'+nm(m)+' / '+nm(c)+'"><span>Loadout '+(i+1)+'</span><span class="ic">'+ic(m)+ic(c)+'</span><span class="nm">'+nm(m)+' / '+nm(c)+'</span></button>';}).join('');}
+  bar.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cld]');if(!b)return;e.stopPropagation();const k=+b.dataset.cld;
+    if(acctOn()&&typeof SRV!=='undefined'&&SRV.prof){try{(window.gsend||srvSend)({ctl:'look',lc:k});}catch(e){}S.lc[0]=k;}else ldSet(0,k);key='';render();try{audio();}catch(e){}});
+  setInterval(render,400);})();
 /* ======== § CAMPAIGN UNLOCKS ========
    12 weapons unlock one every 5 campaign levels from level 10; 5 imps unlock at the end of each campaign zone.
    Anything a player already owned (bought, capacity raised, or in a loadout) or the imp they already used when this arrived stays theirs.
@@ -5849,7 +5885,7 @@ function nwSpike(p){nwInit();if(G.water[p.y][p.x]||G.spk.some(s=>s.x==p.x&&s.y==
 var NEWW={call_to_arms:nwArms,armageddon:nwArmag,drain_life:nwDrain,meteor:nwMeteor,sight_of_evil:nwSight,spike_trap:nwSpike};
 function lavaPool(x0,y0,o){nwInit();G.lpool=G.lpool||[];
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=x0+dx,y=y0+dy;if(!nwOpen(x,y)||G.lairs.some(l=>Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2)||G.lpool.some(q=>q.x==x&&q.y==y))continue;
-    G.lpool.push({x,y,t:8,t0:8,s:Math.random()*9});G.fl.push({x,y,t:8,o,d:20,nv:1});}
+    G.lpool.push({x,y,t:7,t0:7,s:Math.random()*9});G.fl.push({x,y,t:7,o,d:20,nv:1});}
   sfx('boom',x0,y0,true);}
 function nwFissure(x,y,o){G.fis=G.fis||[];G.fis=G.fis.filter(q=>q.x!=x||q.y!=y);G.fis.push({x,y,t:10,t0:10,s:Math.random()*100});G.fl.push({x,y,t:10,o,d:10,nv:1});}
 function nwUpdate(dt){if(!G||G.over)return;nwInit();

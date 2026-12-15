@@ -223,7 +223,10 @@ function applyResult(id, earn, inv, xp) {
 function applyCamp(id, lv, r) {
   const p = profile(id); if (!campOk(p, lv) || !r || !r.won) return p;
   const c = p.camp; c.done[lv] = Math.max(c.done[lv] || 0, int(r.cash, 0, 1e6, 0)); c.st[lv] = Math.max(c.st[lv] || 0, int(r.stars, 1, 3, 1));
+  const first = c.done[lv] === undefined || !c.paid1[lv];
   c.got[lv] = Array.from(new Set((c.got[lv] || []).concat(Array.isArray(r.got) ? r.got : []))); c.paid1[lv] = 1; if (lv == 3) c.lair = 1;
+  /* the first clear of level 4 puts Pebble Toss in Loadout 1's primary; level 15 puts Lava Trap in its secondary */
+  if (first && (lv == 4 || lv == 15) && Array.isArray(p.lo) && p.lo[0]) { p.lo[0] = Object.assign({}, p.lo[0], lv == 4 ? { main: 'pebble_toss' } : { sec: 'lava_trap' }); if ((p.lc | 0) == 0) p.sel = p.lo[0]; }
   const paid = int(r.paid, 0, MAX_EARN, 0); p.w = Math.min(MAX_CASH, p.w + paid); saveProfile(id, p); q.stat.run(paid, id); return profile(id);
 }
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
