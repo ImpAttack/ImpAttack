@@ -359,6 +359,7 @@ const WEAPONS=[
  {k:'boulder',t:'main',n:'Boulder',c:250,d:'A slow boulder rolls the way you face, shoving imps ahead of it. Pinned imps are pushed aside or squished. It stops at the first block and stays as a stone wall. 2 second cooldown.'},
  {k:'lava_trap',t:'sec',n:'Lava Trap',c:150,d:'Armed after 1 second. Erupts when an enemy steps on it, then leaves a 3 by 3 pool of lava that burns anyone in it (20 per tick) for 8 seconds. 5 second cooldown.'},
  {k:'lightning_strike',t:'main',n:'Lightning Strike',c:300,d:'A thin bolt of lightning: 10 tiles, stops at the first block and cracks it, 35 damage. 3 second cooldown. It skips the tile right in front of you.'},
+ {k:'charge',t:'main',n:'Charge',c:300,d:'Charge up to 7 tiles straight ahead. Slam into an enemy for 25 damage. Run into a wall or block and you are stunned for 1 second. Holds 3 charges, and each one recharges in 5 seconds. 1 second cooldown.'},
  {k:'flesh_mushroom',t:'buff',n:'Double Pickaxe',c:100,d:'Swing it for 7 seconds of digging at double damage on blocks (80 per hit).'},
  {k:'cluster_slug',t:'sec',n:'Cluster Slug',c:200,d:'Drop a slug with a 2 second fuse. It blows up like a Small Bomb, then bounces 1 to 4 tiles away and blows up again, 4 to 5 bounces in all. Holds 2 charges, and each one recharges in 5 seconds.'},
  {k:'silent_creeper',t:'sec',n:'Silent Creeper',c:180,d:'Poison gas seeps out behind you for the next 5 tiles you move to, even over water. Each cloud lasts 3 seconds and hurts anyone in it for 15 per tick, same as the Poison Gas Trap. It hurts you too if you walk back through it. 5 second cooldown after the trail ends.'},
@@ -408,7 +409,7 @@ WEAPONS.push(
 const ITEMS=UPG.concat(WEAPONS);
 const BUFF={haste:p=>p.spd>0,stoneskin:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,flesh_mushroom:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,silent_creeper:p=>p.cr>0},BUFFCD=4;
 WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{silent_creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
-const CD={call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2},CAP={backspin:1,lava_boots:1,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
+const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,lava_boots:1,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
 /* ---- XP, level points, weapon capacity ---- */
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
@@ -731,7 +732,13 @@ const ICD={
  cave_in:c=>{Pc(c,[6,4,20,3,25,15,14,21,5,16],'#7b7f8c');Pc(c,[26,6,41,5,43,20,31,25],'#666a76');Pc(c,[13,26,31,24,37,38,22,45,9,40],'#8f94a0');Ec(c,24,45,19,3,'rgba(205,190,165,.6)');c.strokeStyle='#3d4048';c.lineWidth=1.5;c.beginPath();c.moveTo(14,6);c.lineTo(17,14);c.moveTo(34,8);c.lineTo(36,18);c.moveTo(22,28);c.lineTo(26,38);c.stroke();},
  word_of_power:c=>{c.strokeStyle='#c77dff';c.lineWidth=3;c.beginPath();c.arc(24,24,19,0,7);c.stroke();c.beginPath();for(let k=0;k<5;k++){const a=-Math.PI/2+k*4*Math.PI/5;c[k?'lineTo':'moveTo'](24+15*Math.cos(a),24+15*Math.sin(a));}c.closePath();c.stroke();Ec(c,24,24,4,4,'#fff3c4');},
  boulder:c=>{Ec(c,28,24,16,16,'#7a756e');Ec(c,23,19,6,5,'#a39d95');c.strokeStyle='#4a4641';c.lineWidth=1.5;c.beginPath();c.moveTo(28,10);c.lineTo(32,22);c.lineTo(27,30);c.stroke();c.strokeStyle='#a39a93';c.lineWidth=2;for(let k=0;k<3;k++){c.beginPath();c.moveTo(2,14+k*9);c.lineTo(10,14+k*9);c.stroke();}},
- lava_trap:c=>{Ec(c,24,32,21,12,'#4a1006');Ec(c,24,32,17,9,'#e8431a');Ec(c,20,30,7,3.5,'#ff9a2f');Ec(c,31,34,4,2,'#ffd23f');Pc(c,[24,4,28,14,34,12,30,22,18,22,15,12,21,14],'#ff9a2f');Pc(c,[24,11,26,17,22,17],'#ffd23f');},
+ charge:c=>{c.lineCap='round';c.lineJoin='round';
+    Ec(c,12,39,8,3.6,'rgba(176,146,96,.75)');Ec(c,22,41,6,3,'rgba(176,146,96,.55)');
+    c.strokeStyle='rgba(255,240,210,.9)';for(const[y,x0,l,w]of[[14,3,11,2.5],[22,2,15,3],[30,4,10,2.5]]){c.lineWidth=w;c.beginPath();c.moveTo(x0,y);c.lineTo(x0+l,y);c.stroke();}
+    c.beginPath();c.moveTo(19,36);c.quadraticCurveTo(19,12,41,7);c.quadraticCurveTo(31,17,31,36);c.closePath();c.fillStyle='#ead7ae';c.fill();c.strokeStyle='#4a2f17';c.lineWidth=2.2;c.stroke();
+    c.strokeStyle='rgba(120,84,46,.7)';c.lineWidth=1.6;for(const[x,y,x2,y2]of[[20,30,30,30],[21,23,30,22],[24,16,32,15]]){c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();}
+    c.fillStyle='#ffd23f';Pc(c,[43,4,45,8,48,7,46,10,47,14,43,11,40,13,41,9,38,6,42,7],'#ffd23f');},
+  lava_trap:c=>{Ec(c,24,32,21,12,'#4a1006');Ec(c,24,32,17,9,'#e8431a');Ec(c,20,30,7,3.5,'#ff9a2f');Ec(c,31,34,4,2,'#ffd23f');Pc(c,[24,4,28,14,34,12,30,22,18,22,15,12,21,14],'#ff9a2f');Pc(c,[24,11,26,17,22,17],'#ffd23f');},
  lightning_strike:c=>{c.shadowColor='#7df9ff';c.shadowBlur=8;Pc(c,[29,2,10,26,22,26,16,46,38,18,26,18,35,2],'#ffe94d');}
 };
 ICD.spike_trap=c=>{c.fillStyle='#3a3f4b';c.fillRect(6,34,36,8);for(let k=0;k<5;k++)Pc(c,[8+k*7.5,34,12+k*7.5,10,16+k*7.5,34],'#c5ccd8');};
@@ -1642,6 +1649,7 @@ function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p
   else if(w.k=='cloak'){if(!(p.cn>0)){p.cn=8;sfx('cloak',p.x,p.y,true);note(p.x,p.y,'Concealed','#b7a0ff');ok=true;}}
   else if(w.k=='flesh_mushroom'){if(!(p.dig>0)){p.dig=7;mushSfx(p);note(p.x,p.y,'Digging x2!','#ff8fa3');ok=true;}}
   else if(w.k=='lava_trap'){if(!G.mines.some(m=>m.x==p.x&&m.y==p.y)&&!G.water[p.y][p.x]){G.mines.push({x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,o:p,arm:1});ok=true;}}
+  else if(w.k=='charge'){if(!p.dash&&!p.ug&&(p.fx||p.fy)&&!(p.stn>0)){p.dash={dx:p.fx,dy:p.fy,n:7,cd:0,ch:1};sfx('frenzy',p.x,p.y,true);ok=true;}}
   else if(NEWW[w.k]){ok=NEWW[w.k](p);}
   else if(w.k=='lightning_strike'){const cells=[];let x=p.x,y=p.y,n=0;
     for(let k=1;k<=10;k++){x+=p.fx;y+=p.fy;if(G.grid[y][x]==1||G.grid[y][x]==4)break;if(k==1){if(G.grid[y][x]>=2)break;continue;}cells.push([x,y]);if(G.grid[y][x]>=2)break;}
@@ -1650,6 +1658,20 @@ function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p
     ok=cells.length>0;}
   if(ok){inv[w.k]--;if(BUFF[w.k])(p.bw=p.bw||{})[w.k]=1;else if(CD[w.k])(p.cdw=p.cdw||{})[w.k]=CD[w.k];
     if(CH[w.k]){p.chg=p.chg||{};p.rc=p.rc||{};p.chg[w.k]=(p.chg[w.k]===undefined?CH[w.k]:p.chg[w.k])-1;if(!(p.rc[w.k]>0))p.rc[w.k]=5;}save();}}
+/* Charge: one tile every .05s, up to 7. An enemy in the way takes 25 (through a short hidden flame, so creatures, NPCs, bosses and imps all take it the usual way);
+   a wall, block, bomb or boulder in the way stuns you for 1 second. Your campaign ally just stops you. */
+function chargeFoe(p,a,b){if((G.mons||[]).some(m=>m.alive&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up')))return 1;if(bossAt(a,b)||(G.boss&&G.boss.alive&&G.boss.x==a&&G.boss.y==b))return 1;
+  if((G.mimics||[]).some(m=>m.alive&&m.x==a&&m.y==b))return 1;
+  for(const q of G.ps)if(q!==p&&q.alive&&!q.ug&&q.x==a&&q.y==b)return G.camp&&q.cally?0:1;return null;}
+function chargeTick(p,dt){const D=p.dash;D.cd-=dt;if(D.cd>0)return;D.cd=.05;const a=p.x+D.dx,b=p.y+D.dy,end=()=>{p.dash=null;p.cd=.1;};
+  const out=a<1||b<1||a>=W-1||b>=H-1,foe=out?null:chargeFoe(p,a,b);
+  if(foe===1){G.fl.push({x:a,y:b,t:.15,o:p,d:25,nv:1});note(a,b,'SLAM! 25','#ffd23f');try{sfx('stone',a,b,true);}catch(e){}
+    for(let q=0;q<5;q++)if(DUST.length<140)DUST.push({x:a-D.dx*.4+Math.random()*.6-.3,y:b-D.dy*.4+Math.random()*.6-.3,t:performance.now(),life:500,r:6,a:.6,c:'230,210,170'});end();return;}
+  if(foe===0){end();return;}
+  if(out||G.grid[b][a]!==0||bombAt(a,b)||G.prj.some(r=>r.x==a&&r.y==b)||(D.dx&&D.dy&&!diagOK(p.x,p.y,D.dx,D.dy))){end();p.stn=1;note(p.x,p.y,'Stunned!','#ff8a6b');try{sfx('stone',p.x,p.y,true);}catch(e){}return;}
+  creep(p);p.x=a;p.y=b;p.mt=performance.now()/1000;stepSfx(p,G.water[b][a]);
+  if(DUST.length<140)DUST.push({x:a-D.dx*.6,y:b-D.dy*.6+.3,t:performance.now(),life:450,r:7,a:.5,c:'176,146,96'});
+  if(--D.n<=0)end();}
 function caveIn(p){const c=[];
   for(let d=2;d<=7;d++)for(let l=-2;l<=2;l++){const x=p.x+p.fx*d-p.fy*l,y=p.y+p.fy*d+p.fx*l;
     if(x<1||y<1||x>=W-1||y>=H-1||G.grid[y][x]!==0||bombAt(x,y)||G.lairs.some(q=>Math.abs(x-q.x)<=3&&Math.abs(y-q.y)<=3)||G.tr.some(t=>t.x==x&&t.y==y)||G.pu.some(t=>t.x==x&&t.y==y)||G.drops.some(t=>t.x==x&&t.y==y))continue;
@@ -1712,6 +1734,7 @@ function botWeapon(p){
   if(have('lava_trap')&&md<=5&&Math.random()<.5&&use('lava_trap'))return true;
   if(have('boulder')&&li===0&&md>=3&&md<=14&&use('boulder'))return true;
   if(have('lightning_strike')&&li===0&&md>=2&&md<=9&&use('lightning_strike'))return true;
+  if(have('charge')&&li===0&&md>=2&&Math.max(Math.abs(dx),Math.abs(dy))<=8&&!(p.dash)&&use('charge'))return true;
   if(have('cave_in')&&al&&md>=2&&md<=7&&use('cave_in'))return true;
   if(have('word_of_power')&&md<=4&&esc(p.r,2)&&use('word_of_power'))return true;
   if(have('cluster_slug')&&md<=5&&esc(p.r,2)&&use('cluster_slug'))return true;
@@ -1896,7 +1919,7 @@ function update(dt){
   for(const p of G.ps){if(!p.alive){if(p.rt>0&&!G.over){p.rt-=dt;if(p.rt<=0)respawn(p);}continue;}
     p.inv=Math.max(0,p.inv-dt);p.dig=Math.max(0,(p.dig||0)-dt);if(p.cdw)for(const k in p.cdw)p.cdw[k]=Math.max(0,p.cdw[k]-dt);if(p.bw)for(const k in p.bw)if(!BUFF[k](p)){delete p.bw[k];(p.cdw=p.cdw||{})[k]=k=='silent_creeper'?CD.silent_creeper:BUFFCD;}
     if(p.rc)for(const k in p.rc)if(p.rc[k]>0){p.rc[k]-=dt;if(p.rc[k]<=0){p.chg[k]=Math.min(CH[k],(p.chg[k]||0)+1);p.rc[k]=p.chg[k]<CH[k]?5:0;}}
-    if(p.dash){p.dash.cd-=dt;if(p.dash.cd<=0){p.dash.cd=.05;const a=p.x+p.dash.dx,b=p.y+p.dash.dy;
+    if(p.dash&&p.dash.ch)chargeTick(p,dt);else if(p.dash){p.dash.cd-=dt;if(p.dash.cd<=0){p.dash.cd=.05;const a=p.x+p.dash.dx,b=p.y+p.dash.dy;
       if(G.grid[b][a]>=2)hit(a,b,9999,p,1);
       if(G.grid[b][a]===0&&!bombAt(a,b)&&!G.prj.some(r=>r.x==a&&r.y==b)&&!G.ps.some(q=>q.alive&&!q.ug&&q!==p&&q.x==a&&q.y==b)&&(!(p.dash.dx&&p.dash.dy)||diagOK(p.x,p.y,p.dash.dx,p.dash.dy))){creep(p);p.x=a;p.y=b;p.mt=performance.now()/1000;stepSfx(p,G.water[b][a]);if(--p.dash.n<=0){p.dash=null;p.cd=.1;}}
       else{p.dash=null;p.cd=.1;}}}
@@ -5473,7 +5496,7 @@ function kSpikePlate(q){const X=q.x*T,Y=q.y*T;g.fillStyle='#2a2c31';g.fillRect(X
 var CUNL_ONLINE=false;
 /* 5 zones of 25 levels: Dirt Caves 1-25, The Kingdom 26-50, Crystal Deep 51-75, Lava Forge 76-100, The Abyss 101-125.
    Dirt Caves unlocks a weapon every 5 levels from 10; each later zone unlocks 2 weapons (its levels 10 and 20) and an imp at its end. Sett is last. */
-const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,stalactite_rain:30,call_to_arms:35,fungal_spores:40,disease:45,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
+const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,stalactite_rain:30,call_to_arms:35,charge:40,disease:45,fungal_spores:50,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
   c:{Swoop:15,Skrrt:30,Panzer:50,Galvic:75,Grudge:90,Glutt:100,Sett:125}};
 /* new players start with Diggler only. Skrrt and Glutt were added to the locks later: a save that already has one of them picked keeps it */
 /* signed in: the campaign runs on the server and the account holds its progress. Only accounts made after that (newc) earn imps and weapons through it */
@@ -5485,7 +5508,7 @@ function cunlGrand(){if(acctOn())return{w:{},c:{},old:SRV.prof&&SRV.prof.newc?0:
   try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},lo=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);if((S.camp&&S.camp.done&&Object.keys(S.camp.done).length)||Object.keys(inv).some(k=>(inv[k]|0)>0)||Object.keys(cap).some(k=>(cap[k]|0)>0)||lo.some(s=>s&&(s.main||s.sec)))g.old=1;}catch(e){}
   g.v2=1;g.v3=1;S.cgf=g;try{save();}catch(e){}return g;}
 /* weapons the Dirt Caves (levels 1-25) never use or unlock are 'Coming soon' for NEW players only: a save that already had progress (cgf.old) keeps them all */
-const CAMP_W=new Set(['lightning_strike','boulder','cave_in','lava_trap','quake_stomp','stalactite_rain','call_to_arms','fungal_spores','disease']);
+const CAMP_W=new Set(['lightning_strike','boulder','cave_in','lava_trap','quake_stomp','stalactite_rain','call_to_arms','charge','fungal_spores','disease']);
 function wSoon(k){const w=WEAPONS.find(x=>x.k==k);return !!w&&(w.t=='main'||w.t=='sec')&&!CAMP_W.has(k)&&k!='minion'&&cunlOn()&&!cunlGrand().old;}
 /* Minion unlocks when the first zone (Dirt Caves, levels 1-25) is complete with all 3 stars on every level, new players only. minStars counts only those stars */
 const MINION_STARS=75,campStarTot=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(const k in s)n+=s[k]|0;return n;},minStars=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(let l=1;l<=25;l++)n+=Math.min(3,s[l]|0);return n;};

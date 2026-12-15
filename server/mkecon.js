@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const root = path.resolve(process.env.GAME_DIR || path.join(__dirname, '..'));
   const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; r.end(); } else { r.setHeader('Content-Type', f.endsWith('.html') ? 'text/html' : 'application/octet-stream'); r.end(d); } }); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(); await p.goto('http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1'); await p.waitForTimeout(1500);
   const econ = await p.evaluate(() => ({
     items: ITEMS.map(t => ({ k: t.k, n: t.n, c: t.c, cap: capOf(t.k), t: t.t || 'up' })),
