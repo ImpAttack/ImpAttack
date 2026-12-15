@@ -30,7 +30,7 @@ Push the change to GitHub, wait a minute for the site to update, then on the ser
 - Memory: the first room uses about 0.9 GB, each extra room roughly 0.3 to 0.45 GB (measured on a test machine). `MAX_ROOMS=4` fits a 4 GB server. Raise it only on a bigger server.
 - A second region later: order another server in the East, run the same setup with another name (for example `playeast.impattack.com`), and add it to the game's region list.
 - Not yet included: accounts. Money and items are still kept on each player's own device, and the server tells each player what they earned. Rankings and public lobbies need accounts first.
-- Local testing: `GAME_DIR=/path/to/game PORT=8130 node server.js` (needs `npm install`, and Chromium from `npx playwright install chromium`).
+- Local testing: `GAME_DIR=/path/to/game PORT=8130 node server.js` (needs `npm install`, and Chromium from `npx playwright install chromium`, or set `CHROME_PATH` to an installed Chrome).
 
 ## Accounts and public rooms
 

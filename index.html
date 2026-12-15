@@ -6012,6 +6012,7 @@ function onmHostTick(dt){
     if(p.st!='open'&&s.human){s.human=false;ONV[p.slot]=null;if(k)for(const a of'udlr')down[k[a]]=false;try{note(s.x,s.y,NAMES[s.i]+' left','#ff6b6b');}catch(e){}continue;}
     const v=ONV[p.slot];if(v&&now-v.t>600){ONV[p.slot]=null;for(const a of'udlr')down[k[a]]=false;}}
   ONM.acc+=dt;{const np=ONL.peers.filter(p=>p.st=='open'&&p.slot!=null).length;if(ONM.acc<(np<=3?.032:np<=5?.05:.066))return;}ONM.acc=0;
+  for(const q of G.ps)if(q&&q.irt)q.iage=Math.round(now-q.irt);/* how long (ms) this player's latest control has been in use: lets their page line up its prediction */
   onmSnap(false);
   if(G.over&&!ONM.endSent&&!G.resShown){}}
 function onmPackKeys(){const ps=new Set(G.ps),rep=()=>{let first=true;return function(k,v){if(v&&typeof v=='object'&&ArrayBuffer.isView(v))return undefined;if(typeof v=='number')return Number.isInteger(v)?v:Math.round(v*100)/100;if(v&&typeof v=='object'){if(first){first=false;return v;}if(ps.has(v))return{$p:v.i};}return v;};};
@@ -6036,7 +6037,7 @@ function onmFromGuest(p,m){
   if(m.t=='hello'){if(!p.trusted){p.prof=m.prof;p.ver=m.prof&&m.prof.b;}if(window.dedLob)dedLob();else onlRender();return true;}
   if(m.t=='sstart'&&window.dedStart){dedStart(p,m);return true;}
   if(!ONM.host||p.slot==null||!G)return false;
-  if(m.t=='i'&&m.v){const s=G.ps[p.slot];if(!s||!s.human)return true;const v=m.v,k=KEYS[p.slot];ONV[p.slot]={x:+v.x||0,y:+v.y||0,m:+v.m||0,t:performance.now()};
+  if(m.t=='i'&&m.v){const s=G.ps[p.slot];if(!s||!s.human)return true;const v=m.v,k=KEYS[p.slot];ONV[p.slot]={x:+v.x||0,y:+v.y||0,m:+v.m||0,t:performance.now()};if(m.s!==undefined&&m.s!==s.iack){s.iack=m.s|0;s.irt=performance.now();}
     down[k.l]=v.x<-ONTH;down[k.r]=v.x>ONTH;down[k.u]=v.y<-ONTH;down[k.d]=v.y>ONTH;return true;}
   if(m.t=='a'){const s=G.ps[p.slot];if(!s||!s.human||!s.alive||G.over)return true;try{({b:()=>baseUse(s),w:()=>cycleBase(s),c:()=>slot(s,'main'),f:()=>slot(s,'sec'),z:()=>slot(s,'buff')})[m.a]();}catch(e){}return true;}
   if(m.t=='quit'){const s=G.ps[p.slot];if(s)s.human=false;return true;}
@@ -6082,6 +6083,7 @@ function onmGuestTick(dt){
     if(d>.0005&&d<1.5){p.gstp=(p.gstp||0)+d;if(p.gstp>stepDist(p)){p.gstp=0;try{stepSfx(p,!!(G.water[p.y]&&G.water[p.y][p.x]));}catch(e){}}}}
   try{follow(false);}catch(e){}
   if(G.fogInit)try{updateFog();}catch(e){}
+  if(onmSendInp(dt,hp))return;
   ONM.ia+=dt;if(ONM.ia<.033)return;
   const v=onmVec(),o=ONM.inp,same=o&&o.x==v.x&&o.y==v.y&&o.m==v.m;
   if(!same||ONM.ia>.2){ONM.ia=0;ONM.inp=v;if(hp)oSend(hp,{t:'i',v},false);}}
@@ -6287,6 +6289,68 @@ if(DED){(function(){
     return _fg.apply(this,arguments);};}
   const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},xp:rw?rw.xp|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
 })();}
+
+/* ======== § ONLINE PREDICTION (player side): your own imp moves the moment you press a key ========
+   Before: your imp only moved when the server's answer came back (a full round trip, plus easing).
+   Now: this page runs the same movement as the server (freeStep) for your imp straight away.
+   Every control change gets a number. The server sends back the last number it got and how long it has been using it (iack, iage);
+   this page then starts from the server's spot and replays the controls you pressed since, so walls, bombs and pushes still win.
+   Small differences fade out over a few frames; a big one (a teleport, a knockback) snaps. */
+const ONP={ih:[],seq:0,last:null,lt:0,pr:null,h0:new Map(),open:new Map(),dcd:0,rtt:150,lack:-1};
+function onpReset(){ONP.ih=[];ONP.seq=0;ONP.last=null;ONP.lt=0;ONP.pr=null;ONP.h0=new Map();ONP.open=new Map();ONP.dcd=0;ONP.rtt=150;ONP.lack=-1;}
+{const _gs=onmGuestStart;onmGuestStart=function(){onpReset();return _gs.apply(this,arguments);};}
+/* a change that matters (start, stop, turn) goes out at once; small joystick drift at most every 40 ms; the same input again every 200 ms so the server knows we are still here */
+function onpBig(a,b){if(!a)return true;if((a.m>0)!==(b.m>0))return true;if(b.m>0&&a.x*b.x+a.y*b.y<.94)return true;return Math.abs(a.m-b.m)>.3;}
+function onmSendInp(dt,hp){const now=performance.now(),v=onmVec(),o=ONP.last,same=o&&o.x==v.x&&o.y==v.y&&o.m==v.m;
+  if(!same&&(onpBig(o,v)||now-ONP.lt>=40)){ONP.seq++;ONP.last=v;ONP.lt=now;ONP.ih.push({s:ONP.seq,v,t:now});if(ONP.ih.length>300)ONP.ih.splice(0,ONP.ih.length-300);if(hp)oSend(hp,{t:'i',v,s:ONP.seq},false);}
+  else if(o&&now-ONP.lt>200){ONP.lt=now;if(hp)oSend(hp,{t:'i',v:o,s:ONP.seq},false);}
+  return true;}
+function onpCan(p){return !!(p&&G&&p.alive&&p.free&&!p.ug&&!p.dash&&!(p.chk>0)&&!G.over&&typeof p.px=='number'&&G.grid);}
+/* one step of freeStep's movement, with no side effects (no digging, sounds or tile events) */
+function onpStep(st,p,v,dt,tt){let ix=0,iy=0,mag=0;if(v&&v.m>0){const L=Math.hypot(v.x,v.y)||1;ix=v.x/L;iy=v.y/L;mag=v.m;}
+  if(p.rev>0){ix=-ix;iy=-iy;}if(p.stn>0){ix=0;iy=0;mag=0;}
+  const tx=Math.round(st.px),ty=Math.round(st.py),wet=G.water[ty]&&G.water[ty][tx];
+  const cdm=(p.sp||.25)*(p.hearts&&p.hearts.length?2:1)*(wet?1.667:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1),sp=.8/cdm;
+  const a=1-Math.exp(-dt*(mag>0?15:20));st.vx+=(ix*mag*sp-st.vx)*a;st.vy+=(iy*mag*sp-st.vy)*a;
+  const q={px:st.px,py:st.py},n=Math.max(1,Math.ceil(Math.hypot(st.vx,st.vy)*dt/.12)),sd=dt/n,pat=onpOpen(tt===undefined?performance.now():tt);
+  try{for(let i=0;i<n;i++){const r=fResolve(q,q.px+st.vx*sd,q.py+st.vy*sd),ax=(r[0]-q.px)/sd,ay=(r[1]-q.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(st.vx,st.vy)){st.vx=ax;st.vy=ay;}q.px=r[0];q.py=r[1];}}finally{for(const[x,y,c]of pat)G.grid[y][x]=c;}
+  for(const m of G.mons||[]){if(!m||!m.alive||m.rx===undefined||(m.k=='mol'&&m.st!='up'))continue;if(m.k!='chicken'&&Math.round(m.rx)==Math.round(q.px)&&Math.round(m.ry)==Math.round(q.py))continue;
+    const dx=q.px-m.rx,dy=q.py-m.ry,d=Math.hypot(dx,dy),R=FR+.3;if(d<R&&d>.001){const nx=q.px+dx/d*(R-d),ny=q.py+dy/d*(R-d);if(!fBlocked(q,nx,q.py))q.px=nx;if(!fBlocked(q,q.px,ny))q.py=ny;}}
+  st.px=q.px;st.py=q.py;st.ix=ix;st.iy=iy;st.mag=mag;}
+/* digging, predicted: count this page's own pick hits on a tile against its health, and treat the tile as open once they would break it.
+   The guess lasts a round trip and a bit; by then the server's map has the real answer */
+function onpOpen(tt){const pat=[];if(!ONP.open.size)return pat;const now=performance.now();for(const[k,o]of ONP.open){if(o.u<now){ONP.open.delete(k);continue;}if(tt<o.f)continue;/* not broken yet at this moment of the replay */const[x,y]=k.split(',').map(Number);if(G.grid[y]&&G.grid[y][x]){pat.push([x,y,G.grid[y][x]]);G.grid[y][x]=0;}}return pat;}
+function onpDig(p,st,dt){ONP.dcd-=dt;if(!(st.mag>0)||ONP.dcd>0)return;const cs=[];if(Math.abs(st.ix)>.25)cs.push([Math.sign(st.ix),0,Math.abs(st.ix)]);if(Math.abs(st.iy)>.25)cs.push([0,Math.sign(st.iy),Math.abs(st.iy)]);cs.sort((a,b)=>b[2]-a[2]);
+  const tx=Math.round(st.px),ty=Math.round(st.py);
+  for(const[cx,cy]of cs){const a=tx+cx,b=ty+cy,c=G.grid[b]&&G.grid[b][a],k=a+','+b;if(!(c>=2)||ONP.open.has(k)||!fOver(st.px,st.py,a,b,FR+.14))continue;ONP.dcd=.2;
+    if(c==4&&!(G.own&&G.own[b]&&G.own[b][a]===p.i))break;if(p.chk>0||(G.mim&&typeof G.mim.has=='function'&&G.mim.has(k))||(G.klev&&G.klev.some(l=>l.x==a&&l.y==b)))break;
+    const now=performance.now();let h0=ONP.h0.get(k);if(!h0||now-h0.t>1500){h0={hp:G.hp&&G.hp[b]?G.hp[b][a]:999,tot:0,t:now};ONP.h0.set(k,h0);}/* the tile's health before our first hit: the server's later health already counts some of our hits */
+    h0.tot+=p.dig>0?80:40;h0.t=now;if(h0.tot>=h0.hp){ONP.open.set(k,{f:now,u:now+ONP.rtt+500});ONP.h0.delete(k);}break;}}
+/* the server's spot is where it was after using input number `ack` for `age` ms: replay everything pressed since then, on this page's clock */
+function onpResim(S,p,ack,age,now){const ih=ONP.ih,i0=ih.findIndex(h=>h.s===ack);if(i0<0||typeof age!='number')return S;if(i0>0)ih.splice(0,i0);
+  let t=Math.min(now,ih[0].t+age);
+  for(let i=0;i<ih.length;i++){const end=i+1<ih.length?ih[i+1].t:now;let t0=Math.max(t,ih[i].t);while(t0<end-.5){const d=Math.min(1000/60,end-t0);onpStep(S,p,ih[i].v,d/1000,t0+d);t0+=d;}t=Math.max(t,end);}
+  return S;}
+function onpWrite(p){const P=ONP.pr,s=P.st;p.px=s.px;p.py=s.py;p.vx=s.vx;p.vy=s.vy;p.rx=s.px+P.ox;p.ry=s.py+P.oy;p.x=Math.round(s.px);p.y=Math.round(s.py);delete p._tx;delete p._ty;
+  if(s.mag>0){const ax=Math.abs(s.ix),ay=Math.abs(s.iy);if(OCT()&&Math.min(ax,ay)>.4*Math.max(ax,ay)){p.fx=Math.sign(s.ix);p.fy=Math.sign(s.iy);}else if(ax>=ay){p.fx=Math.sign(s.ix);p.fy=0;}else{p.fx=0;p.fy=Math.sign(s.iy);}p.fvx=s.ix;p.fvy=s.iy;p.dv=null;
+    if(Math.hypot(s.vx,s.vy)>.05)p.mt=performance.now()/1000;}}
+/* a snapshot arrived: correct the prediction */
+{const _ap=onmApply;onmApply=function(m){_ap.apply(this,arguments);
+  if(!ONM.guest||!G||!m||!m.d)return;{const now=performance.now();
+    if(m.d.grid&&ONP.open.size)for(const k of[...ONP.open.keys()]){const[x,y]=k.split(',').map(Number);if(G.grid[y]&&G.grid[y][x]===0)ONP.open.delete(k);}}
+  if(!G.ps||!m.d.ps)return;const p=G.ps[ONM.me];
+  if(p&&p.iack!==undefined&&p.iack!==ONP.lack){ONP.lack=p.iack;const e=ONP.ih.find(h=>h.s===p.iack);if(e&&typeof p.iage=='number'){const r=performance.now()-e.t-p.iage;if(r>0&&r<2000)ONP.rtt=ONP.rtt*.75+r*.25;}}
+  if(!onpCan(p)){ONP.pr=null;return;}
+  const now=performance.now(),R=onpResim({px:p.px,py:p.py,vx:p.vx||0,vy:p.vy||0},p,p.iack,p.iage,now);
+  if(!ONP.pr)ONP.pr={st:R,ox:0,oy:0};
+  else{const P=ONP.pr,dx=P.st.px+P.ox-R.px,dy=P.st.py+P.oy-R.py;if(Math.hypot(dx,dy)>1.5){P.ox=0;P.oy=0;}else{P.ox=dx;P.oy=dy;}P.st=R;}
+  onpWrite(p);};}
+/* every frame: move your imp now, and let any correction fade */
+{const _gt=onmGuestTick;onmGuestTick=function(dt){
+  if(ONM.guest&&G&&G.ps){const p=G.ps[ONM.me];
+    if(onpCan(p)&&ONP.pr){onpStep(ONP.pr.st,p,onmVec(),Math.min(dt,.05));onpDig(p,ONP.pr.st,Math.min(dt,.05));const k=Math.exp(-dt*12);ONP.pr.ox*=k;ONP.pr.oy*=k;if(Math.abs(ONP.pr.ox)<.002)ONP.pr.ox=0;if(Math.abs(ONP.pr.oy)<.002)ONP.pr.oy=0;onpWrite(p);}
+    else if(!onpCan(p))ONP.pr=null;}
+  return _gt.apply(this,arguments);};}
 
 /* ======== § CAMPAIGN ON THE SERVER (player side): the level runs in the room's game page; this page shows it and sends the controls ======== */
 function campMirror(){try{if(SRV.prof&&SRV.prof.camp)S.camp=JSON.parse(JSON.stringify(SRV.prof.camp));}catch(e){}}

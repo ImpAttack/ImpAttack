@@ -47,7 +47,7 @@ let browserP = null;
 async function getBrowser() {
   if (!browserP) browserP = (async () => {
     const { chromium } = require('playwright');
-    const b = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required'] });
+    const b = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--no-sandbox', '--disable-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required'] });
     b.on('disconnected', () => { browserP = null; LOG('browser closed'); for (const r of rooms.values()) closeRoom(r, 'The game engine restarted. Please create the room again.'); });
     return b;
   })();
