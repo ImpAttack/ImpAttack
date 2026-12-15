@@ -53,12 +53,12 @@ const CUNL_C = { Swoop: 15, Skrrt: 30, Panzer: 50, Galvic: 75, Grudge: 90, Glutt
 const CAMP_W = new Set(['lightning_strike', 'boulder', 'cave_in', 'lava_trap', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'fungal_spores', 'disease']), MINION_STARS = 75;
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic'];
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
-const campStars = p => { let n = 0; for (const k in (p.camp && p.camp.st) || {}) n += p.camp.st[k] | 0; return n; };
+const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
 const campOk = (p, lv) => Number.isInteger(lv) && lv >= 1 && lv <= CAMP_ONLINE_MAX && lv <= campMax(p) + 1;
 const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
   if (!p.newc) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
-  if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: earn ' + MINION_STARS + ' campaign stars.' : '';
+  if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: get all 3 stars on every Dirt Caves level (1-25).' : '';
   if (CUNL_W[k] && !cleared(p, CUNL_W[k])) return (t.n || k) + ' is locked: clear campaign level ' + CUNL_W[k] + '.';
   if (!CAMP_W.has(k)) return (t.n || k) + ' is coming soon.';
   return ''; }
