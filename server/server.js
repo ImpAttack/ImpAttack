@@ -91,14 +91,16 @@ function makeRoom(ws, o) {
   const room = { code, clients: new Map(), accts: new Map(), next: 1, host: null, queue: [], busy: false, closed: false, created: Date.now(), pub: !!o.pub, solo: !!o.solo, camp: o.camp || 0 };
   rooms.set(code, room); addClient(room, ws); launchHostPage(room); LOG('room', code, 'created', room.pub ? 'public' : room.solo ? 'solo' : 'private'); return room;
 }
+/* players in a room, in the order they joined (the first is the leader): name and level */
+const roomPlayers = r => { const o = []; for (const w of r.clients.values()) { let lv = 0; if (w.acct) try { lv = A.levelOf(A.profile(w.acct.id).xp | 0); } catch (e) {} o.push({ n: w.acct ? w.acct.name : 'Guest', lv }); } return o; };
 const leaderName = r => { let best = null; for (const [cid, w] of r.clients) if (best === null || cid < best) best = cid; const w = r.clients.get(best); return w && w.acct ? w.acct.name : '...'; };
-function roomList() { const out = []; for (const r of rooms.values()) if (r.pub && !r.closed) out.push({ code: r.code, n: r.clients.size, busy: r.busy, by: leaderName(r) }); return out.sort((a, b) => b.n - a.n); }
+function roomList() { const out = []; for (const r of rooms.values()) if (r.pub && !r.closed) out.push({ code: r.code, n: r.clients.size, busy: r.busy, by: leaderName(r), pl: roomPlayers(r) }); return out.sort((a, b) => b.n - a.n); }
 function joinRoom(ws, code) {
   const room = rooms.get(String(code || '').toUpperCase().trim());
   if (!room || room.solo) { ctl(ws, { ctl: 'err', msg: 'No room with that code.' }); return false; }
   if (room.pub && !ws.acct) { ctl(ws, { ctl: 'err', msg: 'Sign in to join public rooms.' }); return false; }
   if (room.clients.size >= MAX_PLAYERS) { ctl(ws, { ctl: 'err', msg: 'That room is full (8 players).' }); return false; }
-  if (room.busy) { ctl(ws, { ctl: 'err', msg: 'A match is already running in that room. Try again when it ends.' }); return false; }
+  /* a match running is fine: the new player waits in the room and plays in the next match */
   addClient(room, ws); return true;
 }
 /* ---------- accounts over the socket ---------- */
