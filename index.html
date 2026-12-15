@@ -1839,7 +1839,9 @@ function respawn(p){p.rt=0;p.dig=0;p.ug=null;p.dash=null;p.alive=true;p.hp=100;p
 var OOB=5;/* tiles of out-of-bounds the camera may show past each map edge, so the HUD does not cover play near the edges */
 function follow(snap){
   const f=listener();
-  const vw=VW/Z,vh=VH/(Z*TYS),cl=(v,m,vs)=>m<=vs?(m-vs)/2:Math.max(-OOB*T,Math.min(m-vs+OOB*T,v)),fx0=(f.rx===undefined?f.x:f.rx)+(snap?0:(f.fx||0)*.8),fy0=(f.ry===undefined?f.y:f.ry)+(snap?0:(f.fy||0)*.8),tx=cl(fx0*T+20-vw/2,W*T,vw),ty=cl(fy0*T+20-vh/2,H*T,vh),k=snap?1:.15;
+  /* campaign levels: 6 more tiles of room past the edge, so the HUD does not cover play near the walls */
+  const ob=OOB+(G&&G.camp?6:0);
+  const vw=VW/Z,vh=VH/(Z*TYS),ex=ob-OOB,cl=(v,m,vs)=>m+2*ex*T<=vs?(m-vs)/2:Math.max(-ob*T,Math.min(m-vs+ob*T,v)),fx0=(f.rx===undefined?f.x:f.rx)+(snap?0:(f.fx||0)*.8),fy0=(f.ry===undefined?f.y:f.ry)+(snap?0:(f.fy||0)*.8),tx=cl(fx0*T+20-vw/2,W*T,vw),ty=cl(fy0*T+20-vh/2,H*T,vh),k=snap?1:.15;
   G.cam.x+=(tx-G.cam.x)*k;G.cam.y+=(ty-G.cam.y)*k;}
 function update(dt){
   if(!G)return;
@@ -5210,7 +5212,14 @@ if(!DED)(function(){
     return _ol?_ol.apply(this,arguments):undefined;};
   /* dialog bubbles carry the server page's clock: restart each one on this page's clock when it first arrives */
   const BT=new Map();
-  const _ap=onmApply;onmApply=function(m){_ap.apply(this,arguments);if(!G)return;const now=performance.now();
+  /* creatures (golems, the Knight, goblins) glide between tiles. Snapshots carried the host's glided spot, which already trails the real tile, so here they arrived late and jumped.
+     Now this page runs the same glide itself, toward the real tile each snapshot names: smooth, and no later than the network makes it. Free-moving ones (rats, spiders) just ease toward the host's spot. */
+  const GLK=['mons','bosses','gobs','mimics'];
+  const _ap=onmApply;onmApply=function(m){const d0=(m&&m.d)||{},old={};if(G&&ONM.guest)for(const k of GLK)if(d0[k]&&Array.isArray(G[k]))old[k]=G[k].map(o=>o&&o.rx!==undefined?[o.k,o.rx,o.ry,o.gx||0,o.gy||0]:null);
+    _ap.apply(this,arguments);if(!G)return;const now=performance.now();
+    for(const k in old){const L=G[k];if(!Array.isArray(L))continue;L.forEach((o,i)=>{const w=old[k][i];if(!o||!w||w[0]!==o.k||o.rx===undefined)return;
+      if(o.fm){if(Math.abs(o.rx-w[1])<2.5&&Math.abs(o.ry-w[2])<2.5){o._tx=o.rx;o._ty=o.ry;o.rx=w[1];o.ry=w[2];}return;}
+      if(Math.abs(o.x-w[1])<2.5&&Math.abs(o.y-w[2])<2.5){o.rx=w[1];o.ry=w[2];o.gx=w[3];o.gy=w[4];o._gl=1;}});}
     /* animation times (creature swipes, slaps, steps) are the host's clock: move them onto this page's clock (hn = the host's clock when it sent this) */
     if(m&&typeof m.hn=='number'){const off=now-m.hn,d=m.d||{},sh=o=>{if(o&&typeof o.t=='number')o.t+=off;};
       if(d.nsw&&G.nsw)G.nsw.forEach(sh);if(d.slaps&&G.slaps)G.slaps.forEach(sh);
@@ -5220,7 +5229,7 @@ if(!DED)(function(){
     if(G.bub)fix(G.bub);if(G.lbub)G.lbub.forEach(fix);
     if(G.fogInit&&!G.fog)G.fog=1;};
   /* campaign look (HUD) and the glowing touch button a popup asks for */
-  const _gt=onmGuestTick;onmGuestTick=function(dt){_gt.apply(this,arguments);const c=!!(G&&G.camp);document.body.classList.toggle('incamp',c);if(!c)return;
+  const _gt=onmGuestTick;onmGuestTick=function(dt){_gt.apply(this,arguments);if(G){const kk=1-Math.exp(-Math.min(dt,.05)*20);for(const k of GLK)if(Array.isArray(G[k]))for(const o of G[k]){if(!o||o.rx===undefined)continue;if(o._gl){if(o.k=='bat'||o.k=='mol'){const q=Math.min(1,dt*(o.k=='bat'?20:11));o.rx+=(o.x-o.rx)*q;o.ry+=(o.y-o.ry)*q;}else try{glideTo(o,Math.min(dt,.05),o.gv||3);}catch(e){}}else if(o._tx!==undefined){o.rx+=(o._tx-o.rx)*kk;o.ry+=(o._ty-o.ry)*kk;}}}const c=!!(G&&G.camp);document.body.classList.toggle('incamp',c);if(!c)return;
     const h=G.hold,a=h?({base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[h.cat]||(h.tap&&(h.hi||'').split(',').includes('main')?'c':'')):'';
     if(a!==ONM.hlk){ONM.hlk=a;document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',!!a&&b.dataset.a==a));}};
   /* pausing a campaign level pauses it on the server too */
