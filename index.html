@@ -6698,10 +6698,13 @@ if(DED){(function(){
 function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.over)return;
   for(const q of ONL.peers){if(q.slot==null||!q.trusted||q.paidE)continue;const p=G.ps[q.slot];if(!p||!p.human)continue;
     /* extracted players stay for the normal end (they may still win the +200) unless they leave */const fd=!inGame(p),left=q.st!='open';if(!(fd||left))continue;
-    const pen=fd?Math.floor(Math.max(0,p.cash|0)/2):0,earn=Math.max(0,Math.round((p.cash|0)-pen));
+    /* leaving while still alive (not knocked out, not extracted) forfeits the match: no gold and no XP; the charges used still come off.
+       Knocked out (waiting to respawn or out for good) and then leaving pays like being out for good: half the banked gold and the XP earned */
+    const down=fd||(!p.alive&&!p.exd),quit=left&&!down&&!p.exd;
+    const pen=down?Math.floor(Math.max(0,p.cash|0)/2):0,earn=quit?0:Math.max(0,Math.round((p.cash|0)-pen)),xpe=quit?0:(p.xpe|0);
     const inv=Object.assign({},S.inv[q.slot]||{}),lost=fd&&p.sel?Object.values(p.sel).filter(Boolean):[];
     for(const k in p.carry||{})inv[k]=Math.max(0,(inv[k]||0)-p.carry[k]+(lost.indexOf(k)>=0?0:(p.ammo[k]||0)));
-    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,xp:p.xpe|0}]});}catch(e){}}}
+    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,xp:xpe}]});}catch(e){}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{dedEarlyPay();}catch(e){}};}
 /* ======== § ONLINE PREDICTION (player side): your own imp moves the moment you press a key ========
    Before: your imp only moved when the server's answer came back (a full round trip, plus easing).
