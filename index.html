@@ -1856,7 +1856,7 @@ function update(dt){
   for(const b of G.bombs.slice()){b.t-=dt;if(b.t<=0&&G.bombs.includes(b))explode(b);}
   fqStep(dt);G.fl=G.fl.filter(f=>(f.t-=dt)>0);G.bolts=G.bolts.filter(b=>(b.t-=dt)>0);G.notes=G.notes.filter(n=>(n.t-=dt)>0);
   for(const m of G.mines.slice()){m.arm-=dt;if(m.arm>0)continue;
-    if(G.ps.some(p=>p.alive&&!p.ug&&p!==m.o&&p.x==m.x&&p.y==m.y)||bossAt(m.x,m.y)){G.mines=G.mines.filter(q=>q!==m);detonate(m.x,m.y,2,60,1,m.o,true,true);try{lavaPool(m.x,m.y,m.o);}catch(e){}}}
+    if(G.ps.some(p=>p.alive&&!p.ug&&p!==m.o&&p.x==m.x&&p.y==m.y)||bossAt(m.x,m.y)||(G.mons||[]).some(q=>q.alive&&q.x==m.x&&q.y==m.y&&!(q.k=='mol'&&q.st!='up'))){/* creatures and NPCs set it off too */G.mines=G.mines.filter(q=>q!==m);detonate(m.x,m.y,2,60,1,m.o,true,true);try{lavaPool(m.x,m.y,m.o);}catch(e){}}}
   for(const t of G.traps.slice()){t.cd-=dt;if(t.cd>0)continue;
     const v=G.ps.find(p=>p.alive&&!p.ug&&p!==t.o&&p.x==t.x&&p.y==t.y)||(G.bosses||[]).find(b=>b.alive&&b.drop<=0&&b.x==t.x&&b.y==t.y);if(!v)continue;
     if(t.k=='spike'){G.fl.push({x:t.x,y:t.y,t:.3,o:t.o,d:30,c:'#c5ccd8'});t.cd=1;sfx('stone',t.x,t.y,true);}
@@ -4106,15 +4106,23 @@ function cAllySet(){const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n,an=me=='Swoop'?'Digg
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),an=='Swoop'?'#3d7a1c':'#8a5a2b'];}
 /* the ally's brain: dodge danger, heal at its own Hatchery when hurt, otherwise hunt the nearest awake creature and bomb it
    from a tile in line with it. It never drops a bomb whose blast would reach you (yours can still hit it). */
+const ALLY_FREE=new Set([25,30,35,40,45]),ALLY_LEASH=6; /* boss levels: the ally roams and fights anywhere */
 function allyAI(p){CB=p;const d=danger();p.cd=.06;const me=G.ps[0];
   if(hazardAt(p)||d.has(p.x+','+p.y)){const s=bfs(p,(x,y)=>!d.has(x+','+y),30,null);if(s){move(p,...s);return;}const st=escapeDig(p,d);if(st){const a=p.x+st[0],b=p.y+st[1];if(G.grid[b][a]>=2)chip(p,a,b);else move(p,...st);}return;}
   const hd=G.dist.find(q=>q.o===p&&q.k=='heal');
   if(hd&&(hd.ch===undefined||hd.ch>=1)&&(p.hp<50||(p.hp<100&&p.x==hd.x&&p.y==hd.y))){if(p.x==hd.x&&p.y==hd.y)return;const s=bfs(p,(x,y)=>x==hd.x&&y==hd.y,80,d);if(s){move(p,...s);return;}if(digTo(p,hd,d))return;}
-  let t=null,bd=1e9;for(const m of G.mons)if(m.alive&&!m.sleep&&!(m.k=='mol'&&m.st!='up')){const k=Math.abs(m.x-p.x)+Math.abs(m.y-p.y);if(k<bd){bd=k;t=m;}}
-  if(!t){if(me&&me.alive&&Math.abs(me.x-p.x)+Math.abs(me.y-p.y)>3){const s=bfs(p,(x,y)=>Math.abs(x-me.x)+Math.abs(y-me.y)<=2,80,d);if(s)move(p,...s);}return;}
+  /* outside boss fights the ally sticks with you: it only fights creatures near you, and comes back when it strays */
+  const lsh=me&&me.alive&&!ALLY_FREE.has(G.camp),md=(x,y)=>Math.abs(x-me.x)+Math.abs(y-me.y);
+  /* leashed paths stay in a zone around you (a detour around danger would otherwise lead it far away); outside the zone only steps back in count */
+  const zd=md(p.x,p.y),zone=lsh?{has:k=>{if(d.has(k))return true;const c=k.indexOf(','),x=+k.slice(0,c),y=+k.slice(c+1);return md(x,y)>Math.max(ALLY_LEASH+2,zd);}}:d;
+  if(lsh&&zd>ALLY_LEASH+1){const s=bfs(p,(x,y)=>md(x,y)<=2,40,zone);if(s){move(p,...s);return;}if(digTo(p,me,d))return;}
+  let t=null,bd=1e9;for(const m of G.mons)if(m.alive&&!m.sleep&&!(m.k=='mol'&&m.st!='up')&&!(lsh&&md(m.x,m.y)>ALLY_LEASH)){const k=Math.abs(m.x-p.x)+Math.abs(m.y-p.y);if(k<bd){bd=k;t=m;}}
+  if(!t){if(me&&me.alive&&Math.abs(me.x-p.x)+Math.abs(me.y-p.y)>3){const s=bfs(p,(x,y)=>Math.abs(x-me.x)+Math.abs(y-me.y)<=2,80,zone);if(s)move(p,...s);}return;}
   const inL=(x,y)=>(t.x==x&&Math.abs(t.y-y)<=p.r)||(t.y==y&&Math.abs(t.x-x)<=p.r);
   if(inL(p.x,p.y)&&!bombAt(p.x,p.y)&&p.bombs<p.max){const d2=danger([{x:p.x,y:p.y,r:p.r,o:p}]);if(!(me&&me.alive&&d2.has(me.x+','+me.y))&&bfs(p,(x,y)=>!d2.has(x+','+y),6,null)){if(place(p))return;}}
-  const s=bfs(p,(x,y)=>(x==t.x&&Math.abs(y-t.y)==2)||(y==t.y&&Math.abs(x-t.x)==2),60,d)||bfs(p,(x,y)=>inL(x,y)&&!(x==t.x&&y==t.y),60,d);if(s){move(p,...s);return;}
+  const near=(x,y)=>!lsh||md(x,y)<=ALLY_LEASH,bl=lsh?12:60;/* leashed: aim only from tiles near you, by a short path */
+  const s=bfs(p,(x,y)=>near(x,y)&&((x==t.x&&Math.abs(y-t.y)==2)||(y==t.y&&Math.abs(x-t.x)==2)),bl,zone)||bfs(p,(x,y)=>near(x,y)&&inL(x,y)&&!(x==t.x&&y==t.y),bl,zone);if(s){move(p,...s);return;}
+  if(lsh&&md(p.x,p.y)>3){const s2=bfs(p,(x,y)=>md(x,y)<=2,40,zone);if(s2){move(p,...s2);return;}return;}
   digTo(p,t,d);}
 {const _ai=ai;ai=function(p){if(p&&p.cally&&G&&G.camp)return allyAI(p);return _ai.apply(this,arguments);};}
 /* hitting your ally earns nothing */
@@ -4947,7 +4955,7 @@ var KAI={
     if(tg&&!m.howl){m.howl=1;note(m.x,m.y,'AWOOO!','#cfd8ff');for(const o of G.mons)if(o.k=='wlf'&&o.sleep&&Math.hypot(o.x-m.x,o.y-m.y)<9)o.sleep=0;}
     return false;},
   trn(m,tg,td,dt){if(!m.woke){m.woke=1;note(m.x,m.y,'The tree moves!','#9fe870');try{sfx('rage',m.x,m.y,true);}catch(e){}}
-    if(m.root>0){m.root-=dt;mSteer(m,dt,0,0,0);if(m.root<=0){m.root=0;const[rx,ry]=m.rpos;for(const p of G.ps)if(p.alive&&!p.ug&&Math.max(Math.abs(p.x-rx),Math.abs(p.y-ry))<=1){p.gs=Math.max(p.gs||0,1.5);kHit(p,8,'Roots');}}return true;}
+    if(m.root>0){m.root-=dt;mSteer(m,dt,0,0,0);if(m.root<=0){m.root=0;m.rft=G.time;m.rfp=m.rpos;const[rx,ry]=m.rpos;for(const p of G.ps)if(p.alive&&!p.ug&&Math.max(Math.abs(p.x-rx),Math.abs(p.y-ry))<=1){p.gs=Math.max(p.gs||0,1.5);kHit(p,8,'Roots');}}return true;}
     m.rt=(m.rt===undefined?2:m.rt)-dt;
     if(tg&&td>=2&&td<=5&&m.rt<=0&&!(m.wu>0)&&los(m.x,m.y,tg.x,tg.y)){m.root=.9;m.rpos=[tg.x,tg.y];m.rt=5;kFace(m,tg);mSteer(m,dt,0,0,0);return true;}
     return false;},
@@ -5081,7 +5089,8 @@ KDEC.totem=function(d,tm){const X=d.x*T+20,Y=d.y*T+34;ell(X,Y,10,4,'rgba(0,0,0,.
   _dl.apply(this,arguments);if(!G||!G.kz)return;
   g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);const tm=performance.now()/1000;
   for(const m of G.mons){if(!m.alive||!vs(m.x,m.y))continue;
-    if(m.k=='trn'&&m.root>0){const[rx,ry]=m.rpos,k=1-m.root/.9;g.strokeStyle='rgba(140,255,90,'+(.35+.5*k)+')';g.lineWidth=3;g.strokeRect((rx-1)*T+2,(ry-1)*T+2,T*3-4,T*3-4);g.fillStyle='rgba(90,200,60,'+(.12+.2*k)+')';g.fillRect((rx-1)*T,(ry-1)*T,T*3,T*3);}
+    if(m.k=='trn'&&m.root>0)trnRootWarn(m.rpos,1-m.root/.9);
+    if(m.k=='trn'&&m.rft!==undefined&&m.rft-G.time<.5)trnRootBurst(m.rfp,(m.rft-G.time)/.5);
     if(m.k=='brb'&&m.cg=='wind'){const k=1-m.cgt/.95;g.strokeStyle='rgba(255,70,40,'+(.25+.55*k)+')';g.lineWidth=T*.8;g.lineCap='round';g.beginPath();g.moveTo(m.rx*T+20,m.ry*T+20);g.lineTo((m.rx+m.cdx*12)*T+20,(m.ry+m.cdy*12)*T+20);g.stroke();g.lineCap='butt';}
     if(m.k=='wsp'){const b=Math.sin(tm*3+(m.ph||0))*3,X=m.rx*T+20,Y=m.ry*T+4+b;const gr=g.createRadialGradient(X,Y,1,X,Y,16);gr.addColorStop(0,'rgba(230,255,240,.95)');gr.addColorStop(.4,m.fuse>0?'rgba(255,240,140,.8)':'rgba(120,255,190,.6)');gr.addColorStop(1,'rgba(60,200,150,0)');g.fillStyle=gr;g.beginPath();g.arc(X,Y,16,0,7);g.fill();}}
   for(const o of G.korb||[]){const X=o.x*T+20,Y=o.y*T+16;const gr=g.createRadialGradient(X,Y,1,X,Y,10);gr.addColorStop(0,'#fff');gr.addColorStop(.35,o.c);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(X,Y,10,0,7);g.fill();}
@@ -5099,7 +5108,7 @@ function kTick2(dt){kOrbs(dt);
 {const _kl=kLever;kLever=function(l){if(l&&l.fn){const now=performance.now();if(now-(l.t||0)<450)return;l.t=now;l.fn(l);return;}return _kl.apply(this,arguments);};}
 Object.assign(KMT,{wlf:['WOLVES','Wolves are fast and hunt in packs: one howls and the rest come running. <b style="display:inline;color:#ff9a3c">Wolves fear fire.</b> They will not follow you into the light of a campfire.'],
   hnt:['HUNTERS','Hunters shoot crossbow bolts from far away: watch for the <b style="display:inline;color:#ff8a6b">red aiming line</b> and step out of it. Hide behind trees and rocks.'],
-  trn:['TREANTS','That tree is ALIVE! Treants are slow but tough, and they hit hard. When the ground glows <b style="display:inline;color:#9fe870">green</b> under you, move: roots are about to grab you.'],
+  trn:['TREANTS','That tree is ALIVE! Treants are slow but tough, and they hit hard. When the ground <b style="display:inline;color:#d9a66a">cracks</b> and roots creep in under you, move: they are about to burst up and grab you.'],
   wsp:['WILL-O\'-WISPS','Pretty lights... that float over water and shrubs, drift up to you, flare, and BURST. Slap or zap them from a distance, or run before they pop.'],
   tod:['TOAD WARRIORS','Toads swim through the murky water that slows you down. Their sticky <b style="display:inline;color:#e86a8a">tongue reaches 2 tiles</b> in a straight line.'],
   tsh:['TOAD SHAMANS','Shamans spit glowing green slime. It flies like an arrow: get behind something solid.']});
@@ -5351,6 +5360,28 @@ function kNpcO(){return G.knpc||(G.knpc={i:-1,bombs:0,nm:'npc'});}
 function kDropBomb(x,y,t,onP){if(!G.grid[y]||G.grid[y][x]!==0||G.water[y][x]||bombAt(x,y)||(!onP&&G.ps.some(p=>p.alive&&p.x==x&&p.y==y)))return false;G.bombs.push({x,y,ox:0,oy:0,t:t||2.2,r:2,o:kNpcO(),free:1});return true;}
 {const _h=hit;hit=function(x,y,d,o){if(o&&G&&o===G.knpc&&G.kber)G.kber.delete(x+','+y);return _h.apply(this,arguments);};}
 /* which tiles a live bomb will hit: cached on the bomb, so creatures can step out of the way */
+/* Treant roots: the soil darkens and cracks outward while roots creep in from the edges (k 0..1), then thick roots burst up (a 1..0... age 0..1) */
+function trnRnd(rx,ry){let s=(rx*73856093^ry*19349663)>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+/* one tapering, knotted root along a curve from (x0,y0) to (x2,y2): dark bark, a thin lit edge, and a couple of rootlets */
+function trnRoot(x0,y0,x1,y1,x2,y2,w0,w1,rnd){const N=10,P=[];for(let i=0;i<=N;i++){const u=i/N,v=1-u,j=(i>0&&i<N)?(rnd()-.5)*2.2:0;P.push([v*v*x0+2*v*u*x1+u*u*x2+j,v*v*y0+2*v*u*y1+u*u*y2+j]);}
+  g.lineCap='round';for(const[col,sc,dy]of[['#2a1a0c',1,0],['#5a3d22',.45,-.6]])for(let i=0;i<N;i++){g.strokeStyle=col;g.lineWidth=Math.max(.6,(w0+(w1-w0)*i/N)*sc);g.beginPath();g.moveTo(P[i][0],P[i][1]+dy);g.lineTo(P[i+1][0],P[i+1][1]+dy);g.stroke();}
+  for(let r=0;r<2;r++){const i=2+Math.floor(rnd()*5),[px,py]=P[i],[qx,qy]=P[i+1],a=Math.atan2(qy-py,qx-px)+(r?1:-1)*(.7+rnd()*.5),L=4+rnd()*6;g.strokeStyle='#2a1a0c';g.lineWidth=1.2;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+Math.cos(a)*L*.6+(rnd()-.5)*3,py+Math.sin(a)*L*.6,px+Math.cos(a)*L,py+Math.sin(a)*L);g.stroke();}}
+function trnRootWarn(rp,k){const[rx,ry]=rp,X=rx*T+20,Y=ry*T+20,R=T*1.55,rnd=trnRnd(rx,ry);g.save();
+  const gr=g.createRadialGradient(X,Y,2,X,Y,R);gr.addColorStop(0,'rgba(38,24,12,'+(.25+.45*k)+')');gr.addColorStop(.7,'rgba(52,34,18,'+(.15+.3*k)+')');gr.addColorStop(1,'rgba(52,34,18,0)');g.fillStyle=gr;g.beginPath();g.arc(X,Y,R,0,7);g.fill();
+  g.lineCap='round';g.lineJoin='round';
+  for(let i=0;i<9;i++){const a=i/9*6.283+rnd()*.5,L=R*(.35+.55*k)*(.7+rnd()*.3);let x=X,y=Y;g.beginPath();g.moveTo(x,y);
+    for(let s=1;s<=4;s++){const d=L*s/4,j=(rnd()-.5)*.6;x=X+Math.cos(a+j)*d;y=Y+Math.sin(a+j)*d;g.lineTo(x,y);}
+    g.strokeStyle='rgba(18,10,4,'+(.5+.4*k)+')';g.lineWidth=2.2-.8*(i%2);g.stroke();}
+  for(let i=0;i<6;i++){const a=i/6*6.283+rnd()*.8,sx=X+Math.cos(a)*R*1.05,sy=Y+Math.sin(a)*R*1.05,e=Math.min(1,k*1.15),ex=sx+(X-sx)*e*.8,ey=sy+(Y-sy)*e*.8,bn=(rnd()-.5)*22,bx=(sx+ex)/2+Math.cos(a+1.57)*bn,by=(sy+ey)/2+Math.sin(a+1.57)*bn;
+    trnRoot(sx,sy,bx,by,ex,ey,5.5,1.2,rnd);}
+  if(k>.55){const n=Math.floor((k-.55)*24),tm=performance.now()/90;g.fillStyle='rgba(110,80,48,.85)';for(let i=0;i<n;i++){const a=rnd()*6.283,d=rnd()*R*.8;g.fillRect(X+Math.cos(a)*d+Math.sin(tm+i)*1.5,Y+Math.sin(a)*d-Math.abs(Math.cos(tm*1.3+i))*3,2,2);}}
+  g.restore();}
+function trnRootBurst(rp,age){const[rx,ry]=rp,X=rx*T+20,Y=ry*T+20,rnd=trnRnd(rx+7,ry+3),h=age<.25?age/.25:1-(age-.25)/.75;g.save();g.lineJoin='round';
+  for(let i=0;i<7;i++){const bx=X+(rnd()-.5)*T*2.3,by=Y+(rnd()-.5)*T*2.1+10,ht=(32+rnd()*24)*h,lean=(rnd()-.5)*26,curl=(rnd()-.5)*18;
+    g.fillStyle='rgba(26,15,6,.6)';g.beginPath();g.ellipse(bx,by+1,10,4,0,0,7);g.fill();
+    g.fillStyle='#4b3520';for(let q=0;q<3;q++){g.beginPath();g.arc(bx+(rnd()-.5)*18,by+(rnd()-.3)*5,1.6+rnd()*1.6,0,7);g.fill();}
+    if(ht>2)trnRoot(bx,by,bx+lean*.2+curl,by-ht*.6,bx+lean,by-ht,12,2,rnd);}
+  g.restore();}
 function kDanger(){if(G.kdgT===G.time&&G.kdg)return G.kdg;G.kdgT=G.time;const s=new Set();
   for(const b of G.bombs){if(b.kcx!==b.x||b.kcy!==b.y){b.kcx=b.x;b.kcy=b.y;b.kc=blast(b.x,b.y,b.r||2,3,b.o).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
     if(b.o===G.knpc||b.kt0-b.t>.35)for(const k of b.kc)s.add(k);}/* a short reaction time for the player's bombs */
