@@ -5614,6 +5614,14 @@ function kRoadTile(g,x,y,FT){const R=G.kroad,me=!!R[y][x],rd=(a,b)=>(b<0||b>=H||
   if(rd(x,y+1)&&rd(x+1,y)&&rd(x+1,y+1))f.push([X+T,Y+T,X+T-r,Y+T,X+T-r,Y+T-r,Math.PI/2,0,X+T,Y+T-r]);
   if(rd(x,y+1)&&rd(x-1,y)&&rd(x-1,y+1))f.push([X,Y+T,X,Y+T-r,X+r,Y+T-r,Math.PI,Math.PI/2,X+r,Y+T]);
   if(!f.length)return;g.save();g.beginPath();for(const[cx,cy,lx,ly,ox,oy,a0,a1]of f){g.moveTo(cx,cy);g.lineTo(lx,ly);g.arc(ox,oy,r,a0,a1,true);g.closePath();}g.clip();im(KT.road);g.restore();}
+/* ======== § CAMPAIGN BOSS BARS (2026-12-15): the big health bar at the top of the screen, as the Knight has, for the campaign's creature bosses
+   (Rock Golem on 10 and 25, the Marshal, the Warden, the Giant Boar, the Witch). Shown once the boss is awake. The Goblin King (20) has no health: it is trapped ======== */
+function cBossBars(hy){if(!G||G.over||!G.camp||G.camp%5)return;const L=[];
+  for(const m of G.mons||[])if(m.alive&&!m.sleep&&m.max>0&&((KHUM[m.k]&&KHUM[m.k].boss)||m.k=='gol'))L.push(m);if(!L.length)return;
+  const w=Math.min(300,VW-24,VW*.48),x0=(VW-w)/2;let y0=hy+BOSSBAR_DY+22*(G.bosses||[]).filter(b=>b.alive).length;
+  for(const m of L){const f=Math.max(0,Math.min(1,m.hp/m.max));g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x0-2,y0-2,w+4,20);g.fillStyle='#2a1519';g.fillRect(x0,y0,w,16);g.fillStyle='#c1272d';g.fillRect(x0,y0,w*f,16);g.strokeStyle='#d0883a';g.lineWidth=2;g.strokeRect(x0,y0,w,16);
+    g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText(((MON[m.k]||{}).nm||'Boss').toUpperCase()+'  '+Math.ceil(Math.max(0,m.hp))+' / '+m.max,VW/2,y0+12);y0+=22;}}
+{const _bh=drawBossHud;drawBossHud=function(hy){const r=_bh.apply(this,arguments);try{cBossBars(hy);}catch(e){}return r;};}
 /* ======== § CAMPAIGN LOADOUTS (2026-12-15): from level 5 on (the Armoury is unlocked by clearing level 4), a level that does not need its own weapon
    starts you with the loadout picked on the campaign map (Loadout 1 unless you pick another), and an Armoury waits beside you to switch.
    A level "needs" its kit when the kit has any weapon other than Pebble Toss and Lava Trap (the levels that teach or need a weapon), and up to level 4 ======== */
