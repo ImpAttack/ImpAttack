@@ -4139,7 +4139,7 @@ function cAllySet(){const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n,an=me=='Swoop'?'Digg
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),an=='Swoop'?'#3d7a1c':'#8a5a2b'];}
 /* the ally's brain: dodge danger, heal at its own Hatchery when hurt, otherwise hunt the nearest awake creature and bomb it
    from a tile in line with it. It never drops a bomb whose blast would reach you (yours can still hit it). */
-const ALLY_FREE=new Set([25,30,35,40,45]),ALLY_LEASH=6; /* boss levels: the ally roams and fights anywhere */
+const ALLY_FREE=new Set([25,30,35,40,45]),ALLY_LEASH=8; /* boss levels: the ally roams and fights anywhere */
 function allyAI(p){CB=p;const d=danger();p.cd=.06;const me=G.ps[0];
   if(hazardAt(p)||d.has(p.x+','+p.y)){const s=bfs(p,(x,y)=>!d.has(x+','+y),30,null);if(s){move(p,...s);return;}const st=escapeDig(p,d);if(st){const a=p.x+st[0],b=p.y+st[1];if(G.grid[b][a]>=2)chip(p,a,b);else move(p,...st);}return;}
   const hd=G.dist.find(q=>q.o===p&&q.k=='heal');
@@ -4148,15 +4148,15 @@ function allyAI(p){CB=p;const d=danger();p.cd=.06;const me=G.ps[0];
   const lsh=me&&me.alive&&!ALLY_FREE.has(G.camp),md=(x,y)=>Math.abs(x-me.x)+Math.abs(y-me.y);
   /* leashed paths stay in a zone around you (a detour around danger would otherwise lead it far away); outside the zone only steps back in count */
   const zd=md(p.x,p.y),zone=lsh?{has:k=>{if(d.has(k))return true;const c=k.indexOf(','),x=+k.slice(0,c),y=+k.slice(c+1);return md(x,y)>Math.max(ALLY_LEASH+2,zd);}}:d;
-  if(lsh&&zd>ALLY_LEASH+1){const s=bfs(p,(x,y)=>md(x,y)==2,40,zone)||bfs(p,(x,y)=>md(x,y)<=3&&md(x,y)>=2,40,zone);if(s){move(p,...s);return;}if(digTo(p,me,d))return;}
+  if(lsh&&zd>ALLY_LEASH+1){const s=bfs(p,(x,y)=>md(x,y)<=4,40,zone);if(s){move(p,...s);return;}if(digTo(p,me,d))return;}
   let t=null,bd=1e9;for(const m of G.mons)if(m.alive&&!m.sleep&&!(m.k=='mol'&&m.st!='up')&&!(lsh&&md(m.x,m.y)>ALLY_LEASH)){const k=Math.abs(m.x-p.x)+Math.abs(m.y-p.y);if(k<bd){bd=k;t=m;}}
-  /* nothing to fight: keep about 2 tiles from you, never crowding the tile next to you */
-  if(!t){if(me&&me.alive){const k=md(p.x,p.y);if(k>3||k<2){const s=bfs(p,(x,y)=>md(x,y)==2,k<2?8:80,zone);if(s)move(p,...s);}}return;}
+  /* nothing to fight: it follows, coming back when it is more than 5 tiles away (to within 4) */
+  if(!t){if(me&&me.alive&&md(p.x,p.y)>5){const s=bfs(p,(x,y)=>md(x,y)<=4,80,zone);if(s)move(p,...s);}return;}
   const inL=(x,y)=>(t.x==x&&Math.abs(t.y-y)<=p.r)||(t.y==y&&Math.abs(t.x-x)<=p.r);
   if(inL(p.x,p.y)&&!bombAt(p.x,p.y)&&p.bombs<p.max){const d2=danger([{x:p.x,y:p.y,r:p.r,o:p}]);if(!(me&&me.alive&&d2.has(me.x+','+me.y))&&bfs(p,(x,y)=>!d2.has(x+','+y),6,null)){if(place(p))return;}}
   const near=(x,y)=>!lsh||md(x,y)<=ALLY_LEASH,bl=lsh?12:60;/* leashed: aim only from tiles near you, by a short path */
   const s=bfs(p,(x,y)=>near(x,y)&&((x==t.x&&Math.abs(y-t.y)==2)||(y==t.y&&Math.abs(x-t.x)==2)),bl,zone)||bfs(p,(x,y)=>near(x,y)&&inL(x,y)&&!(x==t.x&&y==t.y),bl,zone);if(s){move(p,...s);return;}
-  if(lsh&&md(p.x,p.y)>3){const s2=bfs(p,(x,y)=>md(x,y)==2,40,zone);if(s2){move(p,...s2);return;}return;}
+  if(lsh&&md(p.x,p.y)>5){const s2=bfs(p,(x,y)=>md(x,y)<=4,40,zone);if(s2){move(p,...s2);return;}return;}
   digTo(p,t,d);}
 {const _ai=ai;ai=function(p){if(p&&p.cally&&G&&G.camp)return allyAI(p);return _ai.apply(this,arguments);};}
 /* hitting your ally earns nothing */
