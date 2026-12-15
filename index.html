@@ -2042,7 +2042,7 @@ function drawRaised(x0,x1,y0,y1){
 /* ---- terrain cache: each 8x8 tile chunk is painted once and only repainted when its tiles change ---- */
 var TCACHE={g:null,m:{}},TCH_=8;
 function tileBase(g,x,y,cellF){const fg=G.fogOn&&!G.vis[y][x],c=fg?G.mc[y][x]:G.grid[y][x],hh=fg?G.mh[y][x]:G.hp[y][x];
-    const KZ=G.kz,FT=KZ?(KZ=='o'?(G.kswp?KT2.marsh:G.kwood?KT2.wood:KT.grass):KT.flag):FLOORTEX;if(c!==1){g.drawImage(KZ&&c===0&&G.kroad&&G.kroad[y][x]?KT.road:FT,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);if(c===0){if(y>0&&G.grid[y-1][x]>=1)g.drawImage(SHN,x*T,y*T);if(x>0&&G.grid[y][x-1]>=1)g.drawImage(SHW,x*T,y*T);}}
+    const KZ=G.kz,FT=KZ?(KZ=='o'?(G.kswp?KT2.marsh:G.kwood?KT2.wood:KT.grass):KT.flag):FLOORTEX;if(c!==1){if(KZ&&c===0&&G.kroad)kRoadTile(g,x,y,FT);else g.drawImage(FT,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);if(c===0){if(y>0&&G.grid[y-1][x]>=1)g.drawImage(SHN,x*T,y*T);if(x>0&&G.grid[y][x-1]>=1)g.drawImage(SHW,x*T,y*T);}}
     if(c==1){if(KZ){const k1=G.k1&&G.k1[y]?G.k1[y][x]:0;const BR=k1==2||(KZ=='i'&&k1!=1&&k1!=3);g.drawImage(k1==1||k1==3?FT:BR?KT.brick:KT.forest,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);if(BR&&KZ=='i'){g.fillStyle='rgba(8,6,12,.42)';g.fillRect(x*T,y*T,T,T);const o=(a,b)=>G.grid[b]&&G.grid[b][a]!==1;g.fillStyle='rgba(190,170,150,.22)';if(o(x,y+1))g.fillRect(x*T,y*T+T-4,T,4);if(o(x,y-1))g.fillRect(x*T,y*T,T,2);if(o(x-1,y))g.fillRect(x*T,y*T,2,T);if(o(x+1,y))g.fillRect(x*T+T-2,y*T,2,T);}}else{g.fillStyle='#050506';g.fillRect(x*T,y*T,T,T);}}
     if(c==2){const h=Math.max(1,Math.min(3,Math.ceil(hh/40)));{const DX=KZ?(KZ=='o'?(G.kswp?KT2.reed:KT.hedge):KT.crate):DIRTTEX,mk0=cmask(cellF,x,y);if(mk0)g.drawImage(rtile('d',(x%8)*T,(y%8)*T,mk0,DX,KZ?(G.kswp?'sw':KZ):0),x*T,y*T);else g.drawImage(DX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);}if(KZ&&G.kber&&G.kber.has(x+','+y))g.drawImage(KT.berry,x*T,y*T);if(h<3)g.drawImage(DMG[h],x*T,y*T);if(!KZ){const v0=(x*7+y*13)&3,st=(a,b)=>{const q=cellF(a,b);return q==3||q==6;};if(x+1<W&&st(x+1,y))g.drawImage(intrusion(0,x%8,y%8,v0),x*T,y*T);if(y+1<H&&st(x,y+1))g.drawImage(intrusion(1,x%8,y%8,v0),x*T,y*T);if(x>0&&st(x-1,y))g.drawImage(intrusion(2,x%8,y%8,v0),x*T,y*T);if(y>0&&st(x,y-1))g.drawImage(intrusion(3,x%8,y%8,v0),x*T,y*T);}
       const mk=(y>0&&G.grid[y-1][x]===0?1:0)|(x+1<W&&G.grid[y][x+1]===0?2:0)|(y+1<H&&G.grid[y+1][x]===0?4:0)|(x>0&&G.grid[y][x-1]===0?8:0);if(mk)g.drawImage(OVL[mk][(x*7+y*13)%2],x*T,y*T);}
@@ -4825,8 +4825,8 @@ var KLV={
     const mons=[cMon('grd',4,9,{sleep:0,route:[[3,9],[26,10]],kview:4}),cMon('grd',30,16,{sleep:1}),cMon('grd',11,15,{sleep:1})];
     kStart(31,M,p,{tr,bank:1,mons,ps:[al],dist:[{x:26,y:6,k:'heal',o:p},{x:9,y:15,k:'supply',o:p},{x:27,y:6,k:'heal',o:al}]},{night:1,amb:.72,gates,levers,ally:'Skrrt'});
     cSet(G,33,16,0);G.grid[16][33]=0;G.mc[16][33]=0;G.exit=null;G.kExit={x:33,y:16};
-    G.kdec.find(d=>d.k=='chest').on=q=>{q.sel.main='lightning_strike';q.ammo.lightning_strike=6;q.load.lightning_strike=6;q.carry.lightning_strike=0;G.cp.kgear=1;note(q.x,q.y,'GEAR BACK!','#7dffa8');
-      setTimedHold('main','YOUR GEAR!','You got your <b style="display:inline;color:#7dd3ff">Lightning Strike</b> back! The Workshop in this room refills it.');};},
+    G.kdec.find(d=>d.k=='chest').on=q=>{q.sel.main='lightning_strike';q.ammo.lightning_strike=6;q.load.lightning_strike=6;q.carry.lightning_strike=0;G.cp.kgear=1;note(q.x,q.y,'GEAR BACK!','#7dffa8');try{cArmGive(q);if(q.cArm&&!G.dist.some(d=>d.k=='armoury'))cArmPlace(q,10,14);}catch(e){}
+      setTimedHold('main','YOUR GEAR!','You got your <b style="display:inline;color:#7dd3ff">Lightning Strike</b> back! The Workshop in this room refills it.<br><br>You also found the <b style="display:inline;color:#ff8a7a">ARMOURY</b>, right beside the chest. Stand on it and press the switch key (bomb / slap) to swap to one of your own loadouts. From now on, an Armoury waits at the start of most levels.');};},
   logic(p,c){
     if(!c.lt&&p.y<=2){c.lt=1;c.q=[['you','A crawlspace! Hee hee. Nobody ever checks the crawlspace.']];}
     if(!c.lv&&p.x>=26&&p.y<=6){c.lv=1;c.q=[['tip',['THE LEVER ROOM','Slap a lever (or walk into it) to flip it. Each lever flips <b style="display:inline">two</b> of the three gates: <b style="display:inline;color:#7dffa8">Skrrt\'s cell</b>, the <b style="display:inline;color:#ff9a3c">gear room</b> and the <b style="display:inline;color:#9b6bff">exit door</b>. Watch which gates move! Get your gear, free Skrrt, and leave with the exit door open.']]];}
@@ -5256,7 +5256,7 @@ Object.assign(KLV,{
     if(!b.alive){c.dead=1;for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Runs off!','#cfc6be');}cOpenNorth(16,2);
       c.q=[['ally','We did it! We beat a HILL!'],['you','Come on. The swamp is just ahead.'],['tip',['THE GIANT BOAR FALLS!','You unlocked <b style="display:inline;color:#ffd23f">CHARGE</b>, a new primary weapon! Take the exit north.']]];return cScript(c);}}},
 41:{name:'Swamp\'s Edge',
-  intro:['SWAMP\'S EDGE','The witch\'s swamp. <b style="display:inline;color:#9fb86a">Murky water</b> slows you down, but toads swim right through it. Reeds are the soft tiles here, and some hide berries.<br><br>New: <b style="display:inline;color:#c9a6ff">FUNGAL SPORES</b>. Out here, a creature caught in the spore cloud gets <b style="display:inline">confused</b>: it wanders about and bites its own friends!'],
+  intro:['SWAMP\'S EDGE','The witch\'s swamp. <b style="display:inline;color:#9fb86a">Murky water</b> slows you down, but toads swim right through it. Reeds are the soft tiles here, and some hide berries.<br><br>An Armoury waits beside you: stand on it and press the switch key to take one of your own loadouts.'],
   open:[['you','Ugh. It smells like old socks and frog.'],['you','The witch lives somewhere out here. Of course she does.']],
   win:'You crossed the edge of the swamp. At night, they say, the lights come out over the water...',
   steps:[['INTO THE SWAMP','Head east along the dry path. Murky water slows you down.'],['THE FAR BANK','Reach the exit on the east side.']],
@@ -5268,7 +5268,7 @@ Object.assign(KLV,{
     const R=kFlood(M,sx,sy),u=new Set([sx+','+sy]);
     const tr=kTr(M,R,[[8,4,50],[9,21,50],[16,13,75],[20,3,75],[26,22,75],[28,5,100],[36,19,100],[40,4,100],[43,16,100]],u);
     const mons=kMons(M,R,[['tod',14,10],['tod',19,13],['tsh',25,10],['tod',28,19],['tod',33,13],['tsh',38,6],['tod',40,15],['tod',43,9]],u);
-    const p=cImp(sx,sy,1,0,KK('lightning_strike',8,'fungal_spores',4));
+    const p=cImp(sx,sy,1,0,KK('lightning_strike',8,'lava_trap',4));
     kStart(41,M,p,{tr,bank:1,mons,exit:{x:47,y:12},dist:[{x:2,y:11,k:'heal',o:p},{x:2,y:15,k:'supply',o:p}]},{});G.kswp=1;}},
 42:{name:'Will-o\'-Wisps',wake:7,
   intro:['WILL-O\'-WISPS','Night over the swamp. Pretty little <b style="display:inline;color:#9fffcf">lights</b> float above the water... and they are NOT friendly. A wisp drifts up to you, flares, then BURSTS. Lanterns mark the dry path north.<br><br>Skrrt is with you. Pop the wisps from a distance!'],
@@ -5285,7 +5285,7 @@ Object.assign(KLV,{
     const tr=kTr(M,R,[[8,29,75],[34,28,75],[6,18,75],[33,20,100],[9,8,100],[34,5,100],[22,22,75],[16,10,75],[29,16,50]],u);
     const mons=kMons(M,R,[['tod',10,26],['tsh',30,24],['tod',22,9],['tod',31,13]],u);
     const ws=[];for(let t=0;t<900&&ws.length<12;t++){const x=4+Math.floor(r()*34),y=4+Math.floor(r()*27);if(!M.water[y][x]||M.grid[y][x]!==0||Math.hypot(x-sx,y-sy)<8||ws.some(m=>Math.abs(m.x-x)+Math.abs(m.y-y)<4))continue;ws.push(cMon('wsp',x,y,{sleep:1,home:[x,y]}));}
-    const p=cImp(sx,sy,0,-1,KK('lightning_strike',8,'fungal_spores',4)),al=kAllyNew(20,33);
+    const p=cImp(sx,sy,0,-1,KK('lightning_strike',8,'lava_trap',4)),al=kAllyNew(20,33);
     kStart(42,M,p,{tr,bank:1,mons:mons.concat(ws),ps:[al],exit:{x:20,y:0,dx:0,dy:-1},dist:[{x:19,y:33,k:'heal',o:p},{x:23,y:33,k:'supply',o:p},{x:21,y:34,k:'heal',o:al}]},{night:1,amb:.86,ally:'Skrrt'});G.kswp=1;}},
 43:{name:'Toad Village',
   intro:['TOAD VILLAGE','A whole village of toad folk, with huts on stilts around a big pond. They do not like visitors. Their <b style="display:inline;color:#3f7a2e">Toad Chief</b> sits by the pond, and the witch\'s path starts past the village.<br><br>Toads swim. You... wade, slowly. Fight on dry land when you can!'],
@@ -5305,7 +5305,7 @@ Object.assign(KLV,{
     const tr=kTr(M,R,[[10,12,75],[13,27,75],[35,27,75],[39,12,75],[18,8,100],[31,7,100],[8,20,75],[38,21,75],[4,6,50],[42,5,50],[23,3,100]],u);
     const mons=kMons(M,R,[['tod',11,20],['tod',14,25],['tod',32,24],['tod',35,17],['tod',12,12],['tod',33,11],['tsh',17,8],['tsh',29,8],['tsh',23,27],['tod',22,7],['tod',26,7]],u);
     const ch=cMon('tch',23,9,{sleep:1,home:[23,9],kview:11});mons.push(ch);
-    const p=cImp(sx,sy,0,-1,KK('lightning_strike',8,'fungal_spores',4)),al=kAllyNew(22,35);
+    const p=cImp(sx,sy,0,-1,KK('lightning_strike',8,'lava_trap',4)),al=kAllyNew(22,35);
     kStart(43,M,p,{tr,bank:1,mons,ps:[al],exit:{x:23,y:0,dx:0,dy:-1},dist:[{x:20,y:35,k:'heal',o:p},{x:26,y:35,k:'supply',o:p},{x:23,y:36,k:'heal',o:al}]},{ally:'Skrrt'});G.kswp=1;G.kboss=ch;},
   logic(p,c){const ch=G.kboss;
     if(!c.cs&&!ch.sleep){c.cs=1;c.q=[['chief','CROOOAK! Dry-skins! In MY village?!'],['you','We\'re just passing through! Looking for the witch!'],['chief','The witch?! Then you are HER spies! Warriors... GET THEM!'],()=>{for(const m of G.mons)if(m.alive&&m.sleep)m.sleep=0;}];}
@@ -5335,7 +5335,7 @@ Object.assign(KLV,{
     const tr=kTr(M,R,[[14,40,50],[36,34,75],[44,40,75],[24,28,75],[10,23,75],[40,23,100],[18,12,75],[30,17,100],[42,14,100],[6,3,75],[14,5,100],[40,4,100]],u);
     const mons=kMons(M,R,[['tod',20,38],['tod',38,36],['tsh',38,25],['tod',16,27],['trn',24,14],['tod',34,15],['tod',12,4],['tsh',38,5]],u);
     const ws=[[30,35],[18,25],[42,22],[28,12],[40,16],[18,5]].map(([x,y])=>{const[a,b]=kSpot(M,R,x,y,true,u);return cMon('wsp',a,b,{sleep:1,home:[a,b]});});
-    const p=cImp(3,38,1,0,KK('lightning_strike',8,'fungal_spores',4));
+    const p=cImp(3,38,1,0,KK('lightning_strike',8,'lava_trap',4));
     kStart(44,M,p,{tr,bank:1,mons:mons.concat(ws),exit:{x:30,y:0,dx:0,dy:-1},dist:[{x:3,y:36,k:'heal',o:p},{x:3,y:40,k:'supply',o:p},{x:7,y:15,k:'heal',o:p},{x:7,y:17,k:'supply',o:p}]},{amb:.55,gates,levers:lv});G.kswp=1;
     for(const l of G.klev)l.fn=q=>{if(q.on)return;q.on=1;kOpenGates(q.c);note(q.x,q.y,'CLUNK!','#ffd23f');try{sfx('stone',q.x,q.y,true);}catch(e){}};},
   logic(p,c){for(const k of['A','B','C']){if(c['g'+k])continue;const l=G.klev.find(q=>q.c==k);if(l&&l.on){c['g'+k]=1;
@@ -5354,7 +5354,7 @@ Object.assign(KLV,{
     for(const[x,y]of[[4,5],[28,5],[4,24],[28,24]])kFireAt(M,x,y,'braz',4);
     const tr=cTr(M,[[3,3,100],[29,3,100],[3,26,75],[29,26,75],[16,9,100]]);
     const b=cMon('wtc',16,8,{sleep:1,home:[16,9],kview:14});
-    const p=cImp(16,26,0,-1,KK('lightning_strike',10,'fungal_spores',4)),al=kAllyNew(15,26);
+    const p=cImp(16,26,0,-1,KK('lightning_strike',10,'lava_trap',4)),al=kAllyNew(15,26);
     kStart(45,M,p,{tr,bank:1,mons:[b],ps:[al],dist:[{x:13,y:27,k:'heal',o:p},{x:19,y:27,k:'supply',o:p},{x:16,y:27,k:'heal',o:al}]},{amb:.5,ally:'Skrrt'});G.kswp=1;G.kboss=b;},
   logic(p,c){const b=G.kboss;
     if(b.sleep&&p.y<=21){b.sleep=0;b.alert=1;c.kf=1;c.q=[['witch','Visitors! Oh, how lovely. Three little imps... that\'s SIX little imp ears!'],['you','We came to BUY magic! We have gold! Lots of gold!'],['witch','Gold? Pah! My new potion needs IMP EARS, dearie.'],['ally','I LIKE my ears! They\'re attached to my HEAD!'],['witch','Then hold STILL!']];}
@@ -5561,6 +5561,37 @@ KBEAST.brb=function(m,fl,sw){const C=c=>fl?'#fff':c,wind=m.cg=='wind'?1:0,run=m.
     for(let k=0;k<4;k++){const a=(tm*3+k*.25)%1;g.fillStyle='rgba(150,120,85,'+(.4*(1-a))+')';g.beginPath();g.arc(12-a*10,11-a*4,1+a*2.5,0,7);g.fill();}}
   if(m.stn>0){for(let k=0;k<3;k++){const a=tm*4+k*2.1;g.fillStyle='#ffd23f';g.beginPath();g.arc(8+Math.cos(a)*9,-32+Math.sin(a)*2.5,1.6,0,7);g.fill();}}};
 
+/* ======== § CAMPAIGN ARMOURY (2026-12-15): won back with your gear on level 31, then waiting at the start of every later level
+   (not on the levels that teach you a new weapon). Stand on it and press the switch key: the level's own kit, then your 3 menu loadouts.
+   Only weapons you own or have unlocked; in the campaign nothing is used up, and the Workshop refills them like the kit ======== */
+const CARM_SKIP=new Set([33,36]);
+function cArmOk(k){if(!k)return false;const w=WEAPONS.find(x=>x.k==k);if(!w||(w.t!='main'&&w.t!='sec'))return false;
+  const inv=(S.inv&&S.inv[0])||{},cap=((S.cap||[])[0])||{};if((cap[k]|0)<0)return false;return (inv[k]|0)>0||k=='lightning_strike'||(CUNL.w[k]!==undefined&&campCleared(CUNL.w[k]));}
+function cArmGive(p){if(!p||!p.human||p.i!==0||p.lo&&p.cArm)return;const kit={main:p.sel.main,sec:p.sel.sec};p.kitA=Object.assign({},p.load);
+  let los=[];try{los=loOf(0)||[];}catch(e){}
+  p.lo=[{main:kit.main,sec:kit.sec,buff:p.sel.buff,kit:1}].concat(los.map(sl=>{const m=eqSN(0,sl,'main'),s=eqSN(0,sl,'sec');return{main:cArmOk(m)?m:kit.main,sec:cArmOk(s)?s:kit.sec,buff:p.sel.buff};}));
+  p.lc=0;p.cArm=1;}
+{const _ac=armCycle;armCycle=function(p){if(!G||!G.camp||!p.cArm)return _ac.apply(this,arguments);
+  p.lc=((p.lc|0)+1)%p.lo.length;const s=p.lo[p.lc];p.sel={main:s.main,sec:s.sec,buff:p.sel.buff};
+  /* a weapon gets its charges the first time it is picked (swapping back and forth does not refill it) */for(const k of[s.main,s.sec])if(k&&!(p.load[k]>0)){const n=p.kitA[k]>0?p.kitA[k]:Math.min(capOf(k),8);p.ammo[k]=p.load[k]=n;}
+  const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:'-';};note(p.x,p.y,(s.kit?'Level kit':'Loadout '+p.lc)+': '+nm(s.main)+' / '+nm(s.sec),'#ff8a7a');try{armSfx(p.x,p.y);}catch(e){}};}
+/* put the Armoury on a free tile right beside (x0,y0) */
+function cArmPlace(p,x0,y0){const used=(x,y)=>G.dist.some(d=>d.x==x&&d.y==y)||G.tr.some(t=>t.x==x&&t.y==y)||(G.exit&&G.exit.x==x&&G.exit.y==y)||(G.kExit&&G.kExit.x==x&&G.kExit.y==y)||G.ps.some(q=>q.x==x&&q.y==y)||(G.mons||[]).some(m=>m.x==x&&m.y==y);
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2],[2,1],[-2,1],[2,-1],[-2,-1]]){const x=x0+dx,y=y0+dy;
+    if(x<1||y<1||x>=W-1||y>=H-1||G.grid[y][x]!==0||G.water[y][x]||(G.lava&&G.lava[y][x])||used(x,y))continue;G.dist.push({x,y,k:'armoury',o:p});return true;}return false;}
+{const _cs=cStart;cStart=function(lv){const r=_cs.apply(this,arguments);try{if(lv>=32&&!CARM_SKIP.has(lv)&&G&&G.camp==lv){const p=G.ps[0];cArmGive(p);if(p.cArm)cArmPlace(p,p.x,p.y);}}catch(e){}return r;};}
+/* Kingdom roads with rounded corners: outer corners curve off into the grass, inner corners get a curved fillet */
+function kRoadTile(g,x,y,FT){const R=G.kroad,me=!!R[y][x],rd=(a,b)=>(b<0||b>=H||a<0||a>=W)?me:!!R[b][a],X=x*T,Y=y*T,r=T*.45,sx=(x%8)*T,sy=(y%8)*T;
+  const im=s=>g.drawImage(s,sx,sy,T,T,X,Y,T,T);
+  if(me){const n=!rd(x,y-1),s=!rd(x,y+1),w=!rd(x-1,y),e=!rd(x+1,y),a=n&&w?r:0,b=n&&e?r:0,c=s&&e?r:0,d=s&&w?r:0;
+    if(!(a||b||c||d)){im(KT.road);return;}
+    im(FT);g.save();g.beginPath();g.moveTo(X+a,Y);g.lineTo(X+T-b,Y);if(b)g.arcTo(X+T,Y,X+T,Y+b,b);g.lineTo(X+T,Y+T-c);if(c)g.arcTo(X+T,Y+T,X+T-c,Y+T,c);g.lineTo(X+d,Y+T);if(d)g.arcTo(X,Y+T,X,Y+T-d,d);g.lineTo(X,Y+a);if(a)g.arcTo(X,Y,X+a,Y,a);g.closePath();g.clip();im(KT.road);g.restore();return;}
+  im(FT);const f=[];
+  if(rd(x,y-1)&&rd(x-1,y)&&rd(x-1,y-1))f.push([X,Y,X+r,Y,X+r,Y+r,-Math.PI/2,Math.PI,X,Y+r]);
+  if(rd(x,y-1)&&rd(x+1,y)&&rd(x+1,y-1))f.push([X+T,Y,X+T,Y+r,X+T-r,Y+r,0,-Math.PI/2,X+T-r,Y]);
+  if(rd(x,y+1)&&rd(x+1,y)&&rd(x+1,y+1))f.push([X+T,Y+T,X+T-r,Y+T,X+T-r,Y+T-r,Math.PI/2,0,X+T,Y+T-r]);
+  if(rd(x,y+1)&&rd(x-1,y)&&rd(x-1,y+1))f.push([X,Y+T,X,Y+T-r,X+r,Y+T-r,Math.PI,Math.PI/2,X+r,Y+T]);
+  if(!f.length)return;g.save();g.beginPath();for(const[cx,cy,lx,ly,ox,oy,a0,a1]of f){g.moveTo(cx,cy);g.lineTo(lx,ly);g.arc(ox,oy,r,a0,a1,true);g.closePath();}g.clip();im(KT.road);g.restore();}
 /* ======== § CAMPAIGN UNLOCKS ========
    12 weapons unlock one every 5 campaign levels from level 10; 5 imps unlock at the end of each campaign zone.
    Anything a player already owned (bought, capacity raised, or in a loadout) or the imp they already used when this arrived stays theirs.
