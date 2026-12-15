@@ -1103,7 +1103,7 @@ function bindKey(e){e.preventDefault();if(e.repeat)return;const[p,a]=binding;
   const old=KEYS[p][a];
   for(let i=0;i<2;i++)for(const k in KEYS[i])if(KEYS[i][k]==e.code&&!(i==p&&k==a))KEYS[i][k]=old;
   KEYS[p][a]=e.code;S.keys=KEYS.map(k=>Object.assign({},k));save();binding=null;optShow();}
-function applyVol(){if(FXG)FXG.gain.value=1.625*S.vol.m*S.vol.fx;if(MUS)MUS.volume=Math.min(1,.3*S.vol.m*S.vol.mu);}
+function applyVol(){if(FXG)FXG.gain.value=1.625*S.vol.m*S.vol.fx;if(MUS)MUS.volume=Math.min(1,.3*(MUS._g||1)*S.vol.m*S.vol.mu);}
 function applyFit(){document.body.classList.toggle('fit',(S.view.mode=='fit'||!!document.fullscreenElement)&&S.view.mode!='fill');}
 const sv=(k,l,min,max,st)=>'<label class="sl"><b>'+l+'</b><input type="range" min="'+min+'" max="'+max+'" step="'+st+'" value="'+S.view[k]+'" data-w="'+k+'"><span>'+Math.round(S.view[k]*100)+'%</span></label>';
 function toggleFS(){const d=document.documentElement,fallback=()=>{S.view.mode='fit';save();applyFit();resizeView();optShow();};
@@ -1356,7 +1356,12 @@ function heartSfx(i,x,y){
   if(v<.015)return;
   const s=AC.createBufferSource(),e=AC.createGain();s.buffer=HEART[i];e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
 let MUS=null,musLast=-1;
+/* boss levels after the first (15, 20, 25 ... ; level 10 keeps the normal music): the boss track replaces the other tracks, on a loop. boss.ogg (Opus) or boss.m4a; it is a little louder than the other tracks, so it plays at 0.88 */
+const bossMusLv=()=>!!(G&&G.camp>=15&&G.camp%5==0);
 function musicNext(){
+  if(bossMusLv()){if(MUS&&MUS._boss&&!MUS.paused)return;if(MUS){MUS.onended=null;MUS.pause();}
+    MUS=new Audio(OPUSOK?'music/boss.ogg':'music/boss.m4a');if(OPUSOK){let fb=0;MUS.addEventListener('error',function(){if(!fb){fb=1;this.src='music/boss.m4a';}});}
+    MUS._boss=1;MUS._g=.88;MUS.loop=true;MUS.volume=Math.min(1,.3*.88*S.vol.m*S.vol.mu);MUS.muted=muted;MUS.play().catch(()=>{});return;}
   let i;do{i=Math.floor(Math.random()*5);}while(i===musLast);musLast=i;
   if(MUS){MUS.onended=null;MUS.pause();}
   MUS=mkAudio('music/drips'+i+'.mp3');MUS.volume=Math.min(1,.3*S.vol.m*S.vol.mu);MUS.muted=muted;
