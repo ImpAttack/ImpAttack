@@ -2339,7 +2339,7 @@ function monHurt(m,d,by,kb){if(!m.alive)return;kb=kb===undefined?1:kb;if(by&&by.
 function los(x0,y0,x1,y1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let k=1;k<n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(G.grid[y][x]!==0)return false;}return true;}
 function monUpdate(dt){if(!G.mons)return;
   for(const m of G.mons){m.t+=dt;if(m.fl>0)m.fl-=dt;if(m.sm>0)m.sm-=dt;
-    if(!m.fm&&!m.fixed&&(m.k=='rat'||m.k=='bee'||m.k=='spi')){m.fm=1;m.px=m.x;m.py=m.y;m.vx=0;m.vy=0;}if(m.fm){}else if(m.k=='bat'||m.k=='mol'){m.rx+=(m.x-m.rx)*Math.min(1,dt*(m.k=='bat'?20:11));m.ry+=(m.y-m.ry)*Math.min(1,dt*(m.k=='bat'?20:11));}else{if(m.lx===undefined){m.lx=m.x;m.ly=m.y;m.gv=3;m.gx=0;m.gy=0;}if(m.x!==m.lx||m.y!==m.ly){if(Math.abs(m.x-m.lx)+Math.abs(m.y-m.ly)>1.5){m.rx=m.x;m.ry=m.y;}else m.gv=Math.min(8,Math.max(.4,1.1/Math.max(.1,m.mv)));/* glide one tile in about the time until the next step (it was half that speed, so golems were drawn further and further behind, then jumped) */m.lx=m.x;m.ly=m.y;}glideTo(m,dt,m.gv);}
+    if(!m.fm&&!m.fixed&&(m.k=='rat'||m.k=='bee'||m.k=='spi')){m.fm=1;m.px=m.x;m.py=m.y;m.vx=0;m.vy=0;}if(m.fm){}else if(m.k=='bat'||m.k=='mol'){m.rx+=(m.x-m.rx)*Math.min(1,dt*(m.k=='bat'?20:11));m.ry+=(m.y-m.ry)*Math.min(1,dt*(m.k=='bat'?20:11));}else{if(m.lx===undefined){m.lx=m.x;m.ly=m.y;m.gv=3;m.gx=0;m.gy=0;}if(m.x!==m.lx||m.y!==m.ly){if(Math.abs(m.x-m.lx)+Math.abs(m.y-m.ly)>1.5){m.rx=m.x;m.ry=m.y;}else{/* glide one tile in about the time until the next step. A golem's step timer runs at half speed, but at full speed on levels 22 and 25 (fast golems): the old fixed rule only fit the slow ones, so there the drawing fell behind, then jumped */const rate=m.k=='gol'&&(G.camp==22||G.camp==25)?1:.5;m.gv=Math.min(8,Math.max(.4,1.45*rate/Math.max(.1,m.mv)));/* arrive in ~70% of the step: closer to where it really is, with only a short stop on each tile */}m.lx=m.x;m.ly=m.y;}glideTo(m,dt,m.gv);}
     if(!m.alive){if(m.dead>0)m.dead-=dt;continue;}
     if(m.sleep)continue;
     /* flame damage */
@@ -2404,7 +2404,7 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.i
   if(d>.0008&&d<2){st.sfx=dx/d;st.sfy=dy/d;st.dph=(st.dph||0)+d/c.st;st.mvT=performance.now();}
   else if(st.sfx===undefined){st.sfx=m.fx||1;st.sfy=m.fy||0;}
   if(m.fx<0)g.scale(-1,1);
-  const moving=performance.now()-(st.mvT||0)<160;
+  const moving=performance.now()-(st.mvT||0)<(m.k=='gol'?420:160);/* golems pause briefly on each tile between steps: keep the walk going through it */
   const ND=c.ND||16,row=((Math.round(Math.atan2(st.sfx,st.sfy)/(2*Math.PI)*ND)%ND)+ND)%ND;
   let col=moving?Math.floor(((st.dph%1)+1)%1*c.nw)%c.nw:c.nw;const S=c.S,D=c.D;
   ell(0,12,c.sh[0],c.sh[1],'rgba(0,0,0,.42)');
@@ -4482,11 +4482,11 @@ function glideTo(o,dt,gv){if(o.gx===undefined){o.gx=0;o.gy=0;}const dx=o.x-o.rx,
   if(d>.002){const v=Math.min(d/dt,gv),tx=dx/d*v,ty=dy/d*v,q=Math.min(1,dt*14);o.gx+=(tx-o.gx)*q;o.gy+=(ty-o.gy)*q;let sx=o.gx*dt,sy=o.gy*dt;if(Math.hypot(sx,sy)>d){sx=dx;sy=dy;}o.rx+=sx;o.ry+=sy;}else{o.rx=o.x;o.ry=o.y;o.gx*=.5;o.gy*=.5;}}
 
 (function(){const _b=bossUpdate;bossUpdate=function(dt){_b(dt);for(const b of G.bosses||[]){if(b.rx===undefined||Math.abs(b.x-b.rx)>2.5||Math.abs(b.y-b.ry)>2.5){b.rx=b.x;b.ry=b.y;b.lx=b.x;b.ly=b.y;b.gv=3;}
-  if(b.x!==b.lx||b.y!==b.ly){b.gv=Math.min(8,Math.max(.6,1.06/Math.max(.08,b.mv>0?b.mv:.28)));b.lx=b.x;b.ly=b.y;}glideTo(b,dt,b.gv||3);}
+  if(b.x!==b.lx||b.y!==b.ly){/* arrive in ~70% of the step (was ~95%, so bosses were drawn about half a tile behind where they really are) */b.gv=Math.min(9,Math.max(.6,1.45/Math.max(.08,b.mv>0?b.mv:.28)));b.lx=b.x;b.ly=b.y;}glideTo(b,dt,b.gv||3);}
   for(const q of G.bombs||[])if(q.sl&&(q.ox||q.oy)){const k=Math.min(1,dt*10);q.ox*=1-k;q.oy*=1-k;}};})();
 
 (function(){const _n=npcUpdate;npcUpdate=function(dt){_n(dt);if(!G)return;for(const b of(G.gobs||[]).concat(G.mimics||[])){if(b.lx===undefined){b.lx=b.x;b.ly=b.y;b.tc=0;b.gv=3;b.gx=0;b.gy=0;}b.tc+=dt;
-  if(b.x!==b.lx||b.y!==b.ly){if(Math.abs(b.x-b.lx)+Math.abs(b.y-b.ly)>1.5){b.rx=b.x;b.ry=b.y;}else b.gv=Math.min(8,Math.max(.5,1.1/Math.max(.12,Math.min(1.5,b.tc))));b.tc=0;b.lx=b.x;b.ly=b.y;}glideTo(b,dt,b.gv);}};})();
+  if(b.x!==b.lx||b.y!==b.ly){if(Math.abs(b.x-b.lx)+Math.abs(b.y-b.ly)>1.5){b.rx=b.x;b.ry=b.y;}else b.gv=Math.min(10,Math.max(.5,2/Math.max(.12,Math.min(1.5,b.tc))));/* goblins and mimics step every third of a second or so: glide fast (about half the gap) so the drawing keeps up, as golems and bosses do */b.tc=0;b.lx=b.x;b.ly=b.y;}glideTo(b,dt,b.gv);}};})();
 
 function lgo(p,ax){const l=p.lg;if(!l)return 0;const k=(performance.now()-l.t)/200;if(k>=1){p.lg=null;return 0;}return Math.sin(Math.PI*k)*T*.3*(ax?l.y:l.x);}
 const DUST=[];
@@ -5220,10 +5220,13 @@ if(!DED)(function(){
      Now this page runs the same glide itself, toward the real tile each snapshot names: smooth, and no later than the network makes it. Free-moving ones (rats, spiders) just ease toward the host's spot. */
   const GLK=['mons','bosses','gobs','mimics'];
   const _ap=onmApply;onmApply=function(m){const d0=(m&&m.d)||{},old={};if(G&&ONM.guest)for(const k of GLK)if(d0[k]&&Array.isArray(G[k]))old[k]=G[k].map(o=>o&&o.rx!==undefined?[o.k,o.rx,o.ry,o.gx||0,o.gy||0]:null);
+    const ogk=G&&ONM.guest&&d0.gk&&G.gk&&G.gk.fx!==undefined?[G.gk.fx,G.gk.fy]:null;
     _ap.apply(this,arguments);if(!G)return;const now=performance.now();
     for(const k in old){const L=G[k];if(!Array.isArray(L))continue;L.forEach((o,i)=>{const w=old[k][i];if(!o||!w||w[0]!==o.k||o.rx===undefined)return;
       if(o.fm){if(Math.abs(o.rx-w[1])<2.5&&Math.abs(o.ry-w[2])<2.5){o._tx=o.rx;o._ty=o.ry;o.rx=w[1];o.ry=w[2];}return;}
       if(Math.abs(o.x-w[1])<2.5&&Math.abs(o.y-w[2])<2.5){o.rx=w[1];o.ry=w[2];o.gx=w[3];o.gy=w[4];o._gl=1;}});}
+    /* the Goblin King slides by its own step progress (fx, fy): ease toward each snapshot's spot instead of jumping to it */
+    if(ogk&&G.gk&&G.gk.fx!==undefined&&Math.abs(G.gk.fx-ogk[0])<2.5&&Math.abs(G.gk.fy-ogk[1])<2.5){G.gk._tx=G.gk.fx;G.gk._ty=G.gk.fy;G.gk.fx=ogk[0];G.gk.fy=ogk[1];}
     /* animation times (creature swipes, slaps, steps) are the host's clock: move them onto this page's clock (hn = the host's clock when it sent this) */
     if(m&&typeof m.hn=='number'){const off=now-m.hn,d=m.d||{},sh=o=>{if(o&&typeof o.t=='number')o.t+=off;};
       if(d.nsw&&G.nsw)G.nsw.forEach(sh);if(d.slaps&&G.slaps)G.slaps.forEach(sh);
@@ -5233,7 +5236,8 @@ if(!DED)(function(){
     if(G.bub)fix(G.bub);if(G.lbub)G.lbub.forEach(fix);
     if(G.fogInit&&!G.fog)G.fog=1;};
   /* campaign look (HUD) and the glowing touch button a popup asks for */
-  const _gt=onmGuestTick;onmGuestTick=function(dt){_gt.apply(this,arguments);if(G){const kk=1-Math.exp(-Math.min(dt,.05)*20);for(const k of GLK)if(Array.isArray(G[k]))for(const o of G[k]){if(!o||o.rx===undefined)continue;if(o._gl){if(o.k=='bat'||o.k=='mol'){const q=Math.min(1,dt*(o.k=='bat'?20:11));o.rx+=(o.x-o.rx)*q;o.ry+=(o.y-o.ry)*q;}else try{glideTo(o,Math.min(dt,.05),o.gv||3);}catch(e){}}else if(o._tx!==undefined){o.rx+=(o._tx-o.rx)*kk;o.ry+=(o._ty-o.ry)*kk;}}}const c=!!(G&&G.camp);document.body.classList.toggle('incamp',c);if(!c)return;
+  const _gt=onmGuestTick;onmGuestTick=function(dt){_gt.apply(this,arguments);if(G){const kk=1-Math.exp(-Math.min(dt,.05)*20);for(const k of GLK)if(Array.isArray(G[k]))for(const o of G[k]){if(!o||o.rx===undefined)continue;if(o._gl){if(o.k=='bat'||o.k=='mol'){const q=Math.min(1,dt*(o.k=='bat'?20:11));o.rx+=(o.x-o.rx)*q;o.ry+=(o.y-o.ry)*q;}else try{glideTo(o,Math.min(dt,.05),o.gv||3);}catch(e){}}else if(o._tx!==undefined){o.rx+=(o._tx-o.rx)*kk;o.ry+=(o._ty-o.ry)*kk;}}
+      const gk=G.gk;if(gk&&gk._tx!==undefined&&gk.fx!==undefined){const k2=1-Math.exp(-Math.min(dt,.05)*25);gk.fx+=(gk._tx-gk.fx)*k2;gk.fy+=(gk._ty-gk.fy)*k2;}}const c=!!(G&&G.camp);document.body.classList.toggle('incamp',c);if(!c)return;
     const h=G.hold,a=h?({base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[h.cat]||(h.tap&&(h.hi||'').split(',').includes('main')?'c':'')):'';
     if(a!==ONM.hlk){ONM.hlk=a;document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',!!a&&b.dataset.a==a));}};
   /* pausing a campaign level pauses it on the server too */
