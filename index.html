@@ -5644,12 +5644,15 @@ function cAutoEquip(lv){const a=CAUTO[lv];if(!a||acctOn())return;try{const lo=lo
     '#campld .lh{color:#e8832f;font-weight:bold;font-size:.8rem;align-self:center;text-align:center;max-width:110px;line-height:1.15}'+
     '#campld button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:96px;padding:6px 8px;background:#241913;border:2px solid #5a3a20;border-radius:10px;color:#e9dcc8;cursor:pointer;font:600 12px system-ui,sans-serif}'+
     '#campld button.on{border-color:#ffd23f;background:#3a2a12;box-shadow:0 0 10px #ffd23f55}#campld .ic{display:flex;gap:4px}#campld img,#campld .no{width:30px;height:30px;border-radius:6px;background:#120c09}'+
+    '#campld .imp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:84px;padding:4px 8px;background:#241913;border:2px solid #8a5a2b;border-radius:10px;color:#ffd23f;font:700 12px system-ui,sans-serif}#campld .imp img{width:56px;height:56px;background:none}#campld .imp small{color:#cdbfa9;font-weight:600;font-size:10px}'+
     '#campld .no{display:inline-block}#campld .nm{font-size:10.5px;color:#cdbfa9;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}';
-  document.head.appendChild(st);let key='';
+  document.head.appendChild(st);let key='',bigK=null,bigU='';
   const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:'none';},ic=k=>k&&ICO[k]?'<img src="'+ICO[k]+'" alt="">':'<span class="no"></span>';
   function render(){if(!cp.classList.contains('on'))return;let lo=[{},{},{}],lc=0;try{lo=loOf(0);lc=S.lc[0]|0;}catch(e){}
-    const k2=JSON.stringify(lo)+lc;if(k2===key)return;key=k2;
-    bar.innerHTML='<div class="lh">Start levels with:</div>'+lo.map((s,i)=>{const m=eqSN(0,s,'main'),c=eqSN(0,s,'sec');return '<button data-cld="'+i+'" class="'+(i==lc?'on':'')+'" title="'+nm(m)+' / '+nm(c)+'"><span>Loadout '+(i+1)+'</span><span class="ic">'+ic(m)+ic(c)+'</span><span class="nm">'+nm(m)+' / '+nm(c)+'</span></button>';}).join('');}
+    let ii='',inm='';try{inm=CHARS[CHR[0]].n;const k=IMP[0]||'';if(k!==bigK){bigK=k;const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.scale(1.8,1.8);drawImp(x,48/1.8,50/1.8,0,0,1);bigU=c.toDataURL();}ii=bigU;}catch(e){}
+    const k2=JSON.stringify(lo)+lc+inm+ii.length+ii.slice(-40);if(k2===key)return;key=k2;
+    /* your selected imp, beside the loadouts */
+    bar.innerHTML=(ii?'<div class="imp" title="Your imp"><img src="'+ii+'" alt=""><span>'+inm+'</span><small>Your imp</small></div>':'')+'<div class="lh">Start levels with:</div>'+lo.map((s,i)=>{const m=eqSN(0,s,'main'),c=eqSN(0,s,'sec');return '<button data-cld="'+i+'" class="'+(i==lc?'on':'')+'" title="'+nm(m)+' / '+nm(c)+'"><span>Loadout '+(i+1)+'</span><span class="ic">'+ic(m)+ic(c)+'</span><span class="nm">'+nm(m)+' / '+nm(c)+'</span></button>';}).join('');}
   bar.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cld]');if(!b)return;e.stopPropagation();const k=+b.dataset.cld;
     if(acctOn()&&typeof SRV!=='undefined'&&SRV.prof){try{(window.gsend||srvSend)({ctl:'look',lc:k});}catch(e){}S.lc[0]=k;}else ldSet(0,k);key='';render();try{audio();}catch(e){}});
   setInterval(render,400);})();
