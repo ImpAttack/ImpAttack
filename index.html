@@ -359,6 +359,7 @@ const WEAPONS=[
  {k:'boulder',t:'main',n:'Boulder',c:250,d:'A slow boulder rolls the way you face, shoving imps ahead of it. Pinned imps are pushed aside or squished. It stops at the first block and stays as a stone wall. 2 second cooldown.'},
  {k:'lava_trap',t:'sec',n:'Lava Trap',c:150,d:'Armed after 1 second. Erupts when an enemy steps on it, then leaves a 3 by 3 pool of lava that burns anyone in it (20 per tick) for 8 seconds. 5 second cooldown.'},
  {k:'lightning_strike',t:'main',n:'Lightning Strike',c:300,d:'A thin bolt of lightning: 10 tiles, stops at the first block and cracks it, 35 damage. 3 second cooldown. It skips the tile right in front of you.'},
+ {k:'pebble_toss',t:'main',n:'Pebble Toss',c:150,d:'Toss a small stone the way you face. It flies up to 5 tiles and hits the first enemy for 25 damage. It does not go through enemies and never turns into a rock. Carry up to 10. 1.25 second cooldown.'},
  {k:'charge',t:'main',n:'Charge',c:300,d:'Charge up to 7 tiles straight ahead. Slam into an enemy for 25 damage. Run into a wall or block and you are stunned for 1 second. Holds 3 charges, and each one recharges in 5 seconds. 1 second cooldown.'},
  {k:'flesh_mushroom',t:'buff',n:'Double Pickaxe',c:100,d:'Swing it for 7 seconds of digging at double damage on blocks (80 per hit).'},
  {k:'cluster_slug',t:'sec',n:'Cluster Slug',c:200,d:'Drop a slug with a 2 second fuse. It blows up like a Small Bomb, then bounces 1 to 4 tiles away and blows up again, 4 to 5 bounces in all. Holds 2 charges, and each one recharges in 5 seconds.'},
@@ -1732,7 +1733,7 @@ function botWeapon(p){
   const use=k=>{if(!UTIL[k]){p.wsee=true;if(!p.wd)p.wd=now+.5;if(now<p.wd)return false;}p.w=WEAPONS.findIndex(w=>w.k==k);if(al){p.fx=Math.sign(dx);p.fy=Math.sign(dy);}const before=p.ammo[k];fire(p);if(p.ammo[k]<before){p.wn=now+1.3;p.wd=0;return true;}return false;};
   const li=(()=>{if(!al)return null;const sx=Math.sign(dx),sy=Math.sign(dy),n=Math.max(Math.abs(dx),Math.abs(dy));let blocks=0;for(let k=1;k<n;k++){const c=G.grid[p.y+sy*k][p.x+sx*k];if(c==1||c==4)return null;if(c>=2)blocks++;}return blocks;})();
   if(have('lava_trap')&&md<=5&&Math.random()<.5&&use('lava_trap'))return true;
-  if(have('boulder')&&li===0&&md>=3&&md<=14&&use('boulder'))return true;
+  if(have('pebble_toss')&&li===0&&md>=1&&md<=5&&use('pebble_toss'))return true;if(have('boulder')&&li===0&&md>=3&&md<=14&&use('boulder'))return true;
   if(have('lightning_strike')&&li===0&&md>=2&&md<=9&&use('lightning_strike'))return true;
   if(have('charge')&&li===0&&md>=2&&Math.max(Math.abs(dx),Math.abs(dy))<=8&&!(p.dash)&&use('charge'))return true;
   if(have('cave_in')&&al&&md>=2&&md<=7&&use('cave_in'))return true;
@@ -2106,7 +2107,7 @@ function draw(){
     g.strokeStyle='#b08a4a';g.lineWidth=2.5;g.beginPath();g.moveTo(fx0,fy0+2);g.quadraticCurveTo(fx0+2,fy0-5,sx,sy);g.stroke();
     const gl=g.createRadialGradient(sx,sy,0,sx,sy,10+fk*5);gl.addColorStop(0,'rgba(255,240,170,.95)');gl.addColorStop(.4,'rgba(255,150,30,.6)');gl.addColorStop(1,'rgba(255,100,0,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,10+fk*5,0,7);g.fill();ell(sx,sy,2.2+fk,2.2+fk,'#fff6cf');g.restore();}
   for(const d of G.drops){if(!vs(d.x,d.y))continue;const k=Math.min(1,d.t/.9);ell(d.x*T+20,d.y*T+24,18-8*k,12-5*k,'rgba(0,0,0,.45)');const ry=d.y*T+20-k*90;ell(d.x*T+20,ry,13,13,'#7a756e');ell(d.x*T+16,ry-4,5,4,'#a39d95');}
-  for(const r of G.prj){if(!vs(r.x,r.y))continue;ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();}
+  pebDraw();for(const r of G.prj){if(!vs(r.x,r.y))continue;ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();}
   let BL=null;for(const f of G.fl){if(!vs(f.x,f.y)||f.nv)continue;if(f.c==='rgba(110,210,80,.6)'){drawGas(f,performance.now()/1000);continue;}if(f.c==='#ff6a1f'){drawFire(f);continue;}if(!f.c){(BL=BL||[]).push(f);continue;}g.fillStyle=f.c;g.fillRect(f.x*T+3,f.y*T+3,T-6,T-6);g.fillStyle='#fff3c4';g.fillRect(f.x*T+12,f.y*T+12,T-24,T-24);}
   if(BL){try{drawBlastFx(BL);}catch(e){}}
   for(const b of G.bolts){if(!vs(b.sx,b.sy)&&!vs(b.tx,b.ty))continue;
@@ -3660,7 +3661,7 @@ function newCampaign(lv){
 function startCampaign(lv){try{audio();for(let i=1;i<=4;i++)winLoad(i);}catch(e){}return startCampaign0(lv);}
 function startCampaign0(lv){try{localStorage.setItem('ia_clast',lv);}catch(e){}audio();resizeView();newCampaign(lv);campMarkClaimed(lv);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();}
 const CSTEPS={1:[['MOVE','Move with the arrow keys / WASD, or the joystick. Walk around the room.'],['TREASURE','Walk over gold coins to pick them up. Grab 2 of them.'],['DIG','Dirt blocks your way. Walk into dirt to dig through it. Dig east, there is gold buried in the dirt! You can only see a short way ahead in the dark.'],['WATER','A cavern! Water slows you down, so wading is slower than walking on dry ground. Cross the pool, or dig around it.'],['ESCAPE','Run through the glowing arrow exit in the east wall to finish!']],
-4:[['GO FIND TREASURE!','Collect all 8 treasures. Lightning Strike (Q or its button) zaps enemies in a line. Gold tiles in the rock give gold when mined.'],['RETURN TO YOUR LAIR','Step on your lair waypoint to extract the treasure and win.']],
+4:[['GO FIND TREASURE!','Collect all 8 treasures. Pebble Toss (Q or its button) throws a pebble at enemies up to 5 tiles away. Gold tiles in the rock give gold when mined.'],['RETURN TO YOUR LAIR','Step on your lair waypoint to extract the treasure and win.']],
 3:[['BOMBS','Bombs blast dirt and enemies. Kick a bomb up the tunnel to clear the way.'],['WATER','Wade through the water. The flying enemies hunt you, so slap them!'],['RATS','Cave rats block the tunnel north. Slap them: it hits the tile in front of you and both corners.'],['LAIR','Reach your lair at the top of the cave. Go in through the hole in its south wall.']],
 2:[['DIG','Dig north through the dirt. Walk into dirt to break it.'],['ROCK','Rock is much tougher than dirt. Keep chipping away at it.'],['PICKAXE','Double Pickaxe out: double digging damage! Tunnel north through the rock.'],['ESCAPE','Run through the glowing arrow exit at the top of the map!']]};
 const CADV={1:[(p,c)=>c.steps>=6,(p,c)=>c.coins>=2,(p,c,d)=>d>=3||p.x>=11,(p)=>p.x>=16],4:[(p,c)=>c.hAll],3:[(p,c)=>c.kicked,(p)=>p.y<=15,(p)=>p.y<=8],2:[(p)=>p.y<=30,(p,c)=>c.mush,(p)=>p.y<=13]};
@@ -3720,10 +3721,10 @@ const _updC=update;update=function(dt){
   let st=c.step;const CS=CSTEPS[G.camp],adv=CADV[G.camp];while(st<CS.length-1&&adv[st](p,c,dug))st++;c.step=st;
   const k=''+st;if(k!==cmLast){cmLast=k;cmEl.innerHTML='<span id="cmx" style="position:absolute;top:-9px;right:-9px;width:22px;height:22px;line-height:20px;border-radius:50%;background:#e8832f;color:#000;font-weight:bold;font-size:14px;cursor:pointer;pointer-events:auto;border:2px solid #000" onclick="this.parentNode.style.display=\'none\'">&times;</span><b>LEVEL '+G.camp+' - STEP '+(st+1)+' OF '+CS.length+': '+CS[st][0]+'</b>'+CS[st][1];cmEl.style.display='block';}
   if(G.camp==4){const L=G.lairs[0];
-    if(!c.h0){c.h0=1;c.lhp=p.hp;setHold('main','WELCOME to your LAIR you have a new SKILL! but it has CHARGES','Lightning Strike has <b style="display:inline;color:#7dd3ff">5 CHARGES</b>.');return;}
+    if(!c.h0){c.h0=1;c.lhp=p.hp;setHold('main','WELCOME to your LAIR you have a new SKILL! but it has CHARGES','Pebble Toss has <b style="display:inline;color:#7dd3ff">10 CHARGES</b>. Face an enemy and throw: a pebble flies up to 5 tiles.');return;}
     if(c.pressed=='main'&&!c.go){c.go=1;note(p.x,p.y,'GO FIND TREASURE!','#ffd23f');}
     if(c.go&&!c.hHp&&p.hp<=50){c.hHp=1;setTimedHold('hp,hatch','You MUST HEAL!','Go back to your LAIR and sit on your HATCHERY!',3);return;}
-    if(c.go&&!c.hOut&&(p.ammo.lightning_strike||0)<=0){c.hOut=1;setTimedHold('main,work','OUT of CHARGES!',"Go back to LAIR's WORKSHOP to REPLENISH",3);return;}
+    if(c.go&&!c.hOut&&(p.ammo.pebble_toss||0)<=0){c.hOut=1;setTimedHold('main,work','OUT of CHARGES!',"Go back to LAIR's WORKSHOP to REPLENISH",3);return;}
     if(c.go&&!c.hAll&&G.tr.length==0){c.hAll=1;setTimedHold('lair','You FOUND all the TREASURE!','RETURN to LAIR to EXTRACT it!',3);return;}
     if(c.hAll&&p.x==L.x&&p.y==L.y&&!(p.bag>0))campWin();}
   if(G.camp==3){if(!c.h0){c.h0=1;c.lhp=p.hp;setHold('cycle','SWITCH to BOMBS','',{need:'bomb'});return;}
@@ -3742,7 +3743,7 @@ function newCampaign4(){const M=cMap(31,31,2),lx=15,ly=24;
   for(let y=17;y<=19;y++)for(let x=24;x<=26;x++)M.water[y][x]=1;
   [[12,5],[18,5],[2,22],[28,22]].forEach(([x,y])=>cSet(M,x,y,6));
   const tr=cTr(M,[[4,15,75],[8,20,50],[22,15,75],[27,15,100],[4,4,100],[10,8,50],[26,4,100],[20,8,75]]);
-  const p=cImp(lx,ly,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:5,flesh_mushroom:3}});
+  const p=cImp(lx,ly,0,-1,{main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:3}});
   const mons=[['rat',6,18],['rat',6,15],['rat',23,16],['rat',25,15],['rat',6,7],['rat',9,6],['rat',22,5],['rat',25,8],['bat',15,12],['bat',24,7]].map(([k,x,y])=>cMon(k,x,y));
   cStart(4,M,p,{tr,gold:240,mons,lairs:[{x:lx,y:ly,i:0}],dist:[{x:lx-2,y:ly,k:'heal',o:p},{x:lx+2,y:ly,k:'supply',o:p}]});}
 function newCampaign3(){
@@ -3814,10 +3815,10 @@ function newCampaign5(){const M=cMap(15,44,2);
   for(let y=8;y<=14;y++)for(let x=1;x<=13;x++)if((x*7+y*3)%11==0)cSet(M,x,y,3);
   cRect(M,1,1,13,6,0);cSet(M,7,0,0);
   const tr=cTr(M,[[3,41,25],[11,40,25],[3,29,50],[11,33,50],[7,22,75],[2,16,75],[3,10,100],[11,12,100],[7,3,100]]);
-  const p=cImp(7,41,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:6,flesh_mushroom:2}});
+  const p=cImp(7,41,0,-1,{main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:2}});
   cStart(5,M,p,{tr,bank:1,exit:{x:7,y:0,dx:0,dy:-1},mons:[cMon('bee',4,29,{sleep:1}),cMon('bee',10,30,{sleep:1}),cMon('spi',7,17,{sleep:1}),cMon('rat',3,22,{sleep:1}),cMon('mol',7,11,{sleep:1})]});}
 /* first time each creature shows up, the game pauses and explains it */
-const CMT={bee:['BOMB BEETLE','It runs at you and <b style="display:inline;color:#ff8a6b">EXPLODES</b> when it is next to you, and again when it dies. Zap it from far away with Lightning Strike, or slap it once and back off fast.','main'],
+const CMT={bee:['BOMB BEETLE','It runs at you and <b style="display:inline;color:#ff8a6b">EXPLODES</b> when it is next to you, and again when it dies. Hit it from range with Pebble Toss, or slap it once and back off fast.','main'],
   spi:['SPITTER SPIDER','From up to 6 tiles away it spits webs that <b style="display:inline;color:#7dd3ff">SLOW</b> you, but only when it can see you. Hide behind rock, then rush it: it backs away when you get close.'],
   mol:['MOLE DIGGER','It tunnels through the dirt towards you. You can only hurt it when it <b style="display:inline;color:#ffd23f">POPS UP</b>, so wait for the pop, then slap it.']};
 
@@ -3826,7 +3827,7 @@ function newCampaign6(){const M=cMap(31,13,2);
   cRect(M,1,5,3,7,0);for(let x=1;x<=21;x++)cSet(M,x,6,0);
   cRect(M,22,2,28,10,0);cSet(M,29,6,0);cSet(M,30,6,0);
   const tr=cTr(M,[[9,6,25],[14,6,25],[20,6,50],[23,3,75],[27,3,100],[25,6,100],[23,8,75],[27,9,100]]);
-  const p=cImp(2,6,1,0,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:3,flesh_mushroom:2}});
+  const p=cImp(2,6,1,0,{main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:2}});
   const T0=(x,y,k)=>({x,y,k,o:null,cd:0});
   cStart(6,M,p,{tr,bank:1,exit:{x:30,y:6},traps:[T0(6,6,'spike'),T0(11,6,'gas'),T0(17,6,'bolt'),T0(24,6,'spike'),T0(26,4,'gas'),T0(26,8,'bolt')],dist:[{x:23,y:10,k:'heal',o:p}]});}
 
@@ -3838,7 +3839,7 @@ function newCampaign7(){const M=cMap(27,27,2);
   const mim=new Set(['7,6','19,3','11,12','23,9']),a=[];
   for(const y of[3,6,9,12])for(const x of[3,7,11,15,19,23])a.push([x,y,100,mim.has(x+','+y)]);
   const tr=cTr(M,a);
-  const p=cImp(13,21,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:5,flesh_mushroom:2}});
+  const p=cImp(13,21,0,-1,{main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:2}});
   cStart(7,M,p,{tr,npc:1,lairs:[{x:13,y:21,i:0}],dist:[{x:11,y:22,k:'heal',o:p},{x:15,y:22,k:'supply',o:p}]});}
 
 /* LEVEL 8: steal a rival's heart. The rival is away hunting (out of the level), so its lair is empty but trapped */
@@ -3847,7 +3848,7 @@ function newCampaign8(){const M=cMap(33,19,2);
   for(let x=9;x<=12;x++)cSet(M,x,9,0);for(let x=20;x<=23;x++)cSet(M,x,9,0);
   cRect(M,13,6,19,12,0);[[15,7],[17,11],[16,9]].forEach(([x,y])=>cSet(M,x,y,3));
   const tr=cTr(M,[[14,11,50],[18,7,50],[28,7,100],[28,11,100]]);
-  const p=cImp(5,9,1,0,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:5,flesh_mushroom:2}});
+  const p=cImp(5,9,1,0,{main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:2}});
   const rv=cImp(27,9,-1,0,{});rv.i=1;rv.human=false;rv.alive=false;rv.rt=1e9;
   cStart(8,M,p,{tr,ps:[rv],lairs:[{x:5,y:9,i:0},{x:27,y:9,i:1}],dist:[{x:3,y:11,k:'heal',o:p},{x:7,y:11,k:'supply',o:p}],
     traps:[{x:25,y:9,k:'spike',o:rv,cd:0},{x:26,y:8,k:'gas',o:rv,cd:0},{x:26,y:10,k:'bolt',o:rv,cd:0}],
@@ -3861,7 +3862,7 @@ function newCampaign9(){const M=cMap(21,38,2);
   cSet(M,5,14,6);cSet(M,15,11,6);
   cRect(M,2,2,18,7,0);for(let y=6;y<=7;y++)for(let x=2;x<=18;x++)M.water[y][x]=1;cSet(M,10,1,0);cSet(M,10,0,0);
   const tr=cTr(M,[[4,23,75],[16,23,75],[10,26,50],[4,33,25],[16,33,25],[4,3,100],[16,3,100]]);
-  const p=cImp(10,34,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:3,flesh_mushroom:3}});
+  const p=cImp(10,34,0,-1,{main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:3}});
   cStart(9,M,p,{tr,bank:1,ev:1,gold:480,exit:{x:10,y:0,dx:0,dy:-1}});
   G.vents=[];for(let x=2;x<=18;x++){G.vents.push({x,y:28,ph:0});G.vents.push({x,y:25,ph:2});}}
 
@@ -3870,7 +3871,7 @@ function newCampaign10(){const M=cMap(27,27,2);
   cRect(M,9,20,17,24,0);cSet(M,13,19,0);
   cRect(M,2,3,24,18,0);[[6,6],[19,6],[6,14],[19,14]].forEach(([x,y])=>cRect(M,x,y,x+1,y+1,3));
   const tr=cTr(M,[[3,4,100],[23,4,100],[3,17,75],[23,17,75]]);
-  const p=cImp(13,22,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:6,flesh_mushroom:3}});
+  const p=cImp(13,22,0,-1,{main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:3}});
   const gol=cMon('gol',13,8,{sleep:1,hp:450,max:450});
   cStart(10,M,p,{tr,bank:1,bgold:150,mons:[gol],dist:[{x:10,y:23,k:'heal',o:p},{x:16,y:23,k:'supply',o:p}]});G.cGol=gol;}
 
@@ -3918,13 +3919,13 @@ var CLOGIC={
 /* signed in (online) the campaign stops at 25; offline and on a test copy The Kingdom's first levels (26-KMAX) are open */
 var KMAX=45;Object.defineProperty(window,'CAMP_MAX',{get(){return acctOn()?25:KMAX;},configurable:true});
 function cRng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
-const CKIT={main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:6,flesh_mushroom:3}},CKITB={main:'boulder',buff:'flesh_mushroom',n:{boulder:8,flesh_mushroom:3}};
+const CKIT={main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:3}},CKITB={main:'boulder',buff:'flesh_mushroom',n:{boulder:8,flesh_mushroom:3}};
 const CGEN={
   11:{w:40,h:19,dir:'h',goal:'exit',rooms:7,rock:.12,veins:2,tr:8,mons:{rat:9,bat:2},intro:['RAT WARREN','The caves are crawling with rats and a couple of Gas Bats. Find the exit on the far side.']},
   12:{w:33,h:33,dir:'v',goal:'lair',rooms:7,rock:.15,veins:3,tr:10,kit:'boulder',mons:{bee:6,rat:4},intro:['BEETLE BURROWS','You carry BOULDERS this time: a boulder rolls the way you face and crushes every creature in its path, then stops as a stone wall. Roll them at the Bomb Beetles from far away, and bring every treasure home.']},
   13:{w:42,h:21,dir:'h',goal:'exit',rooms:8,rock:.25,veins:2,tr:9,kit:'boulder',mons:{spi:5,rat:4,bat:1},intro:['SPIDER HALLS','Thick rock and Spitter Spiders, and you carry Boulders. Roll one down a hall to crush a spider, or leave it as a wall to block the spit. Boulders do not touch flying bats.']},
   14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,mim:3,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and 3 of the treasures are Mimics.']},
-  17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'lightning_strike',buff:'haste',n:{lightning_strike:6,haste:4}},mons:{spi:3,bee:2,rat:3,bat:1,mol:1},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
+  17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'pebble_toss',buff:'haste',n:{pebble_toss:10,haste:4}},mons:{spi:3,bee:2,rat:3,bat:1,mol:1},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
   19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,gasAt:1000,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
   21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,kit:{main:'cave_in',buff:'flesh_mushroom',n:{cave_in:10,flesh_mushroom:3}},mons:{bat:7,mol:4,rat:5,spi:2},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water. You carry <b style="display:inline;color:#c9b79a">CAVE IN</b>: rocks drop in front of you, crush creatures, and <b style="display:inline;color:#6fc3ff">fill water</b> into dry floor.']},
@@ -4118,7 +4119,7 @@ function newCampaign20(){const M=cMap(29,27,2);cRect(M,10,21,18,25,0);cSet(M,14,
 function newCampaign25(){const M=cMap(31,29,2);cRect(M,11,22,19,26,0);cSet(M,15,21,0);cRect(M,2,3,28,20,0);
   [[5,6],[24,6],[5,16],[24,16],[11,11],[18,11]].forEach(([x,y])=>cRect(M,x,y,x+1,y+1,3));
   const tr=cTr(M,[[3,4,100],[27,4,100],[3,19,100],[27,19,100],[15,4,100]]);
-  const p=cImp(15,24,0,-1,{main:'lightning_strike',sec:'lava_trap',buff:'stoneskin',n:{lightning_strike:8,lava_trap:3,stoneskin:4}});
+  const p=cImp(15,24,0,-1,{main:'pebble_toss',sec:'lava_trap',buff:'stoneskin',n:{pebble_toss:10,lava_trap:3,stoneskin:4}});
   const gol=cMon('gol',15,8,{sleep:1,hp:700,max:700});
   /* your ally: an imp bot that fights beside you (Swoop if you are Diggler, otherwise Diggler... see cAllySet) */
   const al=cImp(14,24,0,-1,{});Object.assign(al,{i:1,human:false,cally:1,max:2,r:3,sp:.16,rt:0});
@@ -4666,7 +4667,7 @@ Object.assign(CSPK,{sheriff:['THE SHERIFF','#7a4a20'],skrrt:['SKRRT','#4f7a36'],
   return _sa.apply(this,arguments);};}
 /* the ally waits quietly while it is locked up (level 31) */
 {const _ai=ai;ai=function(p){if(p&&p.cpass&&G&&G.camp)return;return _ai.apply(this,arguments);};}
-const KMT={thg:['BANDITS','Humans! Bandits are fast and swing clubs, but they go down quickly. Slap them, or zap them as they run at you.'],
+const KMT={thg:['BANDITS','Humans! Bandits are fast and swing clubs, but they go down quickly. Slap them, or pelt them with pebbles as they run at you.'],
   grd:['GUARDS','Guards hit hard, and their <b style="display:inline;color:#ff8a6b">SPEAR reaches 2 tiles</b> in a straight line. Step off its line, or hit it from the side. Like every human, a guard flashes red just before it strikes.'],
   arc:['ARCHERS','Archers aim first: watch for the <b style="display:inline;color:#ff8a6b">red line</b>. Then the arrow flies along it, so step out of the way! Shrubs, rocks, crates and walls stop arrows: hide behind them.']};
 const KALLY=['Watch the archers! Get behind a shrub!','Humans! Why is it always humans now?','Stay out of reach of those spears!','Grab the shiny stuff, I\'ve got your back!','Ha! They didn\'t expect imps!','This is SO much worse than rats.','Keep moving, keep moving!'],
@@ -4707,7 +4708,7 @@ var KLV={
     const tr=kTr(M,R,[[6,5,50],[7,17,50],[17,4,75],[18,12,75],[27,9,100],[29,18,75],[40,6,100],[41,16,100]],u);
     for(const t of tr)if(!M.road[t.y][t.x])kRing(M,t.x,t.y,.5,r);
     const mons=kMons(M,R,[['thg',15,9],['thg',22,10],['thg',28,16],['thg',35,12],['arc',40,13],['thg',12,14],['arc',19,4],['thg',26,8],['arc',31,11],['thg',38,8],['arc',43,15],['arc',24,17]],u);
-    const p=cImp(sx,sy,1,0,KK('lightning_strike',6));
+    const p=cImp(sx,sy,1,0,KK('pebble_toss',10));
     kStart(26,M,p,{tr,bank:1,mons,exit:{x:45,y:10},dist:[{x:2,y:13,k:'heal',o:p},{x:2,y:9,k:'supply',o:p}]},{});}},
 27:{name:'Campfire Thieves',
   intro:['CAMPFIRE THIEVES','Night falls. Bandits have made camp on the road north, around their <b style="display:inline;color:#ff9a3c">campfires</b>, and their tents are stuffed with stolen loot. Time to steal it right back! Your friend is with you.<br><br>Only you and the fires give light. Don\'t stand IN a fire: it burns.'],
@@ -4726,7 +4727,7 @@ var KLV={
     const tr=kTr(M,R,[[21,12,100],[31,12,75],[20,21,75],[31,21,100],[24,13,75],[25,20,75],[5,8,50],[35,25,50],[8,22,50],[34,6,75]],u);
     for(const t of tr)if(!M.road[t.y][t.x]&&(t.x<16||t.x>32))kRing(M,t.x,t.y,.4,r);
     const mons=kMons(M,R,[['thg',22,14],['thg',27,16],['thg',24,19],['thg',20,17],['thg',29,14],['thg',14,11],['thg',30,26],['arc',18,13],['arc',30,17],['arc',22,6],['arc',12,20],['arc',33,9],['arc',8,10],['thg',18,24],['thg',26,8],['arc',27,24]],u);
-    const p=cImp(sx,sy,0,-1,KK('lightning_strike',6)),al=kAllyNew(19,29);
+    const p=cImp(sx,sy,0,-1,KK('pebble_toss',10)),al=kAllyNew(19,29);
     kStart(27,M,p,{tr,bank:1,mons,ps:[al],exit:{x:22,y:0,dx:0,dy:-1},dist:[{x:17,y:29,k:'heal',o:p},{x:23,y:29,k:'supply',o:p},{x:20,y:30,k:'heal',o:al}]},{night:1});}},
 28:{name:'Berry Fields',wake:5,
   intro:['BERRY FIELDS','A farm, fenced into three fields. The farmer\'s gates are locked, and each one opens when a <b style="display:inline;color:#ffd23f">BOULDER</b> stops on its glowing plate. Boulders roll until something stops them, then set like stone. Stopped one in the wrong place? Dig or bomb it away and roll again. A Workshop in every field refills your boulders.<br><br>First: roll a boulder NORTH so it stops on the blue plate.'],
@@ -4770,7 +4771,7 @@ var KLV={
     const tr=kTr(M,R,[[21,19,100],[30,19,100],[21,23,100],[30,23,100],[12,12,75],[38,13,75],[13,28,75],[38,28,75],[8,33,50],[41,8,50],[3,20,50],[46,20,50]],u);
     const mons=kMons(M,R,[['arc',7,7,{post:1}],['arc',42,7,{post:1}],['arc',7,34,{post:1}],['arc',42,34,{post:1}],['grd',25,30],['grd',25,12],['grd',12,21],['grd',38,21],['grd',23,3],['grd',27,3],
       ['thg',22,20,{skin:'town'}],['thg',28,22,{skin:'town'}],['thg',14,27,{skin:'town'}],['thg',36,13,{skin:'town'}],['arc',25,23],['arc',18,12],['arc',33,28],['arc',12,18],['arc',38,24],['grd',18,30],['grd',33,12],['thg',36,27,{skin:'town'}]],u);
-    const p=cImp(sx,sy,0,-1,KK('lightning_strike',8)),al=kAllyNew(24,39);
+    const p=cImp(sx,sy,0,-1,KK('pebble_toss',10)),al=kAllyNew(24,39);
     kStart(29,M,p,{tr,bank:1,mons,ps:[al],exit:{x:25,y:0,dx:0,dy:-1},dist:[{x:23,y:39,k:'heal',o:p},{x:27,y:39,k:'supply',o:p},{x:25,y:40,k:'heal',o:al}]},{});}},
 30:{name:'The Marshal',
   intro:['BOSS: THE MARSHAL','The town square. The King\'s Marshal keeps an imp locked in a cage here, and he does not want any more imps in HIS town. Your friend fights beside you.<br><br>The Marshal is the best shot in the Kingdom. He fires <b style="display:inline;color:#ff8a6b">fans of 3 bolts</b> (5 when he is hurt) and lobs bombs. Watch for the red lines and hide behind houses. He runs from YOUR bombs too, and archers and deputies back him up. Your Hatchery and Workshop are behind you.'],
@@ -4784,7 +4785,7 @@ var KLV={
     for(let x=1;x<=31;x++){if(x==16)continue;cSet(M,x,23,2);M.road[23][x]=0;if(x%3==0)M.ber.add(x+',23');}
     const cg={x:16,y:12};for(const[dx,dy]of DIRS8){cSet(M,cg.x+dx,cg.y+dy,3);M.hp[cg.y+dy][cg.x+dx]=99999;}M.dec.push({k:'cage',x:cg.x,y:cg.y,inside:1});
     const tr=cTr(M,[[4,6,100],[28,6,100],[4,21,100],[28,21,100],[10,20,75],[22,20,75]]);
-    const p=cImp(16,27,0,-1,KK('lightning_strike',8,'lava_trap',3)),al=kAllyNew(15,27);
+    const p=cImp(16,27,0,-1,KK('pebble_toss',10,'lava_trap',3)),al=kAllyNew(15,27);
     kStart(30,M,p,{tr,bank:1,mons:[],ps:[al],dist:[{x:13,y:28,k:'heal',o:p},{x:19,y:28,k:'supply',o:p},{x:16,y:29,k:'heal',o:al}]},{});
     G.kcage=G.kdec.find(d=>d.k=='cage');const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n,cn=me=='Skrrt'?'Swoop':'Skrrt',si=CHARS.findIndex(q=>q.n==cn);
     if(si>=0){CHR[7]=si;BODY[7]=CHARS[si].body;NAMES[7]=cn;cChrSwap=1;try{IMP[7]=mkImpIcon(7);}catch(e){}}},
@@ -4825,8 +4826,8 @@ var KLV={
     const mons=[cMon('grd',4,9,{sleep:0,route:[[3,9],[26,10]],kview:4}),cMon('grd',30,16,{sleep:1}),cMon('grd',11,15,{sleep:1})];
     kStart(31,M,p,{tr,bank:1,mons,ps:[al],dist:[{x:26,y:6,k:'heal',o:p},{x:9,y:15,k:'supply',o:p},{x:27,y:6,k:'heal',o:al}]},{night:1,amb:.72,gates,levers,ally:'Skrrt'});
     cSet(G,33,16,0);G.grid[16][33]=0;G.mc[16][33]=0;G.exit=null;G.kExit={x:33,y:16};
-    G.kdec.find(d=>d.k=='chest').on=q=>{q.sel.main='lightning_strike';q.ammo.lightning_strike=6;q.load.lightning_strike=6;q.carry.lightning_strike=0;G.cp.kgear=1;note(q.x,q.y,'GEAR BACK!','#7dffa8');try{cArmGive(q);if(q.cArm&&!G.dist.some(d=>d.k=='armoury'))cArmPlace(q,10,14);}catch(e){}
-      setTimedHold('main','YOUR GEAR!','You got your <b style="display:inline;color:#7dd3ff">Lightning Strike</b> back! The Workshop in this room refills it.<br><br>You also found the <b style="display:inline;color:#ff8a7a">ARMOURY</b>, right beside the chest. Stand on it and press the switch key (bomb / slap) to swap to one of your own loadouts. From now on, an Armoury waits at the start of most levels.');};},
+    G.kdec.find(d=>d.k=='chest').on=q=>{q.sel.main='pebble_toss';q.ammo.pebble_toss=10;q.load.pebble_toss=10;q.carry.pebble_toss=0;G.cp.kgear=1;note(q.x,q.y,'GEAR BACK!','#7dffa8');try{cArmGive(q);if(q.cArm&&!G.dist.some(d=>d.k=='armoury'))cArmPlace(q,10,14);}catch(e){}
+      setTimedHold('main','YOUR GEAR!','You got your <b style="display:inline;color:#7dd3ff">Pebble Toss</b> back! The Workshop in this room refills it.<br><br>You also found the <b style="display:inline;color:#ff8a7a">ARMOURY</b>, right beside the chest. Stand on it and press the switch key (bomb / slap) to swap to one of your own loadouts. From now on, an Armoury waits at the start of most levels.');};},
   logic(p,c){
     if(!c.lt&&p.y<=2){c.lt=1;c.q=[['you','A crawlspace! Hee hee. Nobody ever checks the crawlspace.']];}
     if(!c.lv&&p.x>=26&&p.y<=6){c.lv=1;c.q=[['tip',['THE LEVER ROOM','Slap a lever (or walk into it) to flip it. Each lever flips <b style="display:inline">two</b> of the three gates: <b style="display:inline;color:#7dffa8">Skrrt\'s cell</b>, the <b style="display:inline;color:#ff9a3c">gear room</b> and the <b style="display:inline;color:#9b6bff">exit door</b>. Watch which gates move! Get your gear, free Skrrt, and leave with the exit door open.']]];}
@@ -4907,7 +4908,7 @@ var KLV={
     M.dec.push({k:'banner',x:8,y:2,c:'#8a1f1f'},{k:'banner',x:22,y:2,c:'#8a1f1f'},{k:'rack',x:5,y:2},{k:'rack',x:25,y:2},{k:'banner',x:13,y:21,c:'#8a1f1f'},{k:'banner',x:17,y:21,c:'#8a1f1f'});
     const tr=cTr(M,[[3,4,100],[27,4,100],[3,19,100],[27,19,100],[15,4,100]]);
     const b=cMon('wdn',15,8,{sleep:1,home:[15,8]});
-    const p=cImp(15,24,0,-1,KK('lightning_strike',8,'lava_trap',3)),al=kAllyNew(14,24);
+    const p=cImp(15,24,0,-1,KK('pebble_toss',10,'lava_trap',3)),al=kAllyNew(14,24);
     kStart(35,M,p,{tr,bank:1,mons:[b],ps:[al],dist:[{x:12,y:25,k:'heal',o:p},{x:18,y:25,k:'supply',o:p},{x:15,y:26,k:'heal',o:al}]},{night:1,amb:.6,ally:'Skrrt'});G.kboss=b;KHUM.wdn.sp=2.3;
     kSpikes([[[4,9],[5,9],[6,9],[7,9],[8,9],[9,9],[21,9],[22,9],[23,9],[24,9],[25,9],[26,9]],[[15,11],[15,12],[15,13],[15,14],[15,15],[15,16],[15,17],[3,13],[4,13],[26,13],[27,13]],
       [[8,14],[9,14],[10,14],[11,14],[12,14],[13,14],[17,14],[18,14],[19,14],[20,14],[21,14],[22,14]],[[12,5],[13,5],[14,5],[15,5],[16,5],[17,5],[18,5],[9,18],[10,18],[20,18],[21,18]]]);},
@@ -5134,7 +5135,7 @@ function kTick2(dt){kOrbs(dt);
 Object.assign(KMT,{wlf:['WOLVES','Wolves are fast and hunt in packs: one howls and the rest come running. <b style="display:inline;color:#ff9a3c">Wolves fear fire.</b> They will not follow you into the light of a campfire.'],
   hnt:['HUNTERS','Hunters shoot crossbow bolts from far away: watch for the <b style="display:inline;color:#ff8a6b">red aiming line</b> and step out of it. Hide behind trees and rocks.'],
   trn:['TREANTS','That tree is ALIVE! Treants are slow but tough, and they hit hard. When the ground <b style="display:inline;color:#d9a66a">cracks</b> and roots creep in under you, move: they are about to burst up and grab you.'],
-  wsp:['WILL-O\'-WISPS','Pretty lights... that float over water and shrubs, drift up to you, flare, and BURST. Slap or zap them from a distance, or run before they pop.'],
+  wsp:['WILL-O\'-WISPS','Pretty lights... that float over water and shrubs, drift up to you, flare, and BURST. Slap them, or hit them with pebbles from a distance, or run before they pop.'],
   tod:['TOAD WARRIORS','Toads swim through the murky water that slows you down. Their sticky <b style="display:inline;color:#e86a8a">tongue reaches 2 tiles</b> in a straight line.'],
   tsh:['TOAD SHAMANS','Shamans spit glowing green slime. It flies like an arrow: get behind something solid.']});
 Object.assign(CSPK,{hunter:['HUNTER','#5a4a2a'],witch:['THE WITCH','#6a3a8a'],chief:['TOAD CHIEF','#3f7a2e']});
@@ -5182,7 +5183,7 @@ Object.assign(KLV,{
     for(const t of tr)if(!M.road[t.y][t.x])kRing(M,t.x,t.y,.4,r);
     const W_=(x,y,o)=>['wlf',x,y,o];
     const mons=kMons(M,R,[W_(15,30),W_(16,31),W_(14,29),W_(28,26),W_(29,27),W_(27,27),W_(8,16),W_(9,17),W_(7,15),W_(25,17),W_(26,18),W_(33,13),W_(34,12),W_(22,7,{alpha:1,hp:70,max:70,dmg:11}),W_(21,9),W_(23,9)],u);
-    const p=cImp(sx,sy,0,-1,KK('lightning_strike',8,'lava_trap',4)),al=kAllyNew(20,35);
+    const p=cImp(sx,sy,0,-1,KK('pebble_toss',10,'lava_trap',4)),al=kAllyNew(20,35);
     kStart(37,M,p,{tr,bank:1,mons,ps:[al],exit:{x:20,y:0,dx:0,dy:-1},dist:[{x:18,y:35,k:'heal',o:p},{x:24,y:35,k:'supply',o:p},{x:21,y:36,k:'heal',o:al},{x:17,y:14,k:'heal',o:p}]},{night:1,amb:.82,ally:'Skrrt'});G.kwood=1;}},
 38:{name:'Hunters\' Camp',
   intro:['HUNTERS\' CAMP','The hunters\' camp. They hunt anything with fur, tusks... or horns. Their crossbows reach far, and they hide <b style="display:inline;color:#cfd4dc">BEAR TRAPS</b> in the grass around their camp.<br><br>A trap glints in the light, and you can see it clearly once you are close. Step in one and it bites for 20 and holds you still.'],
@@ -5225,7 +5226,7 @@ Object.assign(KLV,{
     const tr=cTr(M,[[10,13,75],[30,13,75],[12,25,75],[28,25,75],[20,10,100],[14,19,50],[26,19,50],[20,2,100]]);
     const tp=[];for(let k=0;k<5;k++){if(k==2)continue;const a=-Math.PI/2+(k+.5)*Math.PI*2/5;tp.push(['trn',Math.round(cx+Math.cos(a)*9.6),Math.round(cy+Math.sin(a)*8.6)]);}
     const R=kFlood(M,20,31),mons=kMons(M,R,tp,new Set(['20,31']));
-    const p=cImp(20,31,0,-1,KK('lightning_strike',8,'lava_trap',3));
+    const p=cImp(20,31,0,-1,KK('pebble_toss',10,'lava_trap',3));
     kStart(39,M,p,{tr,bank:1,mons,exit:{x:20,y:0,dx:0,dy:-1},dist:[{x:19,y:31,k:'heal',o:p},{x:21,y:31,k:'supply',o:p}]},{amb:.42,gates,levers:runes});G.kwood=1;
     for(const l of runes)l.fn=kRune;},
   logic(p,c){if(!c.ropen&&G.klev.every(l=>l.on)){c.ropen=1;kOpenGates('R');evBanner('THE THORNS PART!','The way north is open','#7dffa8');for(const m of G.mons)if(m.k=='trn'&&m.alive&&m.sleep)m.sleep=0;
@@ -5243,7 +5244,7 @@ Object.assign(KLV,{
     kShrubs(M,r,8,[3,3,30,22],[.8,1.4],.4,(x,y)=>Math.hypot((x-16.5)/1.3,y-14)<6);kOpen(M,13,24,19,28);
     const R=kFlood(M,16,26),tr=kTr(M,R,[[4,4,100],[29,4,100],[4,22,100],[29,22,100],[16,4,75],[12,21,50]],new Set(['16,26']));
     const b=cMon('brb',16,7,{sleep:1,home:[16,9],kview:15});
-    const p=cImp(16,26,0,-1,KK('lightning_strike',10,'lava_trap',4)),al=kAllyNew(15,26);
+    const p=cImp(16,26,0,-1,KK('pebble_toss',10,'lava_trap',4)),al=kAllyNew(15,26);
     kStart(40,M,p,{tr,bank:1,mons:[b],ps:[al],dist:[{x:13,y:27,k:'heal',o:p},{x:19,y:27,k:'supply',o:p},{x:16,y:28,k:'heal',o:al}]},{ally:'Skrrt'});G.kwood=1;G.kboss=b;},
   logic(p,c){const b=G.kboss;
     if(b.sleep&&p.y<=21){b.sleep=0;b.alert=1;c.kf=1;c.q=[['ally','That\'s not a pig. That\'s a HILL. With TEETH.'],['you','The hunters were after THIS?'],['ally','No wonder they gave up and hunted imps instead!']];}
@@ -5268,7 +5269,7 @@ Object.assign(KLV,{
     const R=kFlood(M,sx,sy),u=new Set([sx+','+sy]);
     const tr=kTr(M,R,[[8,4,50],[9,21,50],[16,13,75],[20,3,75],[26,22,75],[28,5,100],[36,19,100],[40,4,100],[43,16,100]],u);
     const mons=kMons(M,R,[['tod',14,10],['tod',19,13],['tsh',25,10],['tod',28,19],['tod',33,13],['tsh',38,6],['tod',40,15],['tod',43,9]],u);
-    const p=cImp(sx,sy,1,0,KK('lightning_strike',8,'lava_trap',4));
+    const p=cImp(sx,sy,1,0,KK('pebble_toss',10,'lava_trap',4));
     kStart(41,M,p,{tr,bank:1,mons,exit:{x:47,y:12},dist:[{x:2,y:11,k:'heal',o:p},{x:2,y:15,k:'supply',o:p}]},{});G.kswp=1;}},
 42:{name:'Will-o\'-Wisps',wake:7,
   intro:['WILL-O\'-WISPS','Night over the swamp. Pretty little <b style="display:inline;color:#9fffcf">lights</b> float above the water... and they are NOT friendly. A wisp drifts up to you, flares, then BURSTS. Lanterns mark the dry path north.<br><br>Skrrt is with you. Pop the wisps from a distance!'],
@@ -5285,7 +5286,7 @@ Object.assign(KLV,{
     const tr=kTr(M,R,[[8,29,75],[34,28,75],[6,18,75],[33,20,100],[9,8,100],[34,5,100],[22,22,75],[16,10,75],[29,16,50]],u);
     const mons=kMons(M,R,[['tod',10,26],['tsh',30,24],['tod',22,9],['tod',31,13]],u);
     const ws=[];for(let t=0;t<900&&ws.length<12;t++){const x=4+Math.floor(r()*34),y=4+Math.floor(r()*27);if(!M.water[y][x]||M.grid[y][x]!==0||Math.hypot(x-sx,y-sy)<8||ws.some(m=>Math.abs(m.x-x)+Math.abs(m.y-y)<4))continue;ws.push(cMon('wsp',x,y,{sleep:1,home:[x,y]}));}
-    const p=cImp(sx,sy,0,-1,KK('lightning_strike',8,'lava_trap',4)),al=kAllyNew(20,33);
+    const p=cImp(sx,sy,0,-1,KK('pebble_toss',10,'lava_trap',4)),al=kAllyNew(20,33);
     kStart(42,M,p,{tr,bank:1,mons:mons.concat(ws),ps:[al],exit:{x:20,y:0,dx:0,dy:-1},dist:[{x:19,y:33,k:'heal',o:p},{x:23,y:33,k:'supply',o:p},{x:21,y:34,k:'heal',o:al}]},{night:1,amb:.86,ally:'Skrrt'});G.kswp=1;}},
 43:{name:'Toad Village',
   intro:['TOAD VILLAGE','A whole village of toad folk, with huts on stilts around a big pond. They do not like visitors. Their <b style="display:inline;color:#3f7a2e">Toad Chief</b> sits by the pond, and the witch\'s path starts past the village.<br><br>Toads swim. You... wade, slowly. Fight on dry land when you can!'],
@@ -5305,7 +5306,7 @@ Object.assign(KLV,{
     const tr=kTr(M,R,[[10,12,75],[13,27,75],[35,27,75],[39,12,75],[18,8,100],[31,7,100],[8,20,75],[38,21,75],[4,6,50],[42,5,50],[23,3,100]],u);
     const mons=kMons(M,R,[['tod',11,20],['tod',14,25],['tod',32,24],['tod',35,17],['tod',12,12],['tod',33,11],['tsh',17,8],['tsh',29,8],['tsh',23,27],['tod',22,7],['tod',26,7]],u);
     const ch=cMon('tch',23,9,{sleep:1,home:[23,9],kview:11});mons.push(ch);
-    const p=cImp(sx,sy,0,-1,KK('lightning_strike',8,'lava_trap',4)),al=kAllyNew(22,35);
+    const p=cImp(sx,sy,0,-1,KK('pebble_toss',10,'lava_trap',4)),al=kAllyNew(22,35);
     kStart(43,M,p,{tr,bank:1,mons,ps:[al],exit:{x:23,y:0,dx:0,dy:-1},dist:[{x:20,y:35,k:'heal',o:p},{x:26,y:35,k:'supply',o:p},{x:23,y:36,k:'heal',o:al}]},{ally:'Skrrt'});G.kswp=1;G.kboss=ch;},
   logic(p,c){const ch=G.kboss;
     if(!c.cs&&!ch.sleep){c.cs=1;c.q=[['chief','CROOOAK! Dry-skins! In MY village?!'],['you','We\'re just passing through! Looking for the witch!'],['chief','The witch?! Then you are HER spies! Warriors... GET THEM!'],()=>{for(const m of G.mons)if(m.alive&&m.sleep)m.sleep=0;}];}
@@ -5335,7 +5336,7 @@ Object.assign(KLV,{
     const tr=kTr(M,R,[[14,40,50],[36,34,75],[44,40,75],[24,28,75],[10,23,75],[40,23,100],[18,12,75],[30,17,100],[42,14,100],[6,3,75],[14,5,100],[40,4,100]],u);
     const mons=kMons(M,R,[['tod',20,38],['tod',38,36],['tsh',38,25],['tod',16,27],['trn',24,14],['tod',34,15],['tod',12,4],['tsh',38,5]],u);
     const ws=[[30,35],[18,25],[42,22],[28,12],[40,16],[18,5]].map(([x,y])=>{const[a,b]=kSpot(M,R,x,y,true,u);return cMon('wsp',a,b,{sleep:1,home:[a,b]});});
-    const p=cImp(3,38,1,0,KK('lightning_strike',8,'lava_trap',4));
+    const p=cImp(3,38,1,0,KK('pebble_toss',10,'lava_trap',4));
     kStart(44,M,p,{tr,bank:1,mons:mons.concat(ws),exit:{x:30,y:0,dx:0,dy:-1},dist:[{x:3,y:36,k:'heal',o:p},{x:3,y:40,k:'supply',o:p},{x:7,y:15,k:'heal',o:p},{x:7,y:17,k:'supply',o:p}]},{amb:.55,gates,levers:lv});G.kswp=1;
     for(const l of G.klev)l.fn=q=>{if(q.on)return;q.on=1;kOpenGates(q.c);note(q.x,q.y,'CLUNK!','#ffd23f');try{sfx('stone',q.x,q.y,true);}catch(e){}};},
   logic(p,c){for(const k of['A','B','C']){if(c['g'+k])continue;const l=G.klev.find(q=>q.c==k);if(l&&l.on){c['g'+k]=1;
@@ -5354,7 +5355,7 @@ Object.assign(KLV,{
     for(const[x,y]of[[4,5],[28,5],[4,24],[28,24]])kFireAt(M,x,y,'braz',4);
     const tr=cTr(M,[[3,3,100],[29,3,100],[3,26,75],[29,26,75],[16,9,100]]);
     const b=cMon('wtc',16,8,{sleep:1,home:[16,9],kview:14});
-    const p=cImp(16,26,0,-1,KK('lightning_strike',10,'lava_trap',4)),al=kAllyNew(15,26);
+    const p=cImp(16,26,0,-1,KK('pebble_toss',10,'lava_trap',4)),al=kAllyNew(15,26);
     kStart(45,M,p,{tr,bank:1,mons:[b],ps:[al],dist:[{x:13,y:27,k:'heal',o:p},{x:19,y:27,k:'supply',o:p},{x:16,y:27,k:'heal',o:al}]},{amb:.5,ally:'Skrrt'});G.kswp=1;G.kboss=b;},
   logic(p,c){const b=G.kboss;
     if(b.sleep&&p.y<=21){b.sleep=0;b.alert=1;c.kf=1;c.q=[['witch','Visitors! Oh, how lovely. Three little imps... that\'s SIX little imp ears!'],['you','We came to BUY magic! We have gold! Lots of gold!'],['witch','Gold? Pah! My new potion needs IMP EARS, dearie.'],['ally','I LIKE my ears! They\'re attached to my HEAD!'],['witch','Then hold STILL!']];}
@@ -5599,7 +5600,7 @@ function kRoadTile(g,x,y,FT){const R=G.kroad,me=!!R[y][x],rd=(a,b)=>(b<0||b>=H||
 var CUNL_ONLINE=false;
 /* 5 zones of 25 levels: Dirt Caves 1-25, The Kingdom 26-50, Crystal Deep 51-75, Lava Forge 76-100, The Abyss 101-125.
    Dirt Caves unlocks a weapon every 5 levels from 10; each later zone unlocks 2 weapons (its levels 10 and 20) and an imp at its end. Sett is last. */
-const CUNL={w:{boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,stalactite_rain:30,call_to_arms:35,charge:40,disease:45,fungal_spores:50,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
+const CUNL={w:{pebble_toss:4,boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,stalactite_rain:30,call_to_arms:35,charge:40,disease:45,fungal_spores:50,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
   c:{Swoop:15,Skrrt:30,Panzer:50,Galvic:75,Grudge:90,Glutt:100,Sett:125}};
 /* new players start with Diggler only. Skrrt and Glutt were added to the locks later: a save that already has one of them picked keeps it */
 /* signed in: the campaign runs on the server and the account holds its progress. Only accounts made after that (newc) earn imps and weapons through it */
@@ -5611,7 +5612,7 @@ function cunlGrand(){if(acctOn())return{w:{},c:{},old:SRV.prof&&SRV.prof.newc?0:
   try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},lo=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);if((S.camp&&S.camp.done&&Object.keys(S.camp.done).length)||Object.keys(inv).some(k=>(inv[k]|0)>0)||Object.keys(cap).some(k=>(cap[k]|0)>0)||lo.some(s=>s&&(s.main||s.sec)))g.old=1;}catch(e){}
   g.v2=1;g.v3=1;S.cgf=g;try{save();}catch(e){}return g;}
 /* weapons the Dirt Caves (levels 1-25) never use or unlock are 'Coming soon' for NEW players only: a save that already had progress (cgf.old) keeps them all */
-const CAMP_W=new Set(['lightning_strike','boulder','cave_in','lava_trap','quake_stomp','stalactite_rain','call_to_arms','charge','fungal_spores','disease']);
+const CAMP_W=new Set(['lightning_strike','pebble_toss','boulder','cave_in','lava_trap','quake_stomp','stalactite_rain','call_to_arms','charge','fungal_spores','disease']);
 function wSoon(k){const w=WEAPONS.find(x=>x.k==k);return !!w&&(w.t=='main'||w.t=='sec')&&!CAMP_W.has(k)&&k!='minion'&&cunlOn()&&!cunlGrand().old;}
 /* Minion unlocks when the first zone (Dirt Caves, levels 1-25) is complete with all 3 stars on every level, new players only. minStars counts only those stars */
 const MINION_STARS=75,campStarTot=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(const k in s)n+=s[k]|0;return n;},minStars=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(let l=1;l<=25;l++)n+=Math.min(3,s[l]|0);return n;};
@@ -5939,6 +5940,31 @@ function xPool(x0,y0,o,dur){nwInit();G.lpool=G.lpool||[];
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=x0+dx,y=y0+dy;if(!nwOpen(x,y)||xLair(x,y)||G.lpool.some(q=>q.x==x&&q.y==y))continue;G.lpool.push({x,y,t:dur,t0:dur,s:Math.random()*9});G.fl.push({x,y,t:dur,o,d:20,nv:1});}
   sfx('boom',x0,y0,true);}
 Object.assign(NEWW,{stalactite_rain:xStalac,bone_spear:xBone,gargoyle_gaze:xGaze,wyrm_fang:xFang,rotten_egg:xEgg,fungal_spores:xSpore,tar_pit:xTar,banshee_wail:xWail,soul_chain:xChain,magma_maw:xMaw});
+/* ======== § PEBBLE TOSS (2026-12-15): a small stone, a third of a boulder, thrown the way you face at boulder speed (one tile every .15 s).
+   It flies up to 5 tiles and hits the first enemy for 25 (through a short hidden flame, so creatures, NPCs, bosses and imps all take it the usual way).
+   It never becomes a rock tile and never goes through anyone: a wall, block, bomb, boulder or your ally just stops it. 1.25 s cooldown ======== */
+CD.pebble_toss=1.25;CAP.pebble_toss=10;
+function pebToss(p){if(p.ug||!(p.fx||p.fy))return false;const a=p.x+p.fx,b=p.y+p.fy;
+  if(a<0||b<0||a>=W||b>=H||G.grid[b][a]>=1||bombAt(a,b)||G.prj.some(r=>r.x==a&&r.y==b)||(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy)))return false;
+  G.peb=G.peb||[];G.peb.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,n:5,s:0});try{sfx('stone',p.x,p.y,false);}catch(e){}return true;}
+function pebEnd(r,hitIt){G.peb=G.peb.filter(q=>q!==r);try{for(let i=0;i<(hitIt?6:3);i++)if(DUST.length<150)DUST.push({x:r.x+.5+(Math.random()-.5)*.5,y:r.y+.5+(Math.random()-.5)*.5,t:performance.now(),life:400,r:4,a:.5,c:'170,160,150'});}catch(e){}}
+function pebTick(dt){for(const r of G.peb.slice()){r.cd-=dt;if(r.cd>0)continue;
+  if(r.n<=0){pebEnd(r,0);continue;}
+  const a=r.x+r.dx,b=r.y+r.dy;
+  if(a<0||b<0||a>=W||b>=H||G.grid[b][a]>=1||bombAt(a,b)||G.prj.some(q=>q.x==a&&q.y==b)||(r.dx&&r.dy&&!diagOK(r.x,r.y,r.dx,r.dy))){pebEnd(r,0);try{sfx('stone',r.x,r.y,false);}catch(e){}continue;}
+  const f=chargeFoe(r.o,a,b);
+  if(f===1){r.x=a;r.y=b;/* a creature or NPC takes it straight away, even asleep (it wakes up); anything else through the hidden flame */const cm=(G.mons||[]).find(m=>m.alive&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up'));if(cm){cm.sleep=0;monHurt(cm,25,r.o,0);}else G.fl.push({x:a,y:b,t:.2,o:r.o,d:25,nv:1});note(a,b,'-25','#e8dccb');try{sfx('stone',a,b,true);}catch(e){}pebEnd(r,1);continue;}
+  if(f===0){pebEnd(r,0);continue;}
+  r.x=a;r.y=b;r.n--;r.s++;r.cd=.15;}}
+{const _u=update;update=function(dt){_u.apply(this,arguments);if(G&&G.peb&&G.peb.length&&!G.over)pebTick(dt);};}
+NEWW.pebble_toss=pebToss;
+/* drawn between tiles, with a little toss arc */
+function pebDraw(){for(const r of G.peb||[]){if(!vs(r.x,r.y))continue;const u=Math.max(0,Math.min(1,1-r.cd/.15)),k=r.cd>0?u:1,
+  X=(r.x-r.dx*(1-k))*T+20,Y=(r.y-r.dy*(1-k))*T+20,s=(r.s-1+k)/5,lift=Math.sin(Math.max(0,Math.min(1,s))*Math.PI)*10;
+  ell(X,Y+6,5,2.5,'rgba(0,0,0,.35)');ell(X,Y-lift,4.6,4.3,'#6e6a66');ell(X-1.3,Y-lift-1.4,1.8,1.4,'#a39d95');}}
+ICD.pebble_toss=c=>{for(const[x,y,r]of[[14,32,7],[26,22,5.5],[35,13,4.5]]){Ec(c,x,y,r,r*.9,'#6e6a66');Ec(c,x-r*.3,y-r*.35,r*.4,r*.3,'#a39d95');}
+  c.strokeStyle='rgba(230,220,200,.55)';c.lineWidth=1.5;c.setLineDash([2,3]);c.beginPath();c.moveTo(8,40);c.quadraticCurveTo(20,14,42,8);c.stroke();c.setLineDash([]);};
+
 function xEnemy(o,x,y,R){let b=null,bd=1e9;for(const v of G.ps){if(v===o||!v.alive||v.ug)continue;const d=Math.abs(v.x-x)+Math.abs(v.y-y);if(d<bd&&d<=R){bd=d;b=v;}}return b;}
 function xUpdate(dt){if(!G||G.over)return;const X=xInit();
   for(const p of G.ps){for(const k of['rev','mute','tar','stat'])if(p[k]>0)p[k]=p.alive?Math.max(0,p[k]-dt):0;}
