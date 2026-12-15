@@ -5666,7 +5666,7 @@ function cAutoEquip(lv){const a=CAUTO[lv];if(!a||acctOn())return;try{const lo=lo
 var CUNL_ONLINE=false;
 /* 5 zones of 25 levels: Dirt Caves 1-25, The Kingdom 26-50, Crystal Deep 51-75, Lava Forge 76-100, The Abyss 101-125.
    Dirt Caves unlocks a weapon every 5 levels from 10; each later zone unlocks 2 weapons (its levels 10 and 20) and an imp at its end (Panzer is the exception: level 60, mid Crystal Deep, so the King at 50 only gives Fungal Spores). Sett is last. */
-const CUNL={w:{pebble_toss:4,boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,stalactite_rain:30,call_to_arms:35,charge:40,disease:45,fungal_spores:50,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
+const CUNL={w:{pebble_toss:4,boulder:10,lava_trap:15,cave_in:20,quake_stomp:25,stalactite_rain:30,call_to_arms:35,charge:40,disease:45,word_of_power:50,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
   c:{Swoop:15,Skrrt:30,Panzer:60,Galvic:75,Grudge:90,Glutt:100,Sett:125}};
 /* new players start with Diggler only. Skrrt and Glutt were added to the locks later: a save that already has one of them picked keeps it */
 /* signed in: the campaign runs on the server and the account holds its progress. Only accounts made after that (newc) earn imps and weapons through it */
@@ -5678,7 +5678,7 @@ function cunlGrand(){if(acctOn())return{w:{},c:{},old:SRV.prof&&SRV.prof.newc?0:
   try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},lo=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);if((S.camp&&S.camp.done&&Object.keys(S.camp.done).length)||Object.keys(inv).some(k=>(inv[k]|0)>0)||Object.keys(cap).some(k=>(cap[k]|0)>0)||lo.some(s=>s&&(s.main||s.sec)))g.old=1;}catch(e){}
   g.v2=1;g.v3=1;S.cgf=g;try{save();}catch(e){}return g;}
 /* weapons the Dirt Caves (levels 1-25) never use or unlock are 'Coming soon' for NEW players only: a save that already had progress (cgf.old) keeps them all */
-const CAMP_W=new Set(['lightning_strike','pebble_toss','boulder','cave_in','lava_trap','quake_stomp','stalactite_rain','call_to_arms','charge','fungal_spores','disease']);
+const CAMP_W=new Set(['lightning_strike','pebble_toss','boulder','cave_in','lava_trap','quake_stomp','stalactite_rain','call_to_arms','charge','word_of_power','disease']);
 function wSoon(k){const w=WEAPONS.find(x=>x.k==k);return !!w&&(w.t=='main'||w.t=='sec')&&!CAMP_W.has(k)&&k!='minion'&&cunlOn()&&!cunlGrand().old;}
 /* Minion unlocks when the first zone (Dirt Caves, levels 1-25) is complete with all 3 stars on every level, new players only. minStars counts only those stars */
 const MINION_STARS=75,campStarTot=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(const k in s)n+=s[k]|0;return n;},minStars=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(let l=1;l<=25;l++)n+=Math.min(3,s[l]|0);return n;};
@@ -5717,7 +5717,7 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 Object.assign(MON,{rdr:{hp:70,rw:0,xp:5,nm:'Rider'},kng:{hp:100,rw:0,xp:5,nm:'Shield Knight'},cpt:{hp:380,rw:0,xp:10,nm:'Captain of the Guard'},cat:{hp:160,rw:0,xp:5,nm:'Catapult'},kin:{hp:1300,rw:0,xp:10,nm:'The King'}});
 Object.assign(KHUM,{rdr:{melee:1,reach:1,dmg:12,wu:.35,cd:1.1,sp:3.0,verb:'Hoof',bar:50},kng:{melee:1,reach:1,dmg:16,wu:.5,cd:1.4,sp:1.7,verb:'Mace',bar:46},
   cpt:{melee:1,reach:2,dmg:18,wu:.45,cd:1.3,sp:2.1,verb:'Halberd',bar:50},cat:{melee:0,range:18,dmg:0,wu:9,cd:9,sp:0,verb:'Boulder',bar:44},
-  kin:{melee:1,reach:1,dmg:26,wu:.5,cd:1.25,sp:2.0,verb:'Greatsword',boss:1,bar:96}});
+  kin:{melee:1,reach:2,dmg:26,wu:.5,cd:1.25,sp:4.0,verb:'Greatsword',boss:1,bar:96}});
 KDODGE.add('cpt');
 Object.assign(CSPK,{king:['THE KING','#7a2a8a']});
 {const _sa=cSpeakerAt;cSpeakerAt=function(who){if(G&&G.kz&&G.camp>=46&&(who=='king'||who=='captain')){const b=G.kboss;if(b)return{x:b.rx===undefined?b.x:b.rx,y:b.ry===undefined?b.y:b.ry};return{x:W>>1,y:5};}return _sa.apply(this,arguments);};}
@@ -5726,7 +5726,7 @@ Object.assign(KMT,{rdr:['RIDERS','The King\'s riders <b style="display:inline;co
   cat:['CATAPULTS','Catapults lob boulders from far away. A <b style="display:inline;color:#ff8a6b">red circle</b> shows where each boulder will land: get out of it! Walk up and wreck the catapult with bombs.']});
 
 /* ---- charging (riders and the King): a wind-up with a red line, then a straight run that stops at anything in the way ---- */
-const KCH={rdr:{sp:9,dur:1.3,wind:.75,dmg:18,stun:1.8,cd:4,min:3,max:9,cry:'CHARGE!',verb:'Lance'},kin:{sp:11,dur:1.1,wind:.8,dmg:25,stun:2.2,cd:5.5,cdLow:3.8,min:4,max:10,cry:'FOR THE CROWN!',verb:'Charge'}};
+const KCH={rdr:{sp:9,dur:1.3,wind:.75,dmg:18,stun:1.8,cd:4,min:3,max:9,cry:'CHARGE!',verb:'Lance'},kin:{sp:22,dur:.55,wind:.8,dmg:25,stun:2.2,cd:5.5,cdLow:3.8,min:4,max:10,cry:'FOR THE CROWN!',verb:'Charge'}};
 function kChBlocked(tx,ty){return tx<=0||ty<=0||tx>=W-1||ty>=H-1||G.grid[ty][tx]!==0||G.water[ty][tx]||bombAt(tx,ty);}
 function kChStop(m,t,txt){m.cg=null;m.stn=t;note(m.x,m.y,txt,t>1?'#ffd23f':'#cfc6be');try{sfx(t>1?'boom':'stone',m.x,m.y,true);}catch(e){}kPuff(m.px,m.py,'170,150,120');}
 function kChRun(m,dt,P){
@@ -5799,7 +5799,7 @@ KAI.kin=function(m,tg,td,dt){const low=m.hp<m.max*.5;
 
 /* ---- drawing ---- */
 Object.assign(KBEAST,{
-  rdr(m,fl,sw){const C=c=>fl?'#fff':c,run=m.cg=='run'?1:0,gal=sw*(1+run),tm=performance.now()/1000;kChLine(m);ell(0,11,17,5,'rgba(0,0,0,.4)');if(m.fx<0)g.scale(-1,1);
+  rdr(m,fl,sw){const C=c=>fl?'#fff':c,run=m.cg=='run'?1:0,gal=sw*(1+run),tm=performance.now()/1000;kChLine(m);g.translate(0,-10);g.scale(2,2);/* riders are drawn twice as big */ell(0,11,17,5,'rgba(0,0,0,.4)');if(m.fx<0)g.scale(-1,1);
     for(const[x,ph]of[[-11,0],[-7,1],[7,1],[11,0]]){g.save();g.translate(x,-2);g.rotate((ph?gal:-gal)*.6);g.fillStyle=C('#4a2e16');g.fillRect(-1.6,0,3.2,12);g.fillStyle=C('#1a1008');g.fillRect(-1.8,10,3.6,2.5);g.restore();}
     g.translate(0,-Math.abs(sw)*(1+run));
     g.strokeStyle=C('#2a1a0c');g.lineWidth=3;g.beginPath();g.moveTo(-14,-8);g.quadraticCurveTo(-20,-4+sw*3,-19,4);g.stroke();
@@ -5827,7 +5827,7 @@ Object.assign(KBEAST,{
     g.save();g.translate(0,-17);g.rotate(a);g.fillStyle=C('#7a5a34');g.fillRect(-2,-2,26,4);g.fillStyle=C('#3a2412');g.beginPath();g.arc(25,-2,5,Math.PI,2*Math.PI);g.fill();
     if(!(m.sw>0)){g.fillStyle=C('#8a8f96');g.beginPath();g.arc(25,-5,4,0,7);g.fill();}g.restore();
     g.fillStyle=C('#3a3a40');g.beginPath();g.arc(0,-17,2.2,0,7);g.fill();},
-  kin(m,fl,sw){const C=c=>fl?'#fff':c,tm=performance.now()/1000,wind=m.wu>0?1-m.wu/KHUM.kin.wu:0,strike=m.sw2>0?m.sw2/.3:0;kChLine(m);g.scale(1.6,1.6);ell(0,12,14,4.5,'rgba(0,0,0,.45)');if(m.fx<0)g.scale(-1,1);
+  kin(m,fl,sw){const C=c=>fl?'#fff':c,tm=performance.now()/1000,wind=m.wu>0?1-m.wu/KHUM.kin.wu:0,strike=m.sw2>0?m.sw2/.3:0;kChLine(m);g.translate(0,-16);g.scale(3.2,3.2);/* the King is drawn twice as big as before */ell(0,12,14,4.5,'rgba(0,0,0,.45)');if(m.fx<0)g.scale(-1,1);
     g.fillStyle=C('#8a1f24');g.beginPath();g.moveTo(-8,-16);g.quadraticCurveTo(-14,-2,-13,11);g.lineTo(-4,10);g.lineTo(-2,-14);g.closePath();g.fill();
     g.fillStyle=C('#2a1a2a');g.save();g.translate(-4,1);g.rotate(sw*.5);g.fillRect(-2.5,0,5,11);g.restore();g.save();g.translate(4,1);g.rotate(-sw*.5);g.fillRect(-2.5,0,5,11);g.restore();
     g.fillStyle=C('#1a1010');g.fillRect(-7+sw*3,10,6,3);g.fillRect(1-sw*3,10,6,3);g.translate(0,-Math.abs(sw)*1.5);g.rotate(wind*.1-strike*.06);
@@ -5969,7 +5969,7 @@ Object.assign(KLV,{
       if(L.length&&on>=L.length){c.open=1;kOpenGates('P');if(G.kspike)G.kspike.on=1;evBanner('THE GATE RISES!','Now run the gatehouse!','#ffd23f');cLive('ally','It\'s open! GO GO GO!',2.2);
         for(const m of G.mons)if(m.alive&&m.sleep){m.sleep=0;m.alert=1;}}}}},
 50:{name:'The King',
-  intro:['BOSS: THE KING','The throne room. The King himself sits on his golden throne, a huge greatsword across his knees. Skrrt is with you.<br><br>When a <b style="display:inline;color:#ff8a6b">red ring</b> grows around him, he SPINS his sword: get out of the ring! A <b style="display:inline;color:#ff8a6b">red line</b> means he is about to CHARGE: step aside, and if he crashes into a pillar he is stunned. Hurt him badly and he throws fans of <b style="display:inline;color:#ffd23f">royal bolts</b>: hide behind the pillars. His royal guard joins the fight. Hatchery and Workshop are behind you.'],
+  intro:['BOSS: THE KING','The throne room. The King himself sits on his golden throne, a huge greatsword across his knees. Skrrt is with you.<br><br>When a <b style="display:inline;color:#ff8a6b">red ring</b> grows around him, he SPINS his sword: get out of the ring! A <b style="display:inline;color:#ff8a6b">red line</b> means he is about to CHARGE: step aside, and if he crashes into a pillar he is stunned. Hurt him badly and he throws fans of <b style="display:inline;color:#ffd23f">royal bolts</b>: hide behind the pillars. Every time he loses a third of his health, his <b style="display:inline;color:#ff8a6b">riders</b>, archers and royal guard join the fight. Hatchery and Workshop are behind you.'],
   open:[],
   win:'The King is beaten and his crown rolls across the floor. The Kingdom is free of its greedy King... and you are the most famous imps in the land.',
   steps:[['THE THRONE ROOM','Walk up to the throne.'],['DEFEAT THE KING','Dodge his spin and his charge, and bring him down!'],['THE WAY OUT','Take the way out, top right!']],
@@ -5988,9 +5988,9 @@ Object.assign(KLV,{
       ()=>{for(const[k,x,y]of[['kng',10,9],['kng',22,9]])kSummon([[k,x,y]]);}];}
     if(cScript(c))return 1;if(!c.kf||c.dead)return;
     kBossTalk(c,'king',['Insolent pest!','KNEEL before your King!','A scratch? A SCRATCH?!','You dare touch the crown?!'],['Impossible... I am the KING!','My crown... my kingdom...']);
-    if(!c.a1&&b.hp<=b.max*.75){c.a1=1;cLive('king','ROYAL GUARD! Defend your King!',2.4);kSummon([['kng',4,10],['kng',28,10]]);}
-    if(!c.a2&&b.hp<=b.max*.5){c.a2=1;cLive('king','Enough games. KNEEL!',2.4);kSummon([['arc',4,4],['arc',28,4]]);}
-    if(!c.a3&&b.hp<=b.max*.25){c.a3=1;cLive('king','ALL OF YOU! SAVE YOUR KING!',2.4);kSummon([['kng',4,16],['kng',28,16],['grd',10,22],['grd',22,22]]);}
+    /* every third of his health gone brings soldiers: riders, archers and his royal guard */
+    if(!c.a1&&b.hp<=b.max*2/3){c.a1=1;cLive('king','RIDERS! ARCHERS! Defend your King!',2.4);try{sfx('rage',b.x,b.y,true);}catch(e){}kSummon([['rdr',4,22],['rdr',28,22],['arc',4,4],['arc',28,4],['kng',4,10],['kng',28,10]]);}
+    if(!c.a2&&b.hp<=b.max/3){c.a2=1;cLive('king','ALL OF YOU! SAVE YOUR KING!',2.4);try{sfx('rage',b.x,b.y,true);}catch(e){}kSummon([['rdr',4,16],['rdr',28,16],['rdr',16,24],['arc',8,4],['arc',24,4],['kng',10,22],['kng',22,22]]);}
     if(!b.alive){c.dead=1;kFleeAll('Flees!');G.korb=[];cOpenNorth(27,2);const u=(typeof cunlFor=='function'?cunlFor(50):[]).map(s=>'<b style="display:inline;color:#9fe870">'+s.toUpperCase()+'</b>');
       c.q=[['king','My... crown...'],['ally','He dropped his CROWN! Can I keep it? Can I? CAN I?'],['you','Keep it, King Skrrt. We beat the whole Kingdom!'],['ally','King Skrrt... I like the sound of that.'],
         ['tip',['THE KING IS DEFEATED!','You beat The Kingdom!'+(u.length?' You unlocked '+u.join(' and ')+'!':'')+' Take the way out, top right.']]];return cScript(c);}}}});
