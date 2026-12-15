@@ -6522,7 +6522,10 @@ function srvUrl(){try{const q=new URLSearchParams(location.search).get('server')
 const srvTok=()=>{try{return localStorage.getItem('impTok')||'';}catch(e){return '';}};
 function srvSend(o){try{if(SRV.ws&&SRV.ws.readyState==1)SRV.ws.send(JSON.stringify(o));}catch(e){}}
 function srvClose(){const w=SRV.ws;SRV.ws=null;SRV.room=null;SRV.lob=null;SRV.id=null;SRV.acct=null;SRV.prof=null;SRV.list=[];SRV.view='home';if(w){try{w.onclose=null;w.close();}catch(e){}}}
-function srvToLobby(){SRV.room=null;SRV.lob=null;SRV.id=null;SRV.started=0;SRV.solo=false;const p=ONL.peers[0];if(p)p.st='make';onlRender();}
+function srvToLobby(){SRV.room=null;SRV.lob=null;SRV.id=null;SRV.started=0;SRV.solo=false;const p=ONL.peers[0];if(p)p.st='make';onlRender();srvProfSoon();}
+/* ask the server for the account again after leaving a room: a payout (gold, XP, level) that lands once you are out of the room
+   is not pushed to you, so the menu kept the old numbers until a reload. Asked twice, as the match's payout can come a few seconds later */
+let srvProfT=[];function srvProfSoon(){srvProfT.forEach(clearTimeout);srvProfT=[1500,6000,15000].map(ms=>setTimeout(()=>{if(SRV.acct&&!SRV.room)srvSend({ctl:'prof'});},ms));}
 function srvConnect(first){
   srvClose();SRV.err='';SRV.busy=1;
   let ws;try{ws=new WebSocket(srvUrl());}catch(e){SRV.err='That server address does not work.';SRV.busy=0;onlRender();return;}
