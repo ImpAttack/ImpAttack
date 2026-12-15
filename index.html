@@ -4037,19 +4037,35 @@ function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==w
 function bubDraw(){if(!G)return;const now=performance.now();
   if(G.lbub){G.lbub=G.lbub.filter(b=>(now-b.t0)/1000<b.dur);for(const b of G.lbub){const age=(now-b.t0)/1000;bubPaint(b,Math.min(.72,age/.15*.72,(b.dur-age)/.3*.72));}}
   if(G.bub)bubPaint(G.bub,1);}
+/* what a bubble must not cover, in screen pixels: your own imp, and every bomb that is not yours */
+function bubObs(cx,cy){const o=[],me=(typeof MYP=='function'&&MYP())||G.ps[0],at=(x,y,r)=>o.push({x:(x*T+20-cx)*Z,y:(y*T+20-cy)*Z*TYS,r:r*Z});
+  if(me&&me.alive!==false)at(me.rx===undefined?me.x:me.rx,me.ry===undefined?me.y:me.ry,34);
+  for(const q of G.bombs||[])if(q&&q.o!==me)at(q.x+(q.ox||0),q.y+(q.oy||0),30);
+  return o;}
 function bubPaint(b,alpha){const at=cSpeakerAt(b.who),cx=Math.round(G.cam.x),cy=Math.round(G.cam.y);
   const sx=(at.x*T+20-cx)*Z,sy=(at.y*T+20-cy)*Z*TYS;const c=g;c.save();c.setTransform(KS,0,0,KS,0,0);c.globalAlpha=Math.max(0,alpha);
   const age=(performance.now()-b.t0)/1000,pop=Math.min(1,age/.15),fs=b.live?13:15,maxW=Math.min(b.live?180:260,VW*.6);
   c.font='bold '+fs+'px Georgia,serif';const lines=bubWrap(c,'“'+b.txt+'”',maxW);c.font='bold 12px sans-serif';const nmW=c.measureText(b.nm).width;
   c.font='bold '+fs+'px Georgia,serif';const tw=Math.max(nmW,...lines.map(l=>c.measureText(l).width)),bw=tw+24,bh=26+lines.length*(fs+4)+(!b.live&&G.hold&&G.hold.wait<=0?14:0);
-  const above=sy-34*Z-bh-14>6;let bx=Math.max(6,Math.min(VW-bw-6,sx-bw/2)),by=above?sy-34*Z-bh-12:sy+26*Z+12;by=Math.max(6,Math.min(VH-bh-6,by));
+  /* RULE: a bubble never sits on top of your imp or an enemy bomb. It tries above, below, right and left of the speaker, keeps its side while that stays clear, and glides to a new side when something moves under it */
+  const obs=bubObs(cx,cy),cl=(v,a,b2)=>Math.max(a,Math.min(b2,v));
+  const spot=k=>{let x,y;if(k=='up'){x=sx-bw/2;y=sy-34*Z-bh-12;}else if(k=='down'){x=sx-bw/2;y=sy+26*Z+12;}else if(k=='right'){x=sx+28*Z+14;y=sy-bh/2;}else{x=sx-28*Z-14-bw;y=sy-bh/2;}
+    const fits=x>=4&&x+bw<=VW-4&&y>=4&&y+bh<=VH-4;x=cl(x,6,VW-bw-6);y=cl(y,6,VH-bh-6);
+    let hit=0;for(const o of obs){const nx=cl(o.x,x,x+bw),ny=cl(o.y,y,y+bh),d=Math.hypot(o.x-nx,o.y-ny);if(d<o.r)hit+=o.r-d+10;}return{k,x,y,hit,fits};};
+  const order=['up','down','right','left'],all=order.map(spot),keep=b._side&&all.find(s=>s.k==b._side&&s.fits&&!s.hit);
+  const pick=keep||all.find(s=>s.fits&&!s.hit)||all.find(s=>!s.hit)||all.slice().sort((p,q)=>p.hit-q.hit)[0];b._side=pick.k;
+  {const nw=performance.now(),k=b._bt?1-Math.exp(-Math.min(.1,(nw-b._bt)/1000)*14):1;b._bt=nw;if(b._bx===undefined){b._bx=pick.x;b._by=pick.y;}else{b._bx+=(pick.x-b._bx)*k;b._by+=(pick.y-b._by)*k;}}
+  const side=pick.k,above=side=='up';let bx=Math.round(b._bx),by=Math.round(b._by);
   c.translate(sx,sy);c.scale(.6+.4*pop,.6+.4*pop);c.translate(-sx,-sy);
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.roundRect(bx+3,by+4,bw,bh,12);c.fill();
   c.fillStyle='#fffaf0';c.strokeStyle='#1a1410';c.lineWidth=2.5;c.beginPath();c.roundRect(bx,by,bw,bh,12);c.fill();c.stroke();
   /* the tail points at the speaker */
-  const tx=Math.max(bx+16,Math.min(bx+bw-16,sx)),ty=above?by+bh:by,tip=above?sy-22*Z:sy+16*Z;
-  c.beginPath();c.moveTo(tx-9,ty);c.lineTo(sx+(tx<sx?-2:2),tip);c.lineTo(tx+9,ty);c.closePath();c.fill();
-  c.beginPath();c.moveTo(tx-9,ty);c.lineTo(sx+(tx<sx?-2:2),tip);c.lineTo(tx+9,ty);c.stroke();c.fillStyle='#fffaf0';c.fillRect(tx-8,above?ty-3:ty,16,3);
+  if(side=='up'||side=='down'){const tx=Math.max(bx+16,Math.min(bx+bw-16,sx)),ty=above?by+bh:by,tip=above?sy-22*Z:sy+16*Z;
+    c.beginPath();c.moveTo(tx-9,ty);c.lineTo(sx+(tx<sx?-2:2),tip);c.lineTo(tx+9,ty);c.closePath();c.fill();
+    c.beginPath();c.moveTo(tx-9,ty);c.lineTo(sx+(tx<sx?-2:2),tip);c.lineTo(tx+9,ty);c.stroke();c.fillStyle='#fffaf0';c.fillRect(tx-8,above?ty-3:ty,16,3);}
+  else{/* bubble beside the speaker: the tail comes out of its near side */const rt=side=='right',ex=rt?bx:bx+bw,ty=Math.max(by+14,Math.min(by+bh-14,sy)),tip=sx+(rt?16:-16)*Z;
+    c.beginPath();c.moveTo(ex,ty-8);c.lineTo(tip,sy);c.lineTo(ex,ty+8);c.closePath();c.fill();
+    c.beginPath();c.moveTo(ex,ty-8);c.lineTo(tip,sy);c.lineTo(ex,ty+8);c.stroke();c.fillStyle='#fffaf0';c.fillRect(rt?ex:ex-3,ty-7,3,14);}
   c.textBaseline='top';c.font='bold 12px sans-serif';c.fillStyle=b.col;c.fillText(b.nm,bx+12,by+8);
   c.font='bold '+fs+'px Georgia,serif';c.fillStyle='#1a1410';lines.forEach((l,i)=>c.fillText(l,bx+12,by+24+i*(fs+4)));
   if(!b.live&&G.hold&&G.hold.wait<=0){c.font='11px sans-serif';c.fillStyle='rgba(26,20,16,'+(.45+.35*Math.sin(age*5))+')';c.textAlign='right';c.fillText('press any key ▶',bx+bw-10,by+bh-15);}
