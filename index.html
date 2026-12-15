@@ -1980,11 +1980,13 @@ function update(dt){
   const tOut=G.time<=0,noTr=G.tr.length==0;
   if(!G.over&&!G.camp&&((G.ps.filter(inGame).length<=1&&G.fl.length==0&&!(G.fq&&G.fq.length))||G.ps.every(p=>!inGame(p))||tOut||noTr||G.exEnd)){
     G.over=true;const sm=applySteals();let w=G.ps.find(inGame),why='';
-    G.ps.forEach(p=>{p.pen=0;p.fd=0;if(!inGame(p)){p.fd=1;p.pen=Math.floor(Math.max(0,p.cash)/2);p.cash-=p.pen;if(p.pen>0)note(p.x,p.y,'Fully dead: -$'+p.pen,'#ff6b6b');}});
+    G.ps.forEach(p=>{p.pen=0;p.fd=0;if(!inGame(p)){p.fd=1;p.pen=Math.floor(Math.max(0,p.cash)/2);p.cash-=p.pen;if(p.pen>0)note(p.x,p.y,'Fully dead: -$'+p.pen,'#ff6b6b');}
+      /* still in the dungeon when the match ends: half of the gold in your purse is banked, the other half is lost */
+      p.bkeep=0;if(!p.fd&&p.alive&&(p.bag||0)>0){const h=Math.floor(p.bag/2);p.bkeep=h;p.cash+=h;p.bk=(p.bk||0)+h;p.bag-=h;if(h>0)note(p.x,p.y,'Half your purse kept: +$'+h,'#ffd23f');}});
     if(G.ps.filter(inGame).length>1){const live=G.ps.filter(inGame),top=Math.max(...live.map(p=>p.cash)),ws=live.filter(p=>p.cash===top);w=ws.length==1?ws[0]:null;why=(tOut?(G.lvEnd?'Lava overran the map. ':'Time is up. '):G.exEnd?'Everyone left the dungeon. ':'All treasure is gone. ')+(w?'Most cash: $'+top+'. ':'Tied on cash. ');}
     let m=why+(w?NAMES[w.i]+' (Player '+(w.i+1)+') wins!':why?'It is a draw.':'Draw - nobody survived.')+sm;
     if(w&&!G.camp)xpAdd(w,100);
-    G.ps.filter(p=>p.human).forEach(p=>{const e=p.cash+(p===w?200:0);S.w[p.i]+=e;if(!(typeof SRV!=='undefined'&&SRV&&SRV.acct)&&!G.camp){S.xp=S.xp||[];const _x=p.xpe|0;S.xp[p.i]=(S.xp[p.i]|0)+_x;p.xpg=_x;}const _lost=p.fd&&!G.camp&&p.sel?Object.values(p.sel).filter(Boolean):[];/* fully dead: every charge of the loadout in use is lost (the other loadouts are untouched) */for(const k in p.carry)S.inv[p.i][k]=Math.max(0,(S.inv[p.i][k]||0)-p.carry[k]+(_lost.indexOf(k)>=0?0:(p.ammo[k]||0)));p.lostL=_lost.filter(k=>(p.carry[k]||0)>0).length;m+=' P'+(p.i+1)+' earned $'+e+'.'+(p.pen>0?' (Fully dead: half of your banked cash, $'+p.pen+', was lost.)':'')+(p.lostL>0?' (Fully dead: you lost all charges of the loadout you were using.)':'')+(p.bag>0?' ($'+p.bag+' left in the bag was lost.)':'');});
+    G.ps.filter(p=>p.human).forEach(p=>{const e=p.cash+(p===w?200:0);S.w[p.i]+=e;if(!(typeof SRV!=='undefined'&&SRV&&SRV.acct)&&!G.camp){S.xp=S.xp||[];const _x=p.xpe|0;S.xp[p.i]=(S.xp[p.i]|0)+_x;p.xpg=_x;}const _lost=p.fd&&!G.camp&&p.sel?Object.values(p.sel).filter(Boolean):[];/* fully dead: every charge of the loadout in use is lost (the other loadouts are untouched) */for(const k in p.carry)S.inv[p.i][k]=Math.max(0,(S.inv[p.i][k]||0)-p.carry[k]+(_lost.indexOf(k)>=0?0:(p.ammo[k]||0)));p.lostL=_lost.filter(k=>(p.carry[k]||0)>0).length;m+=' P'+(p.i+1)+' earned $'+e+'.'+(p.pen>0?' (Fully dead: half of your banked cash, $'+p.pen+', was lost.)':'')+(p.lostL>0?' (Fully dead: you lost all charges of the loadout you were using.)':'')+(p.bkeep>0?' (Half of your purse, $'+p.bkeep+', was kept.)':'')+(p.bag>0?' ($'+p.bag+' left in the bag was lost.)':'');});
     save();const rs=buildResults(w);setTimeout(()=>showResults(rs,m),900);}}
 /* ======== § DRAW: CHARACTERS, KNIGHT SUN HOLE, TERRAIN & MAIN DRAW ======== */
 function tri(a,b,c,d,e,f,col){g.fillStyle=col;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.lineTo(e,f);g.fill();}
@@ -2587,7 +2589,7 @@ function buildResults(w){
   return{rows,total:G.lvlGold||0};}
 const resEl=document.getElementById('res');let resTimer=null;
 function showResults(rs,m){
-  const stages=[['Harvested',r=>r.harv],['Stolen from / by others',r=>r.stolen],['Extracted (unbanked loot is lost)',r=>-r.lost],['Kills',r=>r.kills],['Fully dead: lose 50% of banked cash',r=>-r.pen],['Winner bonus',r=>r.bonus]],rows=rs.rows,xo=xpOn(rs);
+  const stages=[['Harvested',r=>r.harv],['Stolen from / by others',r=>r.stolen],['Extracted (half of an unbanked purse is lost)',r=>-r.lost],['Kills',r=>r.kills],['Fully dead: lose 50% of banked cash',r=>-r.pen],['Winner bonus',r=>r.bonus]],rows=rs.rows,xo=xpOn(rs);
   if(rows.some(r=>r.tch))stages.splice(3,0,['Treasure chest (500, auto-extracted)',r=>r.tch]);if(rows.some(r=>r.gk))stages.splice(stages.findIndex(q=>q[0]=='Kills')+1,0,['Goblin King took everything',r=>-r.gk]);if(rows.some(r=>r.mim))stages.splice(stages.findIndex(q=>q[0]=='Kills')+1,0,['Mimic robbed half of banked gold',r=>-r.mim]);
   const cum=rows.map(r=>{let v=0;return stages.map(s=>v+=s[1](r));}),maxV=Math.max(50,...cum.flat()),sumH=rows.reduce((a,r)=>a+r.harv,0),total=Math.max(1,rs.total,sumH);
   resEl.innerHTML='<div class="card" style="max-width:680px;width:96%"><h2>Match results</h2>'
@@ -4494,7 +4496,8 @@ function kLever(l){const now=performance.now();if(now-(l.t||0)<450)return;l.t=no
   l.on=!l.on;for(const q of gs)kGateSet(q,!q.open);note(l.x,l.y,'CLUNK!','#ffd23f');G.kpull=(G.kpull||0)+1;}
 /* a slap at a lever in front of you flips it too (walking into it works through dig/hit) */
 {const _sh=slapHit;slapHit=function(p){if(G&&G.klev&&G.klev.length&&p&&(p.fx||p.fy)){const l=G.klev.find(q=>q.x==p.x+p.fx&&q.y==p.y+p.fy);if(l){kLever(l);return true;}}return _sh.apply(this,arguments);};}
-function kBerry(x,y,p){if(!p||!p.alive)return;const a=Math.min(5,100-p.hp);p.hp=Math.min(100,p.hp+5);note(x,y,a>0?'+'+Math.round(a)+' HP berries!':'Berries! (already full)','#ff6b8a');try{sfx('web',x,y,true);}catch(e){}}
+/* a broken berry shrub heals 25: the imp that broke it if that is a player, otherwise (Skrrt, a bomb with no owner) the nearest player. The note shows over the imp healed */
+function kBerry(x,y,p){if(!p||!p.alive||!p.human){let b=null,bd=1e9;for(const q of G.ps)if(q.human&&q.alive){const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q;}}if(b)p=b;}if(!p||!p.alive)return;const a=Math.max(0,Math.min(25,100-p.hp));p.hp=Math.min(100,p.hp+25);note(p.x,p.y,a>0?'+'+Math.round(a)+' HP berries!':'Berries! (already full)','#ff6b8a');try{sfx('web',x,y,true);}catch(e){}}
 {const _h=hit;hit=function(x,y,d,o,dig){if(G&&G.klev&&G.klev.length){const l=G.klev.find(q=>q.x==x&&q.y==y);if(l){kLever(l);return;}}
   const ber=!!(G&&G.kber&&G.grid[y]&&G.grid[y][x]===2&&G.kber.has(x+','+y));const r=_h.apply(this,arguments);
   if(ber&&G.grid[y][x]===0){G.kber.delete(x+','+y);const p=o&&o.hp!==undefined&&o.alive&&o.cash!==undefined?o:G.ps[0];kBerry(x,y,p);}return r;};}
@@ -4713,7 +4716,7 @@ const KK=(main,n,sec,ns)=>{const k={main,buff:'flesh_mushroom',n:{flesh_mushroom
 /* ---- the levels ---- */
 var KLV={
 26:{name:'The Road Out',
-  intro:['THE KINGDOM','You made it out of the caves, into the sunshine! Up here, <b style="display:inline;color:#7dffa8">SHRUBS</b> are the soft tiles: dig or blast through them. Shrubs with <b style="display:inline;color:#ff6b8a">RED BERRIES</b> heal you 5 when you break them. Trees are as solid as cave walls.<br><br>Follow the dirt road east, to the edge of the woods.'],
+  intro:['THE KINGDOM','You made it out of the caves, into the sunshine! Up here, <b style="display:inline;color:#7dffa8">SHRUBS</b> are the soft tiles: dig or blast through them. Shrubs with <b style="display:inline;color:#ff6b8a">RED BERRIES</b> heal you 25 when you break them. Trees are as solid as cave walls.<br><br>Follow the dirt road east, to the edge of the woods.'],
   open:[['you','Fresh air! Grass! And SO much sky. Is it always this... big?'],['you','Right. We\'re rich. Time to find somewhere to SPEND it.']],
   win:'You followed the road out of the woods. Travellers whisper about a witch who sells real magic... to anyone with enough gold.',
   steps:[['THE ROAD OUT','Follow the dirt road east and grab the treasure along the way.'],['THE EDGE OF THE WOODS','Run through the glowing arrow exit in the east.']],
@@ -5717,7 +5720,7 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 Object.assign(MON,{rdr:{hp:70,rw:0,xp:5,nm:'Rider'},kng:{hp:100,rw:0,xp:5,nm:'Shield Knight'},cpt:{hp:380,rw:0,xp:10,nm:'Captain of the Guard'},cat:{hp:160,rw:0,xp:5,nm:'Catapult'},kin:{hp:1300,rw:0,xp:10,nm:'The King'}});
 Object.assign(KHUM,{rdr:{melee:1,reach:1,dmg:12,wu:.35,cd:1.1,sp:3.0,verb:'Hoof',bar:50},kng:{melee:1,reach:1,dmg:16,wu:.5,cd:1.4,sp:1.7,verb:'Mace',bar:46},
   cpt:{melee:1,reach:2,dmg:18,wu:.45,cd:1.3,sp:2.1,verb:'Halberd',bar:50},cat:{melee:0,range:18,dmg:0,wu:9,cd:9,sp:0,verb:'Boulder',bar:44},
-  kin:{melee:1,reach:2,dmg:26,wu:.5,cd:1.25,sp:4.0,verb:'Greatsword',boss:1,bar:96}});
+  kin:{melee:1,reach:3,dmg:26,wu:.5,cd:1.25,sp:4.0,verb:'Greatsword',boss:1,bar:96}});
 KDODGE.add('cpt');
 Object.assign(CSPK,{king:['THE KING','#7a2a8a']});
 {const _sa=cSpeakerAt;cSpeakerAt=function(who){if(G&&G.kz&&G.camp>=46&&(who=='king'||who=='captain')){const b=G.kboss;if(b)return{x:b.rx===undefined?b.x:b.rx,y:b.ry===undefined?b.y:b.ry};return{x:W>>1,y:5};}return _sa.apply(this,arguments);};}
@@ -5812,7 +5815,7 @@ Object.assign(KBEAST,{
     g.fillStyle=C('#e2b48c');g.beginPath();g.arc(0,-17,5,0,7);g.fill();g.fillStyle=C('#8d949e');g.beginPath();g.arc(0,-18,6,Math.PI,2*Math.PI);g.fill();g.fillRect(-6,-19,12,2);g.fillStyle=C('#c0392b');g.beginPath();g.ellipse(-1,-25,1.6,3.5,-.3,0,7);g.fill();
     g.rotate(m.cg?.05:-.5);g.strokeStyle=C('#6b4a2a');g.lineWidth=2.5;g.beginPath();g.moveTo(-6,-6);g.lineTo(28,-6);g.stroke();g.fillStyle=C('#cfd4dc');g.beginPath();g.moveTo(28,-9);g.lineTo(36,-6);g.lineTo(28,-3);g.closePath();g.fill();g.restore();
     if(m.stn>0)for(let k=0;k<3;k++){const a=tm*4+k*2.1;g.fillStyle='#ffd23f';g.beginPath();g.arc(Math.cos(a)*9,-40+Math.sin(a)*2.5,1.8,0,7);g.fill();}},
-  kng(m,fl,sw){const q=Object.create(m);q.k='wdn';kHuman(q,fl,sw);const C=c=>fl?'#fff':c;
+  kng(m,fl,sw){g.translate(0,-5);g.scale(1.5,1.5);/* shield knights are drawn 1.5 times as big */const q=Object.create(m);q.k='wdn';kHuman(q,fl,sw);const C=c=>fl?'#fff':c;
     g.fillStyle=C('#c9ced6');g.fillRect(-7.5,-30,15,3);g.fillStyle=C('#2a5aa8');g.beginPath();g.ellipse(-2,-36,2.2,5,-.3,0,7);g.fill();
     g.save();g.translate(8,-8);g.fillStyle=C('#1f3f7a');g.beginPath();g.moveTo(-6,-10);g.lineTo(6,-10);g.lineTo(6,2);g.quadraticCurveTo(6,9,0,13);g.quadraticCurveTo(-6,9,-6,2);g.closePath();g.fill();
     g.strokeStyle=C('#d4a017');g.lineWidth=1.6;g.stroke();g.fillStyle=C('#d4a017');g.fillRect(-1,-8,2,17);g.fillRect(-5,-3,10,2);g.restore();},
@@ -5989,8 +5992,8 @@ Object.assign(KLV,{
     if(cScript(c))return 1;if(!c.kf||c.dead)return;
     kBossTalk(c,'king',['Insolent pest!','KNEEL before your King!','A scratch? A SCRATCH?!','You dare touch the crown?!'],['Impossible... I am the KING!','My crown... my kingdom...']);
     /* every third of his health gone brings soldiers: riders, archers and his royal guard */
-    if(!c.a1&&b.hp<=b.max*2/3){c.a1=1;cLive('king','RIDERS! ARCHERS! Defend your King!',2.4);try{sfx('rage',b.x,b.y,true);}catch(e){}kSummon([['rdr',4,22],['rdr',28,22],['arc',4,4],['arc',28,4],['kng',4,10],['kng',28,10]]);}
-    if(!c.a2&&b.hp<=b.max/3){c.a2=1;cLive('king','ALL OF YOU! SAVE YOUR KING!',2.4);try{sfx('rage',b.x,b.y,true);}catch(e){}kSummon([['rdr',4,16],['rdr',28,16],['rdr',16,24],['arc',8,4],['arc',24,4],['kng',10,22],['kng',22,22]]);}
+    if(!c.a1&&b.hp<=b.max*2/3){c.a1=1;cLive('king','RIDERS! ARCHERS! Defend your King!',2.4);try{sfx('rage',b.x,b.y,true);}catch(e){}kSummon([['rdr',4,22],['rdr',28,22],['arc',4,4],['arc',28,4],['arc',8,25],['arc',24,25],['kng',4,10],['kng',28,10]]);}
+    if(!c.a2&&b.hp<=b.max/3){c.a2=1;cLive('king','ALL OF YOU! SAVE YOUR KING!',2.4);try{sfx('rage',b.x,b.y,true);}catch(e){}kSummon([['rdr',4,16],['rdr',28,16],['rdr',16,24],['arc',8,4],['arc',24,4],['arc',4,25],['arc',28,25],['kng',10,22],['kng',22,22]]);}
     if(!b.alive){c.dead=1;kFleeAll('Flees!');G.korb=[];cOpenNorth(27,2);const u=(typeof cunlFor=='function'?cunlFor(50):[]).map(s=>'<b style="display:inline;color:#9fe870">'+s.toUpperCase()+'</b>');
       c.q=[['king','My... crown...'],['ally','He dropped his CROWN! Can I keep it? Can I? CAN I?'],['you','Keep it, King Skrrt. We beat the whole Kingdom!'],['ally','King Skrrt... I like the sound of that.'],
         ['tip',['THE KING IS DEFEATED!','You beat The Kingdom!'+(u.length?' You unlocked '+u.join(' and ')+'!':'')+' Take the way out, top right.']]];return cScript(c);}}}});
