@@ -4124,8 +4124,8 @@ const ALLY_LINES=['Over here, rock-head!','I\'ll take the one on the left!','Kee
   ALLY_GOL=['One down! Who\'s next?','That one is GRAVEL now!','Ha! Crumble, crumble!'];
 /* the ally's lines, its hurt bubble, and its trip back from the Hatchery. Returns 1 when it said something that pauses the game */
 function allyTick(p,c){const a=G.ps[1];if(!a||!a.cally)return 0;
-  if(!a.alive){if(!c.adown){c.adown=1;c.aback=G.time-12;c.ahurt=0;cSay('ally','ARGH! I\'m hurt... I need a minute at the Hatchery. Don\'t you DARE lose without me!');return 1;}
-    if(G.time<=c.aback){c.adown=0;const h=G.dist.find(q=>q.o===a&&q.k=='heal')||{x:15,y:26};Object.assign(a,{x:h.x,y:h.y,rx:h.x,ry:h.y});respawn(a);a.hp=70;cLive('ally','I\'m back! Did I miss anything?',2.4);}return 0;}
+  if(!a.alive){if(!c.adown){c.adown=1;c.aback=G.time-12;c.ahurt=0;cLive('ally','ARGH! I\'m hurt... I need a minute. Don\'t you DARE lose without me!',3.6);return 0;}
+    if(G.time<=c.aback){c.adown=0;const h=G.dist.find(q=>q.o===a&&q.k=='heal')||(()=>{/* no Hatchery: come back next to the player */const P=G.ps[0];for(let d=1;d<=4;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){const x=P.x+dx,y=P.y+dy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&!(G.kspS&&G.kspS.has(x+','+y)))return{x,y};}return{x:P.x,y:P.y};})();Object.assign(a,{x:h.x,y:h.y,rx:h.x,ry:h.y});respawn(a);a.hp=70;cLive('ally','I\'m back! Did I miss anything?',2.4);}return 0;}
   if(a.hp<50&&!c.ahurt){c.ahurt=1;cLive('ally','Ow ow OW... going to the Hatchery!',2.2);}if(a.hp>=90)c.ahurt=0;
   const gd=G.mons.filter(m=>m.k=='gol'&&!m.alive).length;if(gd>(c.gdn||0)){c.gdn=gd;if(G.mons.some(m=>m.k=='gol'&&m.alive))cLive('ally',ALLY_GOL[Math.floor(Math.random()*ALLY_GOL.length)],2.2);}
   if(c.fight){if(c.aq===undefined)c.aq=G.time-6;if(G.time<=c.aq){c.aq=G.time-(8+Math.random()*5);cLive('ally',ALLY_LINES[Math.floor(Math.random()*ALLY_LINES.length)],2.4);}}
