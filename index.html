@@ -5212,9 +5212,21 @@ if(DED){(function(){
       if(m.t=='pz'){paused=!!m.v&&!G.over;return true;}
       if(m.t=='quit'){paused=false;if(!G.over){G.over=true;setTimeout(()=>{try{clrHold();}catch(e){}cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';dedReset();},200);}return true;}}
     return _fg.apply(this,arguments);};}
-  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},xp:rw?rw.xp|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
+  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted&&!p.paidE){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},xp:rw?rw.xp|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
 })();}
 
+/* ======== § EARLY PAY (2026-12-15): a signed-in player is paid the moment their own match is over, not only when the whole match ends.
+   Before, a player who was knocked out for good (or left) while bots or others played on lost everything once they started a new game:
+   the room closed before the match ended, so the result was never sent. Same sums as the end of the match: banked cash (half if fully dead),
+   charges used come off the inventory (a fully dead player loses the loadout in use), and the XP earned so far ======== */
+function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.over)return;
+  for(const q of ONL.peers){if(q.slot==null||!q.trusted||q.paidE)continue;const p=G.ps[q.slot];if(!p||!p.human)continue;
+    /* extracted players stay for the normal end (they may still win the +200) unless they leave */const fd=!inGame(p),left=q.st!='open';if(!(fd||left))continue;
+    const pen=fd?Math.floor(Math.max(0,p.cash|0)/2):0,earn=Math.max(0,Math.round((p.cash|0)-pen));
+    const inv=Object.assign({},S.inv[q.slot]||{}),lost=fd&&p.sel?Object.values(p.sel).filter(Boolean):[];
+    for(const k in p.carry||{})inv[k]=Math.max(0,(inv[k]||0)-p.carry[k]+(lost.indexOf(k)>=0?0:(p.ammo[k]||0)));
+    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,xp:p.xpe|0}]});}catch(e){}}}
+if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{dedEarlyPay();}catch(e){}};}
 /* ======== § ONLINE PREDICTION (player side): your own imp moves the moment you press a key ========
    Before: your imp only moved when the server's answer came back (a full round trip, plus easing).
    Now: this page runs the same movement as the server (freeStep) for your imp straight away.
