@@ -4927,7 +4927,7 @@ function onmSnap(first,only){
     if(first){big.push('"'+k+'":'+s);continue;}
     if(s.length>1500){if(ch)big.push('"'+k+'":'+s);}else if(ch||kfNow)small.push('"'+k+'":'+s);}
   const fx=ONM.fx.length?JSON.stringify(ONM.fx.splice(0,50)):'[]';ONM.fx.length=0;
-  const mk=(d,x)=>'{"t":"s","q":'+ONM.q+',"d":{'+d.join(',')+'},"x":'+x+'}';
+  const mk=(d,x)=>'{"t":"s","q":'+ONM.q+',"hn":'+Math.round(performance.now())+',"d":{'+d.join(',')+'},"x":'+x+'}';
   const peers=only||ONL.peers.filter(p=>p.st=='open'&&p.slot!=null);
   if(big.length){const m=mk(big,'[]');oSendMany(peers,m,true);}
   if(small.length||fx!='[]'){const m=mk(small,fx);oSendMany(peers,m,false);}}
@@ -5161,7 +5161,12 @@ if(DED){(function(){
   {const _kn=keyName;keyName=function(c){const m=/^N\d([a-z])$/.exec(c||'');return m?'\u0001'+m[1]+'\u0002':_kn.apply(this,arguments);};}
   const campPeer=()=>ONL.peers.find(q=>q.slot===0&&q.st=='open');
   /* the pause popup and the step note are page elements: send them whenever they change */
-  {const _ht=onmHostTick;onmHostTick=function(dt){_ht.apply(this,arguments);if(!G||!G.camp||!ONM.host)return;
+  {const _ht=onmHostTick;onmHostTick=function(dt){_ht.apply(this,arguments);if(!G||!ONM.host)return;
+    /* nothing is drawn here, and drawing is what clears old creature swipes and slaps: clear them here, or they pile up and are sent forever */
+    const nw=performance.now();if(G.nsw&&G.nsw.length)G.nsw=G.nsw.filter(q=>nw-q.t<250);if(G.slaps&&G.slaps.length)G.slaps=G.slaps.filter(q=>nw-q.t<260);for(const q of G.ps)if(q&&q.lg&&nw-q.lg.t>600)q.lg=null;
+    /* the imp roster can change during a level (level 15 swaps you to Swoop and cages your imp): send it again when it does */
+    {const rk=CHR.join()+'|'+COL.join()+'|'+NAMES.join()+'|'+BODY.join();if(rk!==ONM.rosK){ONM.rosK=rk;const r={t:'ros2',chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v))};for(const q of ONL.peers)if(q.slot!=null&&q.st=='open')oSend(q,r,true);}}
+    if(!G.camp)return;
     const ch=chEl.style.display=='block'?chEl.innerHTML:'',cm=cmEl.style.display=='block'?cmEl.innerHTML:'',k=ch+'\u0003'+cm;
     if(k!==ONM.cui){ONM.cui=k;const p=campPeer();if(p)oSend(p,{t:'cui',ch,cm},true);}};}
   /* the level ended: the server stores a win (gold, stars, claimed treasure), the player gets the same card as offline, then the room closes */
@@ -5199,11 +5204,18 @@ if(!DED)(function(){
   const _ol=ONL.onmsg;ONL.onmsg=function(p,m){
     if(m&&m.t=='cui'&&ONM.guest){chEl.innerHTML=kfix(m.ch);chEl.style.display=cbEl.style.display=m.ch?'block':'none';cmEl.innerHTML=kfix(m.cm);cmEl.style.display=m.cm?'block':'none';return;}
     if(m&&m.t=='cend'&&ONM.guest){campEndShow(m);return;}
+    if(m&&m.t=='ros2'&&ONM.guest){for(let i=0;i<8;i++){if(m.chr[i]===undefined)continue;CHR[i]=m.chr[i];COL[i]=m.col[i];NAMES[i]=m.nm[i];BODY[i]=m.body[i];if(m.v&&m.v[i])Object.assign(VAR[i],m.v[i]);}
+      for(let i=0;i<8;i++){try{IMP[i]=mkImpIcon(i);const[cc,cx]=mk(48,48);drawWay(cx,24,26,COL[i],0);WAYI[i]=cc.toDataURL();}catch(e){}}cChrSwap=1;try{touchRefresh();}catch(e){}return;}
     if(m&&m.t=='start')BT.clear();
     return _ol?_ol.apply(this,arguments):undefined;};
   /* dialog bubbles carry the server page's clock: restart each one on this page's clock when it first arrives */
   const BT=new Map();
-  const _ap=onmApply;onmApply=function(m){_ap.apply(this,arguments);if(!G||!G.camp)return;const now=performance.now();
+  const _ap=onmApply;onmApply=function(m){_ap.apply(this,arguments);if(!G)return;const now=performance.now();
+    /* animation times (creature swipes, slaps, steps) are the host's clock: move them onto this page's clock (hn = the host's clock when it sent this) */
+    if(m&&typeof m.hn=='number'){const off=now-m.hn,d=m.d||{},sh=o=>{if(o&&typeof o.t=='number')o.t+=off;};
+      if(d.nsw&&G.nsw)G.nsw.forEach(sh);if(d.slaps&&G.slaps)G.slaps.forEach(sh);
+      if(d.ps)for(const p of G.ps){if(!p)continue;if(p.lg)sh(p.lg);if(typeof p.mt=='number')p.mt+=off;}}
+    if(!G.camp)return;
     const fix=b=>{if(!b||b._l)return;const k=b.who+'|'+b.txt+'|'+b.t0;let t=BT.get(k);if(t===undefined){t=now;BT.set(k,t);}b.t0=t;b._l=1;};
     if(G.bub)fix(G.bub);if(G.lbub)G.lbub.forEach(fix);
     if(G.fogInit&&!G.fog)G.fog=1;};
