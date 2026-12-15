@@ -2339,7 +2339,7 @@ function monHurt(m,d,by,kb){if(!m.alive)return;kb=kb===undefined?1:kb;if(by&&by.
 function los(x0,y0,x1,y1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let k=1;k<n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(G.grid[y][x]!==0)return false;}return true;}
 function monUpdate(dt){if(!G.mons)return;
   for(const m of G.mons){m.t+=dt;if(m.fl>0)m.fl-=dt;if(m.sm>0)m.sm-=dt;
-    if(!m.fm&&!m.fixed&&(m.k=='rat'||m.k=='bee'||m.k=='spi')){m.fm=1;m.px=m.x;m.py=m.y;m.vx=0;m.vy=0;}if(m.fm){}else if(m.k=='bat'||m.k=='mol'){m.rx+=(m.x-m.rx)*Math.min(1,dt*(m.k=='bat'?20:11));m.ry+=(m.y-m.ry)*Math.min(1,dt*(m.k=='bat'?20:11));}else{if(m.lx===undefined){m.lx=m.x;m.ly=m.y;m.gv=3;m.gx=0;m.gy=0;}if(m.x!==m.lx||m.y!==m.ly){if(Math.abs(m.x-m.lx)+Math.abs(m.y-m.ly)>1.5){m.rx=m.x;m.ry=m.y;}else m.gv=Math.min(8,Math.max(.4,1/(2*Math.max(.1,m.mv))));m.lx=m.x;m.ly=m.y;}glideTo(m,dt,m.gv);}
+    if(!m.fm&&!m.fixed&&(m.k=='rat'||m.k=='bee'||m.k=='spi')){m.fm=1;m.px=m.x;m.py=m.y;m.vx=0;m.vy=0;}if(m.fm){}else if(m.k=='bat'||m.k=='mol'){m.rx+=(m.x-m.rx)*Math.min(1,dt*(m.k=='bat'?20:11));m.ry+=(m.y-m.ry)*Math.min(1,dt*(m.k=='bat'?20:11));}else{if(m.lx===undefined){m.lx=m.x;m.ly=m.y;m.gv=3;m.gx=0;m.gy=0;}if(m.x!==m.lx||m.y!==m.ly){if(Math.abs(m.x-m.lx)+Math.abs(m.y-m.ly)>1.5){m.rx=m.x;m.ry=m.y;}else m.gv=Math.min(8,Math.max(.4,1.1/Math.max(.1,m.mv)));/* glide one tile in about the time until the next step (it was half that speed, so golems were drawn further and further behind, then jumped) */m.lx=m.x;m.ly=m.y;}glideTo(m,dt,m.gv);}
     if(!m.alive){if(m.dead>0)m.dead-=dt;continue;}
     if(m.sleep)continue;
     /* flame damage */
