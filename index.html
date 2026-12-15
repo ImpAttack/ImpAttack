@@ -3769,7 +3769,8 @@ function cImp(x,y,fx,fy,kit){const p={x,y,i:0,human:true,base:'slap',alive:true,
 function cMon(k,x,y,o){return Object.assign({k,x,y,rx:x,ry:y,hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:.6,at:0,inv:0,fl:0,fx:0,fy:1,st:k=='mol'?'dig':'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null},o||{});}
 function cStart(lv,M,p,o){const grid=M.grid,hp=M.hp,z=()=>grid.map(r=>r.map(()=>0)),tr=o.tr||[];
   G={grid,hp,ps:[p].concat(o.ps||[]),bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:M.water,notes:[],steals:[],lairs:o.lairs||[],own:M.own,over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:lv,exit:o.exit||null,traps:o.traps||[],dist:o.dist||[],bosses:[],bossDone:1,evPlan:[]};
-  G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+(t.m?0:t.v),0)+(o.gold||0);
+  G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:0,t0:performance.now()};/* star goal: treasure + the gold veins really on the map ( each) + a boss's dropped gold (bgold). It used to take a typed number, which on levels 9 and 10 promised gold that did not exist, so 3 stars could not be reached */
+  G.lvlGold=tr.reduce((a,t)=>a+(t.m?0:t.v),0)+grid.flat().filter(c=>c==6).length*60+(o.bgold||0);
   G.cbank=!!o.bank;G.cnpc=!!o.npc;G.cev=!!o.ev;cmLast='';
   evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.gobs=[];G.mimics=[];G.ghosts=[];G.tch=[];G.gobT=1e9;G.mim=new Set();G.mons=o.mons||[];
   updateFog();follow(true);}
@@ -3843,7 +3844,7 @@ function newCampaign10(){const M=cMap(27,27,2);
   const tr=cTr(M,[[3,4,100],[23,4,100],[3,17,75],[23,17,75]]);
   const p=cImp(13,22,0,-1,{main:'lightning_strike',buff:'flesh_mushroom',n:{lightning_strike:6,flesh_mushroom:3}});
   const gol=cMon('gol',13,8,{sleep:1,hp:450,max:450});
-  cStart(10,M,p,{tr,bank:1,gold:150,mons:[gol],dist:[{x:10,y:23,k:'heal',o:p},{x:16,y:23,k:'supply',o:p}]});G.cGol=gol;}
+  cStart(10,M,p,{tr,bank:1,bgold:150,mons:[gol],dist:[{x:10,y:23,k:'heal',o:p},{x:16,y:23,k:'supply',o:p}]});G.cGol=gol;}
 
 Object.assign(CSTEPS,{
   5:[['BOMB BEETLES','Dig north into the first cave. Beetles explode, so keep your distance.'],['SPITTER SPIDER','Dig north into the next cave. Use the rocks to block the spider’s view of you.'],['MOLE DIGGER','The dirt ahead hides a Mole Digger. Dig north and slap it when it pops up.'],['ESCAPE','Run through the glowing arrow exit at the top!']],
@@ -3881,7 +3882,8 @@ var CLOGIC={
     if(gl.sleep&&p.y<=18){gl.sleep=0;setTimedHold('buff','THE GOLEM WAKES!','When it raises its fists it <b style="display:inline;color:#ff8a6b">SLAMS</b> everything within 2 tiles. Back off, then strike! It smashes rock, so pillars only buy you a moment. Your Double Pickaxe doubles your digging if you need a quick escape tunnel.',5);return 1;}
     if(!c.adds&&gl.alive&&gl.hp<=gl.max/2){c.adds=1;for(const[x,y]of[[3,10],[23,10],[13,4]])if(G.grid[y][x]===0)G.mons.push(cMon('rat',x,y));note(gl.x,gl.y,'The Golem calls its rats!','#ff6b4a');}
     if(!c.open&&!gl.alive){c.open=1;for(const y of[0,1,2]){G.grid[y][13]=0;G.hp[y][13]=0;}G.exit={x:13,y:0,dx:0,dy:-1};
-      setTimedHold('','GOLEM DOWN!','The way out is open in the north wall. Dirt Caves conquered!',4);return 1;}}};
+      /* the Golem's hoard: it counts toward the star goal, so it has to be paid */if(p.alive){if(G.cbank)p.bag=(p.bag||0)+150;else p.cash+=150;note(gl.x,gl.y,'+$150 Golem hoard','#ffd23f');try{sfx('coin',p.x,p.y,true);}catch(e){}}
+      setTimedHold('','GOLEM DOWN!','It dropped its hoard: <b style="display:inline;color:#ffd23f">+$150</b> into your purse. The way out is open in the north wall. Dirt Caves conquered!',4);return 1;}}};
 /* ======== § CAMPAIGN LEVELS 11-25: Dirt Caves, part 2 ========
    Levels 11-24 (not 15 or 20) are built by cGenLevel from a recipe in CGEN. Each map comes from a fixed seed, so a level is the same
    every time you play it (treasure you claimed stays where it was). Bosses: 15 the Knight, 20 the Goblin King, 25 the Rock Golem finale. */
