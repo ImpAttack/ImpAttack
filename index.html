@@ -5063,6 +5063,8 @@ function kBiome(){const z=Math.random()<.5?'o':'i',zero=()=>G.grid.map(r=>r.map(
     const L=G.tmax,cnt=Math.min(pool.length,L>240?2:1);G.evPlan=[];G.subPlan=[];
     if(cnt==1)G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.5)});
     else if(cnt==2){G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.25)});G.evPlan.push({k:pool[1],at:L*(.5+Math.random()*.25)});}}
+  /* the goblin, mimics and ghosts are set up now (it normally happens at the first tick, and it also spawns the cave creatures), so the Kingdom creatures below replace the cave ones for good */
+  if(!G.npcOn)npcInit();
   const c=W*H/1435,taken=[],list=KBIO.map(([k,f])=>[k,Math.max(1,Math.round(f*c))]).concat([['cpt',1]]);G.mons=[];
   for(const[k,n0]of list){if(!MON[k])continue;for(let n=0;n<n0;n++){let sp=null;
     for(let tr=0;tr<200&&!sp;tr++){const x=1+Math.floor(Math.random()*(W-2)),y=1+Math.floor(Math.random()*(H-2));
@@ -6702,6 +6704,7 @@ async function onlAct(a,i,t){
     if(a=='srvjoinr'){SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:t.dataset.c});onlRender();return;}
     if(a=='srvjoin'){const c=val('onroom').trim().toUpperCase();if(c.length!=4){SRV.err='Type the 4-letter room code.';onlRender();return;}SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:c});onlRender();return;}
     return;}
+  if(a=='vote_c'||a=='vote_k'){const p=ONL.peers[0];if(p)oSend(p,{t:'vote',b:a.slice(5)},true);return;}
   if(a=='srvstart'){const sel=document.getElementById('onn'),p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:sel?+sel.value:4,o:srvOpts()},true);return;}
 }
 /* the leader's imp count survives the room view redrawing on every lobby update (public rooms start at 8) */document.addEventListener('change',e=>{if(e.target&&e.target.id=='onn')SRV.nImp=+e.target.value;});
@@ -6896,7 +6899,7 @@ function srvMsg(m){
     else if(m.left){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')&&!cwEl.classList.contains('on'))showMenuSoft(SRV.err);srvToLobby();return;}
     onlRender();return;}
   if(m.ctl)return;
-  if(m.t=='lob'){SRV.lob=m;if(SRV.solo&&!SRV.started&&!m.busy&&m.leader==SRV.id){SRV.started=1;const p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:SRV.soloN,o:srvOpts()},true);}onlRender();return;}
+  if(m.t=='lob'){SRV.lob=m;SRV.autoAt=m.auto>0?Date.now()+m.auto:0;try{srvLopt();}catch(e){}if(SRV.solo&&!SRV.started&&!m.busy&&m.leader==SRV.id){SRV.started=1;const p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:SRV.soloN,o:srvOpts()},true);}onlRender();return;}
   const p=ONL.peers[0];if(p&&ONL.onmsg)ONL.onmsg(p,m);}
 const SRVB='display:inline-block;margin:3px 4px 3px 0';
 const srvBox=h=>'<div style="margin:10px 0;padding:10px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #b3342c;border-radius:8px;background:linear-gradient(#3a1512,#1d0a09)">'+h+'</div>';
@@ -6932,6 +6935,19 @@ function srvEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp
 var CHICO={};function chIco(nm){if(CHICO[nm]!==undefined)return CHICO[nm];const ch=CHARS.findIndex(c=>c.n==nm);if(ch<0)return CHICO[nm]='';
   const s=6,keep=[CHR[s],BODY[s],VAR[s]];try{CHR[s]=ch;BODY[s]=CHARS[ch].body;VAR[s]={sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0};const[cc,cx]=mk(56,56);drawImp(cx,28,32,s,0,1,0);CHICO[nm]=cc.toDataURL();}catch(e){CHICO[nm]='';}finally{CHR[s]=keep[0];BODY[s]=keep[1];VAR[s]=keep[2];}return CHICO[nm];}
 function chIcoTag(nm){const u=chIco(nm);return u?'<img src="'+u+'" alt="'+srvEsc(nm)+'" title="'+srvEsc(nm)+'" style="width:32px;height:32px;margin:-2px 0">':'<span style="color:#ffd27a">'+srvEsc(nm)+'</span>';}
+/* biome pictures for the public room vote buttons, drawn from the game's own tiles: a cave tunnel, and the Kingdom (outdoors on the left, castle on the right) */
+var BIOPIC={};
+function bioPic(k){if(BIOPIC[k])return BIOPIC[k];try{const S2=32,MAP=k=='k'?['fff.hwww','fh..b,cw','f.h.,,,w','ff.h,c,w']:['ssddd.ss','sd...dds','d..d..gs','dd..$dds'];
+  const[cc,cx]=mk(8*S2,4*S2),open=ch=>ch=='.'||ch=='$'||ch==',';
+  const tex={'.':k=='k'?KT.grass:FLOORTEX,d:DIRTTEX,s:STONETEX,g:STONETEX,'$':FLOORTEX,f:KT.forest,h:KT.hedge,b:KT.hedge,w:KT.brick,',':KT.flag,c:KT.crate};
+  MAP.forEach((row,y)=>[...row].forEach((ch,x)=>{const tx=tex[ch];if(tx)cx.drawImage(tx,(x%8)*T,(y%8)*T,T,T,x*S2,y*S2,S2,S2);
+    if(ch=='g')cx.drawImage(GOLDV[0],x*S2,y*S2,S2,S2);if(ch=='b')cx.drawImage(KT.berry,x*S2,y*S2,S2,S2);
+    if(open(ch)){if(y>0&&!open(MAP[y-1][x]))cx.drawImage(SHN,x*S2,y*S2,S2,S2);if(x>0&&!open(row[x-1]))cx.drawImage(SHW,x*S2,y*S2,S2,S2);}
+    if(ch=='w'){cx.fillStyle='rgba(190,170,150,.22)';if(y<3&&open(MAP[y+1][x]))cx.fillRect(x*S2,y*S2+S2-6,S2,6);}
+    if(ch=='$'){cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(x*S2+16,y*S2+19,8,0,7);cx.fill();cx.fillStyle='#fff3a0';cx.fillRect(x*S2+11,y*S2+14,4,4);}}));
+  if(k=='c'){cx.globalCompositeOperation='lighter';const gl=cx.createRadialGradient(100,64,4,100,64,90);gl.addColorStop(0,'rgba(255,150,60,.35)');gl.addColorStop(1,'rgba(255,120,40,0)');cx.fillStyle=gl;cx.fillRect(0,0,256,128);cx.globalCompositeOperation='source-over';}
+  const vg=cx.createRadialGradient(128,64,40,128,64,150);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.4)');cx.fillStyle=vg;cx.fillRect(0,0,8*S2,4*S2);
+  return BIOPIC[k]=cc.toDataURL();}catch(e){return '';}}
 function srvLobbyHtml(){
   const lob=SRV.lob;let h='<div style="padding:10px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #b3342c;border-radius:8px;background:linear-gradient(#3a1512,#1d0a09)"><div style="font-size:13px;color:#c8b49a">'+(SRV.solo?'Solo match':SRV.pub?'Public room':'Private room')+(SRV.solo||SRV.pub?'':' &middot; code (tell your friends)')+'</div>'+(SRV.solo||SRV.pub?'':'<div style="font:bold 34px monospace;letter-spacing:6px;color:#7dff9a">'+SRV.room+'</div>');
   if(SRV.err)h+='<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>';
@@ -6940,17 +6956,28 @@ function srvLobbyHtml(){
   if(!SRV.solo)h+='<div style="margin:6px 0"><button data-o="leave">Leave room</button></div>';
   if(ONM.active||lob.busy)return h+'<p style="color:#7dff9a">A match is running.'+(ONM.active?'':' You will play in the next one.')+'</p></div>';
   if(SRV.solo)return h+'<div style="color:#ffd23f">Starting your match...</div></div>';
+  if(SRV.pub){const v={c:0,k:0};lob.players.forEach(q=>{if(q.vote=='c'||q.vote=='k')v[q.vote]++;});const me=(lob.players.find(q=>q.cid==SRV.id)||{}).vote||'';
+    const vb=(k,nm)=>{const pic=bioPic(k);return '<button data-o="vote_'+k+'" style="margin-right:6px;display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px;vertical-align:top;'+(me==k?'background:linear-gradient(#ffd84a,#c99a12);box-shadow:inset 0 0 0 2px #fff3a0;color:#1a0d02;font-weight:bold;border-color:#7a5a08':'')+'">'+(pic?'<img src="'+pic+'" alt="" style="width:128px;height:64px;border-radius:4px;border:1px solid #050303;pointer-events:none;image-rendering:auto">':'')+'<span style="pointer-events:none">'+(me==k?'&#10003; ':'')+nm+' &middot; '+v[k]+' vote'+(v[k]==1?'':'s')+'</span></button>';};
+    h+='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.25)"><div style="color:#ffd27a;margin-bottom:6px">Vote for the next biome. The most votes wins; a tie is picked at random.</div>'+vb('c','The Caves')+vb('k','The Kingdom')+'</div>';}
+  if(SRV.pub){h+=(lob.allv?'<div style="color:#7dff9a;font-weight:bold;margin-top:6px">Everyone voted!</div>':'')+'<div class="autocd" style="margin:6px 0;font-weight:bold;font-size:20px;color:#ffd27a"></div>';
+    if(lob.leader==SRV.id){const hn=lob.players.length,want=Math.max(hn,Math.min(8,SRV.nImp||8));let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==want?' selected':'')+'>'+n+'</option>';
+      h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select>'+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub" checked> Public (listed in the lobby)</label></div>':'');}
+    return h+'</div>';}
   if(lob.leader==SRV.id){const hn=lob.players.length,want=Math.max(hn,Math.min(8,SRV.nImp||(SRV.pub?8:4)));let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==want?' selected':'')+'>'+n+'</option>';
-    h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="srvstart" style="margin-left:6px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0;font-weight:bold;border-color:#7a3a12">Start match</button>'+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub"'+(SRV.pub?' checked':'')+'> Public (listed in the lobby)</label></div>':'');}
-  else h+='<div style="color:#ffd23f">Waiting for the room leader (&#9733;) to start the match...</div>';
+    h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="srvstart" style="margin-left:6px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0;font-weight:bold;border-color:#7a3a12">Start match'+(SRV.pub?' <span class="autocd" data-k="b"></span>':'')+'</button>'+(SRV.pub?'<div class="autocd" style="margin-top:6px;color:#ffd27a"></div>':'')+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub"'+(SRV.pub?' checked':'')+'> Public (listed in the lobby)</label></div>':'');}
+  else h+='<div style="color:#ffd23f">Waiting for the room leader (&#9733;) to start the match...</div>'+(SRV.pub?'<div class="autocd" style="margin-top:6px;color:#ffd27a"></div>':'');
   return h+'</div>';}
 /* ---------- dedicated engine: this page is the host ---------- */
 const DED=new URLSearchParams(location.search).get('dedicated');
 var dedSend=null;
 function dedLeader(){const o=ONL.peers.filter(p=>p.st=='open'&&p.prof);return o.length?o.reduce((a,b)=>a.n<b.n?a:b):null;}
 function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='open'),L=dedLeader();
-  const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted,lv:p.trusted&&p.prof?lvlOf(p.prof.xp|0):0,imp:p.prof?CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n:''}));
-  for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active},true);}
+  const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted,lv:p.trusted&&p.prof?lvlOf(p.prof.xp|0):0,imp:p.prof?CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n:'',vote:p.vote||''}));
+  if(DLB.pub&&!ONM.active&&pl.length){const nw=Date.now();if(!DLB.base)DLB.base=nw+DLB_MS;const vp=pl.filter(p=>p.prof),all=vp.length>0&&vp.every(p=>p.vote=='c'||p.vote=='k');
+    if(all){if(!DLB.fastAt)DLB.fastAt=nw+DLB_FAST;}else DLB.fastAt=0;DLB.until=DLB.fastAt?Math.min(DLB.base,DLB.fastAt):DLB.base;}
+  else{DLB.until=0;DLB.base=0;DLB.fastAt=0;}
+  const auto=DLB.until?Math.max(0,DLB.until-Date.now()):0;
+  for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active,auto,allv:!!DLB.fastAt},true);}
 {const _dc=dedCtl;dedCtl=function(o){try{if(o&&o.result)for(const r of o.result){const p=ONL.peers.find(q=>q.n==r.cid);if(p&&p.prof)p.prof.xp=(p.prof.xp|0)+Math.max(0,Math.min(2000,r.xp|0));}}catch(e){}const x=_dc.apply(this,arguments);try{if(o&&o.result)dedLob();}catch(e){}return x;};}
 function dedStart(p,m){
   if(ONM.active||p!==dedLeader())return;
@@ -7001,7 +7028,7 @@ if(DED){(function(){
   dedSend=(cid,d,kind)=>{if(ws.readyState!=1)return;const body=typeof d=='string'?enc.encode(d):new Uint8Array(d);const f=new Uint8Array(3+body.length);f[0]=cid>>8;f[1]=cid&255;f[2]=kind!==undefined?kind:(typeof d=='string'?0:1);f.set(body,3);ws.send(f);};
   const mkPeer=(cid,acct,camp)=>{const ch={readyState:'open',send:d=>dedSend(cid,d)};return{n:cid,st:'open',slot:null,u:ch,r:ch,prof:acct&&acct.prof?Object.assign({},acct.prof,{b:ONBUILD,name:acct.name}):null,trusted:!!(acct&&acct.prof),camp:acct&&acct.prof?camp|0:0,cprof:acct&&acct.prof?acct.prof:null,rtt:null};};
   ws.onmessage=e=>{const b=new Uint8Array(e.data),cid=(b[0]<<8)|b[1],kind=b[2],txt=dec.decode(b.subarray(3));let m;try{m=JSON.parse(txt);}catch(x){return;}
-    if(kind==2){if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct,m.camp));dedLob();}
+    if(kind==2){if(m.pub!==undefined)DLB.pub=!!m.pub;if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct,m.camp));dedLob();}
       else if(m.leave!==undefined){const p=ONL.peers.find(q=>q.n==m.leave);if(p){p.st='closed';if(!ONM.active)ONL.peers=ONL.peers.filter(q=>q!==p);}dedLob();}return;}
     const p=ONL.peers.find(q=>q.n==cid);if(p&&ONL.onmsg)ONL.onmsg(p,m);};
   ws.onclose=()=>{try{window.close();}catch(e){}};
@@ -7072,6 +7099,29 @@ function pgTick(){if(!DED||!ONM.active||!ONM.host||!G||G.over||G.camp||!ONM.ros)
       oSend(p,{t:'start',me:-1,ghost:p.n,ros:ONM.ros},true);pgFull(p);try{note(x,y,nm+' joins as a ghost!','#d9d0ff');}catch(e){}}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{pgTick();}catch(e){}};
   const _ds=dedStart;dedStart=function(){for(const p of ONL.peers)p.gh=null;return _ds.apply(this,arguments);};}
+/* ======== § PUBLIC ROOM VOTES AND AUTO-START: players vote for the next biome (the most votes wins, a tie is picked at random),
+   and a public room starts its match by itself 3 minutes after the lobby opens if the leader has not pressed Start match ======== */
+var DLB={pub:false,until:0,base:0,fastAt:0,lo:null},DLB_FAST=10000,DLB_MS=/[?&]fastend=1/.test(location.search)?20000:180000;/* test servers (FAST_END) wait 20 s */
+function dedVotes(){const v={c:0,k:0};for(const q of ONL.peers)if(q.st=='open'&&(q.vote=='c'||q.vote=='k'))v[q.vote]++;return v;}
+{const _fg=onmFromGuest;onmFromGuest=function(p,m){
+  if(DED&&m&&m.t=='vote'){if(!ONM.active&&DLB.pub){p.vote=m.b=='k'?'k':m.b=='c'?'c':'';dedLob();}return true;}
+  if(DED&&m&&m.t=='lopt'){if(p===dedLeader())DLB.lo={n:Math.max(2,Math.min(8,(m.n|0)||8)),o:m.o&&typeof m.o=='object'?m.o:{}};return true;}
+  return _fg.apply(this,arguments);};}
+{const _ds=dedStart;dedStart=function(p,m){m=m||{};
+  if(DED&&DLB.pub&&p&&!p.camp){const v=dedVotes();m=Object.assign({},m,{o:Object.assign({},m.o||{})});m.o.bio=v.c>v.k?'c':v.k>v.c?'k':(Math.random()<.5?'c':'k');/* a tie (or no votes) is picked at random */}
+  const was=ONM.active,r=_ds.call(this,p,m);
+  if(!was&&ONM.active){DLB.until=DLB.base=DLB.fastAt=0;for(const q of ONL.peers)q.vote='';}
+  return r;};}
+if(DED)setInterval(()=>{if(ONM.active){DLB.until=DLB.base=DLB.fastAt=0;return;}
+  if(DLB.until&&Date.now()>=DLB.until){DLB.until=DLB.base=DLB.fastAt=0;const L=dedLeader();if(L){const lo=DLB.lo||{};try{dedStart(L,{t:'sstart',n:lo.n||8,o:lo.o||{}});}catch(e){}}if(!ONM.active)dedLob();}},1000);
+/* player side: the leader keeps the engine up to date with their imp count and Settings (used if the timer starts the match) */
+var SRVLO='';
+function srvLopt(){const lob=SRV.lob;if(!lob||!SRV.pub||SRV.solo||lob.leader!=SRV.id||lob.busy)return;const p=ONL.peers[0];if(!p)return;
+  const sel=document.getElementById('onn'),n=Math.max(lob.players.length,Math.min(8,sel?+sel.value:(SRV.nImp||8))),m={t:'lopt',n,o:srvOpts()},s=JSON.stringify(m);
+  if(s!==SRVLO){SRVLO=s;oSend(p,m,true);}}
+document.addEventListener('change',e=>{if(e.target&&(e.target.id=='onn'||e.target.id=='bio'))setTimeout(()=>{try{srvLopt();}catch(x){}},0);});
+setInterval(()=>{const els=document.querySelectorAll('.autocd');if(!els.length)return;const ms=SRV.autoAt?Math.max(0,SRV.autoAt-Date.now()):0,s=Math.ceil(ms/1000),tx=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  els.forEach(e=>{e.textContent=SRV.autoAt?(e.dataset.k=='b'?'('+tx+')':'Match starts in '+tx):'';});},250);
 /* host: a ghost player's controls steer the ghost; their other keys do nothing */
 {const _fg=onmFromGuest;onmFromGuest=function(p,m){if(p&&p.gh&&ONM.host&&G){if(m.t=='i'&&m.v){p.gh.v={x:+m.v.x||0,y:+m.v.y||0,m:+m.v.m||0,t:performance.now()};return true;}if(m.t=='a')return true;if(m.t=='quit'){p.gh.gone=1;return true;}}return _fg.apply(this,arguments);};}
 /* ghost players move by their controls (the ordinary ghost brain skips them), and spook any imp they touch */
