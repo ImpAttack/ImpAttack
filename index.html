@@ -3264,16 +3264,16 @@ function hudPlate(x,y,w,h,acc){const HS=hudScale(),q=Math.min(3,Math.max(1,Math.
   if(rw>=90){const pl=.5+.5*Math.sin(performance.now()/420+rw),gx=x+rw/2,gy=y+2;g.save();const rg=g.createRadialGradient(gx,gy,0,gx,gy,11);rg.addColorStop(0,'rgba(255,120,60,'+(.35+.25*pl)+')');rg.addColorStop(1,'rgba(255,60,20,0)');g.fillStyle=rg;g.fillRect(gx-12,gy-12,24,24);g.restore();}}
 /* ======== § FLICKERING LAVA CRACKS: HUD plates are drawn as stone (layer 1) plus cracks (layer 2). In a match the cracks flicker;
    on the menu windows (Multiplayer, sign-in, Searching for Game) they flicker too and glow brighter around the pointer ======== */
-function lavaFl(s){const t=performance.now()/1000;let n=Math.sin(t*3.1+s)*.45+Math.sin(t*7.7+s*1.7)*.3+Math.sin(t*17.3+s*3.1)*.25;if(Math.sin(t*1.3+s*5)>.93)n-=.9;return Math.max(.35,Math.min(1,.74+.26*n));}
+function lavaFl(s){const t=performance.now()/1000*.4;/* 40% speed: a slow flicker */let n=Math.sin(t*3.1+s)*.45+Math.sin(t*7.7+s*1.7)*.3+Math.sin(t*17.3+s*3.1)*.25;if(Math.sin(t*1.3+s*5)>.93)n-=.9;return Math.max(.35,Math.min(1,.74+.26*n));}
 {const st=document.createElement('style');st.textContent='.lvc{isolation:isolate}.lvk{position:absolute;left:0;right:0;top:0;bottom:0;z-index:-1;pointer-events:none}'+
-  '.lvk i{position:absolute;inset:0;background-position:-13px -13px;animation:lvf 3.7s linear infinite}'+
+  '.lvk i{position:absolute;inset:0;background-position:-13px -13px;animation:lvf 9.25s linear infinite}'+
   '.lvk i.h{animation:none;opacity:0;transition:opacity .3s;filter:brightness(1.9) saturate(1.3) drop-shadow(0 0 4px #ff6a1a);-webkit-mask-image:radial-gradient(circle 150px at var(--mx) var(--my),#000 0,rgba(0,0,0,.55) 40%,transparent 100%);mask-image:radial-gradient(circle 150px at var(--mx) var(--my),#000 0,rgba(0,0,0,.55) 40%,transparent 100%)}'+
   '.lvk.hot i.h{opacity:1}'+
   '@keyframes lvf{0%{opacity:.85}6%{opacity:.6}8%{opacity:.95}19%{opacity:.72}31%{opacity:1}43%{opacity:.62}45%{opacity:.92}58%{opacity:.76}70%{opacity:1}83%{opacity:.5}85%{opacity:.96}100%{opacity:.85}}';
   document.head.appendChild(st);}
 function plateFx(card,acc,fit){const W0=card.offsetWidth,H0=card.offsetHeight;if(!W0||!H0)return;let fx=card._lvk;const key=W0+'x'+H0;if(card._pk==key&&fx&&fx.parentNode===card)return;card._pk=key;const P=fit?0:13,w=fit?W0-26:W0,h=fit?H0-26:H0;/* fit: the whole plate, frame and horns, inside the box */
   try{card.style.background='url('+hudPlateImg(w,h,acc,2,1).toDataURL()+') '+(-P)+'px '+(-P)+'px/'+(fit?W0:w+2*P)+'px '+(fit?H0:h+2*P)+'px no-repeat';
-    if(!fx||fx.parentNode!==card){fx=document.createElement('div');fx.className='lvk';fx.innerHTML='<i></i><i class="h"></i>';fx.firstChild.style.animationDelay=(-Math.random()*3.7).toFixed(2)+'s';card.prepend(fx);card._lvk=fx;card.classList.add('lvc');if(getComputedStyle(card).position=='static')card.style.position='relative';}
+    if(!fx||fx.parentNode!==card){fx=document.createElement('div');fx.className='lvk';fx.innerHTML='<i></i><i class="h"></i>';fx.firstChild.style.animationDelay=(-Math.random()*9.25).toFixed(2)+'s';card.prepend(fx);card._lvk=fx;card.classList.add('lvc');if(getComputedStyle(card).position=='static')card.style.position='relative';}
     if(!card._lvl){card._lvl=1;card.addEventListener('pointermove',e=>{const f=card._lvk;if(!f)return;const r=card.getBoundingClientRect();f.style.setProperty('--mx',(e.clientX-r.left)+'px');f.style.setProperty('--my',(e.clientY-r.top)+'px');f.classList.add('hot');});
       card.addEventListener('pointerleave',()=>{const f=card._lvk;if(f)f.classList.remove('hot');});
       card.addEventListener('scroll',()=>{const f=card._lvk;if(f)f.style.transform='translateY('+card.scrollTop+'px)';},{passive:true});}
@@ -7178,7 +7178,7 @@ if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(t
 /* ======== § GHOST JOINERS (2026-12-15): a player who joins a room while a match is running plays as a GHOST until that match ends.
    The ghost is theirs to steer (twice as fast as an ordinary ghost), flies through walls, and spooks and slows any imp it touches, like the
    ordinary ghosts do. They earn nothing from that match; when it ends they are back in the room and play the next match as an imp ======== */
-const PG_SP=2.1;/* tiles a second: twice an ordinary ghost (1.05) */
+const PG_SP=3.15;/* tiles a second: three times an ordinary ghost (1.05) */
 function pgSpot(){for(let t=0;t<400;t++){const x=1+Math.floor(Math.random()*(W-2)),y=1+Math.floor(Math.random()*(H-2));if(G.grid[y][x]===0&&!G.ps.some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<5))return[x,y];}return[W>>1,H>>1];}
 /* host: remember the roster sent at the start of the match, so a late joiner gets the same one */
 {const _os=oSend;oSend=function(p,m,rel){if(m&&typeof m=='object'&&m.t=='start'&&m.ros&&!m.ghost)ONM.ros=m.ros;return _os.apply(this,arguments);};}
@@ -7644,15 +7644,15 @@ function lqLava(x0,x1,y0,y1,t){const L=lqPath('lava',(x,y)=>x>0&&y>0&&x<W-1&&y<H
 }
 var WPAT={g:null,p:null};
 function lqWater(x0,x1,y0,y1){const wm=(x,y)=>x>0&&y>0&&x<W-1&&y<H-1&&G.water[y][x]&&G.grid[y][x]===0&&(!G.fogOn||G.vis[y][x]);const L=lqPath('water',wm,x0,x1,y0,y1);if(!L||!L.path)return;const t=performance.now()/1000;
-  const solid=(x,y)=>x<0||y<0||x>=W||y>=H||G.grid[y][x]!==0,st=new Path2D();let hasSt=false;
-  lqTiles(L,(x,y)=>{const X=x*T,Y=y*T,D=13;if(!wm(x,y))return;if(solid(x,y-1)){st.rect(X,Y,T,D);hasSt=true;}if(solid(x,y+1)){st.rect(X,Y+T-D,T,D);hasSt=true;}if(solid(x-1,y)){st.rect(X,Y,D,T);hasSt=true;}if(solid(x+1,y)){st.rect(X+T-D,Y,D,T);hasSt=true;}});
+  /* the rounded outline is used along walls too (no straight strips filled up to the wall tiles), so water that floods square tunnels, like a water spout's, does not look boxy */
+  
   /* fast path: one pattern fill inside a clip of the open water tiles, instead of 1-3 drawImage calls per tile */
   const np2=new Path2D();{let run=null;lqNear(L,(x,y)=>{if(x<0||y<0||x>=W||y>=H||G.grid[y][x]!==0){return;}if(run&&run.y===y&&run.x+run.n===x)run.n++;else{if(run)np2.rect(run.x*T,run.y*T,run.n*T,T);run={x,y,n:1};}});if(run)np2.rect(run.x*T,run.y*T,run.n*T,T);}
   if(WPAT.g!==g){WPAT.p=g.createPattern(WATERTEX,'repeat');WPAT.g=g;}
   const ox=Math.floor(t*12),oy=Math.floor(t*5);try{WPAT.p.setTransform(new DOMMatrix().translate(-ox,-oy));}catch(e){}
   const paint=()=>{g.fillStyle=WPAT.p;g.fillRect(L.x0*T,L.y0*T,L.w*T,L.h*T);g.fillStyle='rgba(150,185,215,.11)';g.fillRect(L.x0*T,L.y0*T,L.w*T,L.h*T);};
   g.save();g.clip(L.path);g.clip(np2);g.globalAlpha=.92;paint();g.restore();
-  if(hasSt){g.save();g.clip(st);g.clip(np2);g.globalAlpha=.92;paint();g.restore();}
+  
 }
 
 /* ======== § WALL EDGES, QUALITY & LAVA WALLS ======== */
