@@ -7166,15 +7166,17 @@ function pgSpot(){for(let t=0;t<400;t++){const x=1+Math.floor(Math.random()*(W-2
 {const _os=oSend;oSend=function(p,m,rel){if(m&&typeof m=='object'&&m.t=='start'&&m.ros&&!m.ghost)ONM.ros=m.ros;return _os.apply(this,arguments);};}
 /* host: a whole snapshot for one late joiner, without touching what the other players have been sent */
 function pgFull(p){try{const d=onmPackKeys().map(([k,s])=>'"'+k+'":'+s);oSendMany([p],'{"t":"s","q":'+ONM.q+',"hn":'+Math.round(performance.now())+',"d":{'+d.join(',')+'},"x":[]}',true);}catch(e){}}
+/* a ghost player looks like the ghost a dead imp leaves: a late joiner has no imp, so it borrows the icon of an imp with the same character */
+function pgIcon(p){const ch=(p.prof&&p.prof.ch)|0;for(let k=0;k<G.ps.length;k++)if(BOT&&BOT[k]&&BOT[k].ch===ch)return k;return 0;}
 function pgTick(){if(!DED||!ONM.active||!ONM.host||!G||G.over||G.camp||!ONM.ros)return;G.ghosts=G.ghosts||[];
   for(const p of ONL.peers){
     if(p.gh&&(p.st!='open'||p.gh.gone)){G.ghosts=G.ghosts.filter(q=>q!==p.gh);p.gh=null;continue;}
     if(p.st=='open'&&p.slot==null&&!p.gh&&p.prof&&!p.camp){const[x,y]=pgSpot(),nm=String(p.prof.name||'Ghost').slice(0,20);
-      p.gh={o:{i:0},pg:p.n,nm,x,y,rx:x,ry:y,t:0,dur:1e9,a:0,out:0,v:null};G.ghosts.push(p.gh);
+      p.gh={o:{i:pgIcon(p)},pg:p.n,nm,x,y,rx:x,ry:y,t:0,dur:1e9,a:0,out:0,v:null};G.ghosts.push(p.gh);
       oSend(p,{t:'start',me:-1,ghost:p.n,ros:ONM.ros},true);pgFull(p);try{note(x,y,nm+' joins as a ghost!','#d9d0ff');}catch(e){}}
     /* a player whose imp is out (dead with no respawns left) comes back as a ghost, by the same rules as a late joiner */
     else if(p.st=='open'&&p.slot!=null&&!p.gh&&p.prof&&!p.camp){const s=G.ps[p.slot];if(s&&!s.alive&&!(s.rt>0)&&!s.exd){
-      const x=s.x,y=s.y,nm=String(p.prof.name||'Ghost').slice(0,20);p.gh={o:{i:0},pg:p.n,ko:1,nm,x,y,rx:x,ry:y,t:0,dur:1e9,a:0,out:0,v:null};G.ghosts.push(p.gh);
+      const x=s.x,y=s.y,nm=String(p.prof.name||'Ghost').slice(0,20);p.gh={o:{i:p.slot},pg:p.n,ko:1,nm,x,y,rx:x,ry:y,t:0,dur:1e9,a:0,out:0,v:null};G.ghosts=G.ghosts.filter(q=>q.pg||q.o!==s);G.ghosts.push(p.gh);
       oSend(p,{t:'gko',ghost:p.n},true);try{note(x,y,nm+' is out, and comes back as a ghost!','#d9d0ff');}catch(e){}}}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{pgTick();}catch(e){}};
   const _ds=dedStart;dedStart=function(){for(const p of ONL.peers)p.gh=null;return _ds.apply(this,arguments);};}
@@ -7227,9 +7229,11 @@ setInterval(()=>{const els=document.querySelectorAll('.lbcd');if(!els.length||!S
   try{_dn.apply(this,arguments);}finally{if(pg.length&&G){G.ghosts.push(...pg);const t=performance.now()/1000;
     for(const gh of pg){if(!vs(Math.round(gh.rx),Math.round(gh.ry)))continue;const cx=gh.rx*T+20,cy=gh.ry*T+18+Math.sin(t*2.4+gh.t)*3,mine=ONM.guest&&(ONM.ghost||ONM.kog)==gh.pg;
       g.save();if(mine){g.strokeStyle='rgba(160,220,255,.7)';g.lineWidth=2;g.beginPath();g.ellipse(cx,gh.ry*T+36,15,5,0,0,7);g.stroke();}
-      g.globalAlpha=.72*(gh.a||1);const gr=g.createLinearGradient(0,cy-16,0,cy+26);gr.addColorStop(0,'rgba(200,235,255,.95)');gr.addColorStop(1,'rgba(160,210,255,.15)');g.fillStyle=gr;
-      g.beginPath();g.arc(cx,cy-2,14,Math.PI,0);g.lineTo(cx+14,cy+14);for(let k=4;k>=0;k--)g.lineTo(cx-14+k*7,cy+20+(k%2?5:-1)+Math.sin(t*6+k)*2);g.closePath();g.fill();
-      g.fillStyle='#1a2a40';g.globalAlpha=.9*(gh.a||1);g.beginPath();g.ellipse(cx-5,cy-3,2.4,3.2,0,0,7);g.ellipse(cx+5,cy-3,2.4,3.2,0,0,7);g.fill();g.beginPath();g.ellipse(cx,cy+5,2.5,2,0,0,7);g.fill();
+      {const A=gh.a||1,y0=cy+2;g.globalAlpha=.5*A;/* same look as the ghost a dead imp leaves */
+      const tl=g.createLinearGradient(0,y0,0,y0+26);tl.addColorStop(0,'rgba(225,220,255,.55)');tl.addColorStop(1,'rgba(225,220,255,0)');g.fillStyle=tl;g.beginPath();g.moveTo(cx-14,y0+4);
+      for(let k=0;k<=4;k++)g.lineTo(cx-14+k*7,y0+24+(k%2?5:-1)+Math.sin(t*6+k)*2);g.lineTo(cx+14,y0+4);g.closePath();g.fill();
+      const im=impImg((gh.o&&gh.o.i)|0);if(im.complete){g.filter='grayscale(.8) brightness(1.5)';g.drawImage(im,cx-17,y0-17,34,34);g.filter='none';}
+      g.fillStyle='#fff';g.globalAlpha=.8*A;g.beginPath();g.arc(cx-5,y0-3,2.2,0,7);g.arc(cx+5,y0-3,2.2,0,7);g.fill();}
       g.globalAlpha=1;g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.6)';g.fillText(gh.nm,cx+1,cy-20);g.fillStyle=mine?'#bfe6ff':'#e6e0ff';g.fillText(gh.nm,cx,cy-21);g.restore();}}}};}
 /* player side: you are a ghost: the camera follows your ghost, and a note at the top says what is going on */
 {const _gs=onmGuestStart;onmGuestStart=function(m){ONM.ghost=m&&m.ghost?m.ghost:0;ONM.kog=0;return _gs.apply(this,arguments);};}
