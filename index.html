@@ -6958,7 +6958,7 @@ function srvLobbyHtml(){
   if(SRV.solo)return h+'<div style="color:#ffd23f">Starting your match...</div></div>';
   if(SRV.pub){const v={c:0,k:0};lob.players.forEach(q=>{if(q.vote=='c'||q.vote=='k')v[q.vote]++;});const me=(lob.players.find(q=>q.cid==SRV.id)||{}).vote||'';
     const vb=(k,nm)=>{const pic=bioPic(k);return '<button data-o="vote_'+k+'" style="margin-right:6px;display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px;vertical-align:top;'+(me==k?'background:linear-gradient(#3f8a4a,#22562c);box-shadow:inset 0 0 0 2px #9dffb0;color:#fff;font-weight:bold':'')+'">'+(pic?'<img src="'+pic+'" alt="" style="width:128px;height:64px;border-radius:4px;border:1px solid #050303;pointer-events:none;image-rendering:auto">':'')+'<span style="pointer-events:none">'+(me==k?'&#10003; ':'')+nm+' &middot; '+v[k]+' vote'+(v[k]==1?'':'s')+'</span></button>';};
-    h+='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.25)"><div style="color:#ffd27a;margin-bottom:6px">Vote for the next biome. The most votes wins; a tie goes to the leader&#39;s pick in Settings.</div>'+vb('c','The Caves')+vb('k','The Kingdom')+'</div>';}
+    h+='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.25)"><div style="color:#ffd27a;margin-bottom:6px">Vote for the next biome. The most votes wins; a tie is picked at random.</div>'+vb('c','The Caves')+vb('k','The Kingdom')+'</div>';}
   if(SRV.pub){h+=(lob.allv?'<div style="color:#7dff9a;font-weight:bold;margin-top:6px">Everyone voted!</div>':'')+'<div class="autocd" style="margin:6px 0;font-weight:bold;font-size:20px;color:#ffd27a"></div>';
     if(lob.leader==SRV.id){const hn=lob.players.length,want=Math.max(hn,Math.min(8,SRV.nImp||8));let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==want?' selected':'')+'>'+n+'</option>';
       h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select>'+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub" checked> Public (listed in the lobby)</label></div>':'');}
@@ -7099,7 +7099,7 @@ function pgTick(){if(!DED||!ONM.active||!ONM.host||!G||G.over||G.camp||!ONM.ros)
       oSend(p,{t:'start',me:-1,ghost:p.n,ros:ONM.ros},true);pgFull(p);try{note(x,y,nm+' joins as a ghost!','#d9d0ff');}catch(e){}}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{pgTick();}catch(e){}};
   const _ds=dedStart;dedStart=function(){for(const p of ONL.peers)p.gh=null;return _ds.apply(this,arguments);};}
-/* ======== § PUBLIC ROOM VOTES AND AUTO-START: players vote for the next biome (the most votes wins, a tie goes to the leader's pick),
+/* ======== § PUBLIC ROOM VOTES AND AUTO-START: players vote for the next biome (the most votes wins, a tie is picked at random),
    and a public room starts its match by itself 3 minutes after the lobby opens if the leader has not pressed Start match ======== */
 var DLB={pub:false,until:0,base:0,fastAt:0,lo:null},DLB_FAST=10000,DLB_MS=/[?&]fastend=1/.test(location.search)?20000:180000;/* test servers (FAST_END) wait 20 s */
 function dedVotes(){const v={c:0,k:0};for(const q of ONL.peers)if(q.st=='open'&&(q.vote=='c'||q.vote=='k'))v[q.vote]++;return v;}
@@ -7108,7 +7108,7 @@ function dedVotes(){const v={c:0,k:0};for(const q of ONL.peers)if(q.st=='open'&&
   if(DED&&m&&m.t=='lopt'){if(p===dedLeader())DLB.lo={n:Math.max(2,Math.min(8,(m.n|0)||8)),o:m.o&&typeof m.o=='object'?m.o:{}};return true;}
   return _fg.apply(this,arguments);};}
 {const _ds=dedStart;dedStart=function(p,m){m=m||{};
-  if(DED&&DLB.pub&&p&&!p.camp){const v=dedVotes();m=Object.assign({},m,{o:Object.assign({},m.o||{})});if(v.c!=v.k)m.o.bio=v.c>v.k?'c':'k';}
+  if(DED&&DLB.pub&&p&&!p.camp){const v=dedVotes();m=Object.assign({},m,{o:Object.assign({},m.o||{})});m.o.bio=v.c>v.k?'c':v.k>v.c?'k':(Math.random()<.5?'c':'k');/* a tie (or no votes) is picked at random */}
   const was=ONM.active,r=_ds.call(this,p,m);
   if(!was&&ONM.active){DLB.until=DLB.base=DLB.fastAt=0;for(const q of ONL.peers)q.vote='';}
   return r;};}
