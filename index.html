@@ -236,7 +236,7 @@ body:has(#menu.hide) #bgfx{display:none}
 #menu.ph #mstat{order:98;min-height:0;margin:0;text-align:center;font-size:.78rem;color:#e8c58a}#menu.ph #mstat:has(#msg:empty){display:none}
 #menu.ph #phbar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#menu.ph #phbar>button{width:auto!important}#menu.ph #phbar #bigrow{display:none}
 #menu.ph #phbar>button{flex:1 1 0;width:0;box-sizing:border-box;min-width:0;height:62px;min-height:62px;max-height:62px;padding:4px 6px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;font:bold .98rem Trebuchet MS,sans-serif;border-radius:10px;border:2px solid #050303;box-shadow:inset 0 0 0 2px #a8572b;background:linear-gradient(#3a2416,#1c110a);color:#ffd27a;cursor:pointer}
-#menu.ph #phbar>#cgb,#menu.ph #phbar>#jgb{flex:1;padding:6px 10px;font-size:1.05rem;min-height:44px} #menu.ph #phbar>#cgb{background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0;font-weight:bold} #menu.ph #phbar>#cgb small{display:block;font-size:.66rem;font-weight:normal;opacity:.85} #menu.ph #phmore #go{position:static;padding:6px 14px;font-size:1rem;min-height:0} #menu.ph #phbar>#go{background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0}
+#menu.ph #phbar>#cgb,#menu.ph #phbar>#jgb{flex:1;padding:6px 10px;font-size:1.05rem;min-height:44px} #menu.ph #phbar>#cgb{background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0;font-weight:bold} #menu.ph #phbar>#cgb small{display:block;font-size:.66rem;font-weight:normal;opacity:.85} #menu.ph #phmore #go{position:static;padding:6px 14px;font-size:1rem;min-height:0} #menu #evbox{margin:8px 0;width:100%} #menu #evbox>summary{display:inline-block;cursor:pointer;padding:6px 14px;border-radius:6px;background:linear-gradient(#5a2a1a,#3a160e);border:1px solid #b3342c;color:#ffd27a;font-weight:bold;list-style:none} #menu #evbox>summary::-webkit-details-marker{display:none} #menu #evbox[open]>summary{margin-bottom:6px} #menu.ph #phbar>#go{background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0}
 #menu.ph #phbar>button:disabled{opacity:.55}
 #menu.ph #phbar>#go small{display:block;font-size:.66rem;font-weight:normal;opacity:.85}
 #menu.ph #scrI{display:flex!important;flex-direction:column;align-items:center;column-gap:0}
@@ -2962,7 +2962,11 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
   const det=mkE('details','setup','<summary>Match setup</summary>');det.className='setup';
   const subHd=mkE('small','',"<b>Sub Events</b>: 2 random ones from those switched On strike each match, at 50% and at 75% of the way through. Not used in the campaign.");subHd.style.cssText='display:block;margin-top:8px';
   const evHd=mkE('small','',"<b>Events</b>: each match picks 1 at random from the ones switched On (2 if the match is over 4 minutes). They strike between 25% and 75% of the way through.");evHd.style.cssText='display:block;margin-top:8px';
-  [roster,nLab,hLab,fwLab,fwSm,evHd,...['kw','fs','ls','ws','ww','bw','gkw','gs'].map(i=>$(i).closest('label')),subHd,$('tw').closest('label'),legend].forEach(e=>det.appendChild(e));
+  const bioLab=mkE('label','','Biome <select id="bio"><option value="c">The Caves</option><option value="k">The Kingdom</option></select>');
+    const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','The Kingdom has no events yet: these switches are for The Caves.');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
+    [evNote,evHd,...['kw','fs','ls','ws','ww','bw','gkw','gs'].map(i=>$(i).closest('label')),subHd,$('tw').closest('label')].forEach(e=>evBox.appendChild(e));
+    {const bs=bioLab.querySelector('select'),sync=()=>{evNote.style.display=bs.value=='k'?'block':'none';};bs.value=S.bio=='k'?'k':'c';sync();bs.onchange=()=>{S.bio=bs.value=='k'?'k':'c';try{save();}catch(e){}sync();};}
+    [roster,nLab,hLab,fwLab,fwSm,bioLab,evBox,legend].forEach(e=>det.appendChild(e));
   shopEl.remove();menu.append(spDiv,home,go,det,btnRow);
   lairEl.onclick=e=>{const w=e.target.closest('[data-lw]');if(w){lwBuy(w.dataset.lw);return;}const b=e.target.closest('[data-c]');if(b)openPick('cell',b.dataset.c);};
   scrL.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;S.colr=+b.dataset.col;assignChars(true);save();renderImp();renderLair();renderMenu();});
@@ -5045,6 +5049,24 @@ var KAI={
     if(m.cs<=0&&los(m.x,m.y,tg.x,tg.y)){kCackle(m);m.cast=.75;m.cs=low?1.9:2.7;kFace(m,tg);mSteer(m,dt,0,0,0);return true;}
     if(td>7)mChase(m,tg,dt,1.6);else if(td<4)mFlee(m,tg,dt,1.9);else{const s=m.sd||(m.sd=Math.random()<.5?1:-1);mSteer(m,dt,-(tg.y-m.y)*s,(tg.x-m.x)*s,1.2);if(m.mvd!==undefined&&m.want>0&&m.mvd<m.want*.3)m.sd=-s;}
     return true;}};
+/* ======== § BIOMES: The Caves (the classic match) or The Kingdom: the same map, rules, digging and treasure, with the Kingdom's look
+   (outdoors or castle, picked at random each match) and Kingdom creatures instead of the cave ones. No events in the Kingdom yet. ======== */
+var KBIO=[['plt',3],['wlf',2],['wsp',1.5],['tod',1.5],['tsh',1],['trn',1],['thg',2],['grd',2],['arc',1.5],['hnt',1],['rdr',1],['kng',1]];
+function kBiome(){const z=Math.random()<.5?'o':'i',zero=()=>G.grid.map(r=>r.map(()=>0));
+  Object.assign(G,{kz:z,kbio:1,k1:zero(),kroad:zero(),kdec:[],kfire:[],kber:new Set(),amb:.06,night:false,torches:[],karw:[],kgate:[],klev:[]});
+  /* a Set does not travel as JSON: send the berries as a list (guests turn it back into a Set) */
+  G.kber.toJSON=function(){return[...this];};
+  if(z=='o')for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(G.grid[y][x]===2&&Math.random()<.04)G.kber.add(x+','+y);
+  G.evPlan=[];G.subPlan=[];
+  const c=W*H/1435,taken=[],list=KBIO.map(([k,f])=>[k,Math.max(1,Math.round(f*c))]).concat([['cpt',1]]);G.mons=[];
+  for(const[k,n0]of list){if(!MON[k])continue;for(let n=0;n<n0;n++){let sp=null;
+    for(let tr=0;tr<200&&!sp;tr++){const x=1+Math.floor(Math.random()*(W-2)),y=1+Math.floor(Math.random()*(H-2));
+      if(G.grid[y][x]!==0||G.water[y][x]||(G.lava&&G.lava[y][x]))continue;
+      const far=k=='cpt'||k=='trn'||k=='kng'?11:8;if(G.lairs.some(l=>Math.abs(x-l.x)<=far&&Math.abs(y-l.y)<=far))continue;
+      if(taken.some(q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)<5))continue;sp=[x,y];}
+    if(!sp)continue;taken.push(sp);G.mons.push(cMon(k,sp[0],sp[1],{home:[sp[0],sp[1]]}));}}}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{if(S.bio=='k'&&G&&!G.camp)kBiome();}catch(e){try{errBanner(e);}catch(x){}}return r;};}
+{const _oa=onmApply;onmApply=function(m){const r=_oa.apply(this,arguments);try{if(G&&Array.isArray(G.kber))G.kber=new Set(G.kber);}catch(e){}return r;};}
 /* ======== § CREATURE SAMPLES: CC0 recordings in csnd/ (sources in csnd/CREDITS.md) ======== */
 var CSMP={},CSMP_L=0,CSMP_T={};
 const CSMP_F={bow:['bow_bow'],ratbite:['rat_bite'],ratpain:['rat_pain'],ratdie:['rat_die'],fuse:['fuse_fuse'],bat:['bat_b1','bat_b2','bat_b3'],boar:['boar_boar'],howl:['wolf_howl'],growl:['wolf_growl','wolf_grumble'],snarl:['wolf_snarl'],cackle:['witch_cackle']};
@@ -6927,7 +6949,7 @@ function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='o
 {const _dc=dedCtl;dedCtl=function(o){try{if(o&&o.result)for(const r of o.result){const p=ONL.peers.find(q=>q.n==r.cid);if(p&&p.prof)p.prof.xp=(p.prof.xp|0)+Math.max(0,Math.min(2000,r.xp|0));}}catch(e){}const x=_dc.apply(this,arguments);try{if(o&&o.result)dedLob();}catch(e){}return x;};}
 function dedStart(p,m){
   if(ONM.active||p!==dedLeader())return;
-  if(p.camp){dedCamp(p);return;}try{if(m.o&&typeof m.o=='object')for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])S[k]=m.o[k]?1:0;}catch(e){}
+  if(p.camp){dedCamp(p);return;}try{if(m.o&&typeof m.o=='object')for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])S[k]=m.o[k]?1:0;S.bio=m.o&&m.o.bio=='k'?'k':'c';}catch(e){}
   const live=ONL.peers.filter(q=>q.st=='open'&&q.prof);if(!live.length)return;
   const h=live.length,n=Math.max(h,Math.min(8,(m.n|0)||4));ONM.n=n;ONM.bak=JSON.stringify({w:[]});ONM.kbak=KEYS[1];
   ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
@@ -7195,7 +7217,7 @@ if(!DED)(function(){
 
 /* ======== § SIGN-IN GATE: everyone signs in on the main screen; Start runs a solo match on the server so earnings are real ======== */
 const NOGATE=!!DED||/[?&]nogate=1/.test(location.search);
-function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;return o;}
+function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;o.bio=S.bio=='k'?'k':'c';return o;}
 if(!NOGATE){(function(){
   const st=document.createElement('style');
   st.textContent='body.gated #shop{display:none}#gate{position:fixed;inset:0;z-index:99999;background:#0d0907 radial-gradient(ellipse at 50% 30%,#2a1b17,#0d0907 70%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#eee;font:15px sans-serif;padding:14px;box-sizing:border-box}#gate::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 7% 52%,rgba(255,130,40,.38),transparent 32%),radial-gradient(circle at 93% 52%,rgba(255,130,40,.38),transparent 32%);animation:gflick 1.7s ease-in-out infinite alternate}@keyframes gflick{0%{opacity:.65}35%{opacity:1}60%{opacity:.8}100%{opacity:.95}}#gate .gc{position:relative;z-index:1;width:min(420px,94vw);background:#1b1410;border:0;border-radius:0;padding:30px 24px 24px;text-align:center;font-family:Trebuchet MS,sans-serif;box-sizing:border-box}#gate .gc h1{text-shadow:0 2px 0 #000,0 0 14px rgba(255,120,30,.55)}#gate input{font:16px sans-serif;width:100%;box-sizing:border-box;margin:5px 0;padding:8px;border-radius:6px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #6a5646,inset 0 3px 6px rgba(0,0,0,.6);border-radius:3px;background:#120c09;color:#eee}#gate button{border:2px solid #050303;box-shadow:inset 0 0 0 1px #9a7a5c;border-radius:4px;background:linear-gradient(#5a3a2c,#2a1810);color:#ffe3b8;text-shadow:0 1px 0 #000}#gate button:hover{background:linear-gradient(#7a4a30,#3a2014)}#gate button{font:bold 15px sans-serif;padding:10px 16px;margin:6px 4px 0;cursor:pointer}#acctbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 10px;margin:4px 0;border:2px solid #050303;box-shadow:inset 0 0 0 1px #b3342c;border-radius:8px;background:linear-gradient(#3a1512,#1d0a09)}';
