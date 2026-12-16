@@ -6946,6 +6946,10 @@ function srvLobbyHtml(){
   if(SRV.pub){const v={c:0,k:0};lob.players.forEach(q=>{if(q.vote=='c'||q.vote=='k')v[q.vote]++;});const me=(lob.players.find(q=>q.cid==SRV.id)||{}).vote||'';
     const vb=(k,nm)=>'<button data-o="vote_'+k+'" style="margin-right:6px;'+(me==k?'background:linear-gradient(#3f8a4a,#22562c);box-shadow:inset 0 0 0 2px #9dffb0;color:#fff;font-weight:bold':'')+'">'+(me==k?'&#10003; ':'')+nm+' &middot; '+v[k]+' vote'+(v[k]==1?'':'s')+'</button>';
     h+='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.25)"><div style="color:#ffd27a;margin-bottom:6px">Vote for the next biome. The most votes wins; a tie goes to the leader&#39;s pick in Settings.</div>'+vb('c','The Caves')+vb('k','The Kingdom')+'</div>';}
+  if(SRV.pub){h+=(lob.allv?'<div style="color:#7dff9a;font-weight:bold;margin-top:6px">Everyone voted!</div>':'')+'<div class="autocd" style="margin:6px 0;font-weight:bold;font-size:20px;color:#ffd27a"></div>';
+    if(lob.leader==SRV.id){const hn=lob.players.length,want=Math.max(hn,Math.min(8,SRV.nImp||8));let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==want?' selected':'')+'>'+n+'</option>';
+      h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select>'+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub" checked> Public (listed in the lobby)</label></div>':'');}
+    return h+'</div>';}
   if(lob.leader==SRV.id){const hn=lob.players.length,want=Math.max(hn,Math.min(8,SRV.nImp||(SRV.pub?8:4)));let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==want?' selected':'')+'>'+n+'</option>';
     h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="srvstart" style="margin-left:6px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0;font-weight:bold;border-color:#7a3a12">Start match'+(SRV.pub?' <span class="autocd" data-k="b"></span>':'')+'</button>'+(SRV.pub?'<div class="autocd" style="margin-top:6px;color:#ffd27a"></div>':'')+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub"'+(SRV.pub?' checked':'')+'> Public (listed in the lobby)</label></div>':'');}
   else h+='<div style="color:#ffd23f">Waiting for the room leader (&#9733;) to start the match...</div>'+(SRV.pub?'<div class="autocd" style="margin-top:6px;color:#ffd27a"></div>':'');
@@ -6956,9 +6960,11 @@ var dedSend=null;
 function dedLeader(){const o=ONL.peers.filter(p=>p.st=='open'&&p.prof);return o.length?o.reduce((a,b)=>a.n<b.n?a:b):null;}
 function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='open'),L=dedLeader();
   const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted,lv:p.trusted&&p.prof?lvlOf(p.prof.xp|0):0,imp:p.prof?CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n:'',vote:p.vote||''}));
-  if(DLB.pub&&!ONM.active&&pl.length){if(!DLB.until)DLB.until=Date.now()+DLB_MS;}else DLB.until=0;
+  if(DLB.pub&&!ONM.active&&pl.length){const nw=Date.now();if(!DLB.base)DLB.base=nw+DLB_MS;const vp=pl.filter(p=>p.prof),all=vp.length>0&&vp.every(p=>p.vote=='c'||p.vote=='k');
+    if(all){if(!DLB.fastAt)DLB.fastAt=nw+DLB_FAST;}else DLB.fastAt=0;DLB.until=DLB.fastAt?Math.min(DLB.base,DLB.fastAt):DLB.base;}
+  else{DLB.until=0;DLB.base=0;DLB.fastAt=0;}
   const auto=DLB.until?Math.max(0,DLB.until-Date.now()):0;
-  for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active,auto},true);}
+  for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active,auto,allv:!!DLB.fastAt},true);}
 {const _dc=dedCtl;dedCtl=function(o){try{if(o&&o.result)for(const r of o.result){const p=ONL.peers.find(q=>q.n==r.cid);if(p&&p.prof)p.prof.xp=(p.prof.xp|0)+Math.max(0,Math.min(2000,r.xp|0));}}catch(e){}const x=_dc.apply(this,arguments);try{if(o&&o.result)dedLob();}catch(e){}return x;};}
 function dedStart(p,m){
   if(ONM.active||p!==dedLeader())return;
@@ -7082,7 +7088,7 @@ if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(t
   const _ds=dedStart;dedStart=function(){for(const p of ONL.peers)p.gh=null;return _ds.apply(this,arguments);};}
 /* ======== § PUBLIC ROOM VOTES AND AUTO-START: players vote for the next biome (the most votes wins, a tie goes to the leader's pick),
    and a public room starts its match by itself 3 minutes after the lobby opens if the leader has not pressed Start match ======== */
-var DLB={pub:false,until:0,lo:null},DLB_MS=/[?&]fastend=1/.test(location.search)?20000:180000;/* test servers (FAST_END) wait 20 s */
+var DLB={pub:false,until:0,base:0,fastAt:0,lo:null},DLB_FAST=10000,DLB_MS=/[?&]fastend=1/.test(location.search)?20000:180000;/* test servers (FAST_END) wait 20 s */
 function dedVotes(){const v={c:0,k:0};for(const q of ONL.peers)if(q.st=='open'&&(q.vote=='c'||q.vote=='k'))v[q.vote]++;return v;}
 {const _fg=onmFromGuest;onmFromGuest=function(p,m){
   if(DED&&m&&m.t=='vote'){if(!ONM.active&&DLB.pub){p.vote=m.b=='k'?'k':m.b=='c'?'c':'';dedLob();}return true;}
@@ -7091,10 +7097,10 @@ function dedVotes(){const v={c:0,k:0};for(const q of ONL.peers)if(q.st=='open'&&
 {const _ds=dedStart;dedStart=function(p,m){m=m||{};
   if(DED&&DLB.pub&&p&&!p.camp){const v=dedVotes();m=Object.assign({},m,{o:Object.assign({},m.o||{})});if(v.c!=v.k)m.o.bio=v.c>v.k?'c':'k';}
   const was=ONM.active,r=_ds.call(this,p,m);
-  if(!was&&ONM.active){DLB.until=0;for(const q of ONL.peers)q.vote='';}
+  if(!was&&ONM.active){DLB.until=DLB.base=DLB.fastAt=0;for(const q of ONL.peers)q.vote='';}
   return r;};}
-if(DED)setInterval(()=>{if(ONM.active){DLB.until=0;return;}
-  if(DLB.until&&Date.now()>=DLB.until){DLB.until=0;const L=dedLeader();if(L){const lo=DLB.lo||{};try{dedStart(L,{t:'sstart',n:lo.n||8,o:lo.o||{}});}catch(e){}}if(!ONM.active)dedLob();}},1000);
+if(DED)setInterval(()=>{if(ONM.active){DLB.until=DLB.base=DLB.fastAt=0;return;}
+  if(DLB.until&&Date.now()>=DLB.until){DLB.until=DLB.base=DLB.fastAt=0;const L=dedLeader();if(L){const lo=DLB.lo||{};try{dedStart(L,{t:'sstart',n:lo.n||8,o:lo.o||{}});}catch(e){}}if(!ONM.active)dedLob();}},1000);
 /* player side: the leader keeps the engine up to date with their imp count and Settings (used if the timer starts the match) */
 var SRVLO='';
 function srvLopt(){const lob=SRV.lob;if(!lob||!SRV.pub||SRV.solo||lob.leader!=SRV.id||lob.busy)return;const p=ONL.peers[0];if(!p)return;
@@ -7102,7 +7108,7 @@ function srvLopt(){const lob=SRV.lob;if(!lob||!SRV.pub||SRV.solo||lob.leader!=SR
   if(s!==SRVLO){SRVLO=s;oSend(p,m,true);}}
 document.addEventListener('change',e=>{if(e.target&&(e.target.id=='onn'||e.target.id=='bio'))setTimeout(()=>{try{srvLopt();}catch(x){}},0);});
 setInterval(()=>{const els=document.querySelectorAll('.autocd');if(!els.length)return;const ms=SRV.autoAt?Math.max(0,SRV.autoAt-Date.now()):0,s=Math.ceil(ms/1000),tx=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-  els.forEach(e=>{e.textContent=SRV.autoAt?(e.dataset.k=='b'?'('+tx+')':'The match starts automatically in '+tx+'.'):'';});},250);
+  els.forEach(e=>{e.textContent=SRV.autoAt?(e.dataset.k=='b'?'('+tx+')':'Match starts in '+tx):'';});},250);
 /* host: a ghost player's controls steer the ghost; their other keys do nothing */
 {const _fg=onmFromGuest;onmFromGuest=function(p,m){if(p&&p.gh&&ONM.host&&G){if(m.t=='i'&&m.v){p.gh.v={x:+m.v.x||0,y:+m.v.y||0,m:+m.v.m||0,t:performance.now()};return true;}if(m.t=='a')return true;if(m.t=='quit'){p.gh.gone=1;return true;}}return _fg.apply(this,arguments);};}
 /* ghost players move by their controls (the ordinary ghost brain skips them), and spook any imp they touch */
