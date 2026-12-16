@@ -5,7 +5,7 @@
    board gets PRIZE_GOLD gold and 1st place on the kills board gets PRIZE_XP XP, and both boards start again.
    Kept in DATA_DIR/weekly.json; a reset that was due while the server was down is paid when it starts. */
 const fs = require('fs'), path = require('path');
-const TZ = 'America/Edmonton', PRIZE_GOLD = 5000, PRIZE_XP = 500, SHOW = 5, KEEP = 20;
+const TZ = 'America/Edmonton', PRIZE_GOLD = 10000, PRIZE_XP = 1000, SHOW = 5, KEEP = 20;
 const FILE = () => path.join(process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, 'data'), 'weekly.json');
 const fmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short' });
 /* wall-clock parts in Edmonton for a moment */
