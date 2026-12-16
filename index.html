@@ -2180,8 +2180,8 @@ function draw(){
     else{g.font='bold 26px sans-serif';g.fillStyle='rgba(255,'+Math.round(180+60*pl)+',60,1)';g.strokeText('30 SECONDS LEFT - head back to base!',VW/2,VH*.28);g.fillText('30 SECONDS LEFT - head back to base!',VW/2,VH*.28);}
     g.restore();}
   {const HS0=hudScale(),vw0=VW,vh0=VH;VW=vw0/HS0;VH=vh0/HS0;g.save();g.scale(HS0,HS0);try{drawBossHud(hud2);drawTremorHud();drawEvHud();}catch(e){}g.restore();VW=vw0;VH=vh0;}
-  const hum=(ONM.guest&&G.ps[ONM.me])?[G.ps[ONM.me]]:G.ps.filter(p=>p.human),IH=16,RH=document.body.classList.contains('touch')?0:Math.round(96*hudScale());
-  if(TCH){if(hum[0]){drawTouchHud(hum[0]);drawSkillBar(hum[0]);}}else{
+  const hum=(ONM.guest&&ONM.ghost)?[]:(ONM.guest&&G.ps[ONM.me])?[G.ps[ONM.me]]:G.ps.filter(p=>p.human),IH=16,/* a late joiner is a ghost with no imp: no imp panel */RH=document.body.classList.contains('touch')?0:Math.round(96*hudScale());
+  if(TCH){if(hum[0]){drawTouchHud(hum[0]);drawSkillBar(hum[0]);}else if(ONM.guest&&ONM.ghost&&G.ps[0])drawTouchHud(G.ps[0],1);}else{
   hum.forEach((p,j)=>drawSpeedBar(p,VH-RH-11*(hum.length-j)));
   {const top=VH-RH;g.fillStyle='rgba(8,10,14,.92)';g.fillRect(0,top,VW,IH);g.fillStyle='#46536a';g.fillRect(0,top,VW,1);g.textAlign='center';g.font='bold 11px sans-serif';
     const tx=VW/2,seg=[['TIME '+Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'),tl<=30?'#ff6b6b':'#eef1f6'],['TREASURE '+G.tr.length,'#ffd23f'],['ALIVE '+G.ps.filter(inGame).length,'#7dffa8']];
@@ -2212,7 +2212,7 @@ function draw(){
     g.textAlign='center';g.font='bold 13px sans-serif';g.fillStyle='#fff';g.fillText(p.alive?'HP '+hp+(p.sh>0?'  + Shield':''):p.rt>0?'Respawn '+Math.ceil(p.rt)+'s':p.exd?'LEFT':'OUT',bx+bw/2,by+14);
     {const lit=(p.alive||p.rt>0)?p.rl+1:0,mx=Math.max(280,(190+120+bx)/2);
       for(let q=0;q<3;q++){g.globalAlpha=q<lit?1:.2;if(impImg(p.i).complete)g.drawImage(impImg(p.i),mx-33+q*24,y0+7,22,22);}g.globalAlpha=1;g.textAlign='center';g.font='bold 8px sans-serif';g.fillStyle='#8f9bb0';g.fillText('RESPAWNS',mx,y0+39);}g.restore();});}
-  if(!G.over&&!hum.some(p=>p.alive)&&!(ONM.guest&&ONM.kog)){const t=listener();g.textAlign='center';g.font='bold 17px sans-serif';g.lineWidth=4;g.strokeStyle='#000';const m='Watching '+NAMES[t.i]+'   (move left / right to switch)';g.strokeText(m,VW/2,VH-62-RH);g.fillStyle=COL[t.i];g.fillText(m,VW/2,VH-62-RH);}
+  if(!G.over&&!hum.some(p=>p.alive)&&!(ONM.guest&&(ONM.kog||ONM.ghost))){const t=listener();g.textAlign='center';g.font='bold 17px sans-serif';g.lineWidth=4;g.strokeStyle='#000';const m='Watching '+NAMES[t.i]+'   (move left / right to switch)';g.strokeText(m,VW/2,VH-62-RH);g.fillStyle=COL[t.i];g.fillText(m,VW/2,VH-62-RH);}
   const wt=hum.find(p=>!p.alive&&p.rt>0);
   if(wt){g.textAlign='center';g.font='bold 26px sans-serif';g.lineWidth=4;g.strokeStyle='#000';g.strokeText('Respawning in '+Math.ceil(wt.rt)+'...',VW/2,VH-30-RH);g.fillStyle='#fff';g.fillText('Respawning in '+Math.ceil(wt.rt)+'...',VW/2,VH-30-RH);}}
 /* ======== § KNIGHTS (multi-knight, current) ======== */
@@ -3317,7 +3317,7 @@ function drawSkillBar(p){
     slot(sx,labs[s],ICI[k],'x'+n,cw,act,bt,hiHas(cat),CH[k]||0,c0,n<=0);sx+=SW+GP;});
   hudTx('['+keyName(KEYS[0].w)+'] switch bomb / slap',px+pw/2,py+ph-6,'bold 8px "Trebuchet MS",sans-serif',sl?'#ffd23f':'#bfae98','center');
   g.restore();}
-function drawTouchHud(p){
+function drawTouchHud(p,tmo){/* tmo: the timer only (a ghost who joined mid-match has no imp) */
   const HS=hudScale(),VWs=VW/HS,tl=Math.max(0,Math.ceil(G.time)),si=speedInfo(p),hp=Math.max(0,Math.min(100,p.hp))/100,sp=p.alive?Math.max(0,Math.min(1,si.net)):0,pu=hudPulse();
   g.save();g.scale(HS,HS);g.lineJoin='round';
   /* timer plaque */
@@ -3326,6 +3326,7 @@ function drawTouchHud(p){
     const tt=Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0');
     hudTx(tt,tx+tw/2,27,'bold 21px "Trebuchet MS",sans-serif',low?'rgb(255,'+Math.round(110+flash*90)+','+Math.round(100+flash*60)+')':'#f3ece2','center');
     hudTx('TREASURE '+G.tr.length+'   ALIVE '+G.ps.filter(inGame).length,tx+tw/2,39,'bold 8px "Trebuchet MS",sans-serif','#cdbfae','center');}
+  if(tmo){g.restore();return;}
   /* portrait medallion with health / speed ring */
   const cx=42,cy=42,R=25,lw=8,A=Math.PI/2;
   g.save();g.shadowColor='rgba(255,60,15,.65)';g.shadowBlur=9;g.fillStyle='#120b09';g.beginPath();g.arc(cx,cy,R+lw/2+5,0,7);g.fill();g.restore();g.lineWidth=3.5;g.strokeStyle='#050303';g.stroke();g.lineWidth=1.2;g.strokeStyle='rgba(150,28,18,.9)';g.beginPath();g.arc(cx,cy,R+lw/2+3.4,0,7);g.stroke();
@@ -8491,8 +8492,8 @@ function mpQuick(kind){const onl=document.getElementById('onl'),show=()=>{try{on
       const r=(SRV.list||[]).find(q=>(q.n|0)<8);
       if(r){SRV.busy=1;srvSend({ctl:'join',room:r.code});}else SRV.err='No open games right now. Press Start Game to create one.';show();},200);},200);}
 
-/* ======== § START GAME MATCHMAKING: a 'Searching for Game' window (in the in-game HUD plate) looks for a public lobby that is
-   not in a match and has space, joins it, or creates a public room when there is none; then the room opens ======== */
+/* ======== § START GAME MATCHMAKING: a 'Searching for Game' window (in the in-game HUD plate) joins the fullest public room that has
+   space (a running match too: you are a ghost until the next round), or creates a public room when there is none; then the room opens ======== */
 var MPF=null;
 function mpfEl(){let el=document.getElementById('mpf');if(el)return el;
   const st=document.createElement('style');st.textContent='#mpf{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#mpf.on{display:flex}'+
@@ -8518,11 +8519,14 @@ function mpFind(){try{audio();}catch(e){}
       if(!(SRV.ws&&SRV.ws.readyState==1&&SRV.acct&&!SRV.busy)){if(M.n>60||!SRV.ws){clearInterval(M.iv);mpfSay('Could not reach the server. Try again in a moment.',1);}return;}
       SRV.err='';M.st='look';M.t1=Date.now();mpfSay('Looking for a public lobby...');SRV.list=null;srvSend({ctl:'list'});return;}
     if(M.st=='look'){if(!SRV.list&&Date.now()-M.t1<5000)return;if(Date.now()-M.t1<1400)return;/* long enough to read */
-      const r=(SRV.list||[]).find(q=>!q.busy&&(q.n|0)<8);M.st='wait';M.t2=Date.now();
-      if(r){mpfSay('Found '+(r.by||'a')+'\'s lobby. Joining...');SRV.busy=1;srvSend({ctl:'join',room:r.code});}
+      /* the room with the most players that still has space, even if its match is running (you play as a ghost until the next round): more players together */
+      const r=(SRV.list||[]).filter(q=>(q.n|0)<8).sort((a,b)=>(b.n|0)-(a.n|0))[0];M.st='wait';M.t2=Date.now();M.busy=!!(r&&r.busy);
+      if(r){mpfSay(r.busy?'Found '+(r.by||'a')+'\'s game, match running. Joining as a ghost until the next round...':'Found '+(r.by||'a')+'\'s lobby. Joining...');SRV.busy=1;srvSend({ctl:'join',room:r.code});}
       else{mpfSay('No open lobby right now. Creating a public room for you...');SRV.busy=1;srvSend({ctl:'create',pub:true});}return;}
     if(M.st=='wait'){
-      if(SRV.room){if(Date.now()-M.t2<900)return;mpfStop();show();return;}
+      /* a running match: you go straight in as a ghost, so the room window is not opened over it */
+      if(SRV.room&&ONM.active){mpfStop();try{document.getElementById('onl').classList.remove('on');}catch(e){}return;}
+      if(SRV.room){if(Date.now()-M.t2<(M.busy?6000:900))return;mpfStop();show();return;}
       if(SRV.err&&!SRV.busy){clearInterval(M.iv);mpfSay(SRV.err,1);return;}
       if(Date.now()-M.t2>12000){clearInterval(M.iv);mpfSay('The server did not answer. Try again in a moment.',1);}}},100);}
 
