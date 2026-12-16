@@ -6704,6 +6704,7 @@ async function onlAct(a,i,t){
     if(a=='srvjoinr'){SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:t.dataset.c});onlRender();return;}
     if(a=='srvjoin'){const c=val('onroom').trim().toUpperCase();if(c.length!=4){SRV.err='Type the 4-letter room code.';onlRender();return;}SRV.err='';SRV.busy=1;srvSend({ctl:'join',room:c});onlRender();return;}
     return;}
+  if(/^size_[468]$/.test(a)){const p=ONL.peers[0];if(p)oSend(p,{t:'size',n:+a.slice(5)},true);return;}
   if(a=='vote_c'||a=='vote_k'){const p=ONL.peers[0];if(p)oSend(p,{t:'vote',b:a.slice(5)},true);return;}
   if(a=='srvstart'){const sel=document.getElementById('onn'),p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:sel?+sel.value:4,o:srvOpts()},true);return;}
 }
@@ -6958,10 +6959,12 @@ function srvLobbyHtml(){
   if(SRV.solo)return h+'<div style="color:#ffd23f">Starting your match...</div></div>';
   if(SRV.pub){const v={c:0,k:0};lob.players.forEach(q=>{if(q.vote=='c'||q.vote=='k')v[q.vote]++;});const me=(lob.players.find(q=>q.cid==SRV.id)||{}).vote||'';
     const vb=(k,nm)=>{const pic=bioPic(k);return '<button data-o="vote_'+k+'" style="margin-right:6px;display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:6px;vertical-align:top;'+(me==k?'background:linear-gradient(#ffd84a,#c99a12);box-shadow:inset 0 0 0 2px #fff3a0;color:#1a0d02;font-weight:bold;border-color:#7a5a08':'')+'">'+(pic?'<img src="'+pic+'" alt="" style="width:128px;height:64px;border-radius:4px;border:1px solid #050303;pointer-events:none;image-rendering:auto">':'')+'<span style="pointer-events:none">'+(me==k?'&#10003; ':'')+nm+' &middot; '+v[k]+' vote'+(v[k]==1?'':'s')+'</span></button>';};
-    h+='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.25)"><div style="color:#ffd27a;margin-bottom:6px">Vote for the next biome. The most votes wins; a tie is picked at random.</div>'+vb('c','The Caves')+vb('k','The Kingdom')+'</div>';}
+    h+='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.25)"><div style="color:#ffd27a;margin-bottom:6px">Vote for the next biome. The most votes wins; a tie is picked at random.</div>'+vb('c','The Caves')+vb('k','The Kingdom')+'</div>';
+    {const np=lob.players.length,mn=SIZES.find(s=>s>=np)||8,cs={4:0,6:0,8:0};lob.players.forEach(q=>{cs[Math.max(mn,q.size||8)]++;});const mine=Math.max(mn,(lob.players.find(q=>q.cid==SRV.id)||{}).size||8);
+      const sb=(n,nm)=>{const off=n<mn,on=n==mine;return '<button data-o="size_'+n+'"'+(off?' disabled title="Too many players in the room for this size"':'')+' style="margin-right:6px;min-width:96px;'+(off?'opacity:.4;cursor:not-allowed;':'')+(on?'background:linear-gradient(#ffd84a,#c99a12);box-shadow:inset 0 0 0 2px #fff3a0;color:#1a0d02;font-weight:bold;border-color:#7a5a08':'')+'">'+(on?'&#10003; ':'')+nm+' ('+n+' imps)<br><small style="pointer-events:none">'+cs[n]+' vote'+(cs[n]==1?'':'s')+'</small></button>';};
+      h+='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.25)"><div style="color:#ffd27a;margin-bottom:6px">Match size (the rest are bots). The most votes wins; a tie goes to the larger match.</div>'+sb(4,'Small')+sb(6,'Average')+sb(8,'Large')+'</div>';}}
   if(SRV.pub){h+=(lob.allv?'<div style="color:#7dff9a;font-weight:bold;margin-top:6px">Everyone voted!</div>':'')+'<div class="autocd" style="margin:6px 0;font-weight:bold;font-size:20px;color:#ffd27a"></div>';
-    if(lob.leader==SRV.id){const hn=lob.players.length,want=Math.max(hn,Math.min(8,SRV.nImp||8));let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==want?' selected':'')+'>'+n+'</option>';
-      h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select>'+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub" checked> Public (listed in the lobby)</label></div>':'');}
+    if(lob.leader==SRV.id){h+=(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub" checked> Public (listed in the lobby)</label></div>':'');}
     return h+'</div>';}
   if(lob.leader==SRV.id){const hn=lob.players.length,want=Math.max(hn,Math.min(8,SRV.nImp||(SRV.pub?8:4)));let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==want?' selected':'')+'>'+n+'</option>';
     h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="srvstart" style="margin-left:6px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0;font-weight:bold;border-color:#7a3a12">Start match'+(SRV.pub?' <span class="autocd" data-k="b"></span>':'')+'</button>'+(SRV.pub?'<div class="autocd" style="margin-top:6px;color:#ffd27a"></div>':'')+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub"'+(SRV.pub?' checked':'')+'> Public (listed in the lobby)</label></div>':'');}
@@ -6972,7 +6975,7 @@ const DED=new URLSearchParams(location.search).get('dedicated');
 var dedSend=null;
 function dedLeader(){const o=ONL.peers.filter(p=>p.st=='open'&&p.prof);return o.length?o.reduce((a,b)=>a.n<b.n?a:b):null;}
 function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='open'),L=dedLeader();
-  const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted,lv:p.trusted&&p.prof?lvlOf(p.prof.xp|0):0,imp:p.prof?CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n:'',vote:p.vote||''}));
+  const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted,lv:p.trusted&&p.prof?lvlOf(p.prof.xp|0):0,imp:p.prof?CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n:'',vote:p.vote||'',size:p.size||8}));
   if(DLB.pub&&!ONM.active&&pl.length){const nw=Date.now();if(!DLB.base)DLB.base=nw+DLB_MS;const vp=pl.filter(p=>p.prof),all=vp.length>0&&vp.every(p=>p.vote=='c'||p.vote=='k');
     if(all){if(!DLB.fastAt)DLB.fastAt=nw+DLB_FAST;}else DLB.fastAt=0;DLB.until=DLB.fastAt?Math.min(DLB.base,DLB.fastAt):DLB.base;}
   else{DLB.until=0;DLB.base=0;DLB.fastAt=0;}
@@ -7101,16 +7104,23 @@ if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(t
   const _ds=dedStart;dedStart=function(){for(const p of ONL.peers)p.gh=null;return _ds.apply(this,arguments);};}
 /* ======== § PUBLIC ROOM VOTES AND AUTO-START: players vote for the next biome (the most votes wins, a tie is picked at random),
    and a public room starts its match by itself 3 minutes after the lobby opens if the leader has not pressed Start match ======== */
-var DLB={pub:false,until:0,base:0,fastAt:0,lo:null},DLB_FAST=10000,DLB_MS=/[?&]fastend=1/.test(location.search)?20000:180000;/* test servers (FAST_END) wait 20 s */
+var DLB={pub:false,until:0,base:0,fastAt:0,lo:null},DLB_FAST=5000,DLB_MS=/[?&]fastend=1/.test(location.search)?20000:180000;/* test servers (FAST_END) wait 20 s */
+/* match size vote: Small 4, Average 6, Large 8 imps. Everyone starts on 8. A size smaller than the players in the room cannot be picked
+   (a vote below it counts as the smallest size that fits); the most votes wins and a tie goes to the larger match */
+var SIZES=[4,6,8];
+function sizeMin(np){return SIZES.find(s=>s>=np)||8;}
+function dedSize(){const pl=ONL.peers.filter(q=>q.st=='open'&&q.prof),mn=sizeMin(pl.length),c={4:0,6:0,8:0};for(const q of pl)c[Math.max(mn,q.size||8)]++;
+  let best=8;for(const s of[8,6,4])if(s>=mn&&c[s]>c[best])best=s;return best;}
 function dedVotes(){const v={c:0,k:0};for(const q of ONL.peers)if(q.st=='open'&&(q.vote=='c'||q.vote=='k'))v[q.vote]++;return v;}
 {const _fg=onmFromGuest;onmFromGuest=function(p,m){
   if(DED&&m&&m.t=='vote'){if(!ONM.active&&DLB.pub){p.vote=m.b=='k'?'k':m.b=='c'?'c':'';dedLob();}return true;}
+  if(DED&&m&&m.t=='size'){const n=+m.n;if(!ONM.active&&DLB.pub&&SIZES.includes(n)){p.size=n;dedLob();}return true;}
   if(DED&&m&&m.t=='lopt'){if(p===dedLeader())DLB.lo={n:Math.max(2,Math.min(8,(m.n|0)||8)),o:m.o&&typeof m.o=='object'?m.o:{}};return true;}
   return _fg.apply(this,arguments);};}
 {const _ds=dedStart;dedStart=function(p,m){m=m||{};
-  if(DED&&DLB.pub&&p&&!p.camp){const v=dedVotes();m=Object.assign({},m,{o:Object.assign({},m.o||{})});m.o.bio=v.c>v.k?'c':v.k>v.c?'k':(Math.random()<.5?'c':'k');/* a tie (or no votes) is picked at random */}
+  if(DED&&DLB.pub&&p&&!p.camp){const v=dedVotes();m=Object.assign({},m,{o:Object.assign({},m.o||{})});m.o.bio=v.c>v.k?'c':v.k>v.c?'k':(Math.random()<.5?'c':'k');/* a tie (or no votes) is picked at random */m.n=dedSize();}
   const was=ONM.active,r=_ds.call(this,p,m);
-  if(!was&&ONM.active){DLB.until=DLB.base=DLB.fastAt=0;for(const q of ONL.peers)q.vote='';}
+  if(!was&&ONM.active){DLB.until=DLB.base=DLB.fastAt=0;for(const q of ONL.peers){q.vote='';q.size=0;}}
   return r;};}
 if(DED)setInterval(()=>{if(ONM.active){DLB.until=DLB.base=DLB.fastAt=0;return;}
   if(DLB.until&&Date.now()>=DLB.until){DLB.until=DLB.base=DLB.fastAt=0;const L=dedLeader();if(L){const lo=DLB.lo||{};try{dedStart(L,{t:'sstart',n:lo.n||8,o:lo.o||{}});}catch(e){}}if(!ONM.active)dedLob();}},1000);
