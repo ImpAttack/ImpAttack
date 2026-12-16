@@ -6677,6 +6677,7 @@ async function onlAct(a,i,t){
     return;}
   if(a=='srvstart'){const sel=document.getElementById('onn'),p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:sel?+sel.value:4,o:srvOpts()},true);return;}
 }
+/* the leader's imp count survives the room view redrawing on every lobby update (public rooms start at 8) */document.addEventListener('change',e=>{if(e.target&&e.target.id=='onn')SRV.nImp=+e.target.value;});
 function onlRender(){const body=document.getElementById('onbody');if(!body)return;const lv=document.getElementById('onleave');if(lv)lv.style.display=ONL.role?'':'none';
   let h='';
   if(!ONL.role)h=(SRV.err?'<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>':'')+srvBox('Every match is hosted on the server: accounts, public rooms, and solo matches that earn money.<div style="margin:8px 0"><button data-o="srvopen">Open the server lobby</button></div><details><summary style="cursor:pointer;color:#c8b49a">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"></details>');
@@ -6908,7 +6909,7 @@ function srvLobbyHtml(){
   if(!SRV.solo)h+='<div style="margin:6px 0"><button data-o="leave">Leave room</button></div>';
   if(ONM.active||lob.busy)return h+'<p style="color:#7dff9a">A match is running.'+(ONM.active?'':' You will play in the next one.')+'</p></div>';
   if(SRV.solo)return h+'<div style="color:#ffd23f">Starting your match...</div></div>';
-  if(lob.leader==SRV.id){const hn=lob.players.length;let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==Math.max(4,hn)?' selected':'')+'>'+n+'</option>';
+  if(lob.leader==SRV.id){const hn=lob.players.length,want=Math.max(hn,Math.min(8,SRV.nImp||(SRV.pub?8:4)));let o='';for(let n=Math.max(2,hn);n<=8;n++)o+='<option value="'+n+'"'+(n==want?' selected':'')+'>'+n+'</option>';
     h+='Imps in the match (the rest are bots): <select id="onn">'+o+'</select> <button data-o="srvstart" style="margin-left:6px">Start match</button>'+(SRV.acct?'<div style="margin-top:8px"><label><input type="checkbox" data-oc="srvpub"'+(SRV.pub?' checked':'')+'> Public (listed in the lobby)</label></div>':'');}
   else h+='<div style="color:#ffd23f">Waiting for the room leader (&#9733;) to start the match...</div>';
   return h+'</div>';}
