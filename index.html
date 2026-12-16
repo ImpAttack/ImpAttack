@@ -2157,6 +2157,7 @@ function draw(){
     {const hid=p.cn>0&&!p.human;g.globalAlpha=p.cn>0?(p.human?.35:.08):1;if(p.chk>0)drawChicken(p);else drawImp(g,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),p.i,(p.free&&p.fvx!==undefined?p.fvx:p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[0]:p.fx),(p.free&&p.fvy!==undefined?p.fvy:(p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[1]:p.fy)),undefined,performance.now()/1000-(p.mt||-9)<.22);g.globalAlpha=1;if(hid)continue;fxRings(p);}
     const bx0=(p.rx===undefined?p.x:p.rx)*T+lgo(p,0),by0=(p.ry===undefined?p.y:p.ry)*T+lgo(p,1);
     p.hearts.forEach((j,k)=>heart(g,bx0+12+k*14,by0+2,COL[j]));
+    if(ONM.active&&NAMES[p.i]){const ny=by0+(p.hearts.length?-7:1);g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillText(NAMES[p.i],bx0+21,ny+1);g.fillStyle=COL[p.i];g.fillText(NAMES[p.i],bx0+20,ny);}
     g.fillStyle='rgba(0,0,0,.7)';g.fillRect(bx0+6,by0+36,28,5);g.fillStyle=p.hp>60?'#5be37d':p.hp>30?'#ffd23f':'#ff4d4d';g.fillRect(bx0+7,by0+37,26*Math.max(0,p.hp)/100,3);
     if(p.sh>0){const sx=(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),sy=(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1);g.strokeStyle='rgba(60,64,76,.55)';g.lineWidth=3;g.beginPath();g.arc(sx,sy,18,0,7);g.stroke();}
     if(p.dig>0){g.strokeStyle='#ff8fa3';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc((p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),23,0,7);g.stroke();g.setLineDash([]);}}
@@ -2179,7 +2180,7 @@ function draw(){
     else{g.font='bold 26px sans-serif';g.fillStyle='rgba(255,'+Math.round(180+60*pl)+',60,1)';g.strokeText('30 SECONDS LEFT - head back to base!',VW/2,VH*.28);g.fillText('30 SECONDS LEFT - head back to base!',VW/2,VH*.28);}
     g.restore();}
   {const HS0=hudScale(),vw0=VW,vh0=VH;VW=vw0/HS0;VH=vh0/HS0;g.save();g.scale(HS0,HS0);try{drawBossHud(hud2);drawTremorHud();drawEvHud();}catch(e){}g.restore();VW=vw0;VH=vh0;}
-  const hum=G.ps.filter(p=>p.human),IH=16,RH=document.body.classList.contains('touch')?0:Math.round(96*hudScale());
+  const hum=(ONM.guest&&G.ps[ONM.me])?[G.ps[ONM.me]]:G.ps.filter(p=>p.human),IH=16,RH=document.body.classList.contains('touch')?0:Math.round(96*hudScale());
   if(TCH){if(hum[0]){drawTouchHud(hum[0]);drawSkillBar(hum[0]);}}else{
   hum.forEach((p,j)=>drawSpeedBar(p,VH-RH-11*(hum.length-j)));
   {const top=VH-RH;g.fillStyle='rgba(8,10,14,.92)';g.fillRect(0,top,VW,IH);g.fillStyle='#46536a';g.fillRect(0,top,VW,1);g.textAlign='center';g.font='bold 11px sans-serif';
@@ -2211,8 +2212,8 @@ function draw(){
     g.textAlign='center';g.font='bold 13px sans-serif';g.fillStyle='#fff';g.fillText(p.alive?'HP '+hp+(p.sh>0?'  + Shield':''):p.rt>0?'Respawn '+Math.ceil(p.rt)+'s':p.exd?'LEFT':'OUT',bx+bw/2,by+14);
     {const lit=(p.alive||p.rt>0)?p.rl+1:0,mx=Math.max(280,(190+120+bx)/2);
       for(let q=0;q<3;q++){g.globalAlpha=q<lit?1:.2;if(impImg(p.i).complete)g.drawImage(impImg(p.i),mx-33+q*24,y0+7,22,22);}g.globalAlpha=1;g.textAlign='center';g.font='bold 8px sans-serif';g.fillStyle='#8f9bb0';g.fillText('RESPAWNS',mx,y0+39);}g.restore();});}
-  if(!G.over&&!G.ps.some(p=>p.human&&p.alive)){const t=listener();g.textAlign='center';g.font='bold 17px sans-serif';g.lineWidth=4;g.strokeStyle='#000';const m='Watching '+NAMES[t.i]+'   (move left / right to switch)';g.strokeText(m,VW/2,VH-62-RH);g.fillStyle=COL[t.i];g.fillText(m,VW/2,VH-62-RH);}
-  const wt=G.ps.find(p=>p.human&&!p.alive&&p.rt>0);
+  if(!G.over&&!hum.some(p=>p.alive)&&!(ONM.guest&&ONM.kog)){const t=listener();g.textAlign='center';g.font='bold 17px sans-serif';g.lineWidth=4;g.strokeStyle='#000';const m='Watching '+NAMES[t.i]+'   (move left / right to switch)';g.strokeText(m,VW/2,VH-62-RH);g.fillStyle=COL[t.i];g.fillText(m,VW/2,VH-62-RH);}
+  const wt=hum.find(p=>!p.alive&&p.rt>0);
   if(wt){g.textAlign='center';g.font='bold 26px sans-serif';g.lineWidth=4;g.strokeStyle='#000';g.strokeText('Respawning in '+Math.ceil(wt.rt)+'...',VW/2,VH-30-RH);g.fillStyle='#fff';g.fillText('Respawning in '+Math.ceil(wt.rt)+'...',VW/2,VH-30-RH);}}
 /* ======== § KNIGHTS (multi-knight, current) ======== */
 const bossAt=(x,y)=>(G.bosses||[]).find(b=>b.alive&&b.drop<=0&&b.x==x&&b.y==y);
@@ -7170,7 +7171,11 @@ function pgTick(){if(!DED||!ONM.active||!ONM.host||!G||G.over||G.camp||!ONM.ros)
     if(p.gh&&(p.st!='open'||p.gh.gone)){G.ghosts=G.ghosts.filter(q=>q!==p.gh);p.gh=null;continue;}
     if(p.st=='open'&&p.slot==null&&!p.gh&&p.prof&&!p.camp){const[x,y]=pgSpot(),nm=String(p.prof.name||'Ghost').slice(0,20);
       p.gh={o:{i:0},pg:p.n,nm,x,y,rx:x,ry:y,t:0,dur:1e9,a:0,out:0,v:null};G.ghosts.push(p.gh);
-      oSend(p,{t:'start',me:-1,ghost:p.n,ros:ONM.ros},true);pgFull(p);try{note(x,y,nm+' joins as a ghost!','#d9d0ff');}catch(e){}}}}
+      oSend(p,{t:'start',me:-1,ghost:p.n,ros:ONM.ros},true);pgFull(p);try{note(x,y,nm+' joins as a ghost!','#d9d0ff');}catch(e){}}
+    /* a player whose imp is out (dead with no respawns left) comes back as a ghost, by the same rules as a late joiner */
+    else if(p.st=='open'&&p.slot!=null&&!p.gh&&p.prof&&!p.camp){const s=G.ps[p.slot];if(s&&!s.alive&&!(s.rt>0)&&!s.exd){
+      const x=s.x,y=s.y,nm=String(p.prof.name||'Ghost').slice(0,20);p.gh={o:{i:0},pg:p.n,ko:1,nm,x,y,rx:x,ry:y,t:0,dur:1e9,a:0,out:0,v:null};G.ghosts.push(p.gh);
+      oSend(p,{t:'gko',ghost:p.n},true);try{note(x,y,nm+' is out, and comes back as a ghost!','#d9d0ff');}catch(e){}}}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{pgTick();}catch(e){}};
   const _ds=dedStart;dedStart=function(){for(const p of ONL.peers)p.gh=null;return _ds.apply(this,arguments);};}
 /* ======== § PUBLIC ROOM VOTES AND AUTO-START: players vote for the next biome (the most votes wins, a tie is picked at random),
@@ -7208,7 +7213,7 @@ setInterval(()=>{const els=document.querySelectorAll('.lbcd');if(!els.length||!S
   else{const s=Math.floor(ms/1000),d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),mm=Math.floor(s%3600/60),ss=s%60,p2=n=>String(n).padStart(2,'0');tx='Resets in '+(d?d+'d ':'')+p2(hh)+':'+p2(mm)+':'+p2(ss);}
   els.forEach(e=>{e.textContent=tx;});},250);
 /* host: a ghost player's controls steer the ghost; their other keys do nothing */
-{const _fg=onmFromGuest;onmFromGuest=function(p,m){if(p&&p.gh&&ONM.host&&G){if(m.t=='i'&&m.v){p.gh.v={x:+m.v.x||0,y:+m.v.y||0,m:+m.v.m||0,t:performance.now()};return true;}if(m.t=='a')return true;if(m.t=='quit'){p.gh.gone=1;return true;}}return _fg.apply(this,arguments);};}
+{const _fg=onmFromGuest;onmFromGuest=function(p,m){if(p&&p.gh&&ONM.host&&G){if(m.t=='i'&&m.v){p.gh.v={x:+m.v.x||0,y:+m.v.y||0,m:+m.v.m||0,t:performance.now()};return true;}if(m.t=='a')return true;if(m.t=='quit'){p.gh.gone=1;if(!p.gh.ko)return true;}}return _fg.apply(this,arguments);};}
 /* ghost players move by their controls (the ordinary ghost brain skips them), and spook any imp they touch */
 {const _nu=npcUpdate;npcUpdate=function(dt){const pg=G&&G.ghosts?G.ghosts.filter(q=>q.pg):[];if(pg.length)G.ghosts=G.ghosts.filter(q=>!q.pg);
   try{_nu.apply(this,arguments);}finally{if(pg.length&&G){G.ghosts=G.ghosts||[];
@@ -7220,25 +7225,27 @@ setInterval(()=>{const els=document.querySelectorAll('.lbcd');if(!els.length||!S
 /* drawing a ghost player: a pale blue ghost with its name over it (yours has a ring under it) */
 {const _dn=drawNpcs;drawNpcs=function(){const pg=G&&G.ghosts?G.ghosts.filter(q=>q.pg):[];if(pg.length)G.ghosts=G.ghosts.filter(q=>!q.pg);
   try{_dn.apply(this,arguments);}finally{if(pg.length&&G){G.ghosts.push(...pg);const t=performance.now()/1000;
-    for(const gh of pg){if(!vs(Math.round(gh.rx),Math.round(gh.ry)))continue;const cx=gh.rx*T+20,cy=gh.ry*T+18+Math.sin(t*2.4+gh.t)*3,mine=ONM.guest&&ONM.ghost==gh.pg;
+    for(const gh of pg){if(!vs(Math.round(gh.rx),Math.round(gh.ry)))continue;const cx=gh.rx*T+20,cy=gh.ry*T+18+Math.sin(t*2.4+gh.t)*3,mine=ONM.guest&&(ONM.ghost||ONM.kog)==gh.pg;
       g.save();if(mine){g.strokeStyle='rgba(160,220,255,.7)';g.lineWidth=2;g.beginPath();g.ellipse(cx,gh.ry*T+36,15,5,0,0,7);g.stroke();}
       g.globalAlpha=.72*(gh.a||1);const gr=g.createLinearGradient(0,cy-16,0,cy+26);gr.addColorStop(0,'rgba(200,235,255,.95)');gr.addColorStop(1,'rgba(160,210,255,.15)');g.fillStyle=gr;
       g.beginPath();g.arc(cx,cy-2,14,Math.PI,0);g.lineTo(cx+14,cy+14);for(let k=4;k>=0;k--)g.lineTo(cx-14+k*7,cy+20+(k%2?5:-1)+Math.sin(t*6+k)*2);g.closePath();g.fill();
       g.fillStyle='#1a2a40';g.globalAlpha=.9*(gh.a||1);g.beginPath();g.ellipse(cx-5,cy-3,2.4,3.2,0,0,7);g.ellipse(cx+5,cy-3,2.4,3.2,0,0,7);g.fill();g.beginPath();g.ellipse(cx,cy+5,2.5,2,0,0,7);g.fill();
       g.globalAlpha=1;g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.6)';g.fillText(gh.nm,cx+1,cy-20);g.fillStyle=mine?'#bfe6ff':'#e6e0ff';g.fillText(gh.nm,cx,cy-21);g.restore();}}}};}
 /* player side: you are a ghost: the camera follows your ghost, and a note at the top says what is going on */
-{const _gs=onmGuestStart;onmGuestStart=function(m){ONM.ghost=m&&m.ghost?m.ghost:0;return _gs.apply(this,arguments);};}
-{const _ls=listener;listener=function(){if(ONM.guest&&ONM.ghost&&G&&G.ghosts){const gh=G.ghosts.find(q=>q.pg==ONM.ghost);if(gh)return gh;}return _ls.apply(this,arguments);};}
+{const _gs=onmGuestStart;onmGuestStart=function(m){ONM.ghost=m&&m.ghost?m.ghost:0;ONM.kog=0;return _gs.apply(this,arguments);};}
+{const _om=ONL.onmsg;ONL.onmsg=function(p,m){if(m&&m.t=='gko'&&ONM.guest){ONM.kog=m.ghost||0;return;}if(m&&(m.t=='end'||m.t=='bye'))ONM.kog=0;return _om?_om.apply(this,arguments):undefined;};}
+{const _ls=listener;listener=function(){const gid=ONM.ghost||ONM.kog;if(ONM.guest&&gid&&G&&G.ghosts&&!G.over){const gh=G.ghosts.find(q=>q.pg==gid);if(gh)return gh;}return _ls.apply(this,arguments);};}
 /* host: when the match ends, ghost players are told so, and stop being ghosts */
-{const _sr=showResults;showResults=function(){try{if(ONM.host)for(const p of ONL.peers)if(p.gh){if(p.st=='open')oSend(p,{t:'gend'},true);if(G&&G.ghosts)G.ghosts=G.ghosts.filter(q=>q!==p.gh);p.gh=null;}}catch(e){}return _sr.apply(this,arguments);};}
+{const _sr=showResults;showResults=function(){try{if(ONM.host)for(const p of ONL.peers)if(p.gh){if(p.st=='open'&&!p.gh.ko)oSend(p,{t:'gend'},true);if(G&&G.ghosts)G.ghosts=G.ghosts.filter(q=>q!==p.gh);p.gh=null;}}catch(e){}return _sr.apply(this,arguments);};}
 /* in a server room, the room comes back by itself after a match (after the results, or straight away for a ghost), so the leader and everyone else see it */
 function srvRoomBack(){if(ONL.role!='srv'||!SRV.room||ONM.active)return;try{document.getElementById('loadp').classList.remove('on');}catch(e){}try{onlRender();document.getElementById('onl').classList.add('on');}catch(e){}}
 {const _om=ONL.onmsg;ONL.onmsg=function(p,m){if(m&&m.t=='end'&&ONM.guest&&ONL.role=='srv'&&!ONM.ghost){const x=_om?_om.apply(this,arguments):undefined;try{const f=resEl.onclick;resEl.onclick=function(e){const r=f?f.apply(this,arguments):undefined;if(e&&e.target&&e.target.dataset&&e.target.dataset.r=='go')setTimeout(srvRoomBack,50);return r;};}catch(e){}return x;}
   if(m&&m.t=='bye'&&ONM.guest&&ONL.role=='srv'&&!ONM.ghost){const x=_om?_om.apply(this,arguments):undefined;setTimeout(()=>{if(!document.getElementById('res').classList.contains('on'))srvRoomBack();},1100);return x;}
   if(m&&(m.t=='bye'||m.t=='gend')&&ONM.guest&&ONM.ghost){ONM.ghost=0;try{showMenuSoft('');}catch(e){}setTimeout(srvRoomBack,1000);return;}return _om?_om.apply(this,arguments):undefined;};}
-setInterval(()=>{let el=document.getElementById('pghud');const on=!!(ONM.active&&ONM.guest&&ONM.ghost);if(!ONM.active)ONM.ghost=0;
+setInterval(()=>{let el=document.getElementById('pghud');const on=!!(ONM.active&&ONM.guest&&(ONM.ghost||ONM.kog));if(!ONM.active){ONM.ghost=0;ONM.kog=0;}
   if(on&&!el){el=document.createElement('div');el.id='pghud';el.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:40;max-width:92vw;padding:6px 12px;border-radius:8px;background:rgba(10,20,40,.78);border:1px solid #7fb8ff;color:#d8ecff;font:bold 13px sans-serif;text-align:center;pointer-events:none';
     el.innerHTML='&#128123; You joined during a match, so you are a <span style="color:#9fd8ff">GHOST</span> until it ends.<br><span style="font-weight:normal">Fly through walls and touch imps to spook and slow them. You play the next match as an imp.</span>';document.body.appendChild(el);}
+  if(on&&el&&el.dataset.k!=(ONM.kog?'k':'j')){el.dataset.k=ONM.kog?'k':'j';el.innerHTML=ONM.kog?'&#128123; You are out, so you are a <span style="color:#9fd8ff">GHOST</span> until the match ends.<br><span style="font-weight:normal">Fly through walls and touch imps to spook and slow them.</span>':'&#128123; You joined during a match, so you are a <span style="color:#9fd8ff">GHOST</span> until it ends.<br><span style="font-weight:normal">Fly through walls and touch imps to spook and slow them. You play the next match as an imp.</span>';}
   if(el)el.style.display=on?'':'none';},400);
 
 /* ======== § ONLINE PREDICTION (player side): your own imp moves the moment you press a key ========
