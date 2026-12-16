@@ -75,7 +75,7 @@ function addClient(room, ws) {
   const cid = room.next++; room.clients.set(cid, ws); ws.cid = cid; ws.room = room; clearTimeout(room.idle);
   if (ws.acct) room.accts.set(cid, ws.acct.id);
   ctl(ws, { ctl: 'room', code: room.code, id: cid, pub: room.pub, solo: room.solo });
-  toHost(room, cid, 2, JSON.stringify({ join: cid, acct: ws.acct ? { name: ws.acct.name, prof: A.profile(ws.acct.id) } : null, camp: room.camp || 0 }));
+  toHost(room, cid, 2, JSON.stringify({ join: cid, acct: ws.acct ? { name: ws.acct.name, prof: A.profile(ws.acct.id) } : null, camp: room.camp || 0, pub: !!room.pub }));
   LOG('room', room.code, 'player', cid, ws.acct ? ws.acct.name : '(guest)', 'joined', room.clients.size);
 }
 function leaveRoom(ws) {
@@ -203,7 +203,7 @@ function onClient(ws) {
     if (txt.charCodeAt(2) === 99 && txt.startsWith('{"ctl"') || !ws.room) { // control message (game messages start with {"t")
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
       if (!m || typeof m.ctl !== 'string') return;
-      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); } return; }
+      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); } return; }
       if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
       try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;
     }
