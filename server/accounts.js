@@ -231,5 +231,10 @@ function applyCamp(id, lv, r) {
   if (first && (lv == 4 || lv == 15) && Array.isArray(p.lo) && p.lo[0]) { p.lo[0] = Object.assign({}, p.lo[0], lv == 4 ? { main: 'pebble_toss' } : { sec: 'lava_trap' }); if ((p.lc | 0) == 0) p.sel = p.lo[0]; }
   const paid = int(r.paid, 0, MAX_EARN, 0); p.w = Math.min(MAX_CASH, p.w + paid); saveProfile(id, p); q.stat.run(paid, id); return profile(id);
 }
+/* ---- a weekly leaderboard prize (weekly.js): gold and/or XP added straight to the account ---- */
+function grantPrize(id, gold, xp) {
+  const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(gold, 0, 1e6, 0)); p.xp = Math.min(1e8, p.xp + int(xp, 0, 1e6, 0)); saveProfile(id, p); return p;
+}
+const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
