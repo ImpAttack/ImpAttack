@@ -1339,7 +1339,8 @@ function zapSfx(x,y){
   const s=AC.createBufferSource(),e=AC.createGain();s.buffer=ZAP;e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
 let CAVE=null;
 function loadCave(){if(CAVE||!AC)return;CAVE=0;fetch('cavein/drop.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{CAVE=d;}).catch(()=>{});}
-let BOMBW;function loadBomb(){if(BOMBW||!AC)return;BOMBW=0;fetch('bomb/bomb.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{BOMBW=d;}).catch(()=>{});}
+/* two bomb blasts, picked at random so bombs do not all sound the same (bomb2 and the whoosh are wav only, so './' skips the .ogg try); the whoosh plays for dashes, Haste and a missed slap */
+let BOMBW,BOMB2,WHOOSH;function loadBomb(){if(BOMBW!==undefined||!AC)return;BOMBW=0;fetch('bomb/bomb.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{BOMBW=d;}).catch(()=>{});fetch('./bomb/bomb2.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{BOMB2=d;}).catch(()=>{});fetch('./whoosh/whoosh.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{WHOOSH=d;}).catch(()=>{});}
 function caveSfx(x,y){
   if(muted||!AC||!G)return;
   if(!CAVE){sfx('boom',x,y,true);return;}
@@ -1447,7 +1448,7 @@ function sfx(kind,x,y,big){
   if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   const tone=(type,f0,f1,dur,gain)=>{const o=AC.createOscillator(),e=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);e.gain.setValueAtTime(gain*v,t);e.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(e);e.connect(AC.destination);o.start(t);o.stop(t+dur);};
   const hiss=(ft,f0,f1,dur,gain)=>{const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),e=AC.createGain();s.buffer=NB;s.loop=true;fl.type=ft;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);e.gain.setValueAtTime(gain*v,t);e.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(e);e.connect(AC.destination);s.start(t,Math.random()*.5);s.stop(t+dur);};
-  if(kind=='boom'&&!big&&BOMBW){const s=AC.createBufferSource(),e=AC.createGain();s.buffer=BOMBW;s.playbackRate.value=.96+Math.random()*.08;e.gain.value=v*1.44;s.connect(e);e.connect(AC.destination);s.start(t);}
+  if(kind=='boom'&&!big&&(BOMBW||BOMB2)){const s=AC.createBufferSource(),e=AC.createGain();s.buffer=(BOMBW&&BOMB2)?(Math.random()<.5?BOMBW:BOMB2):(BOMBW||BOMB2);s.playbackRate.value=.96+Math.random()*.08;e.gain.value=v*1.44;s.connect(e);e.connect(AC.destination);s.start(t);}
   else if(kind=='boom'){
     tone('sine',big?120:160,big?38:45,big?.6:.4,.7);
     tone('triangle',big?70:90,30,big?.7:.5,.35);
@@ -1458,6 +1459,8 @@ function sfx(kind,x,y,big){
     if(b){const s=AC.createBufferSource(),e=AC.createGain();s.buffer=b;s.playbackRate.value=(big?.9:1)+Math.random()*.08;e.gain.value=v*(big?1:.8);s.connect(e);e.connect(AC.destination);s.start(t);}
     else{hiss('lowpass',700,200,big?.3:.14,.6);tone('sine',140,60,.12,.5);}}
   else if(kind=='stone'&&STONES.some(Boolean)){const b=STONES[Math.floor(Math.random()*2)]||STONES.find(Boolean),s=AC.createBufferSource(),e=AC.createGain();s.buffer=b;s.playbackRate.value=(big?.9:1)+Math.random()*.08;e.gain.value=v*(big?1:.8);s.connect(e);e.connect(AC.destination);s.start(t);}
+  else if((kind=='whoosh'||kind=='haste'||kind=='frenzy')&&WHOOSH){const s=AC.createBufferSource(),e=AC.createGain();s.buffer=WHOOSH;s.playbackRate.value=(kind=='frenzy'?.85:1)+Math.random()*.12;e.gain.value=v*(kind=='whoosh'?.7:.9);s.connect(e);e.connect(AC.destination);s.start(t);}
+  else if(kind=='whoosh'){hiss('bandpass',400,2500,.25,.35);}
   else if(kind=='frenzy'){hiss('bandpass',300,2200,.35,.5);tone('sawtooth',90,45,.3,.4);tone('triangle',220,500,.2,.25);}
   else if(kind=='burrow'){hiss('lowpass',1200,200,.4,.6);tone('sine',110,45,.35,.55);}
   else if(kind=='unburrow'){hiss('lowpass',300,1400,.3,.5);tone('sine',55,160,.28,.5);}
@@ -3463,7 +3466,7 @@ function slapHit(p){const fx=p.fx,fy=p.fy,x0=p.x,y0=p.y;
     v.hp-=D;v.inv=.4;if(v.hp<=0){kill(v,p);continue;}hurtSfx(v);
     const kbn=Math.random()<.5?2:1;for(let k=0;k<kbn;k++){const x=v.x+fx,y=v.y+fy;if(!free(x,y)||G.ps.some(q=>q.alive&&!q.ug&&q!==v&&q.x==x&&q.y==y)||(fx&&fy&&!diagOK(v.x,v.y,fx,fy)))break;v.x=x;v.y=y;}
     v.cd=Math.max(v.cd,.35);v.dash=null;v.tp=0;}
-  const a=x0+fx,b=y0+fy;sfx('slap',a,b,true);note(hitAny?a:p.x,hitAny?b:p.y,hitAny?'SLAP!':'Whiff!',hitAny?'#ffd23f':'#a39a93');
+  const a=x0+fx,b=y0+fy;sfx(hitAny?'slap':'whoosh',a,b,true);note(hitAny?a:p.x,hitAny?b:p.y,hitAny?'SLAP!':'Whiff!',hitAny?'#ffd23f':'#a39a93');
   G.slaps=G.slaps||[];p.lg={x:fx,y:fy,t:performance.now()};G.slaps.push({cells,t:performance.now(),ox:p.rx===undefined?p.x:p.rx,oy:p.ry===undefined?p.y:p.ry,an:Math.atan2(fy,fx),hit:hitAny,p});return true;}
 function summonMinion(p){G.minions=G.minions||[];G.minions.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,t:6,cd:.3});sfx('unburrow',p.x,p.y,true);note(p.x,p.y,'Minion!','#d9b36a');return true;}
 function minionUpdate(dt){if(!G||G.over||!G.minions)return;
