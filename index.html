@@ -8468,11 +8468,46 @@ function mpQuick(kind){const onl=document.getElementById('onl'),show=()=>{try{on
       if(SRV.ws&&SRV.ws.readyState==1&&!SRV.busy&&!SRV.acct){clearInterval(iv);show();return;}
       if(n>50||!SRV.ws){clearInterval(iv);if(!SRV.err)SRV.err='Could not reach the server. Try again in a moment.';show();}return;}
     clearInterval(iv);SRV.err='';
-    if(kind=='create'){SRV.busy=1;srvSend({ctl:'create',pub:true});show();return;}
+    if(kind=='create'){SRV.busy=1;srvSend({ctl:'create',pub:true});show();return;}if(kind=='private'){SRV.busy=1;srvSend({ctl:'create'});show();return;}
     /* the public list is sorted fullest first: take the first room that still has space */
     SRV.list=null;srvSend({ctl:'list'});let k=0;const iv2=setInterval(()=>{k++;if(SRV.room){clearInterval(iv2);return;}if(!SRV.list&&k<25)return;clearInterval(iv2);
       const r=(SRV.list||[]).find(q=>(q.n|0)<8);
       if(r){SRV.busy=1;srvSend({ctl:'join',room:r.code});}else SRV.err='No open games right now. Press Start Game to create one.';show();},200);},200);}
+
+/* ======== § START GAME MATCHMAKING: a 'Searching for Game' window (in the in-game HUD plate) looks for a public lobby that is
+   not in a match and has space, joins it, or creates a public room when there is none; then the room opens ======== */
+var MPF=null;
+function mpfEl(){let el=document.getElementById('mpf');if(el)return el;
+  const st=document.createElement('style');st.textContent='#mpf{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#mpf.on{display:flex}'+
+    '#mpf .pl{position:relative;width:min(346px,92vw);height:196px;background-size:100% 100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:22px 28px;box-sizing:border-box;font-family:"Trebuchet MS",sans-serif;text-align:center}'+
+    '#mpf h3{margin:0;font-size:19px;letter-spacing:1px;color:#f3ece2;text-shadow:0 2px 3px #000,0 0 10px rgba(255,90,30,.5)}#mpf .st{font-size:13px;color:#cdbfae;min-height:34px;text-shadow:0 1px 2px #000}'+
+    '#mpf .sp{width:30px;height:30px;border-radius:50%;border:3px solid rgba(232,131,47,.25);border-top-color:#ff8a3a;animation:mpfs .9s linear infinite;box-shadow:0 0 10px rgba(255,90,30,.35)}@keyframes mpfs{to{transform:rotate(360deg)}}'+
+    '#mpf button{font:bold 12px "Trebuchet MS",sans-serif;color:#f3ece2;background:linear-gradient(#4a2a20,#22120d);border:1px solid #85705f;border-radius:5px;padding:5px 16px;cursor:pointer}#mpf button:hover{border-color:#ff8a3a}#mpf.err .sp{display:none}';
+  document.head.appendChild(st);
+  el=document.createElement('div');el.id='mpf';el.innerHTML='<div class="pl"><h3>SEARCHING FOR GAME</h3><div class="sp"></div><div class="st"></div><button type="button">Cancel</button></div>';document.body.appendChild(el);
+  try{const c=hudPlateImg(320,170,'#e8832f',2);el.firstChild.style.backgroundImage='url('+c.toDataURL()+')';}catch(e){el.firstChild.style.background='#1a110d';el.firstChild.style.border='2px solid #c1272d';}
+  el.querySelector('button').onclick=()=>mpfStop();return el;}
+function mpfSay(tx,err){const el=mpfEl();el.querySelector('.st').textContent=tx;el.classList.toggle('err',!!err);el.querySelector('button').textContent=err?'Close':'Cancel';}
+function mpfStop(){if(MPF){clearInterval(MPF.iv);MPF=null;}const el=document.getElementById('mpf');if(el)el.classList.remove('on');}
+function mpFind(){try{audio();}catch(e){}
+  const onl=document.getElementById('onl'),show=()=>{try{onlRender();}catch(e){}if(onl)onl.classList.add('on');};
+  if(SRV.room){show();return;}
+  mpfStop();const el=mpfEl();el.classList.add('on');mpfSay('Connecting to the server...');
+  if(!(SRV.ws&&SRV.ws.readyState<=1))srvConnect(null);
+  const M=MPF={st:'conn',n:0,iv:0};
+  M.iv=setInterval(()=>{if(MPF!==M)return;M.n++;
+    if(M.st=='conn'){
+      if(SRV.ws&&SRV.ws.readyState==1&&!SRV.busy&&!SRV.acct){mpfStop();show();return;}/* not signed in: the window shows the sign-in form */
+      if(!(SRV.ws&&SRV.ws.readyState==1&&SRV.acct&&!SRV.busy)){if(M.n>60||!SRV.ws){clearInterval(M.iv);mpfSay('Could not reach the server. Try again in a moment.',1);}return;}
+      SRV.err='';M.st='look';M.t1=Date.now();mpfSay('Looking for a public lobby...');SRV.list=null;srvSend({ctl:'list'});return;}
+    if(M.st=='look'){if(!SRV.list&&Date.now()-M.t1<5000)return;if(Date.now()-M.t1<1400)return;/* long enough to read */
+      const r=(SRV.list||[]).find(q=>!q.busy&&(q.n|0)<8);M.st='wait';M.t2=Date.now();
+      if(r){mpfSay('Found '+(r.by||'a')+'\'s lobby. Joining...');SRV.busy=1;srvSend({ctl:'join',room:r.code});}
+      else{mpfSay('No open lobby right now. Creating a public room for you...');SRV.busy=1;srvSend({ctl:'create',pub:true});}return;}
+    if(M.st=='wait'){
+      if(SRV.room){if(Date.now()-M.t2<900)return;mpfStop();show();return;}
+      if(SRV.err&&!SRV.busy){clearInterval(M.iv);mpfSay(SRV.err,1);return;}
+      if(Date.now()-M.t2>12000){clearInterval(M.iv);mpfSay('The server did not answer. Try again in a moment.',1);}}},100);}
 
 /* ======== § MAIN MENU TABS: Campaign / Start Game (Single Player) / Multiplayer in one fixed row, music icon ======== */
 (function(){const $=id=>document.getElementById(id);
@@ -8486,8 +8521,8 @@ function mpQuick(kind){const onl=document.getElementById('onl'),show=()=>{try{on
     const bar=$('phbar'),cb=$('campb'),go=$('go'),on=$('onb'),msg=$('msg'),mm=$('mm');if(!bar||!cb||!go||!on||!msg)return;
     ok=true;
     cb.textContent='Campaign';
-    const cg=document.createElement('button');cg.id='cgb';cg.innerHTML='Start Game<small>(Create Game)</small>';cg.onclick=()=>mpQuick('create');
-    const jg=document.createElement('button');jg.id='jgb';jg.textContent='Join Game';jg.onclick=()=>mpQuick('join');
+    const cg=document.createElement('button');cg.id='cgb';cg.textContent='Start Game';cg.onclick=()=>mpFind();
+    const jg=document.createElement('button');jg.id='jgb';jg.textContent='Private Lobby';jg.onclick=()=>mpQuick('private');
     bar.append(cb,cg,jg);
     go.innerHTML='Single Player';on.textContent='Multiplayer (all options)';{const pm=$('phmore');if(pm)pm.prepend(go,on);}msg.id='msg';msg.id='msg';const st=document.createElement('div');st.id='mstat';bar.before(st);st.appendChild(msg);msg.style.cssText='font-size:inherit;max-width:none;margin:0';
     if(msg.textContent.indexOf('Hoard Treasure')==0)msg.textContent='';
