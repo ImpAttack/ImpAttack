@@ -6,6 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const A = require('./accounts');
+const W = require('./weekly');
 
 const PORT = +process.env.PORT || 8080;
 const ROOT = path.resolve(process.env.GAME_DIR || path.join(__dirname, '..'));
@@ -77,6 +78,7 @@ function addClient(room, ws) {
   ctl(ws, { ctl: 'room', code: room.code, id: cid, pub: room.pub, solo: room.solo });
   toHost(room, cid, 2, JSON.stringify({ join: cid, acct: ws.acct ? { name: ws.acct.name, prof: A.profile(ws.acct.id) } : null, camp: room.camp || 0, pub: !!room.pub }));
   LOG('room', room.code, 'player', cid, ws.acct ? ws.acct.name : '(guest)', 'joined', room.clients.size);
+  if (room.pub) ctl(ws, W.view());
 }
 function leaveRoom(ws) {
   const room = ws.room; if (!room) return; ws.room = null;
@@ -144,6 +146,7 @@ function lobbyMsg(ws, m) {
     if (!need()) return; const open = roomList().filter(r => !r.busy && r.n < MAX_PLAYERS);
     if (open.length) { joinRoom(ws, open[0].code); return; } makeRoom(ws, { pub: true }); return;
   }
+  if (m.ctl === 'lb') { ctl(ws, W.view()); return; }
   if (m.ctl === 'prof') { if (need()) ctl(ws, { ctl: 'prof', prof: A.profile(ws.acct.id) }); return; }
   if (m.ctl === 'buy' || m.ctl === 'sell' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair' || m.ctl === 'alloc') {
     if (!need()) return; if (ws.room) return;
@@ -184,6 +187,7 @@ function onHost(ws, code) {
         if (Array.isArray(c.result)) for (const r of c.result) { // match finished: pay the accounts
           const id = room.accts.get(r.cid); if (!id) continue;
           const p = A.applyResult(id, r.earn, r.inv, r.xp); LOG('room', room.code, 'paid account', id, r.earn);
+          if (room.pub && !room.camp && !room.solo) try { if (W.record(id, A.nameOf(id), r.earn, r.kills)) { lbDirty = true; LOG('room', room.code, 'weekly board: account', id, 'gold', r.earn | 0, 'kills', r.kills | 0); } } catch (e) { LOG('weekly error', e.message); }
           const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p });
         }
       } catch (e) { LOG('host ctl error', e.message); } return;
@@ -203,7 +207,7 @@ function onClient(ws) {
     if (txt.charCodeAt(2) === 99 && txt.startsWith('{"ctl"') || !ws.room) { // control message (game messages start with {"t")
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
       if (!m || typeof m.ctl !== 'string') return;
-      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); } return; }
+      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); return; }
       if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
       try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;
     }
@@ -216,6 +220,15 @@ function onClient(ws) {
   });
   ws.on('error', () => {});
 }
+/* weekly leaderboard: push a changed board to everyone in a public room, and end the week on time (weekly.js) */
+let lbDirty = false;
+function lbPush() { const v = JSON.stringify(W.view()); for (const r of rooms.values()) if (r.pub && !r.closed) for (const w of r.clients.values()) send(w, v); }
+function lbPay(id, gold, xp, msg) {
+  const p = A.grantPrize(id, gold, xp); LOG('weekly prize: account', id, A.nameOf(id), 'gold', gold, 'xp', xp);
+  const w = online.get(id); if (w) { ctl(w, { ctl: 'prof', prof: p }); ctl(w, { ctl: 'lbwin', msg }); }
+}
+setInterval(() => { try { if (W.tick(lbPay)) { LOG('weekly board reset'); lbDirty = true; } } catch (e) { LOG('weekly error', e.message); } if (lbDirty) { lbDirty = false; lbPush(); } }, 5000).unref();
+try { W.tick(lbPay); } catch (e) { LOG('weekly error', e.message); }
 setInterval(() => { const l = JSON.stringify({ ctl: 'list', rooms: roomList() }); for (const ws of wss.clients) if (ws.watch && !ws.room) send(ws, l); }, 3000).unref();
 setInterval(() => { for (const ws of wss.clients) { if (ws.isHost) continue; if (ws.isAlive === false) { ws.terminate(); continue; } ws.isAlive = false; try { ws.ping(); } catch (e) {} } }, 20000);
 
