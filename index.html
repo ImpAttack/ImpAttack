@@ -2963,7 +2963,7 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
   const subHd=mkE('small','',"<b>Sub Events</b>: 2 random ones from those switched On strike each match, at 50% and at 75% of the way through. Not used in the campaign.");subHd.style.cssText='display:block;margin-top:8px';
   const evHd=mkE('small','',"<b>Events</b>: each match picks 1 at random from the ones switched On (2 if the match is over 4 minutes). They strike between 25% and 75% of the way through.");evHd.style.cssText='display:block;margin-top:8px';
   const bioLab=mkE('label','','Biome <select id="bio"><option value="c">The Caves</option><option value="k">The Kingdom</option></select>');
-    const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','The Kingdom has no events yet: these switches are for The Caves.');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
+    const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','The Kingdom only uses Knights, Water Spouts, Gas Veins and Goblin King (and no Tremors). The other switches are for The Caves.');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
     [evNote,evHd,...['kw','fs','ls','ws','ww','bw','gkw','gs'].map(i=>$(i).closest('label')),subHd,$('tw').closest('label')].forEach(e=>evBox.appendChild(e));
     {const bs=bioLab.querySelector('select'),sync=()=>{evNote.style.display=bs.value=='k'?'block':'none';};bs.value=S.bio=='k'?'k':'c';sync();bs.onchange=()=>{S.bio=bs.value=='k'?'k':'c';try{save();}catch(e){}sync();};}
     [roster,nLab,hLab,fwLab,fwSm,bioLab,evBox,legend].forEach(e=>det.appendChild(e));
@@ -5050,14 +5050,19 @@ var KAI={
     if(td>7)mChase(m,tg,dt,1.6);else if(td<4)mFlee(m,tg,dt,1.9);else{const s=m.sd||(m.sd=Math.random()<.5?1:-1);mSteer(m,dt,-(tg.y-m.y)*s,(tg.x-m.x)*s,1.2);if(m.mvd!==undefined&&m.want>0&&m.mvd<m.want*.3)m.sd=-s;}
     return true;}};
 /* ======== § BIOMES: The Caves (the classic match) or The Kingdom: the same map, rules, digging and treasure, with the Kingdom's look
-   (outdoors or castle, picked at random each match) and Kingdom creatures instead of the cave ones. No events in the Kingdom yet. ======== */
-var KBIO=[['plt',3],['wlf',2],['wsp',1.5],['tod',1.5],['tsh',1],['trn',1],['thg',2],['grd',2],['arc',1.5],['hnt',1],['rdr',1],['kng',1]];
+   (outdoors or castle, picked at random each match) and Kingdom creatures instead of the cave ones. Its events: Knights, Water Spouts, Gas Veins and Goblin King. ======== */
+var KEV=['kn','wsp','gas','gk'];var KBIO=[['plt',3],['wlf',2],['wsp',1.5],['tod',1.5],['tsh',1],['trn',1],['thg',2],['grd',2],['arc',1.5],['hnt',1],['rdr',1],['kng',1]];
 function kBiome(){const z=Math.random()<.5?'o':'i',zero=()=>G.grid.map(r=>r.map(()=>0));
   Object.assign(G,{kz:z,kbio:1,k1:zero(),kroad:zero(),kdec:[],kfire:[],kber:new Set(),amb:.06,night:false,torches:[],karw:[],kgate:[],klev:[]});
   /* a Set does not travel as JSON: send the berries as a list (guests turn it back into a Set) */
   G.kber.toJSON=function(){return[...this];};
   if(z=='o')for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(G.grid[y][x]===2&&Math.random()<.04)G.kber.add(x+','+y);
-  G.evPlan=[];G.subPlan=[];
+  /* events: the Kingdom picks only from KEV (each still follows its switch in Event options); no sub events (tremors) */
+  evInit();/* sets up the water, gas and lava grids the events use (it normally runs at the first tick) */
+  {const pool=EVD.filter(e=>KEV.includes(e[0])&&!S[e[1]]).map(e=>e[0]);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+    const L=G.tmax,cnt=Math.min(pool.length,L>240?2:1);G.evPlan=[];G.subPlan=[];
+    if(cnt==1)G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.5)});
+    else if(cnt==2){G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.25)});G.evPlan.push({k:pool[1],at:L*(.5+Math.random()*.25)});}}
   const c=W*H/1435,taken=[],list=KBIO.map(([k,f])=>[k,Math.max(1,Math.round(f*c))]).concat([['cpt',1]]);G.mons=[];
   for(const[k,n0]of list){if(!MON[k])continue;for(let n=0;n<n0;n++){let sp=null;
     for(let tr=0;tr<200&&!sp;tr++){const x=1+Math.floor(Math.random()*(W-2)),y=1+Math.floor(Math.random()*(H-2));
