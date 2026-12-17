@@ -48,9 +48,9 @@ function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' 
 const CAMP_ONLINE_MAX = 50; /* levels playable online (Dirt Caves 1-25, the Kingdom 26-50); must match KMAX in index.html */
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {} });
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
-const CUNL_W = { pebble_toss: 4, boulder: 10, lava_trap: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
+const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
 const CUNL_C = { Swoop: 15, Skrrt: 30, Panzer: 60, Galvic: 75, Grudge: 90, Glutt: 100, Sett: 125 };
-const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'lava_trap', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
+const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'spider_web', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic'];
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
 const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
@@ -60,6 +60,7 @@ function weaponLock(p, k) { /* a reason string when a new account may not unlock
   if (!p.newc) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
   if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: get all 3 stars on every Dirt Caves level (1-25).' : '';
   if (CUNL_W[k] && !cleared(p, CUNL_W[k])) return (t.n || k) + ' is locked: clear campaign level ' + CUNL_W[k] + '.';
+  if (k == 'lava_trap' && p.lt15) return ''; /* cleared level 15 back when it gave Lava Trap: keeps it */
   if (!CAMP_W.has(k)) return (t.n || k) + ' is coming soon.';
   return ''; }
 function impLock(p, ch) { if (!p.newc) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
@@ -85,6 +86,7 @@ function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh(); o.cap = {}; /* a profile only keeps capacity 0 if it says so itself (nc marks the new-start rules; older rows never had capacity 0 as a start) */
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
+  o.wl2 = 1; if (p.lt15) o.lt15 = 1;
   o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
@@ -108,7 +110,9 @@ function clean(p) {
   return o;
 }
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
-function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw); return a || b; }
+/* 2026-12-17: level 15 gives Spider Web instead of Lava Trap (now coming soon). Accounts that had cleared 15 before keep Lava Trap (lt15); wl2 marks the check done */
+function migrateWl(raw) { if (raw.wl2) return false; raw.wl2 = 1; if (raw.newc && raw.camp && raw.camp.done && raw.camp.done[15] !== undefined) raw.lt15 = 1; return true; }
+function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw); return a || b || c; }
 /* one-time move to the new-start rules (nc): every primary and secondary weapon goes to capacity 0. Each unit of capacity taken is refunded $250 in cash,
    and anything held of those weapons is refunded at its price. Capacity points that were spent come back as free points by themselves. */
 function migrateNc(raw) {
@@ -228,7 +232,7 @@ function applyCamp(id, lv, r) {
   const first = c.done[lv] === undefined || !c.paid1[lv];
   c.got[lv] = Array.from(new Set((c.got[lv] || []).concat(Array.isArray(r.got) ? r.got : []))); c.paid1[lv] = 1; if (lv == 3) c.lair = 1;
   /* the first clear of level 4 puts Pebble Toss in Loadout 1's primary; level 15 puts Lava Trap in its secondary */
-  if (first && (lv == 4 || lv == 15) && Array.isArray(p.lo) && p.lo[0]) { p.lo[0] = Object.assign({}, p.lo[0], lv == 4 ? { main: 'pebble_toss' } : { sec: 'lava_trap' }); if ((p.lc | 0) == 0) p.sel = p.lo[0]; }
+  if (first && (lv == 4 || lv == 15) && Array.isArray(p.lo) && p.lo[0]) { p.lo[0] = Object.assign({}, p.lo[0], lv == 4 ? { main: 'pebble_toss' } : { sec: 'spider_web' }); if ((p.lc | 0) == 0) p.sel = p.lo[0]; }
   const paid = int(r.paid, 0, MAX_EARN, 0); p.w = Math.min(MAX_CASH, p.w + paid); saveProfile(id, p); q.stat.run(paid, id); return profile(id);
 }
 /* ---- a weekly leaderboard prize (weekly.js): gold and/or XP added straight to the account ---- */
