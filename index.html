@@ -1046,7 +1046,9 @@ if(FRESH&&!(S.lair[0]&&Object.keys(S.lair[0]).length))S.lair[0]={'1,0':'supply',
 try{if(!S.xpv){S.xp=S.xp||[];S.cap=S.cap||[];(S.inv||[]).forEach((inv,i)=>{if(!inv)return;let rf=0;for(const t of ITEMS){const n=inv[t.k]|0;if(!n)continue;if(PTUP(t.k)){rf+=n*t.c;delete inv[t.k];}else if(t.t=='main'||t.t=='sec'||t.t=='buff'){if(n>1){rf+=(n-1)*t.c;inv[t.k]=1;}}}S.w=S.w||[];S.w[i]=(S.w[i]|0)+rf;});S.xpv=1;save();}S.xp=S.xp||[];S.cap=S.cap||[];}catch(e){}
 if(!S.fogv){S.fog=1;S.fogv=1;}
 S.vol=Object.assign({m:1,mu:1,fx:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});S.pad.map=Object.assign({b:0,c:2,f:3,z:1,w:4},S.pad.map||{});
-S.view=Object.assign({mode:S.fit?'fit':(DESK?'fit':(('ontouchstart' in window)?'fill':'std')),zoom:('ontouchstart' in window)?.65:.5,tz:1,lh:0,oct:1},S.view||{});if(S.view.zv!==3){if(S.view.zv!==2&&'ontouchstart' in window)S.view.zoom=.5;S.view.zv=3;S.view.mode='fill';}if(S.keys)S.keys.forEach((k,i)=>Object.assign(KEYS[i],k));
+S.view=Object.assign({mode:S.fit?'fit':(DESK?'fit':(('ontouchstart' in window)?'fill':'std')),zoom:('ontouchstart' in window)?.65:.5,tz:1,lh:0,oct:1},S.view||{});if(S.view.zv!==3){if(S.view.zv!==2&&'ontouchstart' in window)S.view.zoom=.5;S.view.zv=3;S.view.mode='fill';}/* saved key bindings: only the two local players, and never the stand-in controls an online match puts in (codes like N3u); a save that holds more (copied during an online match) used to stop the page loading */
+const keyOk=k=>k&&typeof k=='object'&&!Object.values(k).some(v=>/^N\d/.test(String(v)));if(Array.isArray(S.keys)){S.keys=S.keys.slice(0,2);S.keys.forEach((k,i)=>{if(KEYS[i]&&keyOk(k))Object.assign(KEYS[i],k);});}else delete S.keys;
+function keysSave(){S.keys=KEYS.slice(0,2).map((k,i)=>Object.assign({},(i==1&&ONM.active&&ONM.kbak)?ONM.kbak:k));}
 S.inv.forEach((v,i)=>{if(v.boots){S.w[i]+=150*v.boots;delete v.boots;}});
 S.inv.forEach((v,i)=>{for(const[k,c]of[['haste',120],['ward',150],['cloak',160],['tele',220]])if(v[k]){S.w[i]+=c*v[k];delete v[k];}});
 let save=()=>{try{writeStore(JSON.stringify(S));}catch(e){}};
@@ -1116,7 +1118,7 @@ function bindKey(e){e.preventDefault();if(e.repeat)return;const[p,a]=binding;
   if(e.code=='Escape'||e.code=='KeyM'||e.code=='KeyR'){binding=null;optShow();return;}
   const old=KEYS[p][a];
   for(let i=0;i<2;i++)for(const k in KEYS[i])if(KEYS[i][k]==e.code&&!(i==p&&k==a))KEYS[i][k]=old;
-  KEYS[p][a]=e.code;S.keys=KEYS.map(k=>Object.assign({},k));save();binding=null;optShow();}
+  KEYS[p][a]=e.code;keysSave();save();binding=null;optShow();}
 function applyVol(){if(FXG)FXG.gain.value=1.625*S.vol.m*S.vol.fx;if(MUS)MUS.volume=Math.min(1,.3*(MUS._g||1)*S.vol.m*S.vol.mu);}
 function applyFit(){document.body.classList.toggle('fit',(S.view.mode=='fit'||!!document.fullscreenElement)&&S.view.mode!='fill');}
 const sv=(k,l,min,max,st)=>'<label class="sl"><b>'+l+'</b><input type="range" min="'+min+'" max="'+max+'" step="'+st+'" value="'+S.view[k]+'" data-w="'+k+'"><span>'+Math.round(S.view[k]*100)+'%</span></label>';
@@ -1147,7 +1149,7 @@ optEl.onclick=e=>{const b=e.target;
   if(b.dataset.pa!==undefined){padBind=b.dataset.pa;binding=null;optShow();return;}
   if(b.dataset.o=='padreset'){S.pad={on:1,dz:.2,sens:1,vib:1,map:{b:0,c:2,f:3,z:1,w:4}};save();padBind=null;optShow();return;}
   if(b.dataset.o=='padtest'){padRumble(1,1,400);return;}
-  if(b.dataset.o=='reset'){KDEF.forEach((k,i)=>Object.assign(KEYS[i],k));S.keys=KEYS.map(k=>Object.assign({},k));save();binding=null;optShow();return;}
+  if(b.dataset.o=='reset'){KDEF.forEach((k,i)=>Object.assign(KEYS[i],k));keysSave();save();binding=null;optShow();return;}
   if(b.dataset.o=='fs')toggleFS();
   if(b.dataset.o=='exp'){const m=document.getElementById('svmsg'),txt=JSON.stringify(Object.assign({mbv:1},S),null,1),say=t=>{if(m)m.textContent=t;};
     const plain=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='imp-attack-save.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);say('Save file exported.');}catch(x){say('Could not export here.');}};
@@ -3544,7 +3546,7 @@ function pzRender(){const tb=(k,l)=>'<button data-pz="'+k+'" class="pztab'+(pzTa
   pzEl.innerHTML='<div class="card" style="max-width:420px;width:92%"><h2>Paused</h2><div class="pztabs">'+tb('match','Match')+tb('ctl','Controls')+'</div>'+body
    +'<div class="row" style="margin-top:14px"><button id="pzr">Resume</button><button id="pzl">Leave game</button></div><small style="display:block;margin-top:8px;color:#8f9bb0">Press Esc to resume</small></div>';
   document.getElementById('pzr').onclick=()=>{binding=null;pauseClose();};
-  pzEl.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const k=b.dataset.pz;if(k=='reset'){KDEF.forEach((d,i)=>Object.assign(KEYS[i],d));S.keys=KEYS.map(d=>Object.assign({},d));save();binding=null;}else{pzTab=k;binding=null;}pzRender();});
+  pzEl.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const k=b.dataset.pz;if(k=='reset'){KDEF.forEach((d,i)=>Object.assign(KEYS[i],d));keysSave();save();binding=null;}else{pzTab=k;binding=null;}pzRender();});
   pzEl.querySelectorAll('[data-pk2]').forEach(b=>b.onclick=()=>{binding=[0,b.dataset.pk2];pzRender();});
   const lb=document.getElementById('pzl');lb.onclick=()=>{if(!lb.dataset.sure){lb.dataset.sure=1;lb.textContent='Really leave?';return;}binding=null;pauseClose();G=null;showMenu('Spend your cash, then start again.');shop();renderLair();};}
 /* after a key is rebound (or the rebind is cancelled) while paused, redraw the Controls tab */
