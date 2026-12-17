@@ -45,7 +45,7 @@ function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' 
    Levels run on the server (the room's headless game page); this file keeps each account's record: done[lv] = best gold, st[lv] = best stars,
    got[lv] = treasure tiles already claimed, paid1[lv] = the level's other gold was paid once. Every account starts at level 1 and opens one level at a time.
    newc marks accounts made after the campaign went online: only they earn imps and weapons through it (older accounts keep everything). */
-const CAMP_ONLINE_MAX = 25; /* levels playable online (Dirt Caves) */
+const CAMP_ONLINE_MAX = 50; /* levels playable online (Dirt Caves 1-25, the Kingdom 26-50); must match KMAX in index.html */
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {} });
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
 const CUNL_W = { pebble_toss: 4, boulder: 10, lava_trap: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
