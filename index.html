@@ -6931,7 +6931,7 @@ function srvConnect(first){
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
     SRV.err=SRV.err||'Disconnected from the server.';ONL.role=null;ONL.peers=[];SRV.room=null;SRV.lob=null;SRV.acct=null;SRV.prof=null;onlRender();};}
 function srvMsg(m){
-  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};SRV.prof=m.prof;SRV.err='';if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
+  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};SRV.prof=m.prof;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
     else{SRV.acct=null;SRV.prof=null;SRV.view='home';if(m.quiet){try{localStorage.removeItem('impTok');}catch(e){}}else if(m.err)SRV.err=m.err;else try{localStorage.removeItem('impTok');}catch(e){}}
     onlRender();return;}
   if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
@@ -7499,7 +7499,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
   const stop=e=>{e.stopPropagation();e.preventDefault();};
   /* feedback for main-screen purchases: a refusal shows a message, and so does silence (an out-of-date server never answers) */
   window.srvToast=function(t){let d=document.getElementById('srvtoast');if(!d){d=document.createElement('div');d.id='srvtoast';d.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#3a1212;border:1px solid #ff6b4a;color:#ffd9cf;padding:9px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;max-width:86vw;text-align:center;box-shadow:0 4px 18px #000a';document.body.appendChild(d);}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',4200);};
-  const gsend=m=>{const r0=SRV.rx||0;srvSend(m);setTimeout(()=>{if((SRV.rx||0)===r0)srvToast(SRV.ws&&SRV.ws.readyState==1?'The server did not answer. It may be out of date or busy; try again in a moment.':'Not connected to the server. Reconnecting...');},2600);};window.gsend=gsend;
+  /* a shop request with no answer: the connection has likely died without closing (a sleeping laptop, a network switch, a server restart). Reconnect (the saved sign-in resumes) and send it once more; only a second silence shows the error */const gsend=(m,again)=>{const r0=SRV.rx||0;srvSend(m);setTimeout(()=>{if((SRV.rx||0)!==r0)return;if(!again&&!SRV.room){SRV.pend=m;srvToast('Reconnecting to the server...');srvConnect(null);return;}srvToast(SRV.ws&&SRV.ws.readyState==1?'The server did not answer. It may be out of date or busy; try again in a moment.':'Not connected to the server. Reconnecting...');},2600);};window.gsend=gsend;
   document.addEventListener('click',e=>{if(!SRV.acct||!SRV.prof)return;const t=e.target;if(!t.closest)return;
     const ldb=t.closest('[data-ld]');if(ldb){stop(e);gsend({ctl:'look',lc:+ldb.dataset.ld});return;}
     const pk=t.closest('#pick');
