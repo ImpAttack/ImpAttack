@@ -4960,7 +4960,10 @@ var KLV={
   logic(p,c){
     if(!c.al&&G.kspot>0){c.al=1;for(const m of G.mons)if(KHUM[m.k]){m.alert=1;m.sleep=0;m.kview=9;}
       for(const[x,y]of[[42,11],[42,13],[41,12]])if(G.grid[y][x]===0)G.mons.push(cMon('grd',x,y,{sleep:0,alert:1}));
-      evBanner('ALARM!','You were spotted!','#ff4d4d');setTimedHold('','SPOTTED!','A guard saw you and raised the alarm! Every guard is after you now, and more block the gate. Fight, or run for it!');return 1;}
+      /* two Shield Knights drop down, one on each side of the garden, level with you */
+      for(const x0 of[3,42]){let sp=null;for(let d=0;d<12&&!sp;d++)for(const y of[p.y-d,p.y+d])for(const x of[x0,x0+(x0<20?1:-1),x0+(x0<20?2:-2)])if(!sp&&y>1&&y<22&&G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&Math.abs(x-p.x)+Math.abs(y-p.y)>3)sp=[x,y];
+        if(sp){G.mons.push(cMon('kng',sp[0],sp[1],{sleep:0,alert:1}));try{kPuff(sp[0],sp[1],'190,180,160');sfx('boom',sp[0],sp[1],true);}catch(e){}note(sp[0],sp[1],'THUD!','#cfd4dc');}}
+      evBanner('ALARM!','You were spotted!','#ff4d4d');setTimedHold('','SPOTTED!','A guard saw you and raised the alarm! Every guard is after you now, more block the gate, and two <b style="display:inline;color:#7da2ff">Shield Knights</b> have dropped into the garden. Fight, or run for it!');return 1;}
     if(!c.ok&&!c.al&&p.x>=41){c.ok=1;cLive('you','Not one guard saw me. I am a SHADOW.',2.6);}}},
 33:{name:'The Armory',
   intro:['THE ARMORY','Skrrt found the castle armory, full of guards, crates and the King\'s gold. You have something new: <b style="display:inline;color:#c9b79a">STALACTITE RAIN</b>. Face where you want it and press: a patch of rocks crashes down a few tiles ahead.<br><br>Fight your way north to the armory\'s top door.'],
