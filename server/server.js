@@ -149,7 +149,7 @@ function lobbyMsg(ws, m) {
   if (m.ctl === 'lb') { ctl(ws, W.view()); return; }
   if (m.ctl === 'prof') { if (need()) ctl(ws, { ctl: 'prof', prof: A.profile(ws.acct.id) }); return; }
   if (m.ctl === 'buy' || m.ctl === 'sell' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair' || m.ctl === 'alloc') {
-    if (!need()) return; if (ws.room) return;
+    if (!need()) return; if (ws.room) return; /* in a room these never get here: onClient answers them (still in a game room) */
     const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'sell' ? A.sell(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : m.ctl === 'lair' ? A.lairPut(ws.acct.id, String(m.cell), String(m.put)) : m.ctl === 'alloc' ? A.alloc(ws.acct.id, String(m.t), String(m.k), +m.d) : A.setLook(ws.acct.id, m);
     ctl(ws, r.err ? { ctl: 'shoperr', msg: r.err, prof: A.profile(ws.acct.id) } : { ctl: 'prof', prof: r.p }); return;
   }
@@ -207,7 +207,7 @@ function onClient(ws) {
     if (txt.charCodeAt(2) === 99 && txt.startsWith('{"ctl"') || !ws.room) { // control message (game messages start with {"t")
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
       if (!m || typeof m.ctl !== 'string') return;
-      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); return; }
+      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); else if (ws.acct && /^(buy|sell|buylw|look|lair|alloc)$/.test(m.ctl)) ctl(ws, { ctl: 'shoperr', msg: 'You are still in a game room. Leave the room to use the shop.', prof: A.profile(ws.acct.id) }); return; }
       if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
       try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;
     }
