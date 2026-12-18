@@ -2130,6 +2130,8 @@ function draw(){
   if(G.exit&&(!G.fogOn||G.exp[G.exit.y][G.exit.x]))drawExit();
   g.textAlign='center';g.font='bold 13px sans-serif';
   lqWater(x0,x1,y0,y1);
+  /* electrified water: the sparks go over the water (the old tile water drew them; lqWater does not) */
+  if(G.elec&&G.elecAny){const t=performance.now()/1000;for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)if(G.elec[y][x]>0&&(!G.fogOn||G.vis[y][x]))drawElec(g,x,y,t);}
   drawEvents(x0,x1,y0,y1);drawTorches(x0,x1,y0,y1);
   for(const l of G.lairs)if(vs(l.x,l.y)){const out=!inGame(G.ps[l.i]);drawWay(g,l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
   const drawHole=(x,y,glow)=>{const cx=x*T+20,cy=y*T+24,t=performance.now()/1000;ell(cx,cy+2,17,12,'#4a3320');ell(cx,cy+3,14,9,'#0a0705');ell(cx,cy+4,10,6,'#000');if(glow){g.strokeStyle='rgba(170,120,255,'+(.45+.25*Math.sin(t*4))+')';g.lineWidth=2;g.beginPath();g.ellipse(cx,cy+3,12+Math.sin(t*4)*1.5,7.5,0,0,7);g.stroke();}};
@@ -5924,7 +5926,7 @@ Object.assign(KBEAST,{
     g.fillStyle=C('#d4a017');g.beginPath();g.arc(0,-22,7.8,Math.PI,2*Math.PI);g.fill();g.fillRect(-7.8,-23,15.6,2.5);g.fillStyle=C('#ffd23f');g.beginPath();g.ellipse(-1,-33,2.5,6,-.3,0,7);g.fill();
     g.fillStyle=C('#d4a017');g.beginPath();g.ellipse(-7,-13,4,3,0,0,7);g.fill();g.beginPath();g.ellipse(7,-13,4,3,0,0,7);g.fill();
     g.fillStyle=C('#e8e2d0');g.beginPath();g.moveTo(-9,-4);g.quadraticCurveTo(-14,-2,-13,3);g.lineTo(-10,1);g.closePath();g.fill();},
-  cat(m,fl,sw){const C=c=>fl?'#fff':c,a=m.sw>0?-.9+m.sw*.6:.95;ell(0,10,20,5,'rgba(0,0,0,.4)');
+  cat(m,fl,sw){g.translate(0,-10);g.scale(2,2);/* catapults are drawn twice as big */const C=c=>fl?'#fff':c,a=m.sw>0?-.9+m.sw*.6:.95;ell(0,10,20,5,'rgba(0,0,0,.4)');
     g.fillStyle=C('#5a3b22');g.fillRect(-18,-2,36,6);g.fillRect(-15,-6,4,8);g.fillRect(11,-6,4,8);
     for(const x of[-13,13]){g.fillStyle=C('#3a2412');g.beginPath();g.arc(x,5,6,0,7);g.fill();g.strokeStyle=C('#8a6a44');g.lineWidth=1.5;g.beginPath();for(let k=0;k<4;k++){const q=k*.785;g.moveTo(x+Math.cos(q)*5,5+Math.sin(q)*5);g.lineTo(x-Math.cos(q)*5,5-Math.sin(q)*5);}g.stroke();}
     g.fillStyle=C('#6b4a2a');g.beginPath();g.moveTo(-8,0);g.lineTo(-2,-20);g.lineTo(2,-20);g.lineTo(8,0);g.lineTo(4,0);g.lineTo(0,-14);g.lineTo(-4,0);g.closePath();g.fill();
@@ -6042,7 +6044,7 @@ Object.assign(KLV,{
   logic(p,c){const n=(G.kcats||[]).filter(m=>!m.alive).length;
     if(!c.in&&p.y<=31){c.in=1;c.q=[['you','Look at the size of those catapults... and they\'re aimed at the woods. At ME.'],['you','Time to wreck some siege engines. Quietly. ...Ish.']];}
     if(cScript(c))return 1;
-    if(n>(c.cn|0)){c.cn=n;evBanner('CATAPULT WRECKED!',n+' of 4','#ff9a3c');
+    if(n>(c.cn|0)){c.cn=n;/* floating text over the wrecked catapult (a banner across the middle of the screen got in the way) */for(const m of G.kcats)if(!m.alive&&!m._wn){m._wn=1;note(m.x,m.y-1,n+' of 4 wrecked','#ff9a3c');}
       if(n==1){for(const m of G.mons)if(m.alive&&m.sleep){m.sleep=0;m.alert=1;}cLive('you','Oops. That was LOUD.',2.2);}
       if(n>=4&&!c.done){c.done=1;cOpenNorth(22,3);c.q=[['you','That\'s the last one! Now, out of here before they catch me!']];return cScript(c);}}}},
 49:{name:'The Castle Gate',
