@@ -4752,7 +4752,9 @@ Object.assign(C16,{D:'#9b6bff',E:'#7dffa8',F:'#ff9a3c'});
 /* ---- every frame in a Kingdom level: arrows, campfires burn, the gear chest ---- */
 function kTick(dt){const p=G.ps[0];kArrows(dt);
   for(const q of G.ps)if(q.alive&&!q.ug){const f=G.kfire.find(f=>f.x==q.x&&f.y==q.y&&f.k!='braz');if(f){q.kb=(q.kb||0)-dt;if(q.kb<=0){q.kb=.7;kHit(q,15,'Burn');}}else q.kb=0;}
-  for(const d of G.kdec)if(d.k=='chest'&&!d.taken&&p.alive&&p.x==d.x&&p.y==d.y){d.taken=1;if(d.on)d.on(p);}}
+  for(const d of G.kdec)if((d.k=='chest'||d.k=='key')&&!d.taken&&p.alive&&p.x==d.x&&p.y==d.y){d.taken=1;if(d.on)d.on(p);}}
+/* a dropped key: gold, bobbing, with a glow */
+KDEC.key=function(d){if(d.taken)return;const X=d.x*T+20,Y=d.y*T+20+Math.sin(performance.now()/300)*2.5;g.save();g.shadowColor='#ffd23f';g.shadowBlur=12;g.strokeStyle='#ffd23f';g.fillStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc(X-6,Y,5,0,7);g.stroke();g.fillRect(X-1,Y-1.5,13,3);g.fillRect(X+7,Y,2.5,5);g.fillRect(X+10.5,Y,2.5,4);g.restore();};
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.kz&&!G.over&&!(G.camp&&G.hold)){try{kTick(dt);}catch(e){console.error(e);}}return r;};}
 
 /* ---- speakers, first sightings, the ally's chatter ---- */
@@ -4908,30 +4910,34 @@ var KLV={
   intro:['THE CELLS','The castle dungeon. They took your weapons, and your friends are locked up somewhere down here. It is the middle of the night and the guards are dozing...<br><br>One stone at the back of your cell looks <b style="display:inline;color:#ffd23f">loose</b>. Dig into it: walk into it again and again.'],
   open:[['you','Ugh. My head. Where... oh. Bars. Great.'],['ally','Psst! Is that you? It\'s me, Skrrt! I\'m two cells down! Get me out of here!']],
   win:'You broke out of your cell, got your gear back and sprang Skrrt. Now: up and out of this castle.',
-  steps:[['BREAK OUT','Dig out the loose stone at the back of your cell (walk into it) and crawl through.'],['THE LEVER ROOM','Each lever flips two of the three gates. Get your GEAR, free SKRRT, and open the EXIT door.'],['ESCAPE','Out through the exit door and down the passage!']],
-  adv:[p=>p.y<=2,(p,c)=>c.freed&&c.kgear],
+  steps:[['BREAK OUT','Dig out the loose stone at the back of your cell (walk into it) and crawl through.'],['THE LEVER ROOM','The levers open SKRRT\'s cell and the GEAR room. The guard in the gear room has the KEY to the exit door.'],['ESCAPE','Unlock the exit door with the key and run down the passage!']],
+  adv:[p=>p.y<=2,(p,c)=>c.freed&&c.kgear&&c.door],
   b(){const M=kMap(34,22,'i');kRectK(M,1,1,32,20,0);
     kOpen(M,2,9,29,10);for(const cx of[3,8,13,18])kOpen(M,cx,4,cx+2,7);kOpen(M,4,2,28,2);kOpen(M,26,2,31,6);kOpen(M,28,7,28,8);kOpen(M,8,12,12,16);kOpen(M,25,12,25,16);kOpen(M,26,15,32,17);
     for(const x of[7,12,16,21,24])cSet(M,x,2,2);for(const x of[4,9,19]){cSet(M,x,3,3);M.hp[3][x]=60;}
     const gates=[];for(const cx of[3,8,13,18])for(let x=cx;x<=cx+2;x++)gates.push({x,y:8,g:cx==13?'G1':'X',c:cx==13?'E':null,bars:1});
     gates.push({x:10,y:11,g:'G2',c:'F',bars:1},{x:25,y:11,g:'G3',c:'D',bars:1});
-    const levers=[{x:27,y:1,g:['G1','G3'],c:'A',n:'1'},{x:29,y:1,g:['G2','G3'],c:'B',n:'2'},{x:31,y:1,g:['G1','G2'],c:'C',n:'3'}];for(const l of levers){cSet(M,l.x,l.y,3);M.hp[l.y][l.x]=99999;}
+    /* the levers open only Skrrt's cell (G1) and the gear room (G2); the exit door (G3) takes the key the gear room guard carries */const levers=[{x:27,y:1,g:['G2'],c:'A',n:'1'},{x:29,y:1,g:['G1','G2'],c:'B',n:'2'},{x:31,y:1,g:['G1'],c:'C',n:'3'}];for(const l of levers){cSet(M,l.x,l.y,3);M.hp[l.y][l.x]=99999;}
     kFireAt(M,6,10,'braz',3.6);kFireAt(M,16,9,'braz',3.6);kFireAt(M,22,10,'braz',3.6);kFireAt(M,31,6,'braz',3.4);kFireAt(M,12,13,'braz',3.2);kFireAt(M,29,15,'braz',3.2);
     M.dec.push({k:'chest',x:10,y:14},{k:'banner',x:14,y:11,c:'#8a1f1f'},{k:'banner',x:20,y:11,c:'#8a1f1f'},{k:'banner',x:6,y:3,c:'#8a1f1f'});
     const tr=cTr(M,[[9,13,75],[12,16,75],[8,16,50],[11,2,50],[22,2,75],[30,3,100],[9,5,100],[19,6,100],[31,17,75]]);
     const p=cImp(4,5,0,-1,{}),al=kAllyNew(14,5);al.cpass=1;
     const mons=[cMon('grd',4,9,{sleep:0,route:[[3,9],[26,10]],kview:4}),cMon('grd',30,16,{sleep:1}),cMon('grd',11,15,{sleep:1})];
     kStart(31,M,p,{tr,bank:1,mons,ps:[al],dist:[{x:26,y:6,k:'heal',o:p},{x:9,y:15,k:'supply',o:p},{x:27,y:6,k:'heal',o:al}]},{night:1,amb:.72,gates,levers,ally:'Skrrt'});
-    cSet(G,33,16,0);G.grid[16][33]=0;G.mc[16][33]=0;G.exit=null;G.kExit={x:33,y:16};
+    cSet(G,33,16,0);G.grid[16][33]=0;G.mc[16][33]=0;G.exit=null;G.kExit={x:33,y:16};G.k31g=mons[2];
     G.kdec.find(d=>d.k=='chest').on=q=>{q.sel.main='pebble_toss';q.ammo.pebble_toss=10;q.load.pebble_toss=10;q.carry.pebble_toss=0;G.cp.kgear=1;note(q.x,q.y,'GEAR BACK!','#7dffa8');try{cArmGive(q);if(q.cArm&&!G.dist.some(d=>d.k=='armoury'))cArmPlace(q,10,14);}catch(e){}
       setTimedHold('main','YOUR GEAR!','You got your <b style="display:inline;color:#7dd3ff">Pebble Toss</b> back! The Workshop in this room refills it.<br><br>You also found the <b style="display:inline;color:#ff8a7a">ARMOURY</b>, right beside the chest. Stand on it and press the switch key (bomb / slap) to swap to one of your own loadouts.');};},
   logic(p,c){
     if(!c.lt&&p.y<=2){c.lt=1;c.q=[['you','A crawlspace! Hee hee. Nobody ever checks the crawlspace.']];}
-    if(!c.lv&&p.x>=26&&p.y<=6){c.lv=1;c.q=[['tip',['THE LEVER ROOM','Slap a lever (or walk into it) to flip it. Each lever flips <b style="display:inline">two</b> of the three gates: <b style="display:inline;color:#7dffa8">Skrrt\'s cell</b>, the <b style="display:inline;color:#ff9a3c">gear room</b> and the <b style="display:inline;color:#9b6bff">exit door</b>. Watch which gates move! Get your gear, free Skrrt, and leave with the exit door open.']]];}
+    if(!c.lv&&p.x>=26&&p.y<=6){c.lv=1;c.q=[['tip',['THE LEVER ROOM','Slap a lever (or walk into it) to flip it. The levers open <b style="display:inline;color:#7dffa8">Skrrt\'s cell</b> and the <b style="display:inline;color:#ff9a3c">gear room</b>: watch which gates move! The <b style="display:inline;color:#9b6bff">exit door</b> is locked. The guard sleeping in the gear room carries its <b style="display:inline;color:#ffd23f">KEY</b>.']]];}
     if(cScript(c))return 1;
     const g1=G.kgate.find(q=>q.g=='G1');
     if(!c.freed&&g1.open){c.freed=1;G.exit=G.kExit;const a=G.ps[1];if(a)a.cpass=0;c.q=[['ally','FREE! Took you long enough!'],['you','You\'re welcome. Now stick close.'],['ally','Stick close? Have you SEEN how fast I am?']];return cScript(c);}
-    if(c.freed&&c.kgear&&!c.both){c.both=1;cLive('ally','Gear: check. Me: check. Now find that exit door!',2.6);}}},
+    if(c.freed&&c.kgear&&!c.both&&!c.door){c.both=1;cLive('ally','Gear: check. Me: check. Now we need that key!',2.6);}
+    /* the gear room guard drops the key to the exit door */
+    const kg=G.k31g;if(!c.kd&&kg&&!kg.alive){c.kd=1;G.kdec.push({k:'key',x:kg.x,y:kg.y,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}}});cLive('you','He dropped a KEY! That must be for the exit door.',2.6);}
+    if(!c.door&&c.kkey&&Math.abs(p.x-25)+Math.abs(p.y-11)<=1){if(!c.kgear){if(!c.kgn){c.kgn=1;cLive('you','Not without my gear! It\'s in the chest.',2.4);}}else{c.door=1;kOpenGates('G3');note(25,11,'UNLOCKED!','#9b6bff');cLive('you','Click. We\'re out of here!',2.2);}}else if(Math.abs(p.x-25)+Math.abs(p.y-11)>2)c.kgn=0;
+    if(!c.door&&!c.kkey&&!c.lk&&Math.abs(p.x-25)+Math.abs(p.y-11)<=1){c.lk=1;cLive('you','Locked. The guard in the gear room must have the key.',2.6);}}},
 32:{name:'Guard Rotation',wake:3,
   intro:['GUARD ROTATION','The castle garden, at night. Guards walk the paths, and each one sees what is in the <b style="display:inline;color:#ffe16e">glowing cone</b> in front of it. Stay out of the cones and sneak across to the far gate. Hedges hide you, and you can dig through them.<br><br>If a guard spots you, it raises the <b style="display:inline;color:#ff8a6b">ALARM</b>.'],
   open:[['you','Okay. Quiet as a mouse. A sneaky, golden mouse.']],
