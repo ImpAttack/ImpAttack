@@ -149,9 +149,10 @@ function lobbyMsg(ws, m) {
   if (m.ctl === 'lb') { ctl(ws, W.view()); return; }
   if (m.ctl === 'prof') { if (need()) ctl(ws, { ctl: 'prof', prof: A.profile(ws.acct.id) }); return; }
   if (m.ctl === 'buy' || m.ctl === 'sell' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair' || m.ctl === 'alloc') {
-    if (!need()) return; if (ws.room) return; /* in a room these never get here: onClient answers them (still in a game room) */
+    if (!need()) return; if (ws.room && ws.room.busy) return; /* in a room only between matches: onClient refuses them while a match runs */
     const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'sell' ? A.sell(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : m.ctl === 'lair' ? A.lairPut(ws.acct.id, String(m.cell), String(m.put)) : m.ctl === 'alloc' ? A.alloc(ws.acct.id, String(m.t), String(m.k), +m.d) : A.setLook(ws.acct.id, m);
-    ctl(ws, r.err ? { ctl: 'shoperr', msg: r.err, prof: A.profile(ws.acct.id) } : { ctl: 'prof', prof: r.p }); return;
+    ctl(ws, r.err ? { ctl: 'shoperr', msg: r.err, prof: A.profile(ws.acct.id) } : { ctl: 'prof', prof: r.p });
+    if (!r.err && ws.room) toHost(ws.room, ws.cid, 2, JSON.stringify({ prof: ws.cid, p: r.p })); /* the match engine starts the next match with this */ return;
   }
 }
 
@@ -186,7 +187,8 @@ function onHost(ws, code) {
         if (c.campres && room.camp) { const r = c.campres, id = room.accts.get(r.cid); if (id) { const p = A.applyCamp(id, room.camp, r); LOG('room', room.code, 'campaign level', room.camp, r.won ? 'won' : 'lost', 'account', id, 'paid', r.paid | 0); const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p }); } }
         if (Array.isArray(c.result)) for (const r of c.result) { // match finished: pay the accounts
           const id = room.accts.get(r.cid); if (!id) continue;
-          const p = A.applyResult(id, r.earn, r.inv, r.xp); LOG('room', room.code, 'paid account', id, r.earn);
+          const p = A.applyResult(id, r.earn, r.inv, r.xp, r.inv0); LOG('room', room.code, 'paid account', id, r.earn, p.abuy ? 'auto-buy ' + p.abuy.n + ' for ' + p.abuy.c : '');
+          toHost(room, r.cid, 2, JSON.stringify({ prof: r.cid, p })); /* the next match in this room starts from the account as it is now */
           if (room.pub && !room.camp && !room.solo) try { if (W.record(id, A.nameOf(id), r.earn, r.kills)) { lbDirty = true; LOG('room', room.code, 'weekly board: account', id, 'gold', r.earn | 0, 'kills', r.kills | 0); } } catch (e) { LOG('weekly error', e.message); }
           const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p });
         }
@@ -207,7 +209,7 @@ function onClient(ws) {
     if (txt.charCodeAt(2) === 99 && txt.startsWith('{"ctl"') || !ws.room) { // control message (game messages start with {"t")
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
       if (!m || typeof m.ctl !== 'string') return;
-      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); else if (ws.acct && /^(buy|sell|buylw|look|lair|alloc)$/.test(m.ctl)) ctl(ws, { ctl: 'shoperr', msg: 'You are still in a game room. Leave the room to use the shop.', prof: A.profile(ws.acct.id) }); return; }
+      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); else if (ws.acct && /^(buy|sell|buylw|look|lair|alloc)$/.test(m.ctl)) { if (ws.room.busy) ctl(ws, { ctl: 'shoperr', msg: 'A match is running. You can shop and change your loadout when it ends.', prof: A.profile(ws.acct.id) }); else try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } } return; }
       if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
       try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;
     }

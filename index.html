@@ -65,7 +65,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #fff}
 .item button[data-sell]{user-select:none;-webkit-user-select:none;touch-action:none}.item button[data-sell].holding{background:linear-gradient(90deg,#c8402a,#c8402a) no-repeat #2a1a16;background-size:0 100%;animation:sellfill 2s linear forwards;border-color:#ff7a2e}@keyframes sellfill{to{background-size:100% 100%}}
 .dia i.r{color:#ff3b3b;text-shadow:0 0 6px #c00}
 .alc{display:inline-flex;gap:6px;align-items:center}.alc button{min-width:34px;font-weight:700}
-.ldt{display:flex;gap:4px;justify-content:center;width:100%;margin-top:6px}.ldt button{flex:1 1 0;min-width:0;padding:5px 2px;border-radius:8px;border:1px solid #4a3a30;background:#241a16;color:#cdbfae;font:600 12px system-ui,sans-serif;cursor:pointer}.ldt button.on{background:#6a3a14;border-color:#ff9a3a;color:#fff;box-shadow:0 0 8px #ff8a2a66}.ldt+.hint{margin-top:2px}
+.ldt{display:flex;gap:4px;justify-content:center;width:100%;margin-top:6px}.ldt button{flex:1 1 0;min-width:0;padding:5px 2px;border-radius:8px;border:1px solid #4a3a30;background:#241a16;color:#cdbfae;font:600 12px system-ui,sans-serif;cursor:pointer}.ldt button.on{background:#6a3a14;border-color:#ff9a3a;color:#fff;box-shadow:0 0 8px #ff8a2a66}.ldt+.hint{margin-top:2px}.ldt .ab{display:block;margin:4px auto 0;width:max-content;padding:1px 7px;border-radius:9px;font:700 9px system-ui,sans-serif;letter-spacing:.3px;background:#140e0c;border:1px solid #4a3a30;color:#8f8070;cursor:pointer}.ldt .ab.on{background:#1d5a28;border-color:#5fd46f;color:#e2ffe6}.ldt .ab:hover{border-color:#ffb15a}
 #colrow{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
 .swr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:290px}
 .sw{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #3b3431;cursor:pointer}.sw.on{border-color:#fff;box-shadow:0 0 0 2px #000,0 0 8px 2px rgba(255,255,255,.5)}
@@ -1074,6 +1074,16 @@ function assignChars(reroll){const me=Math.min(7,Math.max(0,S.ch|0)),ci=Math.min
   buildLairSpr();drawLogo();}
 assignChars();
 const shopEl=document.getElementById('shop'),spEl=document.getElementById('sp');
+/* auto-buy switches: S.ab[player][loadout] (signed in: a copy of the account's, which the server keeps) */
+function abOf(i,k){return !!(S.ab&&S.ab[i]&&S.ab[i][k]);}
+function abSet(i,k,v){S.ab=S.ab||[];S.ab[i]=(S.ab[i]||[0,0,0]).slice(0,3);S.ab[i][k]=v?1:0;save();}
+/* offline: after a match, buy the weapons of each loadout with auto-buy on, up to capacity, while the gold lasts (the loadout in use first). Signed in, the server does this */
+function abLocal(i){if(!S.ab||!S.ab[i]||!S.lo||!Array.isArray(S.lo[i]))return null;S.inv[i]=S.inv[i]||{};let n=0,c=0;
+  for(const li of [S.lc[i]|0,0,1,2].filter((v,j,a)=>a.indexOf(v)===j)){if(!S.ab[i][li])continue;const lo=S.lo[i][li]||{};
+    for(const ty of ['main','sec']){const k=lo[ty],w=WEAPONS.find(x=>x.k==k),t=ITEMS.find(x=>x.k==k);if(!w||!t||w.t!=ty||!(t.c>0)||PTUP(k)||wLocked(k))continue;
+      while((S.inv[i][k]||0)<capP(i,k)&&(S.w[i]||0)>=t.c){S.w[i]-=t.c;S.inv[i][k]=(S.inv[i][k]||0)+1;n++;c+=t.c;}}}
+  return n?{n,c}:null;}
+function abSay(r,who){if(!r)return;try{srvToast((who?who+': ':'')+'Auto-buy bought '+r.n+' weapon'+(r.n==1?'':'s')+' for $'+r.c,1);}catch(e){}}
 function loOf(i){S.sel=S.sel||[{},{}];S.lo=S.lo||[];S.lc=S.lc||[];let lo=S.lo[i];if(!Array.isArray(lo)||lo.length!=3){lo=S.lo[i]=[S.sel[i]||{},{},{}];S.lc[i]=0;}
   let c=S.lc[i]|0;if(c<0||c>2)c=S.lc[i]=0;for(let k=0;k<3;k++)if(!lo[k]||typeof lo[k]!='object')lo[k]={};S.sel[i]=lo[c];return lo;}
 function ldSet(i,k){const lo=loOf(i);S.lc[i]=k;S.sel[i]=lo[k];save();}
@@ -1084,7 +1094,7 @@ function eqS(i,sel,t){if(t=='buff'&&i===0)return CHARS[CHR[0]].buff;if(sel[t]&&W
 /* nothing chosen yet for primary/secondary: null (the slot shows '+ Add Weapon'); eqS keeps its default for tutorials and buffs */
 function eqSN(i,sel,t){if(t=='buff')return eqS(i,sel,t);return sel&&sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t)?sel[t]:null;}
 function eqN(i,t){S.sel=S.sel||[{},{}];loOf(i);return eqSN(i,S.sel[i],t);}
-shopEl.onclick=e=>{const i=+spEl.value,q=e.target.dataset.eq;const ldb=e.target.closest&&e.target.closest('[data-ld]');if(ldb){ldSet(i,+ldb.dataset.ld);shop();return;}
+shopEl.onclick=e=>{const i=+spEl.value,q=e.target.dataset.eq;{const ab=e.target.closest&&e.target.closest('[data-ab]');if(ab){abSet(i,+ab.dataset.ab,!abOf(i,+ab.dataset.ab));shop();try{renderImp();}catch(x){}return;}}const ldb=e.target.closest&&e.target.closest('[data-ld]');if(ldb){ldSet(i,+ldb.dataset.ld);shop();return;}
   if(q){if(typeof wLocked=='function'&&wLocked(q))return;const w=WEAPONS.find(x=>x.k==q);eq(i,w.t);S.sel[i][w.t]=q;save();shop();return;}
   const k=e.target.dataset.k;if(!k)return;const t=ITEMS.find(x=>x.k==k);if(typeof wLocked=='function'&&wLocked(k))return;
   if(!PTUP(k)&&S.w[i]>=t.c&&(S.inv[i][k]||0)<capP(i,k)){S.w[i]-=t.c;S.inv[i][k]=(S.inv[i][k]||0)+1;save();shop();renderLair();}};
@@ -2120,6 +2130,8 @@ function draw(){
   if(G.exit&&(!G.fogOn||G.exp[G.exit.y][G.exit.x]))drawExit();
   g.textAlign='center';g.font='bold 13px sans-serif';
   lqWater(x0,x1,y0,y1);
+  /* electrified water: the sparks go over the water (the old tile water drew them; lqWater does not) */
+  if(G.elec&&G.elecAny){const t=performance.now()/1000;for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)if(G.elec[y][x]>0&&(!G.fogOn||G.vis[y][x]))drawElec(g,x,y,t);}
   drawEvents(x0,x1,y0,y1);drawTorches(x0,x1,y0,y1);
   for(const l of G.lairs)if(vs(l.x,l.y)){const out=!inGame(G.ps[l.i]);drawWay(g,l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
   const drawHole=(x,y,glow)=>{const cx=x*T+20,cy=y*T+24,t=performance.now()/1000;ell(cx,cy+2,17,12,'#4a3320');ell(cx,cy+3,14,9,'#0a0705');ell(cx,cy+4,10,6,'#000');if(glow){g.strokeStyle='rgba(170,120,255,'+(.45+.25*Math.sin(t*4))+')';g.lineWidth=2;g.beginPath();g.ellipse(cx,cy+3,12+Math.sin(t*4)*1.5,7.5,0,0,7);g.stroke();}};
@@ -2700,7 +2712,7 @@ function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');i
   const slots=[['main','c','Primary'],['sec','f','Secondary'],['buff','z','Buff']].map(([c,kk,lb])=>{const k=c=='buff'?eq(i,c):eqN(i,c);if(!k)return '<button class="slot add" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><span class="plus">+</span><b>+ Add Weapon</b><em>tap to choose</em></button>';const w=WEAPONS.find(x=>x.k==k),n=c=='buff'?capP(i,k):Math.min(capP(i,k),S.inv[i][k]||0);return '<button class="slot" data-pk="'+c+'"><small>'+lb+' ('+keyName(KEYS[0][kk])+')</small><img'+(c!='buff'&&n<1?' class="mt"':(w.t!='base'&&((((S.cap||[])[i])||{})[k]|0)+1>=capOf(k)?' class="mx"':''))+' src="'+ICO[k]+'" alt=""><b>'+w.n+'</b><span>x'+n+'</span>'+dia(capP(i,k),capOf(k),1)+'<em>'+(c=='buff'?'built in: always full':'tap to change')+'</em></button>';}).join('');
   const up=UPG.map(u=>'<span>'+u.n+': '+(S.inv[i][u.k]||0)+'</span>').join('');
   const sw=PAL.map((p,k)=>'<button class="sw'+(k==(S.colr|0)?' on':'')+'" data-col="'+k+'" title="'+p[1]+'" aria-label="'+p[1]+'" style="background:'+p[0]+'"></button>').join('');
-  loOf(i);const lcur=S.lc[i]|0,tabs='<div class="ldt">'+[0,1,2].map(k=>'<button data-ld="'+k+'" class="'+(k==lcur?'on':'')+'">Loadout '+(k+1)+'</button>').join('')+'</div><div class="hint" style="font-size:11px">Armoury in your lair swaps between these in a match</div>';
+  loOf(i);const lcur=S.lc[i]|0,tabs='<div class="ldt">'+[0,1,2].map(k=>{const a=abOf(i,k);return '<button data-ld="'+k+'" class="'+(k==lcur?'on':'')+'">Loadout '+(k+1)+'<span class="ab'+(a?' on':'')+'" data-ab="'+k+'" role="switch" aria-checked="'+a+'" title="Auto-buy: after each match, buy this loadout\'s weapons up to your capacity">Auto-buy '+(a?'ON':'OFF')+'</span></button>';}).join('')+'</div><div class="hint" style="font-size:11px">Armoury in your lair swaps between these in a match. Auto-buy refills a loadout after each match.</div>';
   const ce=document.getElementById('colrow');if(ce)ce.innerHTML='<div class="hint" style="margin-top:4px">Lair color</div><div class="swr">'+sw+'</div>';
   el.innerHTML='<h3 style="margin:0;color:#4cc9f0">'+cd.n+'</h3>'+xpBarHtml(i)+(cd.tag?'<div class="dgtag">'+cd.tag+'</div>':'')+'<div class="hint">'+cd.info+'<br>Built-in buff: <b style="color:var(--ink)">'+bw.n+'</b></div><div class="slots" style="margin-top:6px">'+slots+'</div>'+tabs+'<button data-pk="upg" class="eqbtn" aria-label="Equipment"><svg class="eqi" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 7v10M8 11h8"/></svg>Equipment</button><div class="ups">'+up+'</div>';walletUpd();}
 /* ======== § 3D IMP PREVIEW ======== */
@@ -2991,7 +3003,8 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
   shopEl.remove();menu.append(spDiv,home,go,det,btnRow);
   lairEl.onclick=e=>{const w=e.target.closest('[data-lw]');if(w){lwBuy(w.dataset.lw);return;}const b=e.target.closest('[data-c]');if(b)openPick('cell',b.dataset.c);};
   scrL.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;S.colr=+b.dataset.col;assignChars(true);save();renderImp();renderLair();renderMenu();});
-  scrI.onclick=e=>{const b=e.target.closest('[data-pk],[data-ch],[data-col],[data-ld]');if(!b)return;
+  scrI.onclick=e=>{const b=e.target.closest('[data-ab],[data-pk],[data-ch],[data-col],[data-ld]');if(!b)return;    if(b.dataset.ab!==undefined){const k=+b.dataset.ab;abSet(+spEl.value,k,!abOf(+spEl.value,k));renderImp();try{shop();}catch(x){}return;}
+
     if(b.dataset.ld!==undefined){ldSet(+spEl.value,+b.dataset.ld);renderImp();return;}
     if(b.dataset.pk){openPick(b.dataset.pk);return;}
     if(b.dataset.ch){S.ch=chStep(S.ch|0,+b.dataset.ch);}else S.colr=+b.dataset.col;
@@ -3566,7 +3579,9 @@ var SOFT=null;
 function loadShow(on){const e=document.getElementById('loadp');if(e)e.classList.toggle('on',!!on);}
 function showMenuSoft(m){loadShow(1);clearTimeout(SOFT);SOFT=setTimeout(()=>{SOFT=null;loadShow(0);showMenu(m);},900);}
 function softCancel(){if(SOFT){clearTimeout(SOFT);SOFT=null;}loadShow(0);}
-function showMenu(m){try{assignChars(true);renderMenu();}catch(e){}document.getElementById('msg').textContent=m;document.getElementById('menu').classList.remove('hide');try{window.fitMenu&&window.fitMenu();}catch(e){}cv.style.display='none';musicStop();touchUpdate();}
+var ABPEND=null;
+function showMenu(m){if(ABPEND){const l=ABPEND;ABPEND=null;try{if(!acctOn())for(const i of l){const r=abLocal(i);if(r){save();abSay(r,l.length>1?NAMES[i]:'');}}}catch(e){}}
+try{assignChars(true);renderMenu();}catch(e){}document.getElementById('msg').textContent=m;document.getElementById('menu').classList.remove('hide');try{window.fitMenu&&window.fitMenu();}catch(e){}cv.style.display='none';musicStop();touchUpdate();}
 document.getElementById('go').onclick=()=>{audio();resizeView();
   const n=+document.getElementById('n').value,h=Math.min(+document.getElementById('h').value,n);
   newGame(n,h);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();};
@@ -4192,6 +4207,10 @@ function newCampaign25(){const M=cMap(31,29,2);cRect(M,11,22,19,26,0);cSet(M,15,
   const al=cImp(14,24,0,-1,{});Object.assign(al,{i:1,human:false,cally:1,max:2,r:3,sp:.16,rt:0});
   cStart(25,M,p,{tr,bank:1,ps:[al],mons:[gol],
     dist:[{x:12,y:25,k:'heal',o:p},{x:18,y:25,k:'supply',o:p},{x:15,y:26,k:'heal',o:al}]});G.cGol=gol;cAllySet();}
+/* the next teammate after one falls: the imps in menu order that are unlocked, not yours and not already out this level (-1: none left) */
+function allyNext(dead){const ord=['Diggler','Swoop','Skrrt','Glutt','Grudge','Sett','Panzer','Galvic'].map(n=>CHARS.findIndex(q=>q.n==n)).filter(i=>i>=0);
+  for(const gi of ord)if(gi!==CHR[0]&&!dead.includes(gi)&&!impLockLv(gi))return gi;return -1;}
+function allySwap(gi){CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=CHARS[gi].n;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[CHARS[gi].n.toUpperCase(),CHARS[gi].body];}
 /* the ally is Swoop, unless you are Swoop: then it is Diggler */
 function cAllySet(){const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n,an=me=='Swoop'?'Diggler':'Swoop',gi=CHARS.findIndex(q=>q.n==an);
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),an=='Swoop'?'#3d7a1c':'#8a5a2b'];}
@@ -4225,8 +4244,15 @@ const ALLY_LINES=['Over here, rock-head!','I\'ll take the one on the left!','Kee
   ALLY_GOL=['One down! Who\'s next?','That one is GRAVEL now!','Ha! Crumble, crumble!'];
 /* the ally's lines, its hurt bubble, and its trip back from the Hatchery. Returns 1 when it said something that pauses the game */
 function allyTick(p,c){const a=G.ps[1];if(!a||!a.cally)return 0;
-  if(!a.alive){if(!c.adown){c.adown=1;c.aback=G.time-12;c.ahurt=0;cLive('ally','ARGH! I\'m hurt... I need a minute. Don\'t you DARE lose without me!',3.6);return 0;}
-    if(G.time<=c.aback){c.adown=0;const h=G.dist.find(q=>q.o===a&&q.k=='heal')||(()=>{/* no Hatchery: come back next to the player */const P=G.ps[0];for(let d=1;d<=4;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){const x=P.x+dx,y=P.y+dy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&!(G.kspS&&G.kspS.has(x+','+y)))return{x,y};}return{x:P.x,y:P.y};})();Object.assign(a,{x:h.x,y:h.y,rx:h.x,ry:h.y});respawn(a);a.hp=70;cLive('ally','I\'m back! Did I miss anything?',2.4);}return 0;}
+  if(!a.alive){if(c.agone)return 0;
+    /* outside boss fights a teammate that falls is out for the level: after the cooldown the next unlocked imp takes its place (never yours); with none left you go on alone. Every level starts fresh */
+    const boss=ALLY_FREE.has(G.camp);
+    if(!c.adown){c.adown=1;c.aback=G.time-12;c.ahurt=0;
+      if(boss){cLive('ally','ARGH! I\'m hurt... I need a minute. Don\'t you DARE lose without me!',3.6);return 0;}
+      c.adead=c.adead||[];c.adead.push(CHR[1]);c.anext=allyNext(c.adead);
+      if(c.anext<0){c.agone=1;cLive('ally','I\'m done for... No one\'s left to take my place. You\'re on your own!',3.6);return 0;}
+      cLive('ally','I\'m out! '+CHARS[c.anext].n+' will take my place. Hang on!',3.2);return 0;}
+    if(G.time<=c.aback){c.adown=0;if(!boss&&c.anext>=0)allySwap(c.anext);const h=G.dist.find(q=>q.o===a&&q.k=='heal')||(()=>{/* no Hatchery: come back next to the player */const P=G.ps[0];for(let d=1;d<=4;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){const x=P.x+dx,y=P.y+dy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&!(G.kspS&&G.kspS.has(x+','+y)))return{x,y};}return{x:P.x,y:P.y};})();Object.assign(a,{x:h.x,y:h.y,rx:h.x,ry:h.y});respawn(a);a.hp=70;cLive('ally',boss?'I\'m back! Did I miss anything?':CHARS[CHR[1]].n+' here! Let\'s finish this!',2.4);}return 0;}
   if(a.hp<50&&!c.ahurt){c.ahurt=1;cLive('ally','Ow ow OW... going to the Hatchery!',2.2);}if(a.hp>=90)c.ahurt=0;
   const gd=G.mons.filter(m=>m.k=='gol'&&!m.alive).length;if(gd>(c.gdn||0)){c.gdn=gd;if(G.mons.some(m=>m.k=='gol'&&m.alive))cLive('ally',ALLY_GOL[Math.floor(Math.random()*ALLY_GOL.length)],2.2);}
   if(c.fight){if(c.aq===undefined)c.aq=G.time-6;if(G.time<=c.aq){c.aq=G.time-(8+Math.random()*5);cLive('ally',ALLY_LINES[Math.floor(Math.random()*ALLY_LINES.length)],2.4);}}
@@ -4726,7 +4752,9 @@ Object.assign(C16,{D:'#9b6bff',E:'#7dffa8',F:'#ff9a3c'});
 /* ---- every frame in a Kingdom level: arrows, campfires burn, the gear chest ---- */
 function kTick(dt){const p=G.ps[0];kArrows(dt);
   for(const q of G.ps)if(q.alive&&!q.ug){const f=G.kfire.find(f=>f.x==q.x&&f.y==q.y&&f.k!='braz');if(f){q.kb=(q.kb||0)-dt;if(q.kb<=0){q.kb=.7;kHit(q,15,'Burn');}}else q.kb=0;}
-  for(const d of G.kdec)if(d.k=='chest'&&!d.taken&&p.alive&&p.x==d.x&&p.y==d.y){d.taken=1;if(d.on)d.on(p);}}
+  for(const d of G.kdec)if((d.k=='chest'||d.k=='key')&&!d.taken&&p.alive&&p.x==d.x&&p.y==d.y){d.taken=1;if(d.on)d.on(p);}}
+/* a dropped key: gold, bobbing, with a glow */
+KDEC.key=function(d){if(d.taken)return;const X=d.x*T+20,Y=d.y*T+20+Math.sin(performance.now()/300)*2.5;g.save();g.shadowColor='#ffd23f';g.shadowBlur=12;g.strokeStyle='#ffd23f';g.fillStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc(X-6,Y,5,0,7);g.stroke();g.fillRect(X-1,Y-1.5,13,3);g.fillRect(X+7,Y,2.5,5);g.fillRect(X+10.5,Y,2.5,4);g.restore();};
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.kz&&!G.over&&!(G.camp&&G.hold)){try{kTick(dt);}catch(e){console.error(e);}}return r;};}
 
 /* ---- speakers, first sightings, the ally's chatter ---- */
@@ -4882,30 +4910,34 @@ var KLV={
   intro:['THE CELLS','The castle dungeon. They took your weapons, and your friends are locked up somewhere down here. It is the middle of the night and the guards are dozing...<br><br>One stone at the back of your cell looks <b style="display:inline;color:#ffd23f">loose</b>. Dig into it: walk into it again and again.'],
   open:[['you','Ugh. My head. Where... oh. Bars. Great.'],['ally','Psst! Is that you? It\'s me, Skrrt! I\'m two cells down! Get me out of here!']],
   win:'You broke out of your cell, got your gear back and sprang Skrrt. Now: up and out of this castle.',
-  steps:[['BREAK OUT','Dig out the loose stone at the back of your cell (walk into it) and crawl through.'],['THE LEVER ROOM','Each lever flips two of the three gates. Get your GEAR, free SKRRT, and open the EXIT door.'],['ESCAPE','Out through the exit door and down the passage!']],
-  adv:[p=>p.y<=2,(p,c)=>c.freed&&c.kgear],
+  steps:[['BREAK OUT','Dig out the loose stone at the back of your cell (walk into it) and crawl through.'],['THE LEVER ROOM','The levers open SKRRT\'s cell and the GEAR room. The guard in the gear room has the KEY to the exit door.'],['ESCAPE','Unlock the exit door with the key and run down the passage!']],
+  adv:[p=>p.y<=2,(p,c)=>c.freed&&c.kgear&&c.door],
   b(){const M=kMap(34,22,'i');kRectK(M,1,1,32,20,0);
     kOpen(M,2,9,29,10);for(const cx of[3,8,13,18])kOpen(M,cx,4,cx+2,7);kOpen(M,4,2,28,2);kOpen(M,26,2,31,6);kOpen(M,28,7,28,8);kOpen(M,8,12,12,16);kOpen(M,25,12,25,16);kOpen(M,26,15,32,17);
     for(const x of[7,12,16,21,24])cSet(M,x,2,2);for(const x of[4,9,19]){cSet(M,x,3,3);M.hp[3][x]=60;}
     const gates=[];for(const cx of[3,8,13,18])for(let x=cx;x<=cx+2;x++)gates.push({x,y:8,g:cx==13?'G1':'X',c:cx==13?'E':null,bars:1});
     gates.push({x:10,y:11,g:'G2',c:'F',bars:1},{x:25,y:11,g:'G3',c:'D',bars:1});
-    const levers=[{x:27,y:1,g:['G1','G3'],c:'A',n:'1'},{x:29,y:1,g:['G2','G3'],c:'B',n:'2'},{x:31,y:1,g:['G1','G2'],c:'C',n:'3'}];for(const l of levers){cSet(M,l.x,l.y,3);M.hp[l.y][l.x]=99999;}
+    /* the levers open only Skrrt's cell (G1) and the gear room (G2); the exit door (G3) takes the key the gear room guard carries */const levers=[{x:27,y:1,g:['G2'],c:'A',n:'1'},{x:29,y:1,g:['G1','G2'],c:'B',n:'2'},{x:31,y:1,g:['G1'],c:'C',n:'3'}];for(const l of levers){cSet(M,l.x,l.y,3);M.hp[l.y][l.x]=99999;}
     kFireAt(M,6,10,'braz',3.6);kFireAt(M,16,9,'braz',3.6);kFireAt(M,22,10,'braz',3.6);kFireAt(M,31,6,'braz',3.4);kFireAt(M,12,13,'braz',3.2);kFireAt(M,29,15,'braz',3.2);
     M.dec.push({k:'chest',x:10,y:14},{k:'banner',x:14,y:11,c:'#8a1f1f'},{k:'banner',x:20,y:11,c:'#8a1f1f'},{k:'banner',x:6,y:3,c:'#8a1f1f'});
     const tr=cTr(M,[[9,13,75],[12,16,75],[8,16,50],[11,2,50],[22,2,75],[30,3,100],[9,5,100],[19,6,100],[31,17,75]]);
     const p=cImp(4,5,0,-1,{}),al=kAllyNew(14,5);al.cpass=1;
     const mons=[cMon('grd',4,9,{sleep:0,route:[[3,9],[26,10]],kview:4}),cMon('grd',30,16,{sleep:1}),cMon('grd',11,15,{sleep:1})];
     kStart(31,M,p,{tr,bank:1,mons,ps:[al],dist:[{x:26,y:6,k:'heal',o:p},{x:9,y:15,k:'supply',o:p},{x:27,y:6,k:'heal',o:al}]},{night:1,amb:.72,gates,levers,ally:'Skrrt'});
-    cSet(G,33,16,0);G.grid[16][33]=0;G.mc[16][33]=0;G.exit=null;G.kExit={x:33,y:16};
+    cSet(G,33,16,0);G.grid[16][33]=0;G.mc[16][33]=0;G.exit=null;G.kExit={x:33,y:16};G.k31g=mons[2];
     G.kdec.find(d=>d.k=='chest').on=q=>{q.sel.main='pebble_toss';q.ammo.pebble_toss=10;q.load.pebble_toss=10;q.carry.pebble_toss=0;G.cp.kgear=1;note(q.x,q.y,'GEAR BACK!','#7dffa8');try{cArmGive(q);if(q.cArm&&!G.dist.some(d=>d.k=='armoury'))cArmPlace(q,10,14);}catch(e){}
       setTimedHold('main','YOUR GEAR!','You got your <b style="display:inline;color:#7dd3ff">Pebble Toss</b> back! The Workshop in this room refills it.<br><br>You also found the <b style="display:inline;color:#ff8a7a">ARMOURY</b>, right beside the chest. Stand on it and press the switch key (bomb / slap) to swap to one of your own loadouts.');};},
   logic(p,c){
     if(!c.lt&&p.y<=2){c.lt=1;c.q=[['you','A crawlspace! Hee hee. Nobody ever checks the crawlspace.']];}
-    if(!c.lv&&p.x>=26&&p.y<=6){c.lv=1;c.q=[['tip',['THE LEVER ROOM','Slap a lever (or walk into it) to flip it. Each lever flips <b style="display:inline">two</b> of the three gates: <b style="display:inline;color:#7dffa8">Skrrt\'s cell</b>, the <b style="display:inline;color:#ff9a3c">gear room</b> and the <b style="display:inline;color:#9b6bff">exit door</b>. Watch which gates move! Get your gear, free Skrrt, and leave with the exit door open.']]];}
+    if(!c.lv&&p.x>=26&&p.y<=6){c.lv=1;c.q=[['tip',['THE LEVER ROOM','Slap a lever (or walk into it) to flip it. The levers open <b style="display:inline;color:#7dffa8">Skrrt\'s cell</b> and the <b style="display:inline;color:#ff9a3c">gear room</b>: watch which gates move! The <b style="display:inline;color:#9b6bff">exit door</b> is locked. The guard sleeping in the gear room carries its <b style="display:inline;color:#ffd23f">KEY</b>.']]];}
     if(cScript(c))return 1;
     const g1=G.kgate.find(q=>q.g=='G1');
     if(!c.freed&&g1.open){c.freed=1;G.exit=G.kExit;const a=G.ps[1];if(a)a.cpass=0;c.q=[['ally','FREE! Took you long enough!'],['you','You\'re welcome. Now stick close.'],['ally','Stick close? Have you SEEN how fast I am?']];return cScript(c);}
-    if(c.freed&&c.kgear&&!c.both){c.both=1;cLive('ally','Gear: check. Me: check. Now find that exit door!',2.6);}}},
+    if(c.freed&&c.kgear&&!c.both&&!c.door){c.both=1;cLive('ally','Gear: check. Me: check. Now we need that key!',2.6);}
+    /* the gear room guard drops the key to the exit door */
+    const kg=G.k31g;if(!c.kd&&kg&&!kg.alive){c.kd=1;G.kdec.push({k:'key',x:kg.x,y:kg.y,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}}});cLive('you','He dropped a KEY! That must be for the exit door.',2.6);}
+    if(!c.door&&c.kkey&&Math.abs(p.x-25)+Math.abs(p.y-11)<=1){if(!c.kgear){if(!c.kgn){c.kgn=1;cLive('you','Not without my gear! It\'s in the chest.',2.4);}}else{c.door=1;kOpenGates('G3');note(25,11,'UNLOCKED!','#9b6bff');cLive('you','Click. We\'re out of here!',2.2);}}else if(Math.abs(p.x-25)+Math.abs(p.y-11)>2)c.kgn=0;
+    if(!c.door&&!c.kkey&&!c.lk&&Math.abs(p.x-25)+Math.abs(p.y-11)<=1){c.lk=1;cLive('you','Locked. The guard in the gear room must have the key.',2.6);}}},
 32:{name:'Guard Rotation',wake:3,
   intro:['GUARD ROTATION','The castle garden, at night. Guards walk the paths, and each one sees what is in the <b style="display:inline;color:#ffe16e">glowing cone</b> in front of it. Stay out of the cones and sneak across to the far gate. Hedges hide you, and you can dig through them.<br><br>If a guard spots you, it raises the <b style="display:inline;color:#ff8a6b">ALARM</b>.'],
   open:[['you','Okay. Quiet as a mouse. A sneaky, golden mouse.']],
@@ -4928,7 +4960,10 @@ var KLV={
   logic(p,c){
     if(!c.al&&G.kspot>0){c.al=1;for(const m of G.mons)if(KHUM[m.k]){m.alert=1;m.sleep=0;m.kview=9;}
       for(const[x,y]of[[42,11],[42,13],[41,12]])if(G.grid[y][x]===0)G.mons.push(cMon('grd',x,y,{sleep:0,alert:1}));
-      evBanner('ALARM!','You were spotted!','#ff4d4d');setTimedHold('','SPOTTED!','A guard saw you and raised the alarm! Every guard is after you now, and more block the gate. Fight, or run for it!');return 1;}
+      /* two Shield Knights drop down, one on each side of the garden, level with you */
+      for(const x0 of[3,42]){let sp=null;for(let d=0;d<12&&!sp;d++)for(const y of[p.y-d,p.y+d])for(const x of[x0,x0+(x0<20?1:-1),x0+(x0<20?2:-2)])if(!sp&&y>1&&y<22&&G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&Math.abs(x-p.x)+Math.abs(y-p.y)>3)sp=[x,y];
+        if(sp){G.mons.push(cMon('kng',sp[0],sp[1],{sleep:0,alert:1}));try{kPuff(sp[0],sp[1],'190,180,160');sfx('boom',sp[0],sp[1],true);}catch(e){}note(sp[0],sp[1],'THUD!','#cfd4dc');}}
+      evBanner('ALARM!','You were spotted!','#ff4d4d');setTimedHold('','SPOTTED!','A guard saw you and raised the alarm! Every guard is after you now, more block the gate, and two <b style="display:inline;color:#7da2ff">Shield Knights</b> have dropped into the garden. Fight, or run for it!');return 1;}
     if(!c.ok&&!c.al&&p.x>=41){c.ok=1;cLive('you','Not one guard saw me. I am a SHADOW.',2.6);}}},
 33:{name:'The Armory',
   intro:['THE ARMORY','Skrrt found the castle armory, full of guards, crates and the King\'s gold. You have something new: <b style="display:inline;color:#c9b79a">STALACTITE RAIN</b>. Face where you want it and press: a patch of rocks crashes down a few tiles ahead.<br><br>Fight your way north to the armory\'s top door.'],
@@ -5911,7 +5946,7 @@ Object.assign(KBEAST,{
     g.fillStyle=C('#d4a017');g.beginPath();g.arc(0,-22,7.8,Math.PI,2*Math.PI);g.fill();g.fillRect(-7.8,-23,15.6,2.5);g.fillStyle=C('#ffd23f');g.beginPath();g.ellipse(-1,-33,2.5,6,-.3,0,7);g.fill();
     g.fillStyle=C('#d4a017');g.beginPath();g.ellipse(-7,-13,4,3,0,0,7);g.fill();g.beginPath();g.ellipse(7,-13,4,3,0,0,7);g.fill();
     g.fillStyle=C('#e8e2d0');g.beginPath();g.moveTo(-9,-4);g.quadraticCurveTo(-14,-2,-13,3);g.lineTo(-10,1);g.closePath();g.fill();},
-  cat(m,fl,sw){const C=c=>fl?'#fff':c,a=m.sw>0?-.9+m.sw*.6:.95;ell(0,10,20,5,'rgba(0,0,0,.4)');
+  cat(m,fl,sw){g.translate(0,-10);g.scale(2,2);/* catapults are drawn twice as big */const C=c=>fl?'#fff':c,a=m.sw>0?-.9+m.sw*.6:.95;ell(0,10,20,5,'rgba(0,0,0,.4)');
     g.fillStyle=C('#5a3b22');g.fillRect(-18,-2,36,6);g.fillRect(-15,-6,4,8);g.fillRect(11,-6,4,8);
     for(const x of[-13,13]){g.fillStyle=C('#3a2412');g.beginPath();g.arc(x,5,6,0,7);g.fill();g.strokeStyle=C('#8a6a44');g.lineWidth=1.5;g.beginPath();for(let k=0;k<4;k++){const q=k*.785;g.moveTo(x+Math.cos(q)*5,5+Math.sin(q)*5);g.lineTo(x-Math.cos(q)*5,5-Math.sin(q)*5);}g.stroke();}
     g.fillStyle=C('#6b4a2a');g.beginPath();g.moveTo(-8,0);g.lineTo(-2,-20);g.lineTo(2,-20);g.lineTo(8,0);g.lineTo(4,0);g.lineTo(0,-14);g.lineTo(-4,0);g.closePath();g.fill();
@@ -6029,7 +6064,7 @@ Object.assign(KLV,{
   logic(p,c){const n=(G.kcats||[]).filter(m=>!m.alive).length;
     if(!c.in&&p.y<=31){c.in=1;c.q=[['you','Look at the size of those catapults... and they\'re aimed at the woods. At ME.'],['you','Time to wreck some siege engines. Quietly. ...Ish.']];}
     if(cScript(c))return 1;
-    if(n>(c.cn|0)){c.cn=n;evBanner('CATAPULT WRECKED!',n+' of 4','#ff9a3c');
+    if(n>(c.cn|0)){c.cn=n;/* floating text over the wrecked catapult (a banner across the middle of the screen got in the way) */for(const m of G.kcats)if(!m.alive&&!m._wn){m._wn=1;note(m.x,m.y-1,n+' of 4 wrecked','#ff9a3c');}
       if(n==1){for(const m of G.mons)if(m.alive&&m.sleep){m.sleep=0;m.alert=1;}cLive('you','Oops. That was LOUD.',2.2);}
       if(n>=4&&!c.done){c.done=1;cOpenNorth(22,3);c.q=[['you','That\'s the last one! Now, out of here before they catch me!']];return cScript(c);}}}},
 49:{name:'The Castle Gate',
@@ -7091,7 +7126,7 @@ function dedStart(p,m){
   live.forEach((q,k)=>{q.slot=k;});
   for(let i=0;i<8;i++)KEYS[i]=onFake(i);
   S.inv=[];S.sel=[];S.lw=[];S.flSel=[];S.w=[];S.lair=[];S.xp=[];
-  live.forEach(q=>{const pr=q.prof,i=q.slot;S.xp[i]=q.trusted?(pr.xp|0):0;/* the account's XP before the match: the results bar starts here */S.lair[i]=pr.lair?JSON.parse(JSON.stringify(pr.lair)):{};S.inv[i]=pr.inv||{};S.cap=S.cap||[];S.cap[i]=pr.cap||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;});
+  live.forEach(q=>{const pr=q.prof,i=q.slot;S.xp[i]=q.trusted?(pr.xp|0):0;/* the account's XP before the match: the results bar starts here */S.lair[i]=pr.lair?JSON.parse(JSON.stringify(pr.lair)):{};S.inv[i]=JSON.parse(JSON.stringify(pr.inv||{}));q.inv0=JSON.parse(JSON.stringify(S.inv[i]));S.cap=S.cap||[];S.cap[i]=pr.cap||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;});
   S.fog=0;S.ch=Math.min(7,Math.max(0,live[0].prof.ch|0));S.colr=Math.min(14,Math.max(0,live[0].prof.colr|0));
   assignChars(true);
   live.forEach(q=>{if(q.slot==0)return;const pr=q.prof,ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:pr.name||CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
@@ -7132,6 +7167,7 @@ if(DED){(function(){
   const mkPeer=(cid,acct,camp)=>{const ch={readyState:'open',send:d=>dedSend(cid,d)};return{n:cid,st:'open',slot:null,u:ch,r:ch,prof:acct&&acct.prof?Object.assign({},acct.prof,{b:ONBUILD,name:acct.name}):null,trusted:!!(acct&&acct.prof),camp:acct&&acct.prof?camp|0:0,cprof:acct&&acct.prof?acct.prof:null,rtt:null};};
   ws.onmessage=e=>{const b=new Uint8Array(e.data),cid=(b[0]<<8)|b[1],kind=b[2],txt=dec.decode(b.subarray(3));let m;try{m=JSON.parse(txt);}catch(x){return;}
     if(kind==2){if(m.pub!==undefined)DLB.pub=!!m.pub;if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct,m.camp));dedLob();}
+      else if(m.prof!==undefined){const p=ONL.peers.find(q=>q.n==m.prof&&q.trusted);if(p&&m.p&&typeof m.p=='object'){p.prof=Object.assign({},m.p,{b:ONBUILD,name:p.prof&&p.prof.name});p.cprof=m.p;}dedLob();}
       else if(m.leave!==undefined){const p=ONL.peers.find(q=>q.n==m.leave);if(p){p.st='closed';if(!ONM.active)ONL.peers=ONL.peers.filter(q=>q!==p);}dedLob();}return;}
     const p=ONL.peers.find(q=>q.n==cid);if(p&&ONL.onmsg)ONL.onmsg(p,m);};
   ws.onclose=()=>{try{window.close();}catch(e){}};
@@ -7169,7 +7205,7 @@ if(DED){(function(){
       if(m.t=='pz'){paused=!!m.v&&!G.over;return true;}
       if(m.t=='quit'){paused=false;if(!G.over){G.over=true;setTimeout(()=>{try{clrHold();}catch(e){}cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';dedReset();},200);}return true;}}
     return _fg.apply(this,arguments);};}
-  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted&&!p.paidE){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);const ip=G&&G.ps[p.slot];res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},xp:rw?rw.xp|0:0,kills:ip?ip.ik|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
+  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted&&!p.paidE){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);const ip=G&&G.ps[p.slot];res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},inv0:p.inv0,xp:rw?rw.xp|0:0,kills:ip?ip.ik|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
 })();}
 
 /* ======== § EARLY PAY (2026-12-15): a signed-in player is paid the moment their own match is over, not only when the whole match ends.
@@ -7185,7 +7221,7 @@ function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.over)return;
     const pen=down?Math.floor(Math.max(0,p.cash|0)/2):0,earn=quit?0:Math.max(0,Math.round((p.cash|0)-pen)),xpe=quit?0:(p.xpe|0);
     const inv=Object.assign({},S.inv[q.slot]||{}),lost=fd&&p.sel?Object.values(p.sel).filter(Boolean):[];
     for(const k in p.carry||{})inv[k]=Math.max(0,(inv[k]||0)-p.carry[k]+(lost.indexOf(k)>=0?0:(p.ammo[k]||0)));
-    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,xp:xpe,kills:quit?0:p.ik|0}]});}catch(e){}}}
+    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,inv0:q.inv0,xp:xpe,kills:quit?0:p.ik|0}]});}catch(e){}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{dedEarlyPay();}catch(e){}};}
 /* ======== § GHOST JOINERS (2026-12-15): a player who joins a room while a match is running plays as a GHOST until that match ends.
    The ghost is theirs to steer (twice as fast as an ordinary ghost), flies through walls, and spooks and slows any imp it touches, like the
@@ -7238,7 +7274,10 @@ function srvLopt(){const lob=SRV.lob;if(!lob||!SRV.pub||SRV.solo||lob.leader!=SR
   const sel=document.getElementById('onn'),n=Math.max(lob.players.length,Math.min(8,sel?+sel.value:(SRV.nImp||8))),m={t:'lopt',n,o:srvOpts()},s=JSON.stringify(m);
   if(s!==SRVLO){SRVLO=s;oSend(p,m,true);}}
 document.addEventListener('change',e=>{if(e.target&&(e.target.id=='onn'||e.target.id=='bio'))setTimeout(()=>{try{srvLopt();}catch(x){}},0);});
-setInterval(()=>{const els=document.querySelectorAll('.autocd');if(!els.length)return;const ms=SRV.autoAt?Math.max(0,SRV.autoAt-Date.now()):0,s=Math.ceil(ms/1000),tx=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+setInterval(()=>{const els=document.querySelectorAll('.autocd');const ms=SRV.autoAt?Math.max(0,SRV.autoAt-Date.now()):0,s=Math.ceil(ms/1000),tx=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  /* the room window closed (shopping in the menu while you wait): Start Game counts down to the match and opens the room again */
+  {const cg=document.getElementById('cgb'),ow=document.getElementById('onl');if(cg){const t=SRV.room&&SRV.autoAt&&!ONM.active&&!(ow&&ow.classList.contains('on'))?'Start Game ('+tx+')':'Start Game';if(cg.textContent!==t)cg.textContent=t;}}
+  if(!els.length)return;
   els.forEach(e=>{e.textContent=SRV.autoAt?(e.dataset.k=='b'?'('+tx+')':'Match starts in '+tx):'';});},250);
 setInterval(()=>{const els=document.querySelectorAll('.lbcd');if(!els.length||!SRV.lbEnd)return;const ms=SRV.lbEnd-Date.now();let tx;
   if(ms<=0){tx='Paying the winners...';if(Date.now()-(SRV.lbAsk||0)>5000){SRV.lbAsk=Date.now();srvSend({ctl:'lb'});}}
@@ -7491,16 +7530,17 @@ body:has(#menu.hide) #acctbar{display:none!important}
   function mirror(){const P=SRV.prof;if(!P||P===lastProf||ONM.active)return;lastProf=P;
     try{const chg=(S.ch|0)!==P.ch||(S.colr|0)!==P.colr;
       S.w=S.w||[];S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];
-      S.w[0]=P.w;campMirror();try{if(document.getElementById('camp').classList.contains('on'))campDecor();}catch(e){}S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.lo=S.lo||[];S.lc=S.lc||[];if(Array.isArray(P.lo)&&P.lo.length==3){S.lo[0]=JSON.parse(JSON.stringify(P.lo));S.lc[0]=P.lc|0;S.sel[0]=S.lo[0][S.lc[0]];}else S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.xp=S.xp||[];S.cap=S.cap||[];S.xp[0]=P.xp|0;S.cap[0]=JSON.parse(JSON.stringify(P.cap||{}));S.bp=S.bp||[];S.bp[0]=JSON.parse(JSON.stringify(P.bp||{}));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.lair=S.lair||[{},{}];S.lair[0]=JSON.parse(JSON.stringify(P.lair||{}));S.ch=P.ch;S.colr=P.colr;
+      S.w[0]=P.w;campMirror();try{if(document.getElementById('camp').classList.contains('on'))campDecor();}catch(e){}S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.lo=S.lo||[];S.lc=S.lc||[];if(Array.isArray(P.lo)&&P.lo.length==3){S.lo[0]=JSON.parse(JSON.stringify(P.lo));S.lc[0]=P.lc|0;S.sel[0]=S.lo[0][S.lc[0]];}else S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.xp=S.xp||[];S.cap=S.cap||[];S.xp[0]=P.xp|0;S.cap[0]=JSON.parse(JSON.stringify(P.cap||{}));S.bp=S.bp||[];S.bp[0]=JSON.parse(JSON.stringify(P.bp||{}));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.ab=S.ab||[];S.ab[0]=Array.isArray(P.ab)?P.ab.slice(0,3):[0,0,0];if(P.abuy)abSay(P.abuy);S.lair=S.lair||[{},{}];S.lair[0]=JSON.parse(JSON.stringify(P.lair||{}));S.ch=P.ch;S.colr=P.colr;
       if(chg)assignChars(true);
       try{renderImp();}catch(e){}try{shop();}catch(e){}try{renderLair();}catch(e){}try{renderMenu();}catch(e){}try{walletUpd();}catch(e){}
       if(pickEl.classList.contains('on')&&PK)try{renderPick();}catch(e){}
     }catch(e){errBanner(e);}}
   const stop=e=>{e.stopPropagation();e.preventDefault();};
   /* feedback for main-screen purchases: a refusal shows a message, and so does silence (an out-of-date server never answers) */
-  window.srvToast=function(t){let d=document.getElementById('srvtoast');if(!d){d=document.createElement('div');d.id='srvtoast';d.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#3a1212;border:1px solid #ff6b4a;color:#ffd9cf;padding:9px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;max-width:86vw;text-align:center;box-shadow:0 4px 18px #000a';document.body.appendChild(d);}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',4200);};
+  window.srvToast=function(t,ok){let d=document.getElementById('srvtoast');if(!d){d=document.createElement('div');d.id='srvtoast';d.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;background:#3a1212;border:1px solid #ff6b4a;color:#ffd9cf;padding:9px 16px;border-radius:10px;font:600 14px system-ui,sans-serif;max-width:86vw;text-align:center;box-shadow:0 4px 18px #000a';document.body.appendChild(d);}d.style.background=ok?'#123a1c':'#3a1212';d.style.borderColor=ok?'#5fd46f':'#ff6b4a';d.style.color=ok?'#dcffe2':'#ffd9cf';d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',4200);};
   /* a shop request with no answer: the connection has likely died without closing (a sleeping laptop, a network switch, a server restart). Reconnect (the saved sign-in resumes) and send it once more; only a second silence shows the error */const gsend=(m,again)=>{const r0=SRV.rx||0;srvSend(m);setTimeout(()=>{if((SRV.rx||0)!==r0)return;if(!again&&!SRV.room){SRV.pend=m;srvToast('Reconnecting to the server...');srvConnect(null);return;}srvToast(SRV.ws&&SRV.ws.readyState==1?'The server did not answer. It may be out of date or busy; try again in a moment.':'Not connected to the server. Reconnecting...');},2600);};window.gsend=gsend;
   document.addEventListener('click',e=>{if(!SRV.acct||!SRV.prof)return;const t=e.target;if(!t.closest)return;
+    const abb=t.closest('[data-ab]');if(abb){stop(e);const k=+abb.dataset.ab;gsend({ctl:'look',ab:{i:k,v:abOf(0,k)?0:1}});return;}
     const ldb=t.closest('[data-ld]');if(ldb){stop(e);gsend({ctl:'look',lc:+ldb.dataset.ld});return;}
     const pk=t.closest('#pick');
     if(pk){const b=t.closest('button');if(!b||b.disabled||!PK)return;const d=b.dataset;if(d.p=='x')return;
@@ -8478,7 +8518,7 @@ function xpGraph(rs){try{if(!xpOn(rs))return;const rows=rs.rows||[];if(!document
       if(s.up)setTimeout(()=>{if(!document.getElementById('xg'+i))return;k++;T.innerHTML='Lv '+segs[k].L+' <span style="color:#9fe870">LEVEL UP!</span>';T.style.color='#9fe870';step();},800);};
     if(gain>0)step();});
   const tm=setInterval(()=>{const g=document.getElementById('rgo');if(!g){clearInterval(tm);return;}if(!g.disabled){clearInterval(tm);start();}},200);}catch(e){}}
-{const _sr5=showResults;showResults=function(rs,m){_sr5.call(this,rs,m);xpGraph(rs);};}
+{const _sr5=showResults;showResults=function(rs,m){_sr5.call(this,rs,m);xpGraph(rs);try{if(!DED&&!ONM.active&&G&&!G.camp&&!acctOn())ABPEND=G.ps.filter(p=>p&&p.human).map(p=>p.i);}catch(e){}};}
 
 /* test aid for offline play: add ?xptest=700 to the address to set your XP (and ?gold=5000 for gold) */
 try{const _q=new URLSearchParams(location.search),_x=_q.get('xptest'),_g=_q.get('gold');if(_x!==null&&/^\d+$/.test(_x)){S.xp=S.xp||[];S.xp[0]=Math.min(1e6,+_x);save();}if(_g!==null&&/^\d+$/.test(_g)){S.w[0]=Math.min(1e7,+_g);save();}try{renderImp();shop();}catch(e){}}catch(e){}
