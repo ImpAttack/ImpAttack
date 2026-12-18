@@ -102,6 +102,8 @@ function clean(p) {
   o.lc = int(p.lc, 0, 2, 0);
   if (Array.isArray(p.lo)) { o.lo = [0, 1, 2].map(k => cs(p.lo[k])); } else { o.lo = [cs(p.sel), {}, {}]; o.lc = 0; }
   o.sel = o.lo[o.lc];
+  /* auto-buy, one switch per loadout: after each match the account refills that loadout's weapons (see autoBuy) */
+  o.ab = [0, 1, 2].map(k => Array.isArray(p.ab) && p.ab[k] ? 1 : 0);
   const own = {}; for (const [k, t] of LW) if (t.c > 0 && p.lw && p.lw.own && p.lw.own[k]) own[k] = 1;
   const ls = p.lw && p.lw.sel; o.lw = { own, sel: ls == 'slate' || own[ls] ? ls : 'slate' };
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
@@ -186,7 +188,8 @@ function setLook(id, m) {
   if (m.ch != null && +m.ch !== p.ch) { const lk = impLock(p, int(m.ch, 0, ECON.chars - 1, 0)); if (lk) return { err: lk }; }
   if (m.sel && typeof m.sel == 'object') for (const ty in m.sel) { const lk = weaponLock(p, String(m.sel[ty])); if (lk) return { err: lk }; }
   const lc = m.lc != null ? int(m.lc, 0, 2, p.lc) : p.lc, lo = p.lo.map(x => Object.assign({}, x)); lo[lc] = Object.assign({}, lo[lc], m.sel || {});
-  const n = clean(Object.assign({}, p, { lo, lc, sel: lo[lc], ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
+  const ab = (p.ab || [0, 0, 0]).slice(); if (m.ab && typeof m.ab == 'object') ab[int(m.ab.i, 0, 2, 0)] = m.ab.v ? 1 : 0;
+  const n = clean(Object.assign({}, p, { lo, lc, ab, sel: lo[lc], ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
   saveProfile(id, n); return { p: n };
 }
 function alloc(id, ty, k, d) {
@@ -219,10 +222,26 @@ function lairPut(id, cell, k) {
   p.w += refund + extra - t.c; lay[cell] = k; if (rm) delete lay[rm]; saveProfile(id, p); return { p };
 }
 /* ---- results of a match the server ran ---- */
-function applyResult(id, earn, inv, xp) {
+/* buy the weapons of every loadout whose auto-buy switch is on, up to the capacity your level points allow, while the gold lasts (the loadout in use first) */
+function autoBuy(p) {
+  if (!Array.isArray(p.ab) || !Array.isArray(p.lo)) return null; let n = 0, c = 0;
+  for (const li of [p.lc | 0, 0, 1, 2].filter((v, i, a) => a.indexOf(v) === i)) {
+    if (!p.ab[li]) continue; const lo = p.lo[li] || {};
+    for (const ty of ['main', 'sec']) {
+      const k = lo[ty], t = ITEM.get(k); if (!t || !isWeapon(t) || isPtUp(t) || !(t.c > 0) || weaponLock(p, k)) continue;
+      const cap = 1 + (p.cap[k] || 0); while ((p.inv[k] || 0) < cap && p.w >= t.c) { p.w -= t.c; p.inv[k] = (p.inv[k] || 0) + 1; n++; c += t.c; }
+    }
+  }
+  return n ? { n, c } : null;
+}
+/* inv0: the inventory the match started with. With it, only what the match used comes off, so anything bought in the room's lobby
+   (or a profile the match engine had from earlier) is kept; without it (an older engine) inv replaces the inventory as before */
+function applyResult(id, earn, inv, xp, inv0) {
   const p = profile(id); earn = int(earn, -MAX_EARN, MAX_EARN, 0);
-  p.w = Math.max(0, Math.min(MAX_CASH, p.w + earn)); const n = clean(Object.assign({}, p, { inv })); for (const [k, t] of ITEM) if (isPtUp(t)) { if (p.inv[k]) n.inv[k] = p.inv[k]; else delete n.inv[k]; } p.inv = n.inv; p.xp = Math.min(1e8, p.xp + xpGain(xp)); saveProfile(id, p);
-  q.stat.run(Math.max(0, earn), id); return p;
+  if (inv0 && typeof inv0 == 'object' && inv && typeof inv == 'object') { const d = {}; for (const k of new Set(Object.keys(p.inv).concat(Object.keys(inv), Object.keys(inv0)))) { const v = (p.inv[k] || 0) + ((+inv[k] || 0) - (+inv0[k] || 0)); if (v > 0) d[k] = v; } inv = d; }
+  p.w = Math.max(0, Math.min(MAX_CASH, p.w + earn)); const n = clean(Object.assign({}, p, { inv })); for (const [k, t] of ITEM) if (isPtUp(t)) { if (p.inv[k]) n.inv[k] = p.inv[k]; else delete n.inv[k]; } p.inv = n.inv; p.xp = Math.min(1e8, p.xp + xpGain(xp));
+  const ab = autoBuy(p); saveProfile(id, p);
+  q.stat.run(Math.max(0, earn), id); const r = profile(id); if (ab) r.abuy = ab; return r;
 }
 /* ---- result of a campaign level the server ran: the room's game page worked out the pay with the account's own record (no double dipping) ---- */
 function applyCamp(id, lv, r) {
