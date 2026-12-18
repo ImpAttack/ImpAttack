@@ -4207,6 +4207,10 @@ function newCampaign25(){const M=cMap(31,29,2);cRect(M,11,22,19,26,0);cSet(M,15,
   const al=cImp(14,24,0,-1,{});Object.assign(al,{i:1,human:false,cally:1,max:2,r:3,sp:.16,rt:0});
   cStart(25,M,p,{tr,bank:1,ps:[al],mons:[gol],
     dist:[{x:12,y:25,k:'heal',o:p},{x:18,y:25,k:'supply',o:p},{x:15,y:26,k:'heal',o:al}]});G.cGol=gol;cAllySet();}
+/* the next teammate after one falls: the imps in menu order that are unlocked, not yours and not already out this level (-1: none left) */
+function allyNext(dead){const ord=['Diggler','Swoop','Skrrt','Glutt','Grudge','Sett','Panzer','Galvic'].map(n=>CHARS.findIndex(q=>q.n==n)).filter(i=>i>=0);
+  for(const gi of ord)if(gi!==CHR[0]&&!dead.includes(gi)&&!impLockLv(gi))return gi;return -1;}
+function allySwap(gi){CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=CHARS[gi].n;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[CHARS[gi].n.toUpperCase(),CHARS[gi].body];}
 /* the ally is Swoop, unless you are Swoop: then it is Diggler */
 function cAllySet(){const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n,an=me=='Swoop'?'Diggler':'Swoop',gi=CHARS.findIndex(q=>q.n==an);
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),an=='Swoop'?'#3d7a1c':'#8a5a2b'];}
@@ -4240,8 +4244,15 @@ const ALLY_LINES=['Over here, rock-head!','I\'ll take the one on the left!','Kee
   ALLY_GOL=['One down! Who\'s next?','That one is GRAVEL now!','Ha! Crumble, crumble!'];
 /* the ally's lines, its hurt bubble, and its trip back from the Hatchery. Returns 1 when it said something that pauses the game */
 function allyTick(p,c){const a=G.ps[1];if(!a||!a.cally)return 0;
-  if(!a.alive){if(!c.adown){c.adown=1;c.aback=G.time-12;c.ahurt=0;cLive('ally','ARGH! I\'m hurt... I need a minute. Don\'t you DARE lose without me!',3.6);return 0;}
-    if(G.time<=c.aback){c.adown=0;const h=G.dist.find(q=>q.o===a&&q.k=='heal')||(()=>{/* no Hatchery: come back next to the player */const P=G.ps[0];for(let d=1;d<=4;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){const x=P.x+dx,y=P.y+dy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&!(G.kspS&&G.kspS.has(x+','+y)))return{x,y};}return{x:P.x,y:P.y};})();Object.assign(a,{x:h.x,y:h.y,rx:h.x,ry:h.y});respawn(a);a.hp=70;cLive('ally','I\'m back! Did I miss anything?',2.4);}return 0;}
+  if(!a.alive){if(c.agone)return 0;
+    /* outside boss fights a teammate that falls is out for the level: after the cooldown the next unlocked imp takes its place (never yours); with none left you go on alone. Every level starts fresh */
+    const boss=ALLY_FREE.has(G.camp);
+    if(!c.adown){c.adown=1;c.aback=G.time-12;c.ahurt=0;
+      if(boss){cLive('ally','ARGH! I\'m hurt... I need a minute. Don\'t you DARE lose without me!',3.6);return 0;}
+      c.adead=c.adead||[];c.adead.push(CHR[1]);c.anext=allyNext(c.adead);
+      if(c.anext<0){c.agone=1;cLive('ally','I\'m done for... No one\'s left to take my place. You\'re on your own!',3.6);return 0;}
+      cLive('ally','I\'m out! '+CHARS[c.anext].n+' will take my place. Hang on!',3.2);return 0;}
+    if(G.time<=c.aback){c.adown=0;if(!boss&&c.anext>=0)allySwap(c.anext);const h=G.dist.find(q=>q.o===a&&q.k=='heal')||(()=>{/* no Hatchery: come back next to the player */const P=G.ps[0];for(let d=1;d<=4;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){const x=P.x+dx,y=P.y+dy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&!(G.kspS&&G.kspS.has(x+','+y)))return{x,y};}return{x:P.x,y:P.y};})();Object.assign(a,{x:h.x,y:h.y,rx:h.x,ry:h.y});respawn(a);a.hp=70;cLive('ally',boss?'I\'m back! Did I miss anything?':CHARS[CHR[1]].n+' here! Let\'s finish this!',2.4);}return 0;}
   if(a.hp<50&&!c.ahurt){c.ahurt=1;cLive('ally','Ow ow OW... going to the Hatchery!',2.2);}if(a.hp>=90)c.ahurt=0;
   const gd=G.mons.filter(m=>m.k=='gol'&&!m.alive).length;if(gd>(c.gdn||0)){c.gdn=gd;if(G.mons.some(m=>m.k=='gol'&&m.alive))cLive('ally',ALLY_GOL[Math.floor(Math.random()*ALLY_GOL.length)],2.2);}
   if(c.fight){if(c.aq===undefined)c.aq=G.time-6;if(G.time<=c.aq){c.aq=G.time-(8+Math.random()*5);cLive('ally',ALLY_LINES[Math.floor(Math.random()*ALLY_LINES.length)],2.4);}}
