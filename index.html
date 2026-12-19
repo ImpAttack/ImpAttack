@@ -6607,31 +6607,56 @@ KLV[1003]={name:'The Glow-Worm Grotto',wake:5,
     if(!c.gH&&G.sbz.every(b=>b.lit)){c.gH=1;kOpenGates('H');evBanner('THE BRAZIERS BLAZE!','The barred gate to the heart of the grotto swings open.','#7dffa8');sNpcSay(G.snpc[0],['You did it! Look, look! They\'re coming back!','Go on through. Burl is waiting in the heart of the grotto.']);try{sfx('boom',p.x,p.y,true);}catch(e){}return 0;}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
+/* 8-Secret's vault lock: five levers, one six-pull sequence. A wrong pull snaps every lever back and wakes rats.
+   The order is never given whole: six clues (two from NPCs, four smugglers' notes, some well hidden) together pin it down */
+const SLSEQ=[3,1,4,1,5,2];
+const sNoteHid=q=>(q.under=='crate'&&kCrateAt(q.x,q.y))||(q.rk&&G.grid[q.rk[1]][q.rk[0]]!==0);
+function sNoteTick(p){for(const q of G.snotes||[]){if(q.hide)continue;if(sNoteHid(q))continue;const on=p.x==q.x&&p.y==q.y;
+  if(on&&!q.on){q.on=1;if(!q.got){q.got=1;G.cp.notes=(G.cp.notes|0)+1;note(q.x,q.y-1,'NOTE '+G.cp.notes+'!','#ffe9a8');try{sfx('pick',q.x,q.y,true);}catch(e){}}cLive('you','The note says: "'+q.txt+'"',4.2);}if(!on)q.on=0;}}
+function sLeverPull(l){const now=performance.now();if(now-(l.t||0)<450)return;l.t=now;const c=G.cp;if(c.vault)return;
+  l.on=1;const want=SLSEQ[c.lstep|0];
+  if(+l.n===want){c.lstep=(c.lstep|0)+1;note(l.x,l.y,'CLUNK! ('+c.lstep+' of '+SLSEQ.length+')','#ffd23f');try{sfx('stone',l.x,l.y,true);}catch(e){}
+    setTimeout(()=>{if(G&&G.klev)l.on=0;},400);
+    if(c.lstep>=SLSEQ.length){c.vault=1;kOpenGates('V');evBanner('THE VAULT IS OPEN!','Six pulls, all in the right order.','#ffd23f');try{sfx('boom',l.x,l.y,true);}catch(e){}}}
+  else{c.lstep=0;c.lmiss=(c.lmiss|0)+1;for(const q of G.klev)q.on=0;note(l.x,l.y,'WRONG! The levers snap back.','#ff5a4a');try{sfx('stone',l.x,l.y,true);}catch(e){}
+    const n=cTwSpawn('rat',l.x,l.y+2,2);if(n)cLive('you',['Ugh, wrong! Back to the first pull. And... rats.','Wrong again. Think about ALL the clues.','Hmm. Which clue did I get wrong?'][(c.lmiss-1)%3],2.6);}}
+{const _kl=kLever;kLever=function(l){if(G&&G.lseq)return sLeverPull(l);return _kl.apply(this,arguments);};}
+function drawSec8(){if(!G.lseq)return;const t=performance.now()/1000,c=G.cp,st=c.vault?SLSEQ.length:(c.lstep|0);
+  for(let i=0;i<SLSEQ.length;i++){const x=24+i,y=10;if(!vs(x,y))continue;const cx=x*T+20,cy=y*T+30;g.save();g.fillStyle='#2b2b30';g.beginPath();g.arc(cx,cy,7,0,7);g.fill();
+    if(i<st){g.globalCompositeOperation='lighter';g.fillStyle='#ffd23f';g.beginPath();g.arc(cx,cy,5,0,7);g.fill();g.fillStyle='rgba(255,210,63,.3)';g.beginPath();g.arc(cx,cy,12,0,7);g.fill();}else{g.fillStyle='#55524a';g.beginPath();g.arc(cx,cy,4,0,7);g.fill();}g.restore();}
+  for(const q of G.snotes||[]){if(q.hide||!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+22;const cov=sNoteHid(q);g.save();
+    if(cov){if(q.under=='crate'&&kCrateAt(q.x,q.y)){g.fillStyle='#e9dcb0';g.beginPath();g.moveTo(cx+12,cy+14);g.lineTo(cx+19,cy+12);g.lineTo(cx+17,cy+19);g.closePath();g.fill();}}
+    else{g.rotate(0);g.fillStyle=q.got?'#bfb08a':'#f0e4bc';g.fillRect(cx-9,cy-7,18,13);g.fillStyle='#8a6a3a';g.fillRect(cx-7,cy-4,12,1.4);g.fillRect(cx-7,cy-1,14,1.4);g.fillRect(cx-7,cy+2,9,1.4);if(!q.got){g.globalAlpha=.4+.3*Math.sin(t*3);g.strokeStyle='#ffe9a8';g.lineWidth=2;g.strokeRect(cx-11,cy-9,22,17);}}
+    g.restore();}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1008)drawSec8();}catch(e){}};}
+
 KLV[1008]={name:'Smugglers\' Hollow',wake:5,
-  intro:['8-SECRET: SMUGGLERS\' HOLLOW','Behind the secret room\'s bars: a hollow full of crates, rats and stolen loot. A gang of smuggler rats runs this place, and they have locked someone up... Talk to the locals and break the gang. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  intro:['8-SECRET: SMUGGLERS\' HOLLOW','A hollow full of crates, rats and stolen loot. The smugglers\' vault has a five-lever lock that only opens to the right SIX pulls, and a wrong pull snaps it all back. Nobody knows the whole order: collect the clues (talk to everyone, and search hard for the smugglers\' notes). <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
   open:[['you','Crates everywhere. Somebody is moving a LOT of stolen stuff through here.'],['sn0','Psst! Over here, by the water. Keep your voice down!']],
-  steps:[['THE HOLLOW','Talk to Old Fen by the pool.'],['THE CAPTAIN','Beat Captain Ratsnitch and take his key.'],['THE CAGE','Free Nib from the cage (walk up to it with the key).'],['THE LEVERS','Open all three vault gates with the levers (slap a lever to flip it).'],['THE VAULT','Open the vault chest.']],
+  steps:[['THE HOLLOW','Talk to Old Fen by the pool.'],['THE CAPTAIN','Beat Captain Ratsnitch and take his key.'],['THE CAGE','Free Nib from the cage (walk up to it with the key).'],['THE LEVERS','Gather all six clues (some notes are hidden under things), then slap the levers in the right order. A wrong pull resets the lock.'],['THE VAULT','Open the vault chest.']],
   adv:[(p,c)=>c.fen,(p,c)=>c.kkey,(p,c)=>c.freed,(p,c)=>c.vault],
   b(){const M=kMap(37,21,'i');kRectK(M,1,1,35,19,0);
-    kOpen(M,2,9,7,11);kOpen(M,8,3,22,17);kOpen(M,23,5,23,5);kOpen(M,24,3,29,7);kOpen(M,23,12,31,12);kOpen(M,32,10,34,14);
+    kOpen(M,2,9,7,11);kOpen(M,8,3,22,17);kOpen(M,23,5,23,5);kOpen(M,23,3,29,7);kOpen(M,23,12,31,12);kOpen(M,32,10,34,14);kOpen(M,21,19,21,19);
     for(let y=4;y<=7;y++)for(let x=9;x<=12;x++)M.water[y][x]=1;
-    for(const[x,y]of[[13,8],[13,9],[16,13],[17,13],[19,7],[20,10]])cSet(M,x,y,2);
-    const levers=[{x:25,y:2,g:['A','B'],c:'A',n:'1'},{x:27,y:2,g:['B','C'],c:'B',n:'2'},{x:29,y:2,g:['C'],c:'C',n:'3'}];for(const l of levers){cSet(M,l.x,l.y,3);M.k1[l.y][l.x]=0;}
-    const gates=[{x:25,y:12,g:'A',c:'A',bars:1},{x:28,y:12,g:'B',c:'B',bars:1},{x:31,y:12,g:'C',c:'C',bars:1}];
+    for(const[x,y]of[[13,8],[13,9],[16,13],[17,13],[19,7],[20,10]])cSet(M,x,y,2);cSet(M,21,18,2);
+    const levers=[1,2,3,4,5].map((n,i)=>({x:24+i,y:2,g:[],c:['A','B','C','L','V'][i],n:''+n}));for(const l of levers){cSet(M,l.x,l.y,3);M.k1[l.y][l.x]=0;}
+    const gates=[{x:25,y:12,g:'V',c:'X',bars:1},{x:28,y:12,g:'V',c:'X',bars:1},{x:31,y:12,g:'V',c:'X',bars:1}];
     const p=cImp(3,10,1,0,SKIT);
     const capt=cMon('rat',18,15,{sleep:1,hp:140,max:140,sc:1.7,boss:'CAPTAIN RATSNITCH'});
     const mons=[capt,cMon('rat',11,14,{sleep:1}),cMon('rat',15,5,{sleep:1}),cMon('rat',20,4,{sleep:1}),cMon('rat',21,15,{sleep:1}),cMon('bat',16,10,{sleep:1})];
     kStart(1008,M,p,{tr:[],bank:1,mons,dist:[]},{gates,levers});
-    kPushCrates([[10,13],[14,16],[19,12],[12,10]]);
+    kPushCrates([[10,13],[14,16],[19,12],[12,10]]);G.lseq=1;
+    G.snotes=[{x:26,y:4,txt:'Six pulls open the vault. Never the same lever twice in a row.'},
+      {x:14,y:16,under:'crate',txt:'The fifth pull: the lever farthest to the right.'},
+      {x:21,y:19,rk:[21,18],txt:'The last pull is the one lever not pulled before it.'}];
     G.kdec.push({k:'cage',x:21,y:4,inside:1});G.kdec.push({k:'chest',x:33,y:12,on:()=>{G.cp.sdone=1;}});G.scapt=capt;CSPK.boss=['CAPTAIN RATSNITCH','#c084fc'];G.tw={cracks:[],nests:[],boss:capt};
-    sNpcSet([{x:7,y:9,ch:4,nm:'Old Fen',col:'#9fd8ff',lines:['The Captain\'s gang took over my fishing hole. Smugglers! Rats!','They grabbed young Nib too, and locked him in a cage by the north wall.','Captain Ratsnitch keeps the key on his belt. Big fellow, bad breath. You can\'t miss him.'],on:(q,c)=>{c.fen=1;}},
+    sNpcSet([{x:7,y:9,ch:4,nm:'Old Fen',col:'#9fd8ff',lines:['The Captain\'s gang took over my fishing hole. Smugglers! Rats!','They grabbed young Nib too, and locked him in a cage by the north wall.','Their vault has a nasty lever lock. I only ever heard one bit of it...','"The first pull is the MIDDLE lever." That\'s all I know. The smugglers scribbled the rest on notes and hid them.'],on:(q,c)=>{c.fen=1;}},
       {x:21,y:4,ch:1,nm:'Nib',col:'#ffd27a',hide:1,lines:['Help! Get me out of here!']},
       {x:33,y:10,ch:7,nm:'Mossy',col:'#9be07a',lines:['You opened the vault! I\'ve been hiding in here for DAYS.','The smugglers\' best loot is in that chest: a suit of Iron Hide armour. Take it!']}]);},
-  logic(p,c){sNpcTick(p,c);const cg=G.kdec.find(d=>d.k=='cage'),nib=G.snpc[1];
+  logic(p,c){sNpcTick(p,c);sNoteTick(p);const cg=G.kdec.find(d=>d.k=='cage'),nib=G.snpc[1];
     if(G.scapt&&!c.capSeen&&G.scapt.alive&&Math.max(Math.abs(p.x-G.scapt.x),Math.abs(p.y-G.scapt.y))<=6){c.capSeen=1;G.scapt.sleep=0;cLive('boss','Who let THIS one in?! Get \'em, lads!',2.8);}
-    if(G.scapt&&!G.scapt.alive&&!c.kdrop){c.kdrop=1;const x=G.scapt.x,y=G.scapt.y;G.kdec.push({k:'key',x,y,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The Captain\'s key! Now, that cage...',2.4);}});evBanner('CAPTAIN RATSNITCH IS BEATEN!','He dropped a key.','#c084fc');}
-    if(!c.freed&&cg&&Math.max(Math.abs(p.x-cg.x),Math.abs(p.y-cg.y))<=1){if(c.kkey){c.freed=1;cg.free=1;nib.hide=0;nib.y=cg.y+1;nib.x=cg.x+1;sNpcSay(nib,['Free! FREE! Thank you!','Listen: I heard the Captain mutter about the vault levers.','"Pull the first and the last. NEVER the middle." Good luck!']);note(cg.x,cg.y,'Nib is free!','#7dffa8');}else if(!c.nolk){c.nolk=1;cLive('sn1','It\'s locked! The Captain has the key!',2.6);}}
-    if(!c.vault&&G.kgate.every(q=>q.open)){c.vault=1;evBanner('THE VAULT IS OPEN!','All three gates are up.','#ffd23f');}
+    if(G.scapt&&!G.scapt.alive&&!c.kdrop){c.kdrop=1;const x=G.scapt.x,y=G.scapt.y;G.kdec.push({k:'key',x,y,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}G.snotes.push({x:q.x,y:q.y,txt:'Lever 1 gets pulled twice: on the 2nd pull and the 4th.'});}});evBanner('CAPTAIN RATSNITCH IS BEATEN!','He dropped a key, and a crumpled note.','#c084fc');}
+    if(!c.freed&&cg&&Math.max(Math.abs(p.x-cg.x),Math.abs(p.y-cg.y))<=1){if(c.kkey){c.freed=1;cg.free=1;nib.hide=0;nib.y=cg.y+1;nib.x=cg.x+1;sNpcSay(nib,['Free! FREE! Thank you!','I heard the Captain counting while he pulled the levers...','"The THIRD pull is one more than the first." He said it every time!']);note(cg.x,cg.y,'Nib is free!','#7dffa8');}else if(!c.nolk){c.nolk=1;cLive('sn1','It\'s locked! The Captain has the key!',2.6);}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
 /* crate rooms: a layout of '#' fence, '$' crate, '.' plate; crates here cannot be broken or reset, so one bad push can trap a crate for good */
