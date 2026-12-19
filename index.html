@@ -708,6 +708,13 @@ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;r
 const shade=(hex,a)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,v+a));return 'rgb('+f(n>>16)+','+f((n>>8)&255)+','+f(n&255)+')';};
 const Ec=(c,a,b,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(a,b,rx,ry,0,0,7);c.fill();};
 const Pc=(c,p,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(p[0],p[1]);for(let k=2;k<p.length;k+=2)c.lineTo(p[k],p[k+1]);c.closePath();c.fill();};
+/* how far above its centre an imp reaches, facing any way (drawn once off screen and measured; kept per imp, size and horns) */
+var IMPTOP={};
+function impTop(i){const V=VAR[i]||{},k=CHR[i]+'|'+V.sz+'|'+V.hl+'|'+(typeof dgOf=='function'&&dgOf(i)&&dgOf(i).ok?1:0);if(IMPTOP[k]!==undefined)return IMPTOP[k];let top=20;
+  try{const cv=document.createElement('canvas');cv.width=cv.height=160;const c=cv.getContext('2d',{willReadFrequently:true});
+    for(const[fx,fy]of[[1,0],[-1,0],[0,1],[0,-1]]){c.clearRect(0,0,160,160);drawImp(c,80,80,i,fx,fy,0,false);const d=c.getImageData(0,0,160,80).data;
+      for(let y=0;y<80;y++){let h=false;for(let x=0;x<160;x++)if(d[(y*160+x)*4+3]>60){h=true;break;}if(h){top=Math.max(top,80-y);break;}}}}catch(e){}
+  return IMPTOP[k]=Math.min(70,top+3);/* +3: the walking hop */}
 function drawImp(c,x,y,i,fx,fy,tm,mv){
   const P=CHARS[CHR[i]],V=VAR[i],sk=BODY[i],dk=shade(sk,-45),lt=shade(sk,38),hl=P.hl*V.hl,s=i%2?-1:1,SZ=P.sz*V.sz,bx=P.bx,by=P.by,hx=P.hx,hy=P.hy,hc=bx-5+(hx-10)*.3,iv='#f4ead2';
   c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(x+3,y+7,17*SZ,12*SZ,0,0,7);c.fill();
@@ -2171,10 +2178,14 @@ function draw(){
   for(const p of G.ps)if(p.alive&&p.ug&&(p.human||vs(p.x,p.y))){const cx=p.x*T+20,cy=p.y*T+24,t=performance.now()/1000;ell(cx,cy+4,16,9,'rgba(0,0,0,.35)');ell(cx,cy,15,10,'#6b4a2a');ell(cx,cy-3,11,7,'#8a6238');ell(cx-3,cy-5,4,2.5,'#a9783f');for(let k=0;k<3;k++)ell(cx+Math.cos(t*6+k*2.1)*13,cy+Math.sin(t*6+k*2.1)*6,2,2,'#b88a50');ell(cx+10,cy+6,3.4,3.4,COL[p.i]);}
   try{dgDeaths();}catch(e){}
   for(const p of G.ps){if(!p.alive||p.ug||(p.inv>0&&Math.floor(p.inv*10)%2)||(!p.human&&!vs(p.x,p.y)))continue;
-    {const hid=p.cn>0&&!p.human;g.globalAlpha=p.cn>0?(p.human?.35:.08):1;if(p.chk>0)drawChicken(p);else drawImp(g,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),p.i,(p.free&&p.fvx!==undefined?p.fvx:p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[0]:p.fx),(p.free&&p.fvy!==undefined?p.fvy:(p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[1]:p.fy)),undefined,performance.now()/1000-(p.mt||-9)<.22);g.globalAlpha=1;if(hid)continue;fxRings(p);}
+    {const hid=p.cn>0&&!p.human;if(!hid&&!(p.cn>0))try{lbFx(p,0,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1));}catch(e){}g.globalAlpha=p.cn>0?(p.human?.35:.08):1;if(p.chk>0)drawChicken(p);else drawImp(g,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),p.i,(p.free&&p.fvx!==undefined?p.fvx:p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[0]:p.fx),(p.free&&p.fvy!==undefined?p.fvy:(p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[1]:p.fy)),undefined,performance.now()/1000-(p.mt||-9)<.22);g.globalAlpha=1;if(hid)continue;fxRings(p);}
     const bx0=(p.rx===undefined?p.x:p.rx)*T+lgo(p,0),by0=(p.ry===undefined?p.y:p.ry)*T+lgo(p,1);
-    p.hearts.forEach((j,k)=>heart(g,bx0+12+k*14,by0+2,COL[j]));
-    /* names over every imp: online, and in offline matches (bots too); the campaign keeps its own speech bubbles */if((ONM.active||!G.camp)&&NAMES[p.i]){const ny=by0+(p.hearts.length?-7:1);g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillText(NAMES[p.i],bx0+21,ny+1);g.fillStyle=COL[p.i];g.fillText(NAMES[p.i],bx0+20,ny);}
+    /* hearts, name and crown sit above this imp's own head: imps differ in height (impTop measures each one) */
+    const hy0=by0+20-impTop(p.i)-3;
+    p.hearts.forEach((j,k)=>heart(g,bx0+12+k*14,hy0-12,COL[j]));
+    const ny=hy0-(p.hearts.length?14:2);
+    if(!(p.cn>0))try{lbFx(p,1,bx0+20,ny+9);}catch(e){}
+    /* names over every imp: online, and in offline matches (bots too); the campaign keeps its own speech bubbles */if((ONM.active||!G.camp)&&NAMES[p.i]){g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillText(NAMES[p.i],bx0+21,ny+1);g.fillStyle=COL[p.i];g.fillText(NAMES[p.i],bx0+20,ny);}
     g.fillStyle='rgba(0,0,0,.7)';g.fillRect(bx0+6,by0+36,28,5);g.fillStyle=p.hp>60?'#5be37d':p.hp>30?'#ffd23f':'#ff4d4d';g.fillRect(bx0+7,by0+37,26*Math.max(0,p.hp)/100,3);
     if(p.sh>0){const sx=(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),sy=(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1);g.strokeStyle='rgba(60,64,76,.55)';g.lineWidth=3;g.beginPath();g.arc(sx,sy,18,0,7);g.stroke();}
     if(p.dig>0){g.strokeStyle='#ff8fa3';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc((p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),23,0,7);g.stroke();g.setLineDash([]);}}
@@ -4563,6 +4574,17 @@ function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![30,35,40,45,50].includes(lv))o.
 function kGateSet(q,open){if(!!q.open===!!open)return true;
   if(!open&&(G.ps.some(p=>p.alive&&p.x==q.x&&p.y==q.y)||G.mons.some(m=>m.alive&&m.x==q.x&&m.y==q.y)||bombAt(q.x,q.y)))return false;
   q.open=open?1:0;G.grid[q.y][q.x]=open?0:1;G.hp[q.y][q.x]=0;if(G.mc&&G.mc[q.y])G.mc[q.y][q.x]=G.grid[q.y][q.x];try{sfx('stone',q.x,q.y,true);}catch(e){}return true;}
+function kPushCrates(list){for(const[x,y]of list){G.kdec.push({k:'crate',x,y,hx:x,hy:y});G.grid[y][x]=5;G.hp[y][x]=200;if(G.mc&&G.mc[y])G.mc[y][x]=5;G.water[y][x]=0;}}
+function kCrateAt(x,y){return G&&G.kdec&&G.kdec.find(d=>d.k=='crate'&&!d.gone&&d.x==x&&d.y==y);}
+function kCrateFree(x,y){return x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===0&&!G.water[y][x]&&!(G.lava&&G.lava[y][x])&&!G.ps.some(q=>q.alive&&q.x==x&&q.y==y)&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&!bombAt(x,y)&&!(G.kber&&G.kber.has(x+','+y))&&!kCrateAt(x,y);}
+function kCrateSet(d,x,y){G.grid[d.y][d.x]=0;G.hp[d.y][d.x]=0;if(G.mc&&G.mc[d.y])G.mc[d.y][d.x]=0;d.x=x;d.y=y;G.grid[y][x]=5;G.hp[y][x]=200;if(G.mc&&G.mc[y])G.mc[y][x]=5;}
+function kCratePush(p,d,dx,dy){if(!dx==!dy)return;const x=d.x+dx,y=d.y+dy;if(!kCrateFree(x,y)){if(!(p.cbump>0)){p.cbump=.6;note(d.x,d.y,'Stuck!','#c8925a');}return;}kCrateSet(d,x,y);try{sfx('stone',x,y,true);}catch(e){}}
+/* a crate broken by a bomb (or anything else) comes back where it started, once that tile is free */
+function kCrateTick(dt){for(const d of G.kdec)if(d.k=='crate'){if(!d.gone&&G.grid[d.y][d.x]!==5){d.gone=1;d.rt=2.5;}
+  if(d.gone){d.rt-=dt;if(d.rt<=0&&kCrateFree(d.hx,d.hy)){d.gone=0;d.x=d.hx;d.y=d.hy;G.grid[d.y][d.x]=5;G.hp[d.y][d.x]=200;if(G.mc&&G.mc[d.y])G.mc[d.y][d.x]=5;try{kPuff(d.x,d.y,'200,150,90');}catch(e){}note(d.x,d.y,'Crate back!','#c8925a');}}}
+  for(const q of G.ps)if(q.cbump>0)q.cbump-=dt;}
+/* walking into a crate (an imp's own dig) pushes it; bombs and other hits still break it */
+{const _hit=hit;hit=function(a,b,dmg,p,own){const d=own===1&&p&&G&&G.kz&&kCrateAt(a,b);if(d){if(p.human)kCratePush(p,d,a-p.x,b-p.y);return;}return _hit.apply(this,arguments);};}
 function kOpenGates(id){for(const q of G.kgate)if(q.g==id)kGateSet(q,true);}
 /* levers: slap (or hit) a lever to flip it. Each lever flips a set of gates. It will not close a gate with something standing in it */
 function kLever(l){const now=performance.now();if(now-(l.t||0)<450)return;l.t=now;const gs=G.kgate.filter(q=>l.g.includes(q.g));
@@ -4752,7 +4774,10 @@ Object.assign(C16,{D:'#9b6bff',E:'#7dffa8',F:'#ff9a3c'});
 /* ---- every frame in a Kingdom level: arrows, campfires burn, the gear chest ---- */
 function kTick(dt){const p=G.ps[0];kArrows(dt);
   for(const q of G.ps)if(q.alive&&!q.ug){const f=G.kfire.find(f=>f.x==q.x&&f.y==q.y&&f.k!='braz');if(f){q.kb=(q.kb||0)-dt;if(q.kb<=0){q.kb=.7;kHit(q,15,'Burn');}}else q.kb=0;}
-  for(const d of G.kdec)if((d.k=='chest'||d.k=='key')&&!d.taken&&p.alive&&p.x==d.x&&p.y==d.y){d.taken=1;if(d.on)d.on(p);}}
+  for(const d of G.kdec)if((d.k=='chest'||d.k=='key')&&!d.taken&&p.alive&&p.x==d.x&&p.y==d.y){d.taken=1;if(d.on)d.on(p);}
+  kCrateTick(dt);}
+/* a wooden crate drawn over its tile */
+KDEC.crate=function(d){if(d.gone||!vs(d.x,d.y))return;const X=d.x*T,Y=d.y*T;g.save();g.fillStyle='#8a5a30';g.fillRect(X+3,Y+3,T-6,T-6);g.strokeStyle='#4a2c14';g.lineWidth=2.5;g.strokeRect(X+4,Y+4,T-8,T-8);g.strokeStyle='#5e3a1c';g.lineWidth=3;g.beginPath();g.moveTo(X+6,Y+6);g.lineTo(X+T-6,Y+T-6);g.moveTo(X+T-6,Y+6);g.lineTo(X+6,Y+T-6);g.stroke();g.fillStyle='rgba(255,220,160,.18)';g.fillRect(X+4,Y+4,T-8,4);g.restore();};
 /* a dropped key: gold, bobbing, with a glow */
 KDEC.key=function(d){if(d.taken)return;const X=d.x*T+20,Y=d.y*T+20+Math.sin(performance.now()/300)*2.5;g.save();g.shadowColor='#ffd23f';g.shadowBlur=12;g.strokeStyle='#ffd23f';g.fillStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc(X-6,Y,5,0,7);g.stroke();g.fillRect(X-1,Y-1.5,13,3);g.fillRect(X+7,Y,2.5,5);g.fillRect(X+10.5,Y,2.5,4);g.restore();};
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.kz&&!G.over&&!(G.camp&&G.hold)){try{kTick(dt);}catch(e){console.error(e);}}return r;};}
@@ -4829,27 +4854,32 @@ var KLV={
     const p=cImp(sx,sy,0,-1,KK('pebble_toss',10)),al=kAllyNew(19,29);
     kStart(27,M,p,{tr,bank:1,mons,ps:[al],exit:{x:22,y:0,dx:0,dy:-1},dist:[{x:17,y:29,k:'heal',o:p},{x:23,y:29,k:'supply',o:p},{x:20,y:30,k:'heal',o:al}]},{night:1});}},
 28:{name:'Berry Fields',wake:5,
-  intro:['BERRY FIELDS','A farm, fenced into three fields. The farmer\'s gates are locked, and each one opens when a <b style="display:inline;color:#ffd23f">BOULDER</b> stops on its glowing plate. Boulders roll until something stops them, then set like stone. Stopped one in the wrong place? Dig or bomb it away and roll again. A Workshop in every field refills your boulders.<br><br>First: roll a boulder NORTH so it stops on the blue plate.'],
+  intro:['BERRY FIELDS','A farm, fenced into three fields. The farmer\'s gates open when every plate of their colour is held down. A <b style="display:inline;color:#ffd23f">BOULDER</b> rolls until something stops it, then sets like stone. A <b style="display:inline;color:#c8925a">CRATE</b> moves one tile when you walk into it, and a crate stops a rolling boulder too. Pushed a crate into a corner? Bomb it and it goes back where it started. A Workshop in every field refills your boulders.<br><br>First: the two blue plates. A boulder rolled NORTH, and the crate pushed onto the other.'],
   open:[['you','Rows and rows of berries! I could eat these all day.'],['you','...right after I figure out these gates.']],
   win:'You rolled your way through the farmer\'s locks. The town is just over the hill.',
-  steps:[['BLUE GATE','Roll a boulder NORTH so it stops on the blue plate.'],['GOLD GATE','Nothing stops a boulder on the gold plate yet. Make a stopper beside it first: the rock helps.'],['PINK GATE','Hold BOTH pink plates with boulders at the same time.'],['EXIT','Head east through the last gate to the exit.']],
-  adv:[(p,c)=>c.gA,(p,c)=>c.gB,(p,c)=>c.gC],
+  steps:[['BLUE GATE','Hold BOTH blue plates: roll a boulder NORTH onto one, push the crate onto the other.'],['GOLD PLATE','Nothing stops a boulder on the gold plate. Push the crate beside it as a stopper, then roll a boulder onto it.'],['THE KEY','The gold plate opened the pen in the north-east corner. Take the KEY and unlock the gold gate.'],['PINK GATE','Hold BOTH pink plates at the same time: a boulder for one, the crate for the other.'],['EXIT','Head east through the last gate to the exit.']],
+  adv:[(p,c)=>c.gA,(p,c)=>c.gB,(p,c)=>c.kdoor,(p,c)=>c.gC],
   b(){const M=kMap(44,22,'o'),r=cRng(28*7919+5);
     kRectK(M,1,1,42,1,0);kRectK(M,1,20,42,20,0);for(const fx of[15,29,40])kRectK(M,fx,2,fx,19,1);
     /* crop rows of berry shrubs; the gaps keep each boulder lane clear */
     const row=(y,x0,x1,gaps)=>{for(let x=x0;x<=x1;x++)if(!gaps.includes(x)){cSet(M,x,y,2);if(r()<.55)M.ber.add(x+','+y);}};
     for(const y of[5,8,14,17])row(y,3,13,[4,8,11]);for(const y of[4,7,14,17])row(y,17,27,[19,23,26]);for(const y of[6,9,12,15])row(y,31,38,[33,36]);
-    cSet(M,23,10,3);
-    const gates=[{x:15,y:11,g:'A'},{x:29,y:15,g:'B'},{x:40,y:10,g:'C'}];for(const q of gates)M.k1[q.y][q.x]=3;
+    /* the key pen in the middle field's north-east corner: fence on two sides, its gate opens with the gold plate */
+    for(const[x,y]of[[26,2],[27,4],[28,4],[26,4]])cSet(M,x,y,1);M.ber.delete('27,4');M.ber.delete('28,4');M.ber.delete('26,4');
+    const gates=[{x:15,y:11,g:'A'},{x:26,y:3,g:'B'},{x:29,y:15,g:'K',c:'D',bars:1},{x:40,y:10,g:'C'}];for(const q of gates)if(!q.c)M.k1[q.y][q.x]=3;
     const tr=cTr(M,[[4,4,50],[12,12,75],[6,18,50],[11,7,50],[18,3,75],[27,18,75],[20,15,75],[31,3,100],[38,18,100],[34,11,100],[42,4,100]]);
-    const mons=[cMon('thg',11,11,{sleep:1,skin:'farm'}),cMon('thg',25,9,{sleep:1,skin:'farm'}),cMon('thg',18,18,{sleep:1,skin:'farm'}),cMon('thg',35,7,{sleep:1,skin:'farm'}),cMon('thg',38,13,{sleep:1,skin:'farm'}),cMon('thg',21,6,{sleep:1,skin:'farm'}),cMon('thg',34,13,{sleep:1,skin:'farm'}),cMon('thg',7,15,{sleep:1,skin:'farm'}),cMon('arc',13,3,{sleep:1}),cMon('arc',27,12,{sleep:1}),cMon('arc',37,4,{sleep:1})];
+    const mons=[cMon('thg',12,9,{sleep:1,skin:'farm'}),cMon('thg',25,9,{sleep:1,skin:'farm'}),cMon('thg',18,18,{sleep:1,skin:'farm'}),cMon('thg',35,7,{sleep:1,skin:'farm'}),cMon('thg',38,13,{sleep:1,skin:'farm'}),cMon('thg',21,6,{sleep:1,skin:'farm'}),cMon('thg',34,13,{sleep:1,skin:'farm'}),cMon('thg',7,15,{sleep:1,skin:'farm'}),cMon('arc',13,3,{sleep:1}),cMon('arc',27,12,{sleep:1}),cMon('arc',37,4,{sleep:1})];
     const p=cImp(3,11,1,0,KK('boulder',12));
     kStart(28,M,p,{tr,bank:1,mons,exit:{x:43,y:10},dist:[{x:2,y:13,k:'heal',o:p},{x:2,y:9,k:'supply',o:p},{x:17,y:9,k:'supply',o:p},{x:31,y:10,k:'supply',o:p}]},
-      {gates,plates:[{x:8,y:2,g:'A'},{x:22,y:11,g:'B'},{x:33,y:2,g:'C'},{x:36,y:19,g:'C'}]});},
-  logic(p,c){for(const gk of['A','B','C']){const k='g'+gk;if(c[k])continue;if(G.plates.filter(q=>q.g==gk).every(plateOn)){c[k]=1;kOpenGates(gk);
-    const t={A:['BLUE GATE OPEN!','Next, the <b style="display:inline;color:#ffd23f">GOLD</b> plate in the middle field. Nothing stops a boulder there yet. Roll one NORTH up the rock\'s column first: it stops under the rock, right beside the plate. Then roll one EAST along the plate\'s row.'],
-      B:['GOLD GATE OPEN!','The last field has TWO <b style="display:inline;color:#ff6b8a">PINK</b> plates, one by the north trees and one by the south trees. Both need a boulder at the same time.'],C:['THE WAY OUT','Every gate is open. Head east to the exit!']}[gk];
-    setTimedHold('',t[0],t[1]);return 1;}}}},
+      {gates,plates:[{x:8,y:2,g:'A'},{x:11,y:16,g:'A'},{x:22,y:11,g:'B'},{x:33,y:2,g:'C'},{x:36,y:19,g:'C'}]});
+    kPushCrates([[5,11],[25,8],[35,16]]);G.kdec.push({k:'key',x:28,y:2,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The gold gate key! Now to the gate on the east fence.',2.6);}});},
+  logic(p,c){
+    /* the gold gate takes the key from the pen */
+    if(!c.kdoor&&Math.abs(p.x-29)+Math.abs(p.y-15)<=1){if(c.kkey){c.kdoor=1;kOpenGates('K');note(29,15,'UNLOCKED!','#ffd23f');cLive('you','Click! On to the last field.',2.2);}else if(!c.klk){c.klk=1;cLive('you','Locked tight. There must be a key somewhere in this field.',2.6);}}
+    for(const gk of['A','B','C']){const k='g'+gk;if(c[k])continue;if(G.plates.filter(q=>q.g==gk).every(plateOn)){c[k]=1;kOpenGates(gk);
+    const t={A:['BLUE GATE OPEN!','Next, the <b style="display:inline;color:#ffd23f">GOLD</b> plate in the middle field. Nothing stops a boulder there. Push the <b style="display:inline;color:#c8925a">crate</b> right beside the plate first, then roll a boulder at it. Watch where the crate can still be pushed from!'],
+      B:['THE PEN IS OPEN!','The gold plate opened the little pen in the north-east corner of this field. Inside is the <b style="display:inline;color:#ffd23f">KEY</b> to the gold gate on the east fence.'],C:['THE WAY OUT','Every gate is open. Head east to the exit!']}[gk];
+    if(gk=='C'||!c.kdoor)setTimedHold('',t[0],t[1]);return 1;}}}},
 29:{name:'Hostile Town',
   intro:['HOSTILE TOWN','A real town, with a market! Surely someone here sells magic to an imp... but the town guard does NOT like imps. Cross the town and leave by its north gate. <b style="display:inline;color:#ff8a6b">Archers</b> watch from the wall corners, and your friend is with you.'],
   open:[['you','A market! Look at all those stalls!'],['ally','Look at all those GUARDS.'],['you','...Okay. New plan: shop FAST.']],
@@ -6979,7 +7009,7 @@ function srvMsg(m){
     if(/signed in somewhere else/.test(SRV.err)){srvClose();ONL.role=null;ONL.peers=[];}
     else if(m.left){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')&&!cwEl.classList.contains('on'))showMenuSoft(SRV.err);srvToLobby();return;}
     onlRender();return;}
-  if(m.ctl=='lb'){SRV.lb=m;SRV.lbEnd=Date.now()+(+m.left||0);if(SRV.room&&SRV.pub)onlRender();return;}
+  if(m.ctl=='lb'){SRV.lb=m;SRV.lbEnd=Date.now()+(+m.left||0);if(SRV.room&&SRV.pub)onlRender();try{lbRender();}catch(e){}return;}
   if(m.ctl=='lbwin'){SRV.lbWin=m.msg;clearTimeout(SRV.lbWinT);SRV.lbWinT=setTimeout(()=>{SRV.lbWin='';onlRender();},6e5);try{window.srvToast&&srvToast(m.msg);}catch(e){}onlRender();return;}
   if(m.ctl)return;
   if(m.t=='lob'){SRV.lob=m;SRV.autoAt=m.auto>0?Date.now()+m.auto:0;try{srvLopt();}catch(e){}if(SRV.solo&&!SRV.started&&!m.busy&&m.leader==SRV.id){SRV.started=1;const p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:SRV.soloN,o:srvOpts()},true);}onlRender();return;}
@@ -7051,6 +7081,7 @@ function plCss(){if(document.getElementById('plcss'))return;const s=document.cre
  '.pl-sz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pl-sz button{padding:8px 2px;min-width:0;line-height:1.25}.pl-sz button[disabled]{opacity:.4;cursor:not-allowed}'+
  '.pl-hint{font-size:12px;color:#c8b49a;margin-top:6px}'+
  '.pl-lbh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#c8b49a;font-size:13px}.pl-lbcd{font-weight:bold;font-size:18px;color:#ffd27a}'+
+ '.pl-bt{flex:none;font-size:10px;font-weight:bold;padding:1px 6px;border-radius:8px;background:#3a2a1c;color:#e8c99a;border:1px solid #6a4a2a}.pl-bt.k{background:#1f3a1c;color:#b8f0a0;border-color:#3d7a2c}.pl-won{font-size:12px;color:#7dff9a;font-weight:bold}'+
  '.pl-lb{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.pl-prize{font-size:12px;color:#ffe9a0;margin:-4px 0 6px}'+
  '.pl-r{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:4px;background:rgba(0,0,0,.3);margin-top:3px}.pl-r.first{background:linear-gradient(90deg,rgba(255,210,63,.28),rgba(0,0,0,.3));border:1px solid rgba(255,210,63,.5)}'+
  '.pl-r.me .nm{color:#7dff9a}.pl-r .rk{width:1.6em;text-align:center;flex:none}.pl-r b{white-space:nowrap}.pl-last{font-size:13px;color:#e8dccb}.pl-note{font-size:12px;color:#c8b49a}'+
@@ -7058,13 +7089,31 @@ function plCss(){if(document.getElementById('plcss'))return;const s=document.cre
  '@media (min-width:700px){#onlc:has(.pl){width:min(900px,calc(100vw - 40px))!important;max-width:none!important}}';
  document.head.appendChild(s);}
 const plN=v=>(+v||0).toLocaleString('en-US');
+/* the Leaderboard window (main menu button): the same board as in a public room */
+function lbOpen(){try{audio();}catch(e){}plCss();let el=document.getElementById('lbw');
+  if(!el){el=document.createElement('div');el.id='lbw';el.className='modal';el.innerHTML='<div class="card" id="lbwc" style="width:min(760px,94vw);max-height:88vh;overflow:auto"><div class="pl"><div class="pl-hd"><div><div class="pl-t">Leaderboard</div><div class="pl-sub">Public room matches</div></div><button id="lbx" type="button">Close</button></div><div id="lbwb"></div></div></div>';document.body.appendChild(el);
+    el.addEventListener('click',e=>{if(e.target===el||e.target.id=='lbx')el.classList.remove('on');});}
+  if(!(SRV.ws&&SRV.ws.readyState<=1))srvConnect(null);SRV.lb=null;SRV.lbReq=0;lbRender();el.classList.add('on');
+  let n=0;const iv=setInterval(()=>{n++;if(!el.classList.contains('on')||SRV.lb||n>40){clearInterval(iv);if(!SRV.lb&&n>40){const b=document.getElementById('lbwb');if(b)b.innerHTML='<div class="pl-sec">Could not reach the server. Try again in a moment.</div>';}return;}
+    if(SRV.ws&&SRV.ws.readyState==1&&!SRV.lbReq){SRV.lbReq=1;srvSend({ctl:'lb'});}},250);}
+function lbRender(){const b=document.getElementById('lbwb'),el=document.getElementById('lbw');if(!b||!el)return;b.innerHTML=SRV.lb?plBoard():'<div class="pl-sec">Loading the leaderboard...</div>';}
+/* the weekly winners' aura (layer 0, under the imp) and the all-time record holders' mini crown (layer 1, over the head) */
+function lbName(p){if(!p||!p.human)return null;if(!ONM.active&&p.i===0&&typeof SRV!=='undefined'&&SRV.acct)return SRV.acct.name;return ONM.active?NAMES[p.i]:null;}
+function lbFx(p,layer,x,y){const L=typeof SRV!=='undefined'&&SRV.lb;if(!L){if(typeof SRV!=='undefined'&&SRV.acct&&SRV.ws&&SRV.ws.readyState==1&&!SRV.lbAuto){SRV.lbAuto=1;srvSend({ctl:'lb'});}return;}
+  const n=lbName(p);if(!n)return;const t=performance.now()/1000;
+  if(layer==0&&(L.aura||[]).includes(n)){g.save();const r=24+Math.sin(t*3)*2.5,gr=g.createRadialGradient(x,y+6,4,x,y+6,r);gr.addColorStop(0,'rgba(255,215,90,.55)');gr.addColorStop(.6,'rgba(255,190,40,.22)');gr.addColorStop(1,'rgba(255,170,20,0)');g.fillStyle=gr;g.beginPath();g.ellipse(x,y+6,r,r*.8,0,0,7);g.fill();
+    for(let k=0;k<4;k++){const a=t*1.6+k*1.57,sx=x+Math.cos(a)*18,sy=y+2+Math.sin(a)*9-((t*20+k*7)%14);g.fillStyle='rgba(255,240,160,'+(.5+.4*Math.sin(t*5+k))+')';g.fillRect(sx-1,sy-1,2.5,2.5);}g.restore();}
+  if(layer==1&&(L.crown||[]).includes(n)){g.save();const cx=x,cy=y-24+Math.sin(t*2)*1;g.shadowColor='#ffd23f';g.shadowBlur=6;g.fillStyle='#ffd23f';g.strokeStyle='#8a5a08';g.lineWidth=1;g.beginPath();g.moveTo(cx-7,cy+4);g.lineTo(cx-7,cy-2);g.lineTo(cx-3.5,cy+1);g.lineTo(cx,cy-4);g.lineTo(cx+3.5,cy+1);g.lineTo(cx+7,cy-2);g.lineTo(cx+7,cy+4);g.closePath();g.fill();g.stroke();g.shadowBlur=0;g.fillStyle='#e0303a';g.fillRect(cx-1,cy,2,2);g.restore();}}
 function plBoard(){const L=SRV.lb;if(!L){if(!SRV.lbReq){SRV.lbReq=1;srvSend({ctl:'lb'});}return '<div class="pl-sec">Loading the weekly leaderboard...</div>';}
   const md=['&#129351;','&#129352;','&#129353;','4','5'],me=SRV.acct?SRV.acct.name:null;
-  const list=(arr,unit)=>{let s='';for(let i=0;i<5;i++){const e=arr[i];s+='<div class="pl-r'+(i==0&&e?' first':'')+(e&&e.n==me?' me':'')+'"><span class="rk">'+md[i]+'</span><span class="nm">'+(e?srvEsc(e.n)+(e.n==me?' <small>(you)</small>':''):'<span style="opacity:.35">&mdash;</span>')+'</span><b>'+(e?plN(e.v)+unit:'')+'</b></div>';}return s;};
+  const bt=b=>'<span class="pl-bt'+(b=='k'?' k':'')+'" title="Biome of that match">'+(b=='k'?'Kingdom':'Caves')+'</span>';
+  const list=(arr,unit)=>{let s='';for(let i=0;i<5;i++){const e=arr[i];s+='<div class="pl-r'+(i==0&&e?' first':'')+(e&&e.n==me?' me':'')+'"><span class="rk">'+md[i]+'</span><span class="nm">'+(e?srvEsc(e.n):'<span style="opacity:.35">&mdash;</span>')+'</span>'+(e?bt(e.b):'')+'<b>'+(e?plN(e.v)+unit:'')+'</b></div>';}return s;};
   let h='<div class="pl-sec pl-lbh"><div>Resets Sunday night at midnight<br>(Edmonton time). Winners are paid then.</div><div class="pl-lbcd lbcd"></div></div>';
   h+='<div class="pl-lb"><div class="pl-sec"><div class="pl-h">&#128176; Most gold extracted <small>in one match</small></div><div class="pl-prize">1st place wins '+plN(L.prize&&L.prize.gold)+' gold</div>'+list(L.gold||[],' gold')+'</div>'+
     '<div class="pl-sec"><div class="pl-h">&#9876;&#65039; Most imp kills <small>in one match</small></div><div class="pl-prize">1st place wins '+plN(L.prize&&L.prize.xp)+' XP</div>'+list(L.kills||[],' kills')+'</div></div>';
-  const la=L.last;if(la&&(la.gold||la.kills))h+='<div class="pl-sec pl-last"><b style="color:#ffd27a">Last week\'s winners:</b> '+(la.gold?'&#128176; '+srvEsc(la.gold.n)+' ('+plN(la.gold.v)+' gold)':'')+(la.gold&&la.kills?' &middot; ':'')+(la.kills?'&#9876;&#65039; '+srvEsc(la.kills.n)+' ('+plN(la.kills.v)+' kills)':'')+'</div>';
+  const la=L.last;if(la&&(la.gold||la.kills))h+='<div class="pl-sec pl-last"><b style="color:#ffd27a">Last week\'s winners</b> <small class="pl-note">(their imps wear a golden aura until the next winners)</small><br>'+(la.gold?'&#128176; '+srvEsc(la.gold.n)+' &middot; '+plN(la.gold.v)+' gold '+bt(la.gold.b)+' <span class="pl-won">won '+plN(la.gold.won||(L.prize&&L.prize.gold))+' gold</span>':'')+(la.gold&&la.kills?'<br>':'')+(la.kills?'&#9876;&#65039; '+srvEsc(la.kills.n)+' &middot; '+plN(la.kills.v)+' kills '+bt(la.kills.b)+' <span class="pl-won">won '+plN(la.kills.won||(L.prize&&L.prize.xp))+' XP</span>':'')+'</div>';
+  {const A=L.all||{},one=(e,unit)=>'<div class="pl-r first"><span class="rk">&#128081;</span><span class="nm">'+(e?srvEsc(e.n):'<span style="opacity:.35">&mdash;</span>')+'</span>'+(e?bt(e.b):'')+'<b>'+(e?plN(e.v)+unit:'')+'</b></div>';
+    h+='<div class="pl-sec"><div class="pl-h">&#128081; All-time records <small>(the holder wears a mini crown)</small></div><div class="pl-lb"><div><div class="pl-prize">Most gold extracted in one match</div>'+one(A.gold,' gold')+'</div><div><div class="pl-prize">Most imp kills in one match</div>'+one(A.kills,' kills')+'</div></div></div>';}
   return h+'<div class="pl-note">Only public room matches count. Each player is listed once, with their best match this week. Only imp kills count.</div>';}
 function pubLobbyHtml(lob){plCss();const busy=ONM.active||lob.busy,tab=SRV.ltab=='lb'?'lb':'room',mine=lob.players.find(q=>q.cid==SRV.id)||{};
   let h='<div class="pl"><div class="pl-hd"><div><div class="pl-t">Public room</div><div class="pl-sub">'+lob.players.length+' / 8 players</div></div>'+(busy?'<div class="pl-run">'+(ONM.active?'Match running':'Match running &middot; you play in the next one')+'</div>':'<div class="pl-cd autocd"></div>')+'</div>';
@@ -7205,7 +7254,7 @@ if(DED){(function(){
       if(m.t=='pz'){paused=!!m.v&&!G.over;return true;}
       if(m.t=='quit'){paused=false;if(!G.over){G.over=true;setTimeout(()=>{try{clrHold();}catch(e){}cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';dedReset();},200);}return true;}}
     return _fg.apply(this,arguments);};}
-  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted&&!p.paidE){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);const ip=G&&G.ps[p.slot];res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},inv0:p.inv0,xp:rw?rw.xp|0:0,kills:ip?ip.ik|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
+  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted&&!p.paidE){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);const ip=G&&G.ps[p.slot];res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},inv0:p.inv0,bio:G&&G.kz?'k':'c',xp:rw?rw.xp|0:0,kills:ip?ip.ik|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
 })();}
 
 /* ======== § EARLY PAY (2026-12-15): a signed-in player is paid the moment their own match is over, not only when the whole match ends.
@@ -7221,7 +7270,7 @@ function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.over)return;
     const pen=down?Math.floor(Math.max(0,p.cash|0)/2):0,earn=quit?0:Math.max(0,Math.round((p.cash|0)-pen)),xpe=quit?0:(p.xpe|0);
     const inv=Object.assign({},S.inv[q.slot]||{}),lost=fd&&p.sel?Object.values(p.sel).filter(Boolean):[];
     for(const k in p.carry||{})inv[k]=Math.max(0,(inv[k]||0)-p.carry[k]+(lost.indexOf(k)>=0?0:(p.ammo[k]||0)));
-    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,inv0:q.inv0,xp:xpe,kills:quit?0:p.ik|0}]});}catch(e){}}}
+    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,inv0:q.inv0,bio:G.kz?'k':'c',xp:xpe,kills:quit?0:p.ik|0}]});}catch(e){}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{dedEarlyPay();}catch(e){}};}
 /* ======== § GHOST JOINERS (2026-12-15): a player who joins a room while a match is running plays as a GHOST until that match ends.
    The ghost is theirs to steer (twice as fast as an ordinary ghost), flies through walls, and spooks and slows any imp it touches, like the
@@ -8595,7 +8644,7 @@ function mpFind(){try{audio();}catch(e){}
     ok=true;
     cb.textContent='Campaign';
     const cg=document.createElement('button');cg.id='cgb';cg.textContent='Start Game';cg.onclick=()=>mpFind();
-    const jg=document.createElement('button');jg.id='jgb';jg.textContent='Private Lobby';jg.onclick=()=>mpQuick('private');
+    const jg=document.createElement('button');jg.id='jgb';jg.textContent='Leaderboard';jg.onclick=()=>lbOpen();
     bar.append(cb,cg,jg);
     go.innerHTML='Single Player';on.textContent='Multiplayer (all options)';{const pm=$('phmore');if(pm)pm.prepend(go,on);}msg.id='msg';msg.id='msg';const st=document.createElement('div');st.id='mstat';bar.before(st);st.appendChild(msg);msg.style.cssText='font-size:inherit;max-width:none;margin:0';
     if(msg.textContent.indexOf('Hoard Treasure')==0)msg.textContent='';

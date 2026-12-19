@@ -189,7 +189,7 @@ function onHost(ws, code) {
           const id = room.accts.get(r.cid); if (!id) continue;
           const p = A.applyResult(id, r.earn, r.inv, r.xp, r.inv0); LOG('room', room.code, 'paid account', id, r.earn, p.abuy ? 'auto-buy ' + p.abuy.n + ' for ' + p.abuy.c : '');
           toHost(room, r.cid, 2, JSON.stringify({ prof: r.cid, p })); /* the next match in this room starts from the account as it is now */
-          if (room.pub && !room.camp && !room.solo) try { if (W.record(id, A.nameOf(id), r.earn, r.kills)) { lbDirty = true; LOG('room', room.code, 'weekly board: account', id, 'gold', r.earn | 0, 'kills', r.kills | 0); } } catch (e) { LOG('weekly error', e.message); }
+          if (room.pub && !room.camp && !room.solo) try { if (W.record(id, A.nameOf(id), r.earn, r.kills, r.bio)) { lbDirty = true; LOG('room', room.code, 'weekly board: account', id, 'gold', r.earn | 0, 'kills', r.kills | 0); } } catch (e) { LOG('weekly error', e.message); }
           const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p });
         }
       } catch (e) { LOG('host ctl error', e.message); } return;
