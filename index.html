@@ -2721,9 +2721,11 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.i
   return true;}
 /* the guard: baked 3D sheets made from a Meshy model (guard/walk: 16 facings x 8 steps + standing frame at 128 px; attack: 8 facings x 8 frames at 160 px;
    death: 8 x 8 at 192 px; the same pixels per model unit in all three, so only the cell grows). Drawn instead of the code-drawn guard once decoded. */
-var GRDS={walk:{u:'guard/walk.webp',S:128,ND:16},atk:{u:'guard/attack.webp',S:160,ND:8},die:{u:'guard/death.webp',S:192,ND:8},D:90,fb:.845,st:.6},GRDT=null;
-function grdLoad(){for(const k of['walk','atk','die']){const c=GRDS[k];if(c.img)continue;c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,c.u);}}
-function grdSpr(m,fl){const W=GRDS.walk;if(!W.img)grdLoad();if(!W.ok)return false;
+/* every converted kingdom enemy: kind -> its folder and size (D = drawn size of a 128 px cell, fb = feet line, st = ground per step cycle) */
+function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
+var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6)},GRDS=H3D.grd,GRDT=null;
+function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,c.u);}}
+function grdSpr(m,fl){const GRDS=H3D[m.k];if(!GRDS)return false;const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
   const i=G.mons?G.mons.indexOf(m):-1;let st=i>=0?NMS[i]:null;if(!st||st.k!=m.k){st={k:m.k};if(i>=0)NMS[i]=st;}
   const rx=m.rx===undefined?m.x:m.rx,ry=m.ry===undefined?m.y:m.ry,dx=rx-(st.slx===undefined?rx:st.slx),dy=ry-(st.sly===undefined?ry:st.sly);st.slx=rx;st.sly=ry;const d=Math.hypot(dx,dy);
   if(d>.0008&&d<2){st.sfx=dx/d;st.sfy=dy/d;st.dph=(st.dph||0)+d/GRDS.st;st.mvT=performance.now();}
@@ -2731,7 +2733,7 @@ function grdSpr(m,fl){const W=GRDS.walk;if(!W.img)grdLoad();if(!W.ok)return fals
   if(busy||fx===undefined){const ax=m.lfx!==undefined?m.lfx:(m.fx||0),ay=m.lfy!==undefined?m.lfy:(m.fy||0);if(ax||ay){fx=ax;fy=ay;}else if(fx===undefined){fx=0;fy=1;}}
   let c=W,f;
   if(!m.alive){c=GRDS.die;if(!c.ok)return false;const dd=Math.max(0,m.dead||0);f=Math.max(0,Math.min(7,Math.floor((.6-dd)/.35*8)));if(dd<.25)g.globalAlpha=dd/.25;else g.globalAlpha=1;}/* falls over in 0.35 s, then fades */
-  else if(m.wu>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.min(4,Math.floor((1-m.wu/KHUM.grd.wu)*5));}
+  else if(m.wu>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.min(4,Math.floor((1-m.wu/KHUM[m.k].wu)*5));}
   else if(m.sw2>0&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((1-m.sw2/.3)*3));}
   else{const moving=performance.now()-(st.mvT||0)<160;f=moving?Math.floor((((st.dph%1)+1)%1)*8)%8:8;}
   const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=GRDS.D*S/128,fb=.5+(GRDS.fb-.5)*128/S,x=-D/2,y=12-fb*D;
@@ -5152,9 +5154,9 @@ function kDrawHums(list){const tm=performance.now()/1000,me=G.ps[0];
       if(t){g.save();g.strokeStyle='rgba(255,60,40,'+(.25+.5*(1-m.aim/D.wu))+')';g.lineWidth=2;g.setLineDash([6,6]);g.beginPath();g.moveTo(cx,by-10);g.lineTo((t.rx===undefined?t.x:t.rx)*T+20,(t.ry===undefined?t.y:t.ry)*T+20);g.stroke();g.setLineDash([]);g.restore();}}
     g.save();g.globalAlpha=al;g.translate(cx,by);const sc=m.k=='shf'?1.55:m.k=='wdn'?3:1;if(sc!=1)g.scale(sc,sc);
     {const k=m.wu>0?1-m.wu/D.wu:0;if(k>.5&&Math.floor(performance.now()/90)%2){g.fillStyle='rgba(255,60,40,.25)';g.beginPath();g.arc(0,-8,18,0,7);g.fill();}}
-    {const fl2=m.fl>0,sw2=walk?Math.sin(m._ph*2.2):0;const B=SPBIG[m.k]?SPW.hb:SPW.h;if(!(m.k=='grd'&&grdSpr(m,fl2)))sprC(m,'h'+m.k+(fl2?'f':''),()=>kHuman(m,fl2,sw2),B[0],B[1],B[2],B[3]);}g.restore();
+    {const fl2=m.fl>0,sw2=walk?Math.sin(m._ph*2.2):0;const B=SPBIG[m.k]?SPW.hb:SPW.h;if(!(H3D[m.k]&&grdSpr(m,fl2)))sprC(m,'h'+m.k+(fl2?'f':''),()=>kHuman(m,fl2,sw2),B[0],B[1],B[2],B[3]);}g.restore();
     if(m.alive&&m.sleep){g.save();g.fillStyle='rgba(220,230,255,.85)';g.font='bold 13px sans-serif';g.textAlign='center';const zz=(tm*.8+m.t)%1;g.globalAlpha=1-zz;g.fillText('z',cx+10+zz*6,by-34-zz*14);g.restore();}
-    if(m.alive&&!D.boss&&m.hp<m.max)npcBar(cx,by-(D.bar||(D.boss?(m.k=='wdn'?136:72):42)),m.hp,m.max,D.boss?60:28,D.boss?'#d0883a':'#d9534f');}
+    if(m.alive&&!D.boss&&m.hp<m.max)npcBar(cx,by-(D.bar||(H3D[m.k]?52:D.boss?(m.k=='wdn'?136:72):42)),m.hp,m.max,D.boss?60:28,D.boss?'#d0883a':'#d9534f');}
   for(const a of G.karw||[]){if(!vs(Math.round(a.x),Math.round(a.y)))continue;g.save();g.translate(a.x*T+20,a.y*T+12);g.rotate(Math.atan2(a.vy,a.vx));
     g.strokeStyle='#6b4a2a';g.lineWidth=2;g.beginPath();g.moveTo(-11,0);g.lineTo(8,0);g.stroke();g.fillStyle='#cfd4dc';g.beginPath();g.moveTo(8,-3);g.lineTo(13,0);g.lineTo(8,3);g.fill();g.fillStyle='#f0ece0';g.fillRect(-12,-3,4,2);g.fillRect(-12,1,4,2);g.restore();}
   if(G.knet){G.knet=G.knet.filter(q=>(q.t-=1/60)>0);for(const q of G.knet){g.save();g.strokeStyle='rgba(235,235,255,.8)';g.lineWidth=2;g.setLineDash([3,3]);g.beginPath();g.moveTo(q.ax*T+20,q.ay*T+10);g.lineTo(q.bx*T+20,q.by*T+20);g.stroke();g.restore();}}}
