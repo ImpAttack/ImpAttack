@@ -6631,29 +6631,48 @@ KLV[1008]={name:'Smugglers\' Hollow',wake:5,
     if(!c.vault&&G.kgate.every(q=>q.open)){c.vault=1;evBanner('THE VAULT IS OPEN!','All three gates are up.','#ffd23f');}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
+/* crate rooms: a layout of '#' fence, '$' crate, '.' plate; crates here cannot be broken or reset, so one bad push can trap a crate for good */
+const SOKA=['#########','#    #  #','# $ $ # #','## #   .#','#  .    #','##$     #','##    . #','#########'],
+  SOKB=['##########','# #   # ##','#. .#  $ #','#     #  #','#  $  $$ #','#       ##','#.  .   ##','##########'];
+function sokPlace(M,L,ox,oy,g,crates,plates){for(let y=0;y<L.length;y++)for(let x=0;x<L[y].length;x++){const c=L[y][x],X=ox+x,Y=oy+y;if(c=='#')k1Set(M,X,Y,1);else{cSet(M,X,Y,0);if(c=='$')crates.push([X,Y]);if(c=='.')plates.push({x:X,y:Y,g});}}}
+/* squares a crate can still be pushed to a plate from (pull outward from every plate); a crate anywhere else is stuck */
+function sokLive(box,plates,walls){const live=new Set(),st=[];for(const q of plates){live.add(q.x+','+q.y);st.push([q.x,q.y]);}
+  const wl=(x,y)=>x<box[0]||y<box[1]||x>box[2]||y>box[3]||G.grid[y][x]===1||walls.has(x+','+y);
+  while(st.length){const[x,y]=st.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=[x+dx,y+dy],n2=[x+2*dx,y+2*dy];if(wl(...n)||wl(...n2)||live.has(n[0]+','+n[1]))continue;live.add(n[0]+','+n[1]);st.push(n);}}return live;}
+{const _h=hit;hit=function(a,b,dmg,p,own){if(G&&G.kcrateHard&&own!==1&&kCrateAt(a,b))return;return _h.apply(this,arguments);};}
+{const _cf=campFail;campFail=function(){const st=G&&G.sStuck;const r=_cf.apply(this,arguments);if(st){const c=cwEl.querySelector('.card');if(c){c.querySelector('h2').textContent='STUCK!';c.querySelector('p').textContent='That crate can never reach a plate now. Crates can only be pushed, never pulled. Think a few moves ahead and try again!';}}return r;};}
+
 KLV[1013]={name:'The Silk Garden',wake:5,
-  intro:['13-SECRET: THE SILK GARDEN','The hidden passage leads up into a walled garden where an imp farms silkworms. Spiders have barred her fields shut! Help her, and she will make it worth your while. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  intro:['13-SECRET: THE SILK GARDEN','The hidden passage leads up into a walled garden where an imp farms silkworms. Spiders have shut her silk sheds with crate locks! These are real puzzles: crates can only be pushed, never pulled, and one careless push can trap a crate for good. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
   open:[['you','Sunlight! And... is that a vegetable patch? With SILK on it?'],['sn0','Yoo-hoo! You there! Could you lend an old farmer a hand?']],
-  steps:[['TANSY\'S FARM','Talk to Tansy.'],['THE WEB GATE','Stop a boulder on BOTH plates by the east fence. Roll them east along the rows.'],['THE CRATE LOCK','Push both crates onto their plates.'],['THE SILK GARDEN','Open the chest in the garden.']],
-  adv:[(p,c)=>c.tansy,(p,c)=>c.gG,(p,c)=>c.gS],
-  b(){const M=kMap(40,21,'o'),r=cRng(1013*7919+5);kRectK(M,1,1,38,1,0);kRectK(M,1,19,38,19,0);kRectK(M,1,1,1,19,0);kRectK(M,38,1,38,19,0);
-    kRectK(M,19,2,19,18,1);kRectK(M,32,2,32,18,1);
-    for(const y of[4,9,13])for(let x=8;x<=14;x++)if(x%3)cSet(M,x,y,2);
-    for(const[x,y]of[[23,5],[29,5],[22,15],[30,16]])cSet(M,x,y,2);
-    const p=cImp(3,10,1,0,KK('boulder',10));
-    const gates=[{x:19,y:10,g:'G',c:'A'},{x:32,y:10,g:'S',c:'B'}];
-    const mons=[cMon('spi',12,6,{sleep:1}),cMon('spi',15,15,{sleep:1}),cMon('spi',26,4,{sleep:1}),cMon('spi',28,15,{sleep:1}),cMon('bee',24,10,{sleep:1})];
-    kStart(1013,M,p,{tr:[],bank:1,mons,dist:[{x:2,y:12,k:'supply',o:p}]},{gates,plates:[{x:18,y:6,g:'A'},{x:18,y:16,g:'A'},{x:24,y:12,g:'B'},{x:28,y:8,g:'B'}]});
-    kPushCrates([[24,9],[28,11]]);
+  steps:[['TANSY\'S FARM','Talk to Tansy.'],['THE FIRST SHED','Push all 3 crates onto the 3 plates. A crate pushed into a corner is stuck for good!'],['THE BIG SHED','Push all 4 crates onto the 4 plates.'],['THE SILK GARDEN','Open the chest in the garden.']],
+  adv:[(p,c)=>c.tansy,(p,c)=>c.gA,(p,c)=>c.gB],
+  b(){const M=kMap(40,21,'o');kRectK(M,1,1,38,1,0);kRectK(M,1,19,38,19,0);kRectK(M,1,1,1,19,0);kRectK(M,38,1,38,19,0);
+    const crates=[],plates=[];sokPlace(M,SOKA,10,6,'A',crates,plates);sokPlace(M,SOKB,22,6,'B',crates,plates);
+    kRectK(M,33,2,33,18,1);
+    for(const[x,y]of[[5,4],[7,15],[14,3],[16,16],[27,3],[28,16],[20,4],[20,16]])cSet(M,x,y,2);
+    const p=cImp(3,10,1,0,SKIT);
+    const gates=[{x:10,y:10,g:'DA',c:'A'},{x:18,y:10,g:'XA',c:'A',bars:1},{x:22,y:9,g:'DB',c:'B'},{x:31,y:9,g:'XB',c:'B',bars:1},{x:33,y:10,g:'G',c:'C',bars:1}];
+    const mons=[cMon('spi',6,16,{sleep:1}),cMon('spi',15,17,{sleep:1}),cMon('spi',20,3,{sleep:1}),cMon('spi',27,17,{sleep:1}),cMon('bee',36,5,{sleep:1})];
+    kStart(1013,M,p,{tr:[],bank:1,mons,dist:[{x:2,y:12,k:'heal',o:p}]},{gates,plates});
+    kOpenGates('DA');kOpenGates('DB');kPushCrates(crates);G.kcrateHard=1;
+    const dw=new Set(['10,10','22,9']);G.sokA={box:[10,6,18,13],live:sokLive([10,6,18,13],plates.filter(q=>q.g=='A'),dw)};G.sokB={box:[22,6,31,13],live:sokLive([22,6,31,13],plates.filter(q=>q.g=='B'),dw)};
     G.kdec.push({k:'chest',x:36,y:10,on:()=>{G.cp.sdone=1;}});G.kdec.push({k:'hut',x:34,y:3,w:3,h:2});
-    G.sglow=[];for(let k=0;k<10;k++)G.sglow.push({x:33.5+Math.random()*4,y:12+Math.random()*5,p:Math.random()*6});
-    sNpcSet([{x:4,y:8,ch:2,nm:'Tansy',col:'#ffb0e0',lines:['Spiders! Nasty, greedy spiders have barred my fields and trapped my silkworms!','The web gate opens when BOTH plates by the east fence are held down. A boulder rolls until it hits something...','...so roll one east along the row: the fence stops it right on the plate.','Get my silkworms back and I\'ll give you my late husband\'s Mole Boots. He dug like a champion in those.'],on:(q,c)=>{c.tansy=1;}},
-      {x:21,y:4,ch:0,nm:'Dob',col:'#ffd27a',lines:['I\'m Dob, Tansy\'s helper. Crates move one tile when you walk into them.','Line yourself up behind a crate and push it onto the plate. If you get one stuck, dig it out and it comes back!']},
-      {x:35,y:14,ch:7,nm:'Silkworm Sid',col:'#e9b0ff',lines:['Munch munch... oh! You saved us!','Tansy left the boots in that chest for you. Munch.']}]);},
+    G.sglow=[];for(let k=0;k<10;k++)G.sglow.push({x:34.5+Math.random()*3,y:12+Math.random()*5,p:Math.random()*6});
+    sNpcSet([{x:4,y:8,ch:2,nm:'Tansy',col:'#ffb0e0',lines:['Spiders! Nasty, greedy spiders have locked my silk sheds with their crate puzzles!','Every crate in a shed must sit on a plate. Then the back door opens.','But careful, dearie: you can only PUSH a crate. Shove one into a corner, or flat against a wall with no plate, and it is stuck for good.','Get my silkworms back and I\'ll give you my late husband\'s Mole Boots. He dug like a champion in those.'],on:(q,c)=>{c.tansy=1;}},
+      {x:8,y:12,ch:0,nm:'Dob',col:'#ffd27a',lines:['I tried the first shed. I pushed one crate. ONE. Stuck forever.','The door shuts behind you once you\'re in. Look at the whole shed before your first push!']},
+      {x:20,y:11,ch:3,nm:'Bramble',col:'#9fd8ff',lines:['You beat the first shed? Nobody beats the first shed!','The big shed has four crates. Plan the last crate first: it has the least room to move.']},
+      {x:36,y:14,ch:7,nm:'Silkworm Sid',col:'#e9b0ff',lines:['Munch munch... oh! You saved us!','Tansy left the boots in that chest for you. Munch.']}]);},
   logic(p,c){sNpcTick(p,c);
+    const inA=p.x>10&&p.x<18&&p.y>6&&p.y<13,inB=p.x>22&&p.x<31&&p.y>6&&p.y<13;
+    if(inA&&!c.shutA){c.shutA=1;const q=G.kgate.find(g=>g.g=='DA');if(q)kGateSet(q,false);cLive('you','The door slammed shut behind me! Better think this through...',2.8);}
+    if(inB&&!c.shutB){c.shutB=1;const q=G.kgate.find(g=>g.g=='DB');if(q)kGateSet(q,false);}
     const pa=G.plates.filter(q=>q.g=='A'),pb=G.plates.filter(q=>q.g=='B');
-    if(!c.gG&&pa.every(plateOn)){c.gG=1;kOpenGates('G');note(19,10,'The web gate opens!','#4fc3f7');cLive('you','Both plates! On to the next field.',2.2);}
-    if(!c.gS&&pb.every(plateOn)){c.gS=1;kOpenGates('S');evBanner('THE GARDEN IS OPEN!','The silkworms are free.','#ffd23f');}
+    if(!c.gA&&pa.every(plateOn)){c.gA=1;kOpenGates('XA');note(18,10,'The shed door opens!','#4fc3f7');cLive('you','Three for three! On to the next shed.',2.2);}
+    if(!c.gB&&pb.every(plateOn)){c.gB=1;kOpenGates('XB');kOpenGates('G');evBanner('THE SHEDS ARE OPEN!','The silkworms are free, and so is the way to the garden.','#ffd23f');}
+    /* a crate on a square it can never be pushed back from (and not on a plate) traps you: the level is lost */
+    if(!c.stuck){for(const d of G.kdec){if(d.k!='crate'||d.gone)continue;const sk=d.x>=22?G.sokB:G.sokA;if((sk==G.sokA&&c.gA)||(sk==G.sokB&&c.gB))continue;if(!sk.live.has(d.x+','+d.y)){c.stuck=1.4;G.sStuck=1;note(d.x,d.y,'STUCK!','#ff5a4a');cLive('you','Oh no... that crate can never move to a plate now.',2.6);break;}}}
+    else{c.stuck-=1/60;if(c.stuck<=0&&!G.over){campFail();return 1;}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 for(const n in SECL){const lv=1000+(+n),L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
 
