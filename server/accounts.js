@@ -208,7 +208,9 @@ function setLook(id, m) {
   saveProfile(id, n); return { p: n };
 }
 /* the Equipment tab's slots: one item worn in each, two rings. Points already in more than one (from before the slots) stay until the player swaps. */
-const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['spiked_knuckles'], boots: ['lava_boots', 'mole_boots'], rings: ['ring_mending'] };
+const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['spiked_knuckles', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets'], boots: ['lava_boots', 'mole_boots', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots'], rings: ['ring_mending', 'ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair'] };
+/* gear shown in Equipment that a future level unlocks: no points can go into it yet */
+const FUTURE_GEAR = new Set(['ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots']);
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
   const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) - spentOf(p);
@@ -223,6 +225,7 @@ function alloc(id, ty, k, d) {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
     if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
+    if (d > 0 && FUTURE_GEAR.has(k)) return { err: (t.n || k) + ' is locked: a future level unlocks it.' };
     if (d > 0) { if (avail < (FREE1.has(k) && !cur ? 0 : pcost(k))) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if (cur == 1) delete p.inv[k]; else p.inv[k] = cur - 1; }
