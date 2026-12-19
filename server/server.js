@@ -183,6 +183,7 @@ function onHost(ws, code) {
       try {
         const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
         if (c.lag) LOG('room', room.code, 'SLOW engine: frames average', c.lag.avg, 'ms, worst', c.lag.max, 'ms');
+        if (c.err) LOG('room', room.code, 'ENGINE ERROR', String(c.err).slice(0, 400));
         if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); }
         if (c.campres && room.camp) { const r = c.campres, id = room.accts.get(r.cid); if (id) { const p = A.applyCamp(id, room.camp, r); LOG('room', room.code, 'campaign level', room.camp, r.won ? 'won' : 'lost', 'account', id, 'paid', r.paid | 0); const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p }); } }
         if (Array.isArray(c.result)) for (const r of c.result) { // match finished: pay the accounts
@@ -209,6 +210,7 @@ function onClient(ws) {
     if (txt.charCodeAt(2) === 99 && txt.startsWith('{"ctl"') || !ws.room) { // control message (game messages start with {"t")
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
       if (!m || typeof m.ctl !== 'string') return;
+      if (m.ctl === 'cerr') { if ((ws.cerrN = (ws.cerrN || 0) + 1) <= 12) LOG(ws.room ? 'room ' + ws.room.code : 'lobby', 'player', ws.acct ? ws.acct.id : '-', 'CLIENT ERROR', String(m.b || '').slice(0, 20), String(m.m || '').slice(0, 300)); return; }
       if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); else if (ws.acct && /^(buy|sell|buylw|look|lair|alloc|orgup)$/.test(m.ctl)) { if (ws.room.busy) ctl(ws, { ctl: 'shoperr', msg: 'A match is running. You can shop and change your loadout when it ends.', prof: A.profile(ws.acct.id) }); else try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } } return; }
       if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
       try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;

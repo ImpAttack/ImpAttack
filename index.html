@@ -3857,6 +3857,10 @@ function pzRender(){const tb=(k,l)=>'<button data-pz="'+k+'" class="pztab'+(pzTa
 /* after a key is rebound (or the rebind is cancelled) while paused, redraw the Controls tab */
 {const _bk=bindKey;bindKey=function(e){const was=optEl.classList.contains('on'),r=_bk.apply(this,arguments);if(paused&&pzEl.classList.contains('on')){if(!was)optEl.classList.remove('on');pzRender();}return r;};}
 var ERRN=0;
+/* errors players' pages used to swallow (match updates that failed to apply, a stalled match) go to the server log, a few per match */
+var OERR={n:0,seen:{}};function onErrRep(e,where){try{const msg=(e&&e.stack?String(e.stack).split('\n').slice(0,3).join(' | '):String(e&&e.message||e)).slice(0,300),k=where+msg.slice(0,80);
+  try{console.error('online',where,e);}catch(x){}if(OERR.seen[k]||OERR.n>=12)return;OERR.seen[k]=1;OERR.n++;if(typeof SRV!='undefined'&&SRV.ws)srvSend({ctl:'cerr',m:where+': '+msg,b:typeof ONBUILD!='undefined'?ONBUILD:''});}catch(x){}}
+function stallBar(on){try{let b=document.getElementById('stallb');if(!on){if(b)b.remove();return;}if(b)return;b=document.createElement('div');b.id='stallb';b.style.cssText='position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:99;background:rgba(20,8,4,.88);color:#ffd27a;font:bold 14px sans-serif;padding:6px 14px;border:1px solid #c8672a;border-radius:8px;pointer-events:none';b.textContent='Waiting for the server\u2026 the match stopped updating';document.body.appendChild(b);}catch(e){}}
 function errBanner(e){try{console.error(e);ERRN++;let b=document.getElementById('errb');if(!b){b=document.createElement('div');b.id='errb';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#7a1010;color:#fff;font:12px sans-serif;padding:4px 8px;text-align:center;pointer-events:none';document.body.appendChild(b);}b.textContent='Game error (the game keeps running): '+String(e&&e.message||e).slice(0,140)+' @'+String((e&&e.stack||'').split('\n')[1]||'').trim().slice(-60);clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),8000);}catch(x){}}
 /* A late frame (slow machine, or the server's headless match engine) is split into steps of at most .05s, so game time keeps pace with real time instead of slowing down. A frame on time is one step, as before. Capped at .25s so a long stall cannot freeze the page. */
 function loop(t){requestAnimationFrame(loop);let ft=Math.min(.25,Math.max(0,(t-last)/1000||0));last=t;
@@ -8487,7 +8491,7 @@ function onmFromGuest(p,m){
   return false;}
 /* ---------- friend: start, receive, send controls ---------- */
 function onmGuestStart(m){
-  const r=m.ros;softCancel();ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.inp=null;ONM.endSent=0;audio();
+  const r=m.ros;softCancel();ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.inp=null;ONM.endSent=0;ONM.lastS=0;ONM.stall=0;stallBar(0);audio();
   ONM.kbak=KEYS[1];for(let i=1;i<8;i++)KEYS[i]=onFake(i);
   const L=[FLOORPALS,SLABPALS,ASHPALS][r.fs],R0=Math.random;if(L)Math.random=()=>(r.fp+.5)/L.length;try{setFloor(r.fs);}finally{Math.random=R0;}
   W=r.W;H=r.H;lwApply(r.lw);
@@ -8520,6 +8524,8 @@ function onmVec(){const k=KEYS[0];let ix=(down[k.r]?1:0)-(down[k.l]?1:0),iy=(dow
 function onmGuestTick(dt){
   const hp=ONL.peers[0];
   if(!G){return;}
+  /* no world update for 6 s while the match runs: say so on screen and in the server log, instead of a silent frozen world */
+  {const nw=performance.now();if(!ONM.lastS)ONM.lastS=nw;const gap=nw-ONM.lastS;if(!G.over&&gap>6000){if(!ONM.stall){ONM.stall=1;onErrRep('no world update for 6 s (last q '+(ONM.kq.time||0)+', role '+ONL.role+')','stall');}stallBar(1);}else if(ONM.stall&&gap<1000){ONM.stall=0;stallBar(0);onErrRep('world updates came back','stall');}}
   {const k=1-Math.exp(-Math.min(dt,.05)*20);for(const p of G.ps)if(p&&p._tx!==undefined&&p.rx!==undefined){p.rx+=(p._tx-p.rx)*k;p.ry+=(p._ty-p.ry)*k;}}
   /* footsteps are made here from the smoothed movement (same stride rule as offline), not played from the host's step events: those arrive in bursts that follow the host's frame rate and sounded fast and uneven */
   for(const p of G.ps){if(!p||!p.alive||p.ug||p.rx===undefined)continue;const d=Math.hypot(p.rx-(p._sx===undefined?p.rx:p._sx),p.ry-(p._sy===undefined?p.ry:p._sy));p._sx=p.rx;p._sy=p.ry;
@@ -8538,12 +8544,14 @@ function onmEnd(){
   if(ONM.host){oSendAll({t:'bye'},true);try{const b=JSON.parse(ONM.bak);for(const k of['inv','sel','lo','lc','cap','lw','flSel','w']){const cur=S[k],bk=b[k];if(Array.isArray(bk)){const o=bk.slice();if(Array.isArray(cur)&&cur[0]!==undefined)o[0]=cur[0];S[k]=o;}else if(Array.isArray(cur))S[k]=[cur[0]];}S.fog=b.fog;S.ch=b.ch;S.colr=b.colr;}catch(e){}}
   else{const hp=ONL.peers[0];if(hp)oSend(hp,{t:'quit'},true);G=null;}
   try{KEYS[1]=ONM.kbak;KEYS.length=2;}catch(e){}
-  ONM.active=ONM.host=ONM.guest=false;ONM.camSet=0;ONV=[];ONM.sent={};ONM.fx=[];
+  ONM.active=ONM.host=ONM.guest=false;ONM.camSet=0;ONM.stall=0;stallBar(0);ONV=[];ONM.sent={};ONM.fx=[];
   for(const k of Object.keys(down))if(/^N\d/.test(k))delete down[k];
   if(was){try{save();}catch(e){}}}
 /* ---------- hooks into the base game ---------- */
 (function(){
-  const _u=update;update=function(dt){if(ONM.guest){try{onmGuestTick(dt);}catch(e){errBanner(e);}return;}_u(dt);if(ONM.host){try{onmHostTick(dt);}catch(e){errBanner(e);}}};
+  const _u=update;update=function(dt){if(ONM.guest){try{onmGuestTick(dt);}catch(e){errBanner(e);}return;}
+    /* finally: an error in one step of the match used to skip sending the update, every frame, so every player's world froze for good while their own imp still moved (their page predicts it) */
+    try{_u(dt);}finally{if(ONM.host){try{onmHostTick(dt);}catch(e){errBanner(e);}}}};
   const _sv=save;ONM.save=_sv;save=function(){if(ONM.active)return;return _sv.apply(this,arguments);};
   const _sm=showMenu;showMenu=function(m){try{onmEnd();}catch(e){}return _sm.apply(this,arguments);};
   const _sr=showResults;showResults=function(rs,m){if(ONM.host&&!ONM.endSent){ONM.endSent=1;let ow=[];try{ow=JSON.parse(ONM.bak).w||[];}catch(e){}for(const p of ONL.peers){if(p.slot==null||p.st!='open')continue;const sl=p.slot;oSend(p,{t:'end',rs,m,earn:Math.round((S.w[sl]||0)-(ow[sl]||0)),inv:S.inv[sl]||{}},true);}}return _sr.call(this,rs,m);};
@@ -8554,7 +8562,7 @@ function onmEnd(){
   setInterval(()=>{try{if((ONL.role=='guest'||ONL.role=='srv')&&!ONM.active){const p=ONL.peers[0];if(p&&p.st=='open')oSend(p,{t:'hello',prof:onmProf()},true);}}catch(e){}},4000);
   const _ol=ONL.onmsg;ONL.onmsg=function(p,m){
     if(m.t=='start'&&(ONL.role=='guest'||ONL.role=='srv')){onmGuestStart(m);return;}
-    if(m.t=='s'&&ONM.guest){onmApply(m);return;}
+    if(m.t=='s'&&ONM.guest){ONM.lastS=performance.now();try{onmApply(m);}catch(e){onErrRep(e,'apply');}return;}
     if(m.t=='end'&&ONM.guest){if(!ONM.applied&&typeof m.earn=='number'){ONM.applied=1;if(ONL.role=='srv'&&SRV.acct){}else try{S.w[0]=Math.max(0,(S.w[0]||0)+m.earn);if(m.inv&&typeof m.inv=='object')S.inv[0]=m.inv;ONM.save();}catch(e){}}try{_sr(m.rs,m.m);}catch(e){}return;}
     if(m.t=='bye'&&ONM.guest){showMenuSoft('The host ended the match.');return;}
     if(ONL.role=='host'&&onmFromGuest(p,m))return;
@@ -8579,7 +8587,7 @@ function srvConnect(first){
   const ch={readyState:'open',send:d=>{try{if(ws.readyState==1)ws.send(d);}catch(e){}}};peer.u=ch;peer.r=ch;ONL.peers=[peer];
   let opened=false;
   ws.onopen=()=>{opened=true;const t=srvTok();if(t)ws.send(JSON.stringify({ctl:'resume',token:t}));else SRV.busy=0;if(first)ws.send(JSON.stringify(first));ws.send(JSON.stringify({ctl:'list'}));onlRender();};
-  ws.onmessage=e=>{if(typeof e.data!='string'){onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(()=>{});return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
+  ws.onmessage=e=>{if(typeof e.data!='string'){onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(x=>onErrRep(x,'msg'));return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
   ws.onerror=()=>{if(!opened)SRV.err='Could not reach the server. Check your internet, or try again later.';};
   ws.onclose=()=>{if(SRV.ws!==ws)return;SRV.ws=null;SRV.busy=0;peer.st='closed';
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
@@ -8792,6 +8800,8 @@ function dedCamp(p){
   oSend(p,{t:'start',me:0,ros},true);
   onmSnap(true,[p]);dedCtl({busy:true});dedLob();}
 function dedCtl(o){if(dedSend)dedSend(0,JSON.stringify(o),3);}
+{const _eb=errBanner,seen={};let n=0;errBanner=function(e){const r=_eb.apply(this,arguments);try{const st=(e&&e.stack?String(e.stack).split('\n').slice(0,4).join(' | '):String(e&&e.message||e)).replace(/\?[^\s:)]*/g,'').slice(0,400)/* no page address query: it holds the engine's key */,k=st.slice(0,120),t=performance.now();
+  if(n<20&&(!seen[k]||t-seen[k]>30000)){seen[k]=t;n++;dedCtl({err:st});}}catch(x){}return r;};}
 function dedReset(){
   clearInterval(resTimer);resTimer=null;resEl.classList.remove('on');
   G=null;ONM.active=ONM.host=false;ONM.sent={};ONM.fx=[];ONV=[];ONL.peers=ONL.peers.filter(p=>p.st=='open');for(const p of ONL.peers)p.slot=null;
