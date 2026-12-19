@@ -6624,12 +6624,25 @@ function sLeverPull(l){const now=performance.now();if(now-(l.t||0)<450)return;l.
   else{c.lstep=0;c.lmiss=(c.lmiss|0)+1;for(const q of G.klev)q.on=0;note(l.x,l.y,'WRONG! The levers snap back.','#ff5a4a');try{sfx('stone',l.x,l.y,true);}catch(e){}
     const n=cTwSpawn('rat',l.x,l.y+2,2);if(n)cLive('you',['Ugh, wrong! Back to the first pull. And... rats.','Wrong again. Think about ALL the clues.','Hmm. Which clue did I get wrong?'][(c.lmiss-1)%3],2.6);}}
 {const _kl=kLever;kLever=function(l){if(G&&G.lseq)return sLeverPull(l);return _kl.apply(this,arguments);};}
-function drawSec8(){if(!G.lseq)return;const t=performance.now()/1000,c=G.cp,st=c.vault?SLSEQ.length:(c.lstep|0);
+/* a smugglers' note: a parchment scroll with a wax seal; unread ones glow and show a "!" */
+function sScroll(cx,cy,t,read){g.save();g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(cx,cy+15,14,4,0,0,7);g.fill();
+  if(!read){g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(cx,cy,2,cx,cy,26);gg.addColorStop(0,'rgba(255,233,168,'+(.45+.2*Math.sin(t*3)).toFixed(2)+')');gg.addColorStop(1,'rgba(255,200,90,0)');g.fillStyle=gg;g.beginPath();g.arc(cx,cy,26,0,7);g.fill();g.globalCompositeOperation='source-over';}
+  g.translate(cx,cy);g.scale(1.3,1.3);g.rotate(-.12);g.fillStyle=read?'#cdbb8e':'#f3e6bf';g.strokeStyle='#7a5a2a';g.lineWidth=1.5;g.beginPath();g.moveTo(-13,-10);g.lineTo(13,-10);g.lineTo(13,10);g.lineTo(-13,10);g.closePath();g.fill();g.stroke();
+  g.fillStyle=read?'#b8a374':'#e4d3a2';g.beginPath();g.ellipse(-13,0,3.5,10.5,0,0,7);g.fill();g.stroke();g.beginPath();g.ellipse(13,0,3.5,10.5,0,0,7);g.fill();g.stroke();
+  g.fillStyle='#6a4a22';for(const[w,y]of[[18,-5],[20,-1],[14,3]])g.fillRect(-9,y,w,1.6);g.fillStyle='#b2242a';g.beginPath();g.arc(6,6,3.6,0,7);g.fill();g.fillStyle='#e05a5a';g.beginPath();g.arc(5,5,1.3,0,7);g.fill();
+  g.rotate(.12);if(!read){g.fillStyle='#ffd23f';g.strokeStyle='#000';g.lineWidth=3;g.font='bold 18px sans-serif';g.textAlign='center';g.strokeText('!',0,-17+Math.sin(t*4)*2);g.fillText('!',0,-17+Math.sin(t*4)*2);}g.restore();}
+/* Nib's cage: an iron cage with spiked bars; its door swings open once he is free */
+function sCage(x,y,open,t){const X=x*T,Y=y*T;g.save();g.fillStyle='rgba(0,0,0,.3)';g.fillRect(X+2,Y+T-6,T-4,6);
+  g.strokeStyle='#5b616b';g.fillStyle='#3a3f47';g.fillRect(X+1,Y-6,T-2,5);g.fillRect(X+1,Y+T-5,T-2,5);
+  g.lineWidth=3;g.strokeStyle='#8a929c';const bars=open?[0,1]:[0,1,2,3,4];for(const k of bars){const bx=X+4+k*8;g.beginPath();g.moveTo(bx,Y-3);g.lineTo(bx,Y+T-3);g.stroke();g.fillStyle='#c9ced6';g.beginPath();g.moveTo(bx-3,Y-6);g.lineTo(bx,Y-13);g.lineTo(bx+3,Y-6);g.closePath();g.fill();}
+  if(open){g.strokeStyle='#8a929c';for(let k=0;k<3;k++){g.beginPath();g.moveTo(X+T+2+k*5,Y);g.lineTo(X+T+4+k*5,Y+T-6);g.stroke();}}
+  else{g.fillStyle='#d8b23a';g.fillRect(X+T/2-4,Y+T/2-2,8,7);g.strokeStyle='#d8b23a';g.lineWidth=2;g.beginPath();g.arc(X+T/2,Y+T/2-2,3,Math.PI,0);g.stroke();}g.restore();}
+function drawSec8(){if(!G.lseq)return;{const cg=G.kdec.find(d=>d.k=='cage');if(cg&&vs(cg.x,cg.y))sCage(cg.x,cg.y,!!cg.free,performance.now()/1000);}const t=performance.now()/1000,c=G.cp,st=c.vault?SLSEQ.length:(c.lstep|0);
   for(let i=0;i<SLSEQ.length;i++){const x=24+i,y=10;if(!vs(x,y))continue;const cx=x*T+20,cy=y*T+30;g.save();g.fillStyle='#2b2b30';g.beginPath();g.arc(cx,cy,7,0,7);g.fill();
     if(i<st){g.globalCompositeOperation='lighter';g.fillStyle='#ffd23f';g.beginPath();g.arc(cx,cy,5,0,7);g.fill();g.fillStyle='rgba(255,210,63,.3)';g.beginPath();g.arc(cx,cy,12,0,7);g.fill();}else{g.fillStyle='#55524a';g.beginPath();g.arc(cx,cy,4,0,7);g.fill();}g.restore();}
   for(const q of G.snotes||[]){if(q.hide||!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+22;const cov=sNoteHid(q);g.save();
     if(cov){if(q.under=='crate'&&kCrateAt(q.x,q.y)){g.fillStyle='#e9dcb0';g.beginPath();g.moveTo(cx+12,cy+14);g.lineTo(cx+19,cy+12);g.lineTo(cx+17,cy+19);g.closePath();g.fill();}}
-    else{g.rotate(0);g.fillStyle=q.got?'#bfb08a':'#f0e4bc';g.fillRect(cx-9,cy-7,18,13);g.fillStyle='#8a6a3a';g.fillRect(cx-7,cy-4,12,1.4);g.fillRect(cx-7,cy-1,14,1.4);g.fillRect(cx-7,cy+2,9,1.4);if(!q.got){g.globalAlpha=.4+.3*Math.sin(t*3);g.strokeStyle='#ffe9a8';g.lineWidth=2;g.strokeRect(cx-11,cy-9,22,17);}}
+    else sScroll(cx,cy-2+(q.got?0:Math.sin(t*2.5+q.x)*2),t,q.got);
     g.restore();}}
 {const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1008)drawSec8();}catch(e){}};}
 
@@ -6652,14 +6665,14 @@ KLV[1008]={name:'Smugglers\' Hollow',wake:5,
     G.snotes=[{x:26,y:4,txt:'Six pulls open the vault. Never the same lever twice in a row.'},
       {x:14,y:16,under:'crate',txt:'The fifth pull: the lever farthest to the right.'},
       {x:21,y:19,rk:[21,18],txt:'The last pull is the one lever not pulled before it.'}];
-    G.kdec.push({k:'cage',x:21,y:4,inside:1});G.kdec.push({k:'chest',x:33,y:12,on:()=>{G.cp.sdone=1;}});G.scapt=capt;CSPK.boss=['CAPTAIN RATSNITCH','#c084fc'];G.tw={cracks:[],nests:[],boss:capt};
+    G.kdec.push({k:'cage',x:21,y:4,inside:0});G.kdec.push({k:'chest',x:33,y:12,on:()=>{G.cp.sdone=1;}});G.scapt=capt;CSPK.boss=['CAPTAIN RATSNITCH','#c084fc'];G.tw={cracks:[],nests:[],boss:capt};
     sNpcSet([{x:7,y:9,ch:4,nm:'Old Fen',col:'#9fd8ff',stayLast:1,lines:['The Captain\'s gang took over my fishing hole. Smugglers! Rats!','They grabbed young Nib too, and locked him in a cage by the north wall.','Their vault has a nasty lever lock. I only ever heard one bit of it...','All I ever heard was this: the FIRST pull is the MIDDLE lever. The smugglers scribbled the rest on notes and hid them.'],on:(q,c)=>{c.fen=1;}},
-      {x:21,y:4,ch:1,nm:'Nib',col:'#ffd27a',hide:1,lines:['Help! Get me out of here!']},
+      {x:21,y:4,ch:1,nm:'Nib',col:'#ffd27a',lines:['Help! HELP! Get me out of here!','The Captain has the key to this cage. Beat him and bring it here!']},
       {x:33,y:10,ch:7,nm:'Mossy',col:'#9be07a',lines:['You opened the vault! I\'ve been hiding in here for DAYS.','The smugglers\' best loot is in that chest: a suit of Iron Hide armour. Take it!']}]);},
   logic(p,c){sNpcTick(p,c);sNoteTick(p);const cg=G.kdec.find(d=>d.k=='cage'),nib=G.snpc[1];
     if(G.scapt&&!c.capSeen&&G.scapt.alive&&Math.max(Math.abs(p.x-G.scapt.x),Math.abs(p.y-G.scapt.y))<=6){c.capSeen=1;G.scapt.sleep=0;cLive('boss','Who let THIS one in?! Get \'em, lads!',2.8);}
     if(G.scapt&&!G.scapt.alive&&!c.kdrop){c.kdrop=1;const x=G.scapt.x,y=G.scapt.y;G.kdec.push({k:'key',x,y,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}G.snotes.push({x:q.x,y:q.y,txt:'Lever 1 gets pulled twice: on the 2nd pull and the 4th.'});}});evBanner('CAPTAIN RATSNITCH IS BEATEN!','He dropped a key, and a crumpled note.','#c084fc');}
-    if(!c.freed&&cg&&Math.max(Math.abs(p.x-cg.x),Math.abs(p.y-cg.y))<=1){if(c.kkey){c.freed=1;cg.free=1;nib.hide=0;nib.y=cg.y+1;nib.x=cg.x+1;nib.stayLast=1;sNpcSay(nib,['Free! FREE! Thank you!','I heard the Captain counting while he pulled the levers...','He always muttered the same thing: the THIRD pull is one more than the first!']);note(cg.x,cg.y,'Nib is free!','#7dffa8');}else if(!c.nolk){c.nolk=1;cLive('sn1','It\'s locked! The Captain has the key!',2.6);}}
+    if(!c.freed&&cg&&Math.max(Math.abs(p.x-cg.x),Math.abs(p.y-cg.y))<=1){if(c.kkey){c.freed=1;cg.free=1;nib.y=cg.y+1;nib.x=cg.x;nib.stayLast=1;sNpcSay(nib,['Free! FREE! Thank you!','I heard the Captain counting while he pulled the levers...','He always muttered the same thing: the THIRD pull is one more than the first!']);note(cg.x,cg.y,'Nib is free!','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
 /* crate rooms: a layout of '#' fence, '$' crate, '.' plate; crates here cannot be broken or reset, so one bad push can trap a crate for good */
