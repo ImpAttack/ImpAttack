@@ -3483,9 +3483,15 @@ function torchUpdate(dt){if(!G||G.over)return;if(G.kz){G.torches=G.torches||[];r
       if(o.length){const[dx,dy]=o[Math.floor(Math.random()*o.length)];torchAdd(x+dx,y+dy,x,y,3,false);}}
     G.tsnap[y][x]=now;}
   G.torches=G.torches.filter(t=>(G.grid[t.wy][t.wx]===2||G.grid[t.wy][t.wx]===3)&&G.grid[t.oy][t.ox]===0);}
+/* baked 3D props (Meshy models rendered at the game camera, props/) and a looping 16-frame flame sheet */
+var PRI={};function prI(n){let i=PRI[n];if(!i){i=PRI[n]=new Image();i.src='props/'+n+'.webp';}return i.complete&&i.naturalWidth?i:null;}
+function flameAt(x,y,w,h,tm,ph){const im=prI('flame');if(!im)return;g.drawImage(im,(((tm*15+ph*7)|0)%16)*48,0,48,64,x-w/2,y-h,w,h);}
 function drawTorches(x0,x1,y0,y1){if(!G.torches)return;const tm=performance.now()/1000;
+  const TF=prI('torch'),TR=prI('torchr'),TL=prI('torchl'),FL=prI('flame');
   for(const t of G.torches){if(t.wx<x0-1||t.wx>x1||t.wy<y0-1||t.wy>y1||!vs(t.ox,t.oy))continue;
     const dx=t.ox-t.wx,dy=t.oy-t.wy,cx=t.wx*T+20+dx*14,cy=t.wy*T+20+dy*14,fl=.5+.5*Math.sin(tm*9+t.ph)*Math.sin(tm*5.3+t.ph*2),a=Math.min(1,(tm-t.born)*1.5);
+    if(TF&&TR&&TL&&FL){const im=dx>0?TR:dx<0?TL:TF,hx=dx>0?.81:dx<0?.186:.585,s=.28,w=im.width*s,h=im.height*s,X=cx+dx*3-hx*w,Y=cy-8;
+      g.save();g.globalAlpha=a;g.drawImage(im,X,Y,w,h);flameAt(cx+dx*3,Y+4,15,20+2*fl,tm,t.ph);g.restore();continue;}
     g.save();g.globalAlpha=a;g.translate(cx,cy);g.scale(1.7,1.7);sprC(t,'t',()=>{const cx=0,cy=0;
     g.fillStyle='#4a2f14';g.fillRect(cx-1.5,cy-1,3,10);g.fillStyle='#8a8f9a';g.fillRect(cx-3,cy-3,6,3);
     g.fillStyle='rgba(255,120,30,'+(.85).toFixed(2)+')';g.beginPath();g.moveTo(cx-4,cy-3);g.quadraticCurveTo(cx-5,cy-10-3*fl,cx,cy-15-4*fl);g.quadraticCurveTo(cx+5,cy-10-3*fl,cx+4,cy-3);g.closePath();g.fill();
@@ -5176,6 +5182,9 @@ function kTree(cx,cy,s,h){g.save();g.translate(cx,cy);g.scale(s,s);ell(2,14,16,6
   const cs=['#14381a','#1f4d22','#2d6a2c','#3d8436'];for(let i=0;i<4;i++){g.fillStyle=cs[i];const o=i*2.2;g.beginPath();g.arc(-7+o*.6,-6-o,11-i*1.6,0,7);g.arc(7-o*.4,-7-o,10-i*1.6,0,7);g.arc(0,-14-o,11-i*1.8,0,7);g.fill();}
   if(h%4==0){g.fillStyle='#c8203a';for(const[a,b]of[[-6,-12],[5,-16],[2,-6]]){g.beginPath();g.arc(a,b,1.8,0,7);g.fill();}}g.restore();}
 function kFire(f,tm){const cx=f.x*T+20,cy=f.y*T+26,fl=.5+.5*Math.sin(tm*9+f.x*3)*Math.sin(tm*5.3+f.y);
+  {const im=prI(f.k=='braz'?'brazier':'campfire');if(im&&prI('flame')){const br=f.k=='braz',w=br?34:44,h=im.height*w/im.width,by=br?cy-7.5:cy-1;
+    ell(cx,cy+(br?8:3),br?13:18,br?5:7,'rgba(0,0,0,.35)');g.drawImage(im,cx-w/2,cy+10-h,w,h);flameAt(cx,by+2,br?22:28,(br?29:37)+3*fl,tm,f.x*.37+f.y*.61);
+    for(let k=0;k<3;k++){const ph=(tm*.9+k/3+f.x*.13)%1;g.fillStyle='rgba(255,200,90,'+(1-ph).toFixed(2)+')';g.fillRect(cx+Math.sin(ph*9+k*2)*6,by-(br?24:30)-ph*26,2,2);}return;}}
   if(f.k=='braz'){ell(cx,cy+8,13,5,'rgba(0,0,0,.35)');g.fillStyle='#2b2b30';g.beginPath();g.moveTo(cx-13,cy-8);g.lineTo(cx+13,cy-8);g.lineTo(cx+8,cy+1);g.lineTo(cx-8,cy+1);g.closePath();g.fill();g.fillRect(cx-2,cy+1,4,7);g.fillRect(cx-8,cy+7,16,3);g.fillStyle='#5a5f6a';g.fillRect(cx-13,cy-9,26,2.5);}
   else{ell(cx,cy+2,16,7,'rgba(0,0,0,.35)');for(let k=0;k<8;k++){const a=k/8*6.28;ell(cx+Math.cos(a)*13,cy+Math.sin(a)*6,3.6,2.8,k%2?'#7a756e':'#5f5a54');}
     g.save();g.translate(cx,cy);g.rotate(.5);g.fillStyle='#5a3b22';g.fillRect(-11,-2.5,22,5);g.rotate(-1);g.fillStyle='#4a2f1a';g.fillRect(-11,-2.5,22,5);g.restore();}
