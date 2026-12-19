@@ -404,7 +404,7 @@ const WEAPONS=[
  {k:'frenzy',t:'buff',n:'Frenzy',c:120,d:'Charge 3 tiles in a straight line, smashing any dirt or stone in your way. Carry at most 5. 4 second cooldown.'},
  {k:'burrow',t:'buff',n:'Burrow',c:200,d:'Dig underground and move freely for 5 seconds, then press again to surface on open floor. Your two holes become a teleport link anyone can use, as long as they are at least 4 tiles apart (closer ones fill back in). Stay under too long and you are sent back and the hole fills. Not usable while carrying a heart. Carry at most 1.'}];
 WEAPONS.push(
- {k:'dragon_breath',t:'main',n:'Dragon Breath',c:250,d:'Roar a cone of fire: 1 tile ahead, then 3 wide, 4 tiles deep. Burns anyone in it for 30 and scorches blocks for 30. Each lane stops at its first block. 4 second cooldown.'},
+ {k:'dragon_breath',t:'main',n:'Dragon Breath',c:250,d:'Roar a cone of fire: 1 tile ahead, then 3 wide, 4 tiles deep. Burns anyone in it for 20, and they keep burning for 1 damage a second for 5 seconds. Scorches blocks for 30. Each lane stops at its first block. 4 second cooldown.'},
  {k:'chicken',t:'main',n:'Chicken',c:300,d:'A bolt of range 8 that turns the first imp it hits into a chicken for 6 seconds: 10% faster than normal, but unable to dig, drop bombs or use weapons. Any other imp can stomp it dead by running onto it. Carry at most 1. 8 second cooldown.'},
  {k:'disease',t:'main',n:'Disease',c:280,d:'Throw a vial that rolls forward at the speed of a Boulder and shatters on the first block, imp or bomb into a 1 tile poison cloud (15 per tick for 3 seconds, like the Poison Gas Trap). An imp it hits directly also catches Disease: 5 damage a second for 8 seconds, passed on to any imp next to it. 6 second cooldown.'},
  {k:'spider_web',t:'sec',n:'Spider Web',c:160,d:'Spin webs on your tile and the 2 tiles behind you (3 in a row). The first enemy to walk into each one is stuck for 3 seconds. They last 30 seconds. 2 second cooldown.'},
@@ -2008,7 +2008,7 @@ function kill(p,by){ghostSpawn(p);dieSfx(p);p.alive=false;p.cr=0;p.chk=p.spd=p.p
   {const bv=p.bag||0;p.bag=0;if(bv>0){(G.chests=G.chests||[]).push({x:p.x,y:p.y,v:bv,o:p});chestSfx(p.x,p.y);note(p.x,p.y,'Chest dropped! $'+bv,'#ffd23f');}}if(p.hearts.length)heartSfx(1,p.x,p.y);p.hearts=[];if(by&&by!==p){by.cash+=150;by.ks=(by.ks||0)+1;by.ik=(by.ik||0)+1;xpAdd(by,25);}
   if(p.rl>0){p.rt=[5,10][2-p.rl];p.rl--;}else p.rt=0;
   if(G.lairs[p.i]){p.x=G.lairs[p.i].x;p.y=G.lairs[p.i].y;}}
-function respawn(p){p.rt=0;p.dig=0;p.ug=null;p.dash=null;p.alive=true;p.hp=100;p.inv=2;p.sh=0;p.cd=0;respSfx(p);}
+function respawn(p){p.burnT=0;p.rt=0;p.dig=0;p.ug=null;p.dash=null;p.alive=true;p.hp=100;p.inv=2;p.sh=0;p.cd=0;respSfx(p);}
 var OOB=5;/* tiles of out-of-bounds the camera may show past each map edge, so the HUD does not cover play near the edges */
 function follow(snap){
   const f=listener();
@@ -2074,11 +2074,13 @@ function update(dt){
       if(G.grid[b][a]===0&&!bombAt(a,b)&&!G.prj.some(r=>r.x==a&&r.y==b)&&!G.ps.some(q=>q.alive&&!q.ug&&q!==p&&q.x==a&&q.y==b)&&(!(p.dash.dx&&p.dash.dy)||diagOK(p.x,p.y,p.dash.dx,p.dash.dy))){creep(p);p.x=a;p.y=b;p.mt=performance.now()/1000;stepSfx(p,G.water[b][a]);if(--p.dash.n<=0){p.dash=null;p.cd=.1;}}
       else{p.dash=null;p.cd=.1;}}}
     if(p.ug){p.ug.t-=dt;if(p.ug.t<=0)burrowFail(p);}
+    /* Dragon Breath burn: 1 damage a second while it lasts */
+    if(p.burnT>0&&!p.ug){p.burnT-=dt;p.burnAc=(p.burnAc||0)+dt;if(p.burnAc>=1){p.burnAc-=1;p.hp-=1;note(p.x,p.y,'-1 Burn','#ff8a3a');if(p.hp<=0){p.burnT=0;kill(p,p.burnO);continue;}}}
     let f=null;for(const q of G.fl)if(q.x==p.x&&q.y==p.y&&(!f||(q.d||40)>(f.d||40)))f=q;
     if(f&&f.nv&&lbTry(p))f=null;
     if(f&&p.inv<=0&&!p.ug&&(!G.water[p.y][p.x]||f.c==='rgba(110,210,80,.6)')){
       if(p.sh>0){p.sh--;p.inv=1;}
-      else{p.hp-=(f.d||40)*(p.prt>0?.5:1);p.inv=.8;if(p.hp>0)hurtSfx(p);if(p.hp<=0){kill(p,f.o);continue;}}}
+      else{p.hp-=(f.d||40)*(p.prt>0?.5:1);p.inv=.8;if(f.br){p.burnT=5;p.burnAc=0;p.burnO=f.o;}if(p.hp>0)hurtSfx(p);if(p.hp<=0){kill(p,f.o);continue;}}}
     if(p.wsk&&!(p.wsk.x==p.x&&p.wsk.y==p.y))p.wsk=null;
     if(p.armH&&!armOn(p))p.armH=0;
     for(const q of G.dist)if(q.o===p&&q.x==p.x&&q.y==p.y&&!p.ug){
@@ -2528,7 +2530,8 @@ function monUpdate(dt){if(!G.mons)return;
     if(!m.alive){if(m.dead>0)m.dead-=dt;continue;}
     /* asleep: a blast on its tile wakes it, and it takes the damage below like any awake creature */if(m.sleep){const sx=Math.round(m.x),sy=Math.round(m.y);if(G.fl.some(f=>f.x==sx&&f.y==sy&&!f.nv)){m.sleep=0;if(G.kz&&KHUM[m.k])try{kAlert(m);}catch(e){}}else continue;}
     /* flame damage */
-    if(m.inv>0)m.inv-=dt;else if(m.k!='mol'||m.st=='up'){let f=null;const fx=Math.round(m.k=='bat'?m.fz2||m.x:m.x),fy=Math.round(m.k=='bat'?m.fz3||m.y:m.y);for(const q of G.fl)if(q.x==m.x&&q.y==m.y&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){m.inv=.4;monHurt(m,f.d||40,f.o);if(!m.alive)continue;}}
+    if(m.burnT>0&&m.alive){m.burnT-=dt;m.burnAc=(m.burnAc||0)+dt;if(m.burnAc>=1){m.burnAc-=1;monHurt(m,1,m.burnO);if(!m.alive)continue;}}
+    if(m.inv>0)m.inv-=dt;else if(m.k!='mol'||m.st=='up'){let f=null;const fx=Math.round(m.k=='bat'?m.fz2||m.x:m.x),fy=Math.round(m.k=='bat'?m.fz3||m.y:m.y);for(const q of G.fl)if(q.x==m.x&&q.y==m.y&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){m.inv=.4;if(f.br){m.burnT=5;m.burnAc=0;m.burnO=f.o;m.inv=.6;}monHurt(m,f.d||40,f.o);if(!m.alive)continue;}}
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
@@ -3173,7 +3176,7 @@ function breath(p){if(!p.fx&&!p.fy)return false;const px=-p.fy,py=p.fx;
     if(c===undefined||c===1||c===4)break;
     if(c>=2){hit(x,y,30,p);break;}
     if(G.water[y][x])continue;
-    G.fl.push({x,y,t:.55,o:p,d:30,c:'#ff6a1f'});}
+    G.fl.push({x,y,t:.55,o:p,d:20,br:1,c:'#ff6a1f'});}
   sfx('fire',p.x,p.y,true);return true;}
 function hexChicken(p){const r=ray(p,8);boltFx(p,r.cells,'rgba(255,226,110,.3)','#ffe27a');
   if(r.hitP){const v=r.hitP;v.chk=6;v.dash=null;v.tp=0;note(v.x,v.y,'Cluck!','#ffe27a');sfx('cluck',v.x,v.y,true);}else if(r.cells.length)sfx('cluck',p.x,p.y,true);
