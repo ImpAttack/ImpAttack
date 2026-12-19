@@ -50,7 +50,10 @@ const CAMP_ONLINE_MAX = 50; /* levels playable online (Dirt Caves 1-25, the King
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} });
 /* secret levels: found through a hidden exit in their parent level (sf), cleared once for an unlock (sd). Keep in step with SECL in index.html.
    They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
-const SEC_P = { 3: 'fp', 8: 'ring_mending', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles' }, SEC_GEAR = { ring_mending: 8, mole_boots: 13, spiked_knuckles: 23 }, SEC_W = { dragon_breath: 18 };
+const SEC_P = { 3: 'fp', 8: 'iron_hide', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles' }, SEC_GEAR = { iron_hide: 8, ring_mending: 28, mole_boots: 13, spiked_knuckles: 23 }, SEC_W = { dragon_breath: 18 };
+/* secret gear is yours once its secret level is cleared (or unlocked before). Iron Hide was free before 2026-12-19: older accounts, and anyone with points in it, keep it */
+const secGearOwn = (p, k) => !!((p.sunl && p.sunl[k]) || (SEC_P[SEC_GEAR[k]] === k && p.camp && p.camp.sd && p.camp.sd[SEC_GEAR[k]]) || (k == 'iron_hide' && (!p.newc || (p.inv && p.inv.iron_hide > 0))));
+const secGearMsg = k => SEC_P[SEC_GEAR[k]] === k ? 'find and beat ' + SEC_GEAR[k] + '-Secret.' : 'a secret level coming soon unlocks it.';
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
 const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
 const CUNL_C = { Swoop: 15, Skrrt: 30, Panzer: 60, Galvic: 75, Grudge: 90, Glutt: 100, Sett: 125 };
@@ -116,7 +119,7 @@ function clean(p) {
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
   o.og = int(p.og, 0, 3, 0); /* Haunting Organ range upgrades */
-  o.sunl = {}; for (const k of Object.values(SEC_P)) if (p.sunl && p.sunl[k]) o.sunl[k] = 1; /* gear unlocked by clearing a secret level */
+  o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W)]) if (p.sunl && p.sunl[k]) o.sunl[k] = 1; /* gear unlocked by clearing a secret level */
   o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
   return o;
 }
@@ -215,7 +218,7 @@ function alloc(id, ty, k, d) {
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if ((p.inv[k] || 0) > cur) return { err: 'You hold more of it than that. Use some first.' }; if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
-    if (d > 0 && SEC_GEAR[k] && !(p.sunl && p.sunl[k])) return { err: (t.n || k) + ' is locked: find and beat ' + SEC_GEAR[k] + '-Secret.' };
+    if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
     if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
     if (d > 0) { if (avail < (FREE1.has(k) && !cur ? 0 : pcost(k))) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
