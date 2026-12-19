@@ -34,7 +34,7 @@ const FREEPTS = 3; /* free points for accounts made before 2026-12-15 (fp missin
 const LVMAX = 100, xpCum = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2);
 const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; return L; };
 const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
-const UNLOCK_COST = 500, UNLOCK_K = { lightning_strike: 10000 }, unlockCost = k => UNLOCK_K[k] || UNLOCK_COST; /* keep in step with UNLOCKK in index.html */
+const UNLOCK_COST = 500, UNLOCK_K = { lightning_strike: 10000, bone_spear: 25000, blood_pact: 25000 }, unlockCost = k => UNLOCK_K[k] || UNLOCK_COST; /* keep in step with UNLOCKK in index.html */
 const PCOST = { backspin: 2, lava_boots: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
 const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
@@ -108,6 +108,7 @@ function clean(p) {
   const ls = p.lw && p.lw.sel; o.lw = { own, sel: ls == 'slate' || own[ls] ? ls : 'slate' };
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
+  o.og = int(p.og, 0, 3, 0); /* Haunting Organ range upgrades */
   o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
   return o;
 }
@@ -192,6 +193,8 @@ function setLook(id, m) {
   const n = clean(Object.assign({}, p, { lo, lc, ab, sel: lo[lc], ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
   saveProfile(id, n); return { p: n };
 }
+/* the Equipment tab's slots: one item worn in each, two rings. Points already in more than one (from before the slots) stay until the player swaps. */
+const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['backspin', 'bomb'], boots: ['fat_leg', 'lava_boots'], rings: [] };
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
   const avail = levelOf(p.xp) - 1 + p.fp - spentOf(p);
@@ -204,10 +207,17 @@ function alloc(id, ty, k, d) {
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if ((p.inv[k] || 0) > cur) return { err: 'You hold more of it than that. Use some first.' }; if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
-    if (d > 0) { if (avail < pcost(k)) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' }; p.inv[k] = cur + 1; }
+    if (d > 0) { if (avail < pcost(k)) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
+      { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if (cur == 1) delete p.inv[k]; else p.inv[k] = cur - 1; }
   } else return { err: 'Unknown action.' };
   saveProfile(id, p); return { p };
+}
+/* Haunting Organ: each upgrade reaches 1 more tile past the lair walls, 3 at most; $20,000, then double each time */
+function orgUp(id) {
+  const p = profile(id), lv = p.og | 0; if (lv >= 3) return { err: 'The Haunting Organ already reaches as far as it can.' };
+  const c = 20000 * Math.pow(2, lv); if (p.w < c) return { err: 'The next Haunting Organ upgrade costs $' + c + '.' };
+  p.w -= c; p.og = lv + 1; saveProfile(id, p); return { p };
 }
 function lairPut(id, cell, k) {
   if (!cellOk(cell)) return { err: 'That tile is not part of your lair.' };
@@ -216,6 +226,7 @@ function lairPut(id, cell, k) {
   const t = LAIR.get(k); if (!t) return { err: 'Unknown trap.' }; if (cur === k) return { err: 'It is already there.' };
   let rm = null, extra = 0; if (t.ward) for (const c in lay) if (c !== cell && LAIR.get(lay[c]).ward) { rm = c; extra = cost(lay[c]); }
   if (k === 'armoury' && Object.keys(lay).some(c => c !== cell && lay[c] === 'armoury')) return { err: 'Only one Armoury fits in a lair.' };
+  if (k === 'organ' && Object.keys(lay).some(c => c !== cell && lay[c] === 'organ')) return { err: 'Only one Haunting Organ fits in a lair.' };
   const nT = Object.values(lay).filter(v => LAIR.get(v).kind == 'trap').length, wasT = cur && LAIR.get(cur).kind == 'trap';
   if (t.kind == 'trap' && !wasT && nT >= 4) return { err: 'A lair holds at most 4 traps.' };
   const refund = cur ? cost(cur) : 0; if (p.w + refund + extra < t.c) return { err: 'Not enough money.' };
@@ -260,4 +271,4 @@ function grantPrize(id, gold, xp) {
 }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
