@@ -3544,7 +3544,7 @@ function evUpdate(dt){if(!G||G.over||(G.camp&&!G.cev))return;
   if(G.evb){G.evb.t-=dt;if(G.evb.t<=0)G.evb=null;}
   gasUpdate(dt);
   if(G.lv.length&&!G.lvEnd){G.lvChk=(G.lvChk||0)-dt;if(G.lvChk<=0){G.lvChk=1;lavaTrapCheck();}}
-  for(const k of['lava','wsp'])if(G.spT[k]>=0){G.spT[k]-=dt;if(G.spT[k]<=0){spreadSp(k);G.spT[k]+=(k=='lava'&&G.camp==23)?1:2;}}
+  for(const k of['lava','wsp'])if(G.spT[k]>=0){G.spT[k]-=dt;if(G.spT[k]<=0){spreadSp(k);G.spT[k]+=(k=='lava'&&G.camp==23)?.5:2;}}
   for(const p of G.ps){if(p.lbT>0){p.lbT-=dt;if(p.lbT<=0){p.lbT=0;p.lbCd=5;}}else if(p.lbCd>0)p.lbCd=Math.max(0,p.lbCd-dt);}
   if(G.lv.length)for(const p of G.ps)if(p.alive&&!p.ug&&G.lava[p.y]&&G.lava[p.y][p.x]&&!lbTry(p)){note(p.x,p.y,'Burned!','#ff7a2e');sfx('boom',p.x,p.y,false);kill(p,null);}
   if(G.lv.length)for(const b of G.bosses||[])if(b.alive&&G.lava[b.y][b.x]){b.hp=0;b.alive=false;b.dead=2.5;note(b.x,b.y,'Knight swallowed by lava!','#ff7a2e');sfx('boom',b.x,b.y,true);}
@@ -4204,8 +4204,8 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
   for(let k=0;k<(L.water||0)&&k<mids.length;k++){const q=mids[(k*2+1)%mids.length];for(let y=q.y-2;y<=q.y+2;y++)for(let x=q.x-3;x<=q.x+3;x++)if(M.grid[y]&&M.grid[y][x]===0&&((x-q.x)/3.2)**2+((y-q.y)/2.2)**2<=1)M.water[y][x]=1;}
   /* secret exits: a fake wall above a middle room (sfake), or three glowing runes (srunes) */
   if(L.sfake){const mid=Math.floor(rooms.length/2);fk:for(const q of [rooms[mid],rooms[mid-1],rooms[mid+1]])for(let x=q.x-q.rx+1;x<=q.x+q.rx-1;x++){const y=q.y-q.ry-1;if(y<3||M.grid[y][x]===0||M.grid[y+1][x]!==0)continue;let ok=true;for(let yy=y-1;yy>=1;yy--)if(M.grid[yy][x]===0){ok=false;break;}if(!ok)continue;cSet(M,x,y,1);tw.fake={x,y,n:L.sfake,lock:1};hidT.push(x+','+y);break fk;}}
-  if(L.srunes){tw.runes=[];const ix=[1,Math.floor(rooms.length/2),rooms.length-2];for(const i of ix){const q=rooms[i];let pk=null;for(let d=0;d<=3&&!pk;d++)for(let y=q.y-d;y<=q.y+d&&!pk;y++)for(let x=q.x-d;x<=q.x+d&&!pk;x++){if(x<2||y<2||x>w-3||y>h-3)continue;if(M.grid[y][x]===0&&!M.water[y][x]&&!hidT.includes(x+','+y))pk=[x,y];}
-    if(pk){tw.runes.push({x:pk[0],y:pk[1],on:0});hidT.push(pk[0]+','+pk[1]);}}tw.rsec=L.srunes;}
+  if(L.srunes){tw.runes=[];const nR=rooms.length,ix=[...new Set([0,1,2,Math.floor(nR/2),nR-2,nR-1].map(i=>Math.max(0,Math.min(nR-1,i))))];for(const i of ix){const q=rooms[i];let pk=null;for(let d=0;d<=3&&!pk;d++)for(let y=q.y-d;y<=q.y+d&&!pk;y++)for(let x=q.x-d;x<=q.x+d&&!pk;x++){if(x<2||y<2||x>w-3||y>h-3)continue;if(M.grid[y][x]===0&&!M.water[y][x]&&!hidT.includes(x+','+y))pk=[x,y];}
+    if(pk){const bur=tw.runes.length%2==1;if(bur)cSet(M,pk[0],pk[1],2);tw.runes.push({x:pk[0],y:pk[1],on:0,bur});hidT.push(pk[0]+','+pk[1]);}}tw.rsec=L.srunes;}
   const used=new Set([S.x+','+S.y,E.x+','+E.y]);for(const k of hidT)used.add(k);for(const q of tw.nests)used.add(q.x+','+q.y);const nearLair=(x,y)=>lairs.some(l=>cheb(x,y,l.x,l.y)<=3);
   const open=[];for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++)if(M.grid[y][x]===0&&!M.water[y][x]&&!nearLair(x,y))open.push([x,y]);
   for(let i=open.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[open[i],open[j]]=[open[j],open[i]];}
@@ -4578,7 +4578,7 @@ function cTwTick(p,c){const tw=G.tw;if(!tw)return 0;const dt=1/60;
   if(tw.fake&&tw.fake.lock&&!tw.fake.miss){if(p.hearts&&p.hearts.length){tw.fake.miss=1;}else if(!G.mons.some(m=>m.alive)){tw.fake.lock=0;cTwSet(tw.fake.x,tw.fake.y,0);try{sfx('stone',tw.fake.x,tw.fake.y,true);}catch(e){}cLive('you','Huh... did the ground just shift? Something moved, somewhere in the walls.',3.2);}}
   if(tw.fake&&!tw.fake.found&&!tw.fake.lock&&p.x==tw.fake.x&&p.y==tw.fake.y){const f=tw.fake;f.found=1;for(let y=f.y-1;y>=0;y--)cTwSet(f.x,y,0);tw.sexit={x:f.x,y:0,n:f.n};note(f.x,f.y-1,'A FAKE WALL!','#c084fc');try{sfx('stone',f.x,f.y,true);}catch(e){}cLive('you','Huh! My hand went right through that wall. A secret tunnel!',2.8);}
   if(tw.runes&&!tw.sOpen){for(const q of tw.runes)if(!q.on&&p.x==q.x&&p.y==q.y){q.on=1;const n=tw.runes.filter(r=>r.on).length;note(q.x,q.y-1,'RUNE '+n+' OF '+tw.runes.length+'!','#c084fc');try{sfx('coin',q.x,q.y,true);}catch(e){}if(n==1)cLive('you','A glowing rune! I bet there are more of these around.',2.6);}
-    if(tw.runes.length&&tw.runes.every(q=>q.on)){cTwSecOpen(tw);evBanner('ALL THREE RUNES!','Iron bars grind open somewhere by the exit...','#c084fc');}}
+    if(tw.runes.length&&tw.runes.every(q=>q.on)){cTwSecOpen(tw);evBanner('ALL '+['','ONE','TWO','THREE','FOUR','FIVE','SIX'][tw.runes.length]+' RUNES!','Iron bars grind open somewhere by the exit...','#c084fc');}}
   if(tw.slev&&!tw.slev.on&&p.x==tw.slev.x&&p.y==tw.slev.y){tw.slev.on=1;cTwSecOpen(tw);note(p.x,p.y-1,'CLUNK!','#ffd23f');}
   if(tw.eggSec&&!tw.sOpen){const eg=tw.nests.filter(q=>q.k=='egg');if(eg.some(q=>q.hatched)){if(!tw.eggMiss){tw.eggMiss=1;}}else if(eg.length&&eg.every(q=>q.dead)){cTwSecOpen(tw);setTimedHold('','A HIDDEN PASSAGE!','You crushed every egg sac before a single one hatched. Somewhere near the Spider Queen, iron bars grind open...');return 1;}}
   if(tw.room&&!tw.secret&&!tw.vault&&Math.abs(p.x-tw.room.x)<=1&&Math.abs(p.y-tw.room.y)<=1){tw.secret=1;note(p.x,p.y-1,'SECRET ROOM!','#ffd23f');cLive('you',['Ooh, a secret room!','What do we have here?','Hidden treasure!'][Math.floor(Math.random()*3)],2.4);}
@@ -4608,7 +4608,7 @@ function drawTw(){const tw=G.tw;if(!tw)return;const t=performance.now()/1000;
   if(tw.sbars&&!tw.sOpen&&vs(tw.sbars.x,tw.sbars.y))drawBars(tw.sbars.x,tw.sbars.y,0);
   if(tw.fake&&!tw.fake.found&&vs(tw.fake.x,tw.fake.y)){const f=tw.fake,sp=SPR[3][Math.ceil((CHP[3]||120)/40)]||SPR[3][SPR[3].length-1];g.save();if(sp)g.drawImage(sp,f.x*T,f.y*T);else{g.fillStyle='#5a4a3a';g.fillRect(f.x*T,f.y*T,T,T);}
     if(!f.lock)for(let k=0;k<4;k++){g.globalCompositeOperation='lighter';const ph=(t*.35+k/4)%1;g.fillStyle='rgba(200,190,255,'+(.22*(1-ph)).toFixed(2)+')';g.beginPath();g.arc(f.x*T+8+k*8+Math.sin(t+k)*3,f.y*T+T+ph*26,1.6,0,7);g.fill();}g.restore();}
-  if(tw.runes)for(const q of tw.runes){if(!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+20,a=q.on?1:.35+.3*Math.sin(t*2.5+q.x);g.save();g.globalCompositeOperation='lighter';g.strokeStyle='rgba(192,132,252,'+a.toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(cx,cy,12,0,7);g.stroke();
+  if(tw.runes)for(const q of tw.runes){if(!vs(q.x,q.y))continue;if(G.grid[q.y][q.x]!==0){const me=G.ps[0];if(!q.on&&me&&Math.max(Math.abs(me.x-q.x),Math.abs(me.y-q.y))<=2){g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(192,132,252,'+(.18+.14*Math.sin(t*3+q.x)).toFixed(2)+')';g.fillRect(q.x*T+15,q.y*T+16,3,9);g.fillRect(q.x*T+22,q.y*T+12,2,7);g.restore();}continue;}const cx=q.x*T+20,cy=q.y*T+20,a=q.on?1:.35+.3*Math.sin(t*2.5+q.x);g.save();g.globalCompositeOperation='lighter';g.strokeStyle='rgba(192,132,252,'+a.toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(cx,cy,12,0,7);g.stroke();
     g.beginPath();g.moveTo(cx,cy-8);g.lineTo(cx+6,cy+5);g.lineTo(cx-6,cy+5);g.closePath();g.moveTo(cx,cy-3);g.lineTo(cx,cy+9);g.stroke();g.restore();}
   for(const cr of tw.cracks){if(cr.gone||!vs(cr.x,cr.y)||G.grid[cr.y][cr.x]<2)continue;const x=cr.x*T,y=cr.y*T;g.save();g.strokeStyle='rgba(20,12,6,.85)';g.lineWidth=2;g.beginPath();g.moveTo(x+8,y+6);g.lineTo(x+18,y+16);g.lineTo(x+14,y+24);g.lineTo(x+24,y+34);g.moveTo(x+18,y+16);g.lineTo(x+30,y+12);g.moveTo(x+24,y+34);g.lineTo(x+33,y+30);g.stroke();
     const gl=.5+.5*Math.sin(t*2.5+cr.x);g.fillStyle='rgba(255,220,120,'+(.25+.45*gl).toFixed(2)+')';g.fillRect(x+17,y+15,2,2);g.fillRect(x+23,y+33,2,2);g.fillRect(x+29,y+12,2,2);g.restore();}
@@ -6531,57 +6531,105 @@ function drawSec2(){const t=performance.now()/1000;
 function sEmbTick(p,c){for(const q of G.semb||[]){if(q.got||q.hide)continue;if(p.x==q.x&&p.y==q.y){q.got=1;c.emb=(c.emb|0)+1;note(q.x,q.y-1,'EMBER STONE '+c.emb+' OF 3!','#ff9a2a');try{sfx('pick',q.x,q.y,true);}catch(e){}
   if(c.emb<3)cLive('you',['Ooh, warm! One ember stone.','Two! One more to find.'][c.emb-1],2.4);else cLive('you','All three! Back to the egg!',2.4);}}}
 
+/* 18-Secret and 23-Secret, rebuilt hard (2026-12-18). Both use a 4-crate shed (crates can only be pushed; one bad push fails the level) */
+const SOKC=["##########","#      ###","#  ..#$ .#","##  # $  #","#. #  $$ #","#        #","#  ##    #","##########"],SOKD=["##########","#   ##   #","## # $$  #","# $      #","# ..#  $ #","#. .     #","#   #    #","##########"];
+{const _cf=campFail;campFail=function(){const sf=G&&G.sFail;const r=_cf.apply(this,arguments);if(sf){const c=cwEl.querySelector('.card');if(c){c.querySelector('h2').textContent=sf[0];c.querySelector('p').textContent=sf[1];}}return r;};}
+function sDoorCol(L,row,inRow){let best=-1;for(let c=1;c<L[0].length-1;c++)if(L[inRow][c]==' '&&(best<0||Math.abs(c-L[0].length/2)<Math.abs(best-L[0].length/2)))best=c;return best;}
+function sDoorRow(L,col,inCol){let best=-1;for(let r=1;r<L.length-1;r++)if(L[r][inCol]==' '&&(best<0||Math.abs(r-L.length/2)<Math.abs(best-L.length/2)))best=r;return best;}
+function sStuckCheck(c,sk,done){if(done||c.stuck)return;for(const d of G.kdec){if(d.k!='crate'||d.gone)continue;if(d.x<sk.box[0]||d.x>sk.box[2]||d.y<sk.box[1]||d.y>sk.box[3])continue;if(!sk.live.has(d.x+','+d.y)){c.stuck=1.4;G.sStuck=1;note(d.x,d.y,'STUCK!','#ff5a4a');cLive('you','Oh no... that crate can never reach a plate now.',2.6);return;}}}
+function sStuckTick(c){if(c.stuck){c.stuck-=1/60;if(c.stuck<=0&&!G.over){campFail();return 1;}}return 0;}
+function sDt(){const n=performance.now(),d=G._sdt?Math.min(.1,(n-G._sdt)/1000):0;G._sdt=n;return d;}
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+function drawSec18(){if(G.camp!=1018||!G.segg||G.segg.hatched)return;const c=G.cp;if(c.warm===undefined)return;const e=G.segg;if(!vs(e.x,e.y))return;const cx=e.x*T+20,cy=e.y*T-26,lo=c.warm<60;
+  g.save();g.font='bold 15px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';const s='EGG WARMTH '+mmss(c.warm);g.strokeText(s,cx,cy);g.fillStyle=lo?(Math.sin(performance.now()/120)>0?'#ff4a3a':'#ffd0c0'):'#ffb46a';g.fillText(s,cx,cy);
+  const w=70,f=Math.min(1,c.warm/300);g.fillStyle='#000';g.fillRect(cx-w/2-2,cy+5,w+4,8);g.fillStyle=lo?'#ff4a3a':'#ff9a2a';g.fillRect(cx-w/2,cy+7,w*f,4);g.restore();}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1018)drawSec18();}catch(e){}};}
+
 KLV[1018]={name:'The Dragon Nursery',wake:5,
-  intro:['18-SECRET: THE DRAGON NURSERY','Behind the fake wall: a warm, hidden nursery where an old imp guards the last dragon egg in the Dirt Caves. But the egg has gone cold... Talk to the locals and help it hatch. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','It\'s so warm in here. And is that... an EGG? A huge one?'],['sn0','Careful, careful! Come, little imp. I need your help.']],
-  steps:[['THE KEEPER','Talk to Cinder at the entrance.'],['EMBER STONES','Find the three ember stones (pick one up by walking onto it).'],['THE EGG','Bring the ember stones to the egg in the middle of the hall.'],['THE HOARD','Open the chest in the hoard room.']],
-  adv:[(p,c)=>c.cin,(p,c)=>(c.emb|0)>=3,(p,c)=>c.hatch],
-  b(){const M=kMap(36,23,'i');kRectK(M,1,1,34,21,0);
-    kOpen(M,2,9,7,13);kOpen(M,8,11,8,11);kOpen(M,9,6,24,16);kOpen(M,12,3,20,4);kOpen(M,16,5,16,5);kOpen(M,12,18,20,20);kOpen(M,16,17,16,17);kOpen(M,26,9,30,13);kOpen(M,25,11,25,11);kOpen(M,32,9,33,13);kOpen(M,31,11,31,11);
-    for(const[x,y]of[[13,9],[21,9],[13,13],[21,13],[18,19],[14,19]])cSet(M,x,y,2);
-    for(let y=14;y<=15;y++)for(let x=19;x<=23;x++)M.water[y][x]=1;
-    const lv={x:19,y:2,g:['C'],c:'C',n:'1'};cSet(M,lv.x,lv.y,3);M.k1[lv.y][lv.x]=0;
-    const p=cImp(3,11,1,0,SKIT);
-    const gol=cMon('gol',16,19,{sleep:1});
-    const mons=[gol,cMon('bat',11,8,{sleep:1}),cMon('bat',22,7,{sleep:1}),cMon('rat',14,15,{sleep:1}),cMon('rat',28,12,{sleep:1}),cMon('bat',28,10,{sleep:1})];
-    kStart(1018,M,p,{tr:[],bank:1,mons,dist:[]},{gates:[{x:16,y:5,g:'A',c:'A'},{x:25,y:11,g:'C',c:'B',bars:1},{x:31,y:11,g:'D',c:'C',bars:1}],plates:[{x:10,y:6,g:'A'}],levers:[lv]});
-    kPushCrates([[10,13]]);
-    G.segg={x:17,y:11};G.sgol=gol;G.semb=[{x:13,y:3},{x:16,y:19,hide:1},{x:29,y:11}];
-    G.kdec.push({k:'chest',x:33,y:11,on:()=>{G.cp.sdone=1;}});
-    sNpcSet([{x:5,y:9,ch:4,nm:'Cinder',col:'#ffb46a',lines:['I have kept this egg warm for a hundred years. Then the goblins came and stole my three ember stones.','Without them, the egg is going cold. Find the stones and bring them to the egg, quickly!','One is up in the north room: push the crate up the west wall onto the plate to open its gate.','One is down south, where the golem sleeps. And one is locked in the east vault. Flint knows the way.'],on:(q,c)=>{c.cin=1;}},
-      {x:18,y:3,ch:1,nm:'Flint',col:'#ffd27a',lines:['You got in! The lever in the wall up here opens the east vault. Slap it!','Watch the bats in the hall. They HATE the warmth.']},
-      {x:11,y:15,ch:0,nm:'Smudge',col:'#9fd8ff',lines:['Is it hatching? Is it hatching yet?','I\'ve been waiting SO long. I\'m going to name it Sparky.']},
-      {x:32,y:9,ch:5,nm:'Old Scale',col:'#e9b0ff',hide:1,lines:['A dragon hatched! I never thought I\'d see the day.','Take the hoard\'s treasure, friend: Cinder\'s scroll of Dragon Breath. You earned it.']}]);},
-  logic(p,c){sNpcTick(p,c);sEmbTick(p,c);
-    if(!c.gA&&G.plates.every(plateOn)){c.gA=1;kOpenGates('A');note(16,5,'The north gate opens!','#4fc3f7');}
-    if(G.sgol&&!G.sgol.alive&&!c.golD){c.golD=1;const e=G.semb[1];e.hide=0;e.x=G.sgol.x;e.y=G.sgol.y;note(e.x,e.y,'It dropped an ember stone!','#ff9a2a');}
-    if(!c.hatch&&(c.emb|0)>=3&&Math.max(Math.abs(p.x-G.segg.x),Math.abs(p.y-G.segg.y))<=1){c.hatch=1;G.segg.hatched=1;kOpenGates('D');
+  intro:['18-SECRET: THE DRAGON NURSERY','Behind the fake wall: a hidden nursery where old Cinder guards the last dragon egg in the Dirt Caves. Goblins stole her three ember stones, and <b style="display:inline;color:#ff8a6b">the egg is going cold</b>. Bring each stone to the egg before its warmth runs out. A crate shed, a golem and a fire lock stand in your way. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','It\'s so warm in here. And is that... an EGG? A huge one?'],['sn0','Quickly, little imp! The egg is cooling as we speak!']],
+  steps:[['THE KEEPER','Talk to Cinder at the entrance. The egg starts cooling now!'],['EMBER STONES','Bring all three ember stones to the egg: one from the crate shed, one from the golem, one from the fire vault. Each stone warms the egg.'],['THE HOARD','Open the chest in the hoard room.']],
+  adv:[(p,c)=>c.cin,(p,c)=>c.hatch],
+  b(){const M=kMap(40,26,'i');kRectK(M,1,1,38,24,0);
+    const L=SOKC,ox=12,oy=1,dc=sDoorCol(L,7,6),DX=ox+dc,DY=oy+7;const crates=[],plates=[];sokPlace(M,L,ox,oy,'S',crates,plates);
+    kOpen(M,2,11,7,15);kOpen(M,8,13,9,13);kOpen(M,10,10,25,17);kOpen(M,DX,9,DX,9);kOpen(M,17,18,17,19);kOpen(M,11,20,24,23);
+    kOpen(M,26,13,27,13);kOpen(M,28,10,33,16);kOpen(M,34,13,34,13);kOpen(M,35,11,37,15);
+    for(const[x,y]of[[14,12],[21,12],[14,15],[19,21],[15,22]])cSet(M,x,y,2);
+    for(let y=16;y<=17;y++)for(let x=20;x<=23;x++)M.water[y][x]=1;
+    const p=cImp(3,13,1,0,SKIT);
+    const gol=cMon('gol',17,22,{sleep:1,hp:420,max:420,sc:1.6,boss:'THE CINDER GOLEM'});
+    const mons=[gol,cMon('bat',12,11,{sleep:1}),cMon('bat',23,11,{sleep:1}),cMon('rat',15,16,{sleep:1}),cMon('rat',30,12,{sleep:1}),cMon('bat',31,15,{sleep:1}),cMon('spi',22,21,{sleep:1})];
+    const gates=[{x:DX,y:DY,g:'DS',c:'A'},{x:27,y:13,g:'V',c:'B',bars:1},{x:34,y:13,g:'D',c:'C',bars:1}];
+    kStart(1018,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates});kOpenGates('DS');kPushCrates(crates);G.kcrateHard=1;
+    G.sokS={box:[ox,oy,ox+L[0].length-1,oy+L.length-1],live:sokLive([ox,oy,ox+L[0].length-1,oy+L.length-1],plates,new Set([DX+','+DY]))};G.sDoor=[DX,DY];
+    sBraz([{x:11,y:10,c:'red',col:'#ff5a4a'},{x:25,y:10,c:'blue',col:'#4fc3f7'},{x:11,y:17,c:'gold',col:'#ffd23f'},{x:25,y:17,c:'green',col:'#7dffa8'}]);G.sbzOrder=['gold','blue','red','green'];
+    G.segg={x:17,y:13};G.sgol=gol;G.semb=[{x:DX,y:DY-1,hide:1},{x:17,y:22,hide:1},{x:32,y:13}];CSPK.boss=['THE CINDER GOLEM','#ff9a2a'];G.tw={cracks:[],nests:[],boss:gol};
+    G.kdec.push({k:'chest',x:36,y:13,on:()=>{G.cp.sdone=1;}});
+    sNpcSet([{x:5,y:11,ch:4,nm:'Cinder',col:'#ffb46a',stayLast:1,lines:['The goblins stole my three ember stones, and now the egg is going cold! Each stone you bring warms it again.','One is locked in the crate shed to the north. The shed door slams behind you, and one bad push traps a crate for good.','One is inside the great golem in the south pit. One sits in the fire vault to the east, behind four braziers.','The braziers must be lit in the right order. I only remember this: the GREEN flame is always lit LAST.'],on:(q,c)=>{c.cin=1;}},
+      {x:23,y:13,ch:1,nm:'Flint',col:'#ffd27a',stayLast:1,lines:['A wrong brazier puts them ALL out, wakes the bats, and the egg loses warmth.','I watched Cinder light them once. The RED flame was never the first one.']},
+      {x:18,y:19,ch:0,nm:'Smudge',col:'#9fd8ff',stayLast:1,lines:['The golem down there is HUGE. Bring every bomb you have.','Cinder always said: the BLUE flame comes right after the GOLD one.']},
+      {x:36,y:11,ch:5,nm:'Old Scale',col:'#e9b0ff',hide:1,lines:['A dragon hatched! I never thought I\'d see the day.','Take the hoard\'s treasure, friend: Cinder\'s scroll of Dragon Breath. You earned it.']}]);},
+  logic(p,c){sNpcTick(p,c);sEmbTick(p,c);const sk=G.sokS,dt=sDt();
+    if(c.warm===undefined&&(c.cin||p.x>=10)){c.warm=240;cLive('sn0','The egg is cooling! Hurry!',2.4);}
+    if(c.warm!==undefined&&!c.hatch){c.warm-=dt;if(c.warm<60&&!c.w60){c.w60=1;cLive('you','The egg is nearly cold! I have to hurry!',2.4);}
+      if(c.warm<=0&&!G.over){G.sFail=['THE EGG WENT COLD','The dragon egg cooled before all three ember stones reached it. Plan your route, and bring each stone back as soon as you have it: every stone warms the egg again.'];campFail();return 1;}}
+    if((G.cp.sbzMiss|0)>(c.miss0|0)){c.miss0=G.cp.sbzMiss|0;if(c.warm!==undefined){c.warm-=20;note(G.segg.x,G.segg.y-1,'-20s warmth!','#ff5a4a');}}
+    const inS=p.x>sk.box[0]&&p.x<sk.box[2]&&p.y>sk.box[1]&&p.y<sk.box[3];
+    if(inS&&!c.shut&&!c.gS){c.shut=1;const q=G.kgate.find(g=>g.g=='DS');if(q)kGateSet(q,false);cLive('you','The door slammed shut! Look at the whole shed before the first push...',2.8);}
+    if(!c.gS&&G.plates.every(plateOn)){c.gS=1;kOpenGates('DS');const e=G.semb[0];e.hide=0;evBanner('THE SHED IS OPEN!','An ember stone rolls out by the door.','#ff9a2a');}
+    sStuckCheck(c,sk,c.gS);if(sStuckTick(c))return 1;
+    if(G.sgol.alive&&!c.gw&&Math.max(Math.abs(p.x-G.sgol.x),Math.abs(p.y-G.sgol.y))<=5){c.gw=1;G.sgol.sleep=0;evBanner('THE CINDER GOLEM WAKES!','It is holding an ember stone.','#ff5a4a');}
+    if(G.sgol.alive&&c.gw){c.gbat=(c.gbat||8)-dt;if(c.gbat<=0){c.gbat=9;cTwSpawn('bat',G.sgol.x,G.sgol.y,2);}}
+    if(!G.sgol.alive&&!c.golD){c.golD=1;const e=G.semb[1];e.hide=0;e.x=Math.round(G.sgol.x);e.y=Math.round(G.sgol.y);note(e.x,e.y,'It dropped an ember stone!','#ff9a2a');}
+    if(!c.gV&&G.sbz.every(b=>b.lit)){c.gV=1;kOpenGates('V');evBanner('THE FIRE VAULT OPENS!','Gold, blue, red, green.','#ff9a2a');}
+    if((c.emb|0)>(c.embD|0)&&Math.max(Math.abs(p.x-G.segg.x),Math.abs(p.y-G.segg.y))<=1){const n=(c.emb|0)-(c.embD|0);c.embD=c.emb|0;c.warm=Math.min(300,(c.warm||0)+120*n);note(G.segg.x,G.segg.y-1,'+'+(120*n)+'s warmth!','#ffb46a');try{sfx('coin',p.x,p.y,true);}catch(e){}if(c.embD<3)cLive('sn0','Yes! It\'s warmer! '+(3-c.embD)+' more!',2.2);}
+    if(!c.hatch&&(c.embD|0)>=3){c.hatch=1;G.segg.hatched=1;kOpenGates('D');
       G.snpc.push({i:G.snpc.length,x:G.segg.x,y:G.segg.y,ch:0,dragon:1,nm:'Sparky',col:'#ff9a2a',t:0,li:0,near:0,lines:['Squeak! SQUEAK!','*a tiny puff of fire* ...hic!']});CSPK['sn'+(G.snpc.length-1)]=['SPARKY','#ff9a2a'];G.snpc[3].hide=0;
-      evBanner('THE EGG HATCHES!','Say hello to Sparky! The hoard room bars slide open.','#ff9a2a');try{sfx('boom',p.x,p.y,true);}catch(e){}sNpcSay(G.snpc[2],['IT HATCHED! I told you! SPARKY!']);return 0;}
+      evBanner('THE EGG HATCHES!','Say hello to Sparky! The hoard room bars slide open.','#ff9a2a');try{sfx('boom',p.x,p.y,true);}catch(e){}sNpcSay(G.snpc[2],['IT HATCHED! SPARKY!']);return 0;}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
+/* 23-Secret: a 4-crate shed, a hall of timed flame jets, and a foundry where rusty golems rebuild themselves while their Foreman lives.
+   The Foreman is shielded while any golem stands, so all three must be scrap at once, then the Foreman, before the first one rebuilds */
+function drawSec23(){if(G.camp!=1023)return;{const cg=G.kdec.find(d=>d.k=='cage');if(cg&&vs(cg.x,cg.y))sCage(cg.x,cg.y,!!cg.free,0);}for(const j of G.sjets||[]){for(let y=j.y0;y<=j.y1;y++){if(!vs(j.x,y))continue;const ph=((G.sjT||0)+j.ph)%j.per,warn=ph>j.per-.6&&ph<j.per;
+    if(warn){g.save();g.fillStyle='rgba(255,140,40,'+(.15+.25*Math.sin(performance.now()/60)).toFixed(2)+')';g.fillRect(j.x*T+6,y*T+6,T-12,T-12);g.restore();}}
+    if(vs(j.x,j.y0-1)){const X=j.x*T,Y=(j.y0-1)*T;g.save();g.fillStyle='#3a3f47';g.fillRect(X+8,Y+22,T-16,18);g.fillStyle='#ff7a2a';g.fillRect(X+14,Y+34,T-28,6);g.restore();}}
+  for(const r of G.srb||[])if(r.t>0&&vs(r.x,r.y)){g.save();g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000';const s='rebuilding '+Math.ceil(r.t);g.strokeText(s,r.x*T+20,r.y*T+10);g.fillStyle='#c9b08a';g.fillText(s,r.x*T+20,r.y*T+10);g.restore();}
+  const fm=G.sfm;if(fm&&fm.alive&&G.sgl.some(m=>m.alive)&&vs(Math.round(fm.x),Math.round(fm.y))){const t=performance.now()/1000;g.save();g.globalCompositeOperation='lighter';g.strokeStyle='rgba(120,200,255,'+(.45+.25*Math.sin(t*4)).toFixed(2)+')';g.lineWidth=3;g.beginPath();g.arc(fm.x*T+20,fm.y*T+18,30,0,7);g.stroke();g.restore();}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1023)drawSec23();}catch(e){}};}
+
 KLV[1023]={name:'The Rusty Forge',wake:5,
-  intro:['23-SECRET: THE RUSTY FORGE','The runes opened a way into an old imp forge, deep under the lava. The smith\'s golems have gone haywire and locked up his apprentice! Talk to the locals and put things right. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  intro:['23-SECRET: THE RUSTY FORGE','The runes opened a way into an old imp forge, deep under the lava. The smith\'s golems have gone haywire and locked up his apprentice. Get through the crate shed and the flame hall, then wreck the foundry. <b style="display:inline;color:#ff8a6b">The golems rebuild themselves while their Foreman lives</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
   open:[['you','Clang... clang... who\'s banging on metal down here?'],['sn0','Over here! Mind the sparks!']],
-  steps:[['THE SMITH','Talk to Anvil.'],['THE CRATE LOCK','Push all three crates onto the three plates to open the forge door.'],['THE GOLEMS','Smash the three forge golems.'],['THE ANVIL','Open the chest by the anvil.']],
-  adv:[(p,c)=>c.anv,(p,c)=>c.gF,(p,c)=>c.gG],
-  b(){const M=kMap(38,21,'i');kRectK(M,1,1,36,19,0);
-    kOpen(M,2,8,7,12);kOpen(M,8,10,9,10);kOpen(M,10,5,18,15);kOpen(M,19,10,19,10);kOpen(M,20,4,30,16);kOpen(M,31,10,31,10);kOpen(M,32,8,35,12);
-    for(const[x,y]of[[11,11],[17,11],[13,13],[15,13]])cSet(M,x,y,2);
-    const p=cImp(3,10,1,0,KK('cave_in',10));
-    const gl=[cMon('gol',24,7,{sleep:1}),cMon('gol',27,10,{sleep:1}),cMon('gol',24,13,{sleep:1})];
-    const mons=gl.concat([cMon('rat',12,6,{sleep:1}),cMon('bat',16,14,{sleep:1})]);
-    kStart(1023,M,p,{tr:[],bank:1,mons,dist:[{x:2,y:12,k:'heal',o:p}]},{gates:[{x:19,y:10,g:'F',c:'A'},{x:31,y:10,g:'G',c:'B',bars:1}],plates:[{x:12,y:6,g:'F'},{x:14,y:6,g:'F'},{x:16,y:6,g:'F'}]});
-    kPushCrates([[12,9],[14,11],[16,9]]);
-    G.sgl=gl;G.kdec.push({k:'cage',x:28,y:5,inside:1});G.kdec.push({k:'chest',x:34,y:10,on:()=>{G.cp.sdone=1;}});
-    sNpcSet([{x:5,y:8,ch:6,nm:'Anvil',col:'#ffb46a',lines:['My golems! Built them to work the bellows, and now they\'ve gone rusty and mad.','They locked my apprentice Rivet in a cage, and sealed the forge door.','The door opens when all three plates hold a crate. Push them straight up!','Smash the golems and I\'ll forge you something special. Use your cave-ins on them!'],on:(q,c)=>{c.anv=1;}},
-      {x:10,y:13,ch:3,nm:'Soot',col:'#9fd8ff',lines:['Psst. A crate only moves when you walk into it from the other side.','Stuck one in a corner? Dig it out and it pops back where it started.']},
-      {x:28,y:6,ch:7,nm:'Rivet',col:'#ffd27a',hide:1,lines:['You smashed them all! Thank you!','Master Anvil left your prize on the anvil. Go on, open the chest!']},
-      {x:33,y:8,ch:2,nm:'Ingot',col:'#e9b0ff',lines:['Hot off the anvil! Spiked Knuckles. Slap hard, little imp.']}]);},
-  logic(p,c){sNpcTick(p,c);const cg=G.kdec.find(d=>d.k=='cage');
-    if(!c.gF&&G.plates.every(plateOn)){c.gF=1;kOpenGates('F');note(19,10,'The forge door opens!','#4fc3f7');cLive('you','Three crates, three plates. In we go!',2.2);}
-    if(c.gF&&!c.wake&&p.x>=20){c.wake=1;for(const m of G.sgl)m.sleep=0;evBanner('THE FORGE GOLEMS AWAKEN!','Smash all three!','#ff5a4a');cLive('sn2','Help! They\'re coming for you!',2.4);}
-    if(!c.gG&&G.sgl.every(m=>!m.alive)){c.gG=1;kOpenGates('G');if(cg)cg.free=1;G.snpc[2].hide=0;evBanner('THE GOLEMS ARE SCRAP!','Rivet is free and the anvil room is open.','#ffd23f');return 0;}
+  steps:[['THE SMITH','Talk to Anvil.'],['THE CRATE SHED','Push all four crates onto the four plates. One bad push and a crate is stuck for good.'],['THE FLAME HALL','Cross the hall of flame jets.'],['THE FOUNDRY','Smash the three golems, then the Foreman before any golem rebuilds.'],['THE ANVIL','Open the chest by the anvil.']],
+  adv:[(p,c)=>c.anv,(p,c)=>c.gS,(p,c)=>p.x>=32,(p,c)=>c.gG],
+  b(){const M=kMap(42,22,'i');kRectK(M,1,1,40,20,0);
+    const L=SOKD,ox=9,oy=7,r1=sDoorRow(L,0,1),r2=sDoorRow(L,9,L[0].length-2),EX=ox+L[0].length-1;const crates=[],plates=[];sokPlace(M,L,ox,oy,'S',crates,plates);
+    kOpen(M,2,9,7,13);kOpen(M,8,oy+r1,8,oy+r1);kOpen(M,2,oy+r1,7,oy+r1);kOpen(M,EX+1,oy+r2,EX+1,oy+r2);kOpen(M,20,8,31,13);kOpen(M,32,10,32,11);kOpen(M,33,5,39,15);kOpen(M,36,16,36,16);kOpen(M,34,17,38,19);
+    const p=cImp(3,11,1,0,KK('cave_in',10));
+    const gl=[cMon('gol',35,7,{sleep:1}),cMon('gol',38,10,{sleep:1}),cMon('gol',35,13,{sleep:1})];
+    const fm=cMon('gol',37,7,{sleep:1,hp:320,max:320,sc:1.7,boss:'THE FOREMAN'});
+    const mons=gl.concat([fm,cMon('rat',4,12,{sleep:1}),cMon('bat',34,10,{sleep:1})]);
+    const gates=[{x:ox,y:oy+r1,g:'DS',c:'A'},{x:EX,y:oy+r2,g:'XS',c:'A',bars:1},{x:36,y:16,g:'G',c:'B',bars:1}];
+    kStart(1023,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates});kOpenGates('DS');kPushCrates(crates);G.kcrateHard=1;
+    G.sokS={box:[ox,oy,EX,oy+L.length-1],live:sokLive([ox,oy,EX,oy+L.length-1],plates,new Set([ox+','+(oy+r1),EX+','+(oy+r2)]))};
+    G.sjets=[21,23,25,27,29,31].map((x,i)=>({x,y0:8,y1:13,per:2.6,on:.9,ph:i*.45}));G.sjT=0;
+    G.sgl=gl;G.sglHome=gl.map(m=>[m.x,m.y]);G.sfm=fm;G.srb=[];CSPK.boss=['THE FOREMAN','#c9b08a'];G.tw={cracks:[],nests:[],boss:fm};
+    G.kdec.push({k:'cage',x:39,y:5,inside:0});G.kdec.push({k:'chest',x:36,y:18,on:()=>{G.cp.sdone=1;}});
+    sNpcSet([{x:5,y:9,ch:6,nm:'Anvil',col:'#ffb46a',stayLast:1,lines:['My golems! Built them to work the bellows, and now they\'ve gone rusty and mad. They locked my apprentice Rivet in a cage.','First the crate shed: four crates, four plates, and the door locks behind you. A crate in a corner is stuck forever.','Then the flame hall. The jets fire in a rolling wave; watch for the orange glow before each burst.','In the foundry, the Foreman keeps rebuilding the golems, and they shield him. Smash all three FAST, then the Foreman, before they get back up!'],on:(q,c)=>{c.anv=1;}},
+      {x:6,y:13,ch:3,nm:'Soot',col:'#9fd8ff',lines:['I went in the shed once. Pushed one crate against the wall. Had to climb out the chimney.','Plan the last crate first. It has the least room.']},
+      {x:39,y:5,ch:7,nm:'Rivet',col:'#ffd27a',lines:['Help! The golems locked me in here!','Smash the Foreman and this cage falls open!']},
+      {x:34,y:18,ch:2,nm:'Ingot',col:'#e9b0ff',lines:['Hot off the anvil! Spiked Knuckles. Slap hard, little imp.']}]);},
+  logic(p,c){sNpcTick(p,c);const sk=G.sokS,cg=G.kdec.find(d=>d.k=='cage'),dt=sDt();
+    const inS=p.x>sk.box[0]&&p.x<sk.box[2]&&p.y>sk.box[1]&&p.y<sk.box[3];
+    if(inS&&!c.shut){c.shut=1;const q=G.kgate.find(g=>g.g=='DS');if(q)kGateSet(q,false);cLive('you','The door locked behind me. Think before every push...',2.6);}
+    if(!c.gS&&G.plates.every(plateOn)){c.gS=1;kOpenGates('XS');note(sk.box[2],sk.box[1]+2,'The shed door opens!','#4fc3f7');}
+    sStuckCheck(c,sk,c.gS);if(sStuckTick(c))return 1;
+    G.sjT=(G.sjT||0)+dt;for(const j of G.sjets){const ph=(G.sjT+j.ph)%j.per;if(ph<j.on){j.f=j.f||[];for(let y=j.y0;y<=j.y1;y++){let f=j.f[y-j.y0];if(!f||f.t<=0||!G.fl.includes(f)){f=j.f[y-j.y0]={x:j.x,y,t:.12,o:null,d:25,c:'#ff6a1f'};G.fl.push(f);}else f.t=.12;}}}
+    if(!c.wake&&p.x>=33){c.wake=1;for(const m of G.sgl.concat([G.sfm]))m.sleep=0;evBanner('THE FOUNDRY WAKES!','Smash all three golems, then the Foreman, before they rebuild!','#ff5a4a');}
+    if(c.wake&&G.sfm.alive){for(let i=0;i<G.sgl.length;i++){const m=G.sgl[i];if(m.alive)continue;let r=G.srb[i];if(!r){r=G.srb[i]={t:14,x:G.sglHome[i][0],y:G.sglHome[i][1]};if(!c.rbTold){c.rbTold=1;cLive('sn0','They\'re REBUILDING! Get them all, then the Foreman!',2.6);}}
+        r.t-=dt;if(r.t<=0){const n=cMon('gol',r.x,r.y,{});G.mons.push(n);G.sgl[i]=n;G.srb[i]=null;note(r.x,r.y,'REBUILT!','#c9b08a');try{smokePuff(r.x,r.y,.8);}catch(e){}}}
+      if(G.sgl.some(m=>m.alive)){if(G.sfm.hp<G.sfm.max){G.sfm.hp=G.sfm.max;const now=performance.now();if(now-(c.shT||0)>1500){c.shT=now;note(Math.round(G.sfm.x),Math.round(G.sfm.y)-1,'SHIELDED!','#7ac8ff');}}}}
+    if(!c.gG&&c.wake&&!G.sfm.alive){c.gG=1;for(const m of G.sgl)if(m.alive){m.alive=false;try{smokePuff(Math.round(m.x),Math.round(m.y),.8);}catch(e){}}G.srb=[];kOpenGates('G');if(cg)cg.free=1;const rv=G.snpc[2];rv.y=6;sNpcSay(rv,['You did it! The Foreman is scrap!','Master Anvil left your prize on the anvil. Go on, open the chest!']);evBanner('THE FOREMAN IS SCRAP!','The golems fall apart. The anvil room is open.','#ffd23f');return 0;}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 const SKIT=KK('pebble_toss',10);
 
