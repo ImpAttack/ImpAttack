@@ -4746,7 +4746,8 @@ const SECL={3:{n:'The Glow-Worm Grotto',r:'fp',rn:'+1 level point (spend it on a
   23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The forge golems are scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'},
   28:{n:'The Bramble Orchard',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The bramble is gone, the Mending Tree is in bloom, and Granny Thistle has given you a Ring of Mending.'},
   33:{n:'The Deep Quarry',r:'stone_shell',rn:'Stone Shell armour (equip it in Equipment)',win:'The Stone Warden is rubble, the quarry is quiet again, and old Flint has given you a Stone Shell.'},
-  38:{n:'The Thunder Tor',r:'storm_cloak',rn:'Storm Cloak armour (equip it in Equipment)',win:'The storm over the tor has broken at last, and old Gale has given you the Storm Caller\'s Storm Cloak.'}};
+  38:{n:'The Thunder Tor',r:'storm_cloak',rn:'Storm Cloak armour (equip it in Equipment)',win:'The storm over the tor has broken at last, and old Gale has given you the Storm Caller\'s Storm Cloak.'},
+  43:{n:'The Plague Bog',r:'toxin_mail',rn:'Toxin Mail armour (equip it in Equipment)',win:'The Plague Queen is gone, the bog air is clearing, and Old Nettle has given you a suit of Toxin Mail.'}};
 /* blue stars: one for each secret level cleared */
 const secStars=()=>Object.keys(SECL).filter(n=>S.camp&&S.camp.sd&&S.camp.sd[n]).length;
 const secFound=n=>!!(S.camp&&S.camp.sf&&S.camp.sf[n]),secDone=n=>!!(S.camp&&S.camp.sd&&S.camp.sd[n]);
@@ -7140,14 +7141,16 @@ KLV[1033]={name:'The Deep Quarry',wake:5,
    hurting it, and the wolf runs free. Free all three wolves, and let none of them die, and they wait for you at a den hidden in
    the woods by the start: the way into 38-Secret. */
 const S38={den:{x:2,y:19}};
+/* hold a monster on a tile (Kingdom monsters move by px/py and speed, so all of them are set) */
+function sHold(m,x,y){m.x=x;m.y=y;if(m.px!==undefined){m.px=x;m.py=y;m.vx=0;m.vy=0;}}
 {const L=KLV[38],_b=L.b,_lg=L.logic;
   L.b=function(){_b.apply(this,arguments);G.s38={w:G.mons.filter(m=>m.k=='wlf'),fr:0,st:0};};
   L.logic=function(p,c){if(s38Tick(p,c))return 1;return _lg?_lg.apply(this,arguments):0;};}
 function s38Tick(p,c){const s=G.s38;if(!s||G.over)return 0;
   if(!s.st&&s.w.some(m=>!m.alive&&!m.freed))s.st=9;/* a wolf died: the way stays shut */
   for(const m of s.w){if(!m.alive||m.freed)continue;
-    if(m.caught){m.x=m.cx;m.y=m.cy;m.calm=1;m.sleep=1;continue;}
-    const t=(G.ktrap||[]).find(t=>t.armed&&t.x==m.x&&t.y==m.y);if(t){t.armed=0;m.caught=1;m.cx=m.x;m.cy=m.y;m.calm=1;m.sleep=1;note(t.x,t.y,'SNAP!','#ff8a6b');note(t.x,t.y-1,'*whimper*','#cfd4dc');try{sfx('stone',t.x,t.y,true);}catch(e){}}}
+    if(m.caught){sHold(m,m.cx,m.cy);m.calm=1;m.sleep=1;continue;}
+    const t=(G.ktrap||[]).find(t=>t.armed&&t.x==m.x&&t.y==m.y);if(t){t.armed=0;m.caught=1;m.cx=t.x;m.cy=t.y;sHold(m,t.x,t.y);m.calm=1;m.sleep=1;note(t.x,t.y,'SNAP!','#ff8a6b');note(t.x,t.y-1,'*whimper*','#cfd4dc');try{sfx('stone',t.x,t.y,true);}catch(e){}}}
   if(!s.st&&s.fr>=3){s.st=1;const d=S38.den;for(let y=d.y-1;y<=24;y++)for(let x=d.x-1;x<=d.x+1;x++){if(y>d.y+1&&x!=d.x)continue;if(G.grid[y]&&G.grid[y][x]!==0){cTwSet(x,y,0);if(G.k1&&G.k1[y])G.k1[y][x]=0;}}
     try{sfx('rage',d.x,d.y,true);}catch(e){}cLive('you','Howling... from the woods where I came in. All three of them!',3);}
   if(s.st==1){const d=S38.den;if(p.x==d.x&&p.y==d.y){cSecFound(38);return 1;}}
@@ -7228,6 +7231,105 @@ KLV[1038]={name:'The Thunder Tor',wake:5,
       if(G.stot.some(q=>!q.dead)&&w.alive&&w.hp<c.hp0){w.hp=c.hp0;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(Math.round(w.x),Math.round(w.y)-1,'STORM SHIELD!','#9fd8ff');}}c.hp0=w.hp;
       if(!w.alive){c.gB=1;G.swarn=[];G.kdec.push({k:'chest',x:39,y:3,on:()=>{G.cp.sdone=1;}});const gl=G.snpc[2];gl.hide=0;sNpcSay(gl,gl.lines);G.s1038.calm=1;evBanner('THE STORM BREAKS!','The Storm Caller is beaten, and the clouds roll away.','#ffd23f');return 0;}}
     else if(!c.ar&&!inS){G.swarn=[];}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+/* ======== 43's hidden way into 43-Secret ========
+   A clutch of glowing toad spawn is hidden inside a bush in the north-west corner (a faint green glimmer when you are close).
+   Dig it out and pick it up and the Mother Toad rises from the pond and hunts you. She heals while she is in water, and a web
+   holds her for a moment. Beat her on dry land and the pond drains, showing old stairs in its middle: the way into 43-Secret. */
+const S43={pond:{x:23,y:17}};
+CSPK.mother=['MOTHER TOAD','#9be07a'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='mother'){const m=G&&G.s43&&G.s43.m;return m?{x:m.x,y:m.y}:{x:0,y:0};}return _sa.apply(this,arguments);};}
+{const L=KLV[43],_b=L.b,_lg=L.logic;
+  L.b=function(){_b.apply(this,arguments);/* the spawn: a bush in the north-west corner next to ground you can reach */
+    const R={},q=[[23,35]];R['23,35']=1;while(q.length){const[x,y]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(R[k]||!G.grid[Y]||G.grid[Y][X]!==0||G.water[Y][X])continue;R[k]=1;q.push([X,Y]);}}
+    let sp=null;for(let d=0;d<12&&!sp;d++)for(let y=3;y<=3+d&&!sp;y++)for(let x=3;x<=3+d&&!sp;x++){if(G.grid[y][x]!==2)continue;if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>R[(x+a)+','+(y+b)]))sp={x,y};}
+    if(!sp){sp={x:6,y:6};cTwSet(6,6,2);}G.s43={st:0,sp,has:0};};
+  L.logic=function(p,c){if(s43Tick(p,c))return 1;return _lg?_lg.apply(this,arguments):0;};}
+function s43Tick(p,c){const s=G.s43;if(!s||G.over)return 0;const dt=sDt();
+  if(!s.st){if(G.grid[s.sp.y][s.sp.x]===0&&p.x==s.sp.x&&p.y==s.sp.y){s.st=1;const P=S43.pond;const m=cMon('tod',P.x,P.y,{hp:450,max:450,sc:1.9});m.sleep=0;G.mons.push(m);s.m=m;s.tt=3;
+      try{sfx('pick',p.x,p.y,true);sfx('rage',P.x,P.y,true);}catch(e){}G.shake=Math.max(G.shake||0,.4);note(p.x,p.y-1,'Toad spawn!','#9be07a');
+      evBanner('THE MOTHER TOAD!','Something huge rises out of the pond... and it wants its babies back!','#9be07a');cLive('mother','CROOOOAK! MY BABIES! GIVE THEM BACK!',2.6);}
+    return 0;}
+  if(s.st==1){const m=s.m;
+    if(m.alive){const inW=G.water[Math.round(m.y)]&&G.water[Math.round(m.y)][Math.round(m.x)];if(inW&&m.hp<m.max){m.hp=Math.min(m.max,m.hp+14*dt);const n=performance.now();if(n-(s.hT||0)>2000){s.hT=n;note(Math.round(m.x),Math.round(m.y)-1,'Healing in the pond!','#9be07a');}}
+      const w=(G.webs||[]).find(w=>w.x==Math.round(m.x)&&w.y==Math.round(m.y));if(w&&!(s.stk>0)){G.webs=G.webs.filter(q=>q!==w);s.stk=3;s.hx=w.x;s.hy=w.y;note(m.x,m.y-1,'Stuck in a web!','#dfe6ef');try{sfx('web',m.x,m.y,true);}catch(e){}}
+      if(s.stk>0){s.stk-=dt;sHold(m,s.hx,s.hy);m.sleep=1;if(s.stk<=0)m.sleep=0;}
+      s.tt-=dt;if(s.tt<=0){s.tt=4;cLive('mother',['GIVE THEM BACK!','Ribbit... RIBBIT! THIEF!','My poor babies!','I will swallow you WHOLE!'][Math.floor(Math.random()*4)],2);}}
+    else{s.st=2;const P=S43.pond;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.water[y][x]&&((x-P.x)/7.6)**2+((y-P.y)/5)**2<=1)G.water[y][x]=0;try{sfx('boom',P.x,P.y,true);smokePuff(P.x,P.y,1.2);}catch(e){}G.shake=Math.max(G.shake||0,.4);
+      evBanner('THE POND DRAINS!','With the Mother Toad gone, the water swirls away... there are stairs down there!','#c084fc');cLive('you','Stairs! In the middle of the pond!',2.4);}
+    return 0;}
+  if(s.st==2){const P=S43.pond;if(p.x==P.x&&p.y==P.y){cSecFound(43);return 1;}}
+  return 0;}
+function drawS43(){const s=G.s43;if(!s)return;const t=performance.now()/1000,p=G.ps[0];
+  if(!s.st&&p&&Math.max(Math.abs(p.x-s.sp.x),Math.abs(p.y-s.sp.y))<=2&&vs(s.sp.x,s.sp.y)){const X=s.sp.x*T+20,Y=s.sp.y*T+24;g.save();g.globalCompositeOperation='lighter';for(let k=0;k<3;k++){g.fillStyle='rgba(150,255,140,'+(.35+.25*Math.sin(t*3+k*2)).toFixed(2)+')';g.beginPath();g.arc(X-6+k*6,Y+Math.sin(t*2+k)*2,2.5,0,7);g.fill();}g.restore();}
+  if(s.st==0&&G.grid[s.sp.y][s.sp.x]===0&&vs(s.sp.x,s.sp.y)){const X=s.sp.x*T+20,Y=s.sp.y*T+26;g.save();for(let k=0;k<7;k++){g.fillStyle='rgba(120,220,110,.85)';g.beginPath();g.arc(X-9+(k%4)*6,Y-3+Math.floor(k/4)*6,3.2,0,7);g.fill();g.fillStyle='#1a3a14';g.beginPath();g.arc(X-9+(k%4)*6,Y-3+Math.floor(k/4)*6,1,0,7);g.fill();}g.restore();}
+  if(s.st==1&&s.m&&s.m.alive){const m=s.m;g.save();g.font='bold 12px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText('MOTHER TOAD',m.rx*T+21,m.ry*T-31);g.fillStyle='#9be07a';g.fillText('MOTHER TOAD',m.rx*T+20,m.ry*T-32);const w=50,f=m.hp/m.max;g.fillStyle='#000';g.fillRect(m.rx*T-5,m.ry*T-26,w,6);g.fillStyle='#6ad04a';g.fillRect(m.rx*T-5,m.ry*T-26,w*f,6);g.restore();}
+  if(s.st==2){const P=S43.pond;if(vs(P.x,P.y)){const X=P.x*T,Y=P.y*T;g.save();g.fillStyle='#14100c';g.fillRect(X+4,Y+4,T-8,T-8);g.fillStyle='#4a4236';for(let k=0;k<4;k++)g.fillRect(X+6+k*2,Y+8+k*7,T-12-k*4,4);g.globalCompositeOperation='lighter';g.fillStyle='rgba(192,132,252,'+(.3+.2*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(X+20,Y+20,24,0,7);g.fill();g.restore();}}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==43)drawS43();}catch(e){}};}
+
+/* ======== 43-SECRET: THE PLAGUE BOG ========
+   You are poisoned the whole way: the poison meter drains every second, and glowing antidote mushrooms buy time. The Gas Fens
+   (geysers that erupt on their own beat), the Sucking Mud (lily pads sink under you; stay on the mud too long and it takes you),
+   and the Plague Queen: her slime makes her unhurtable, but every few seconds she breathes in, and if she walks into a web while
+   she is breathing in, she chokes and can be hurt for six seconds. */
+const S1043={fen:[9,3,21,22],mud:[23,3,31,22],arena:[33,2,44,23],
+  gey:[[11,6,3.2,0],[14,9,4.1,1],[17,5,3.6,2],[19,11,3.0,.5],[12,14,4.4,1.7],[16,16,3.4,2.6],[19,19,3.8,.9],[13,20,3.1,2.2],[18,13,4.0,3.1]],
+  pads:[[23,7],[23,15],[24,11],[25,4],[25,19],[26,8],[26,14],[27,11],[28,5],[28,18],[29,9],[29,15],[30,12],[31,6],[31,19],[24,20],[30,3]],
+  shrooms:[[13,4],[20,17],[10,19],[27,21],[34,4],[43,21]]};
+function drawSec43(){const t=performance.now()/1000,S=G.s1043;if(!S)return;const Md=S1043.mud;
+  for(let y=Md[1];y<=Md[3];y++)for(let x=Md[0];x<=Md[2];x++){if(!vs(x,y))continue;const X=x*T,Y=y*T;g.save();g.fillStyle='#3d2e1c';g.fillRect(X,Y,T,T);g.fillStyle='rgba(90,70,40,.6)';const h=(x*13+y*7)%5;g.beginPath();g.ellipse(X+10+h*3,Y+14+h*2,6,3,0,0,7);g.fill();g.fillStyle='rgba(120,100,60,'+(.3+.2*Math.sin(t*2+x+y)).toFixed(2)+')';g.beginPath();g.arc(X+28-h*2,Y+28,2.5,0,7);g.fill();g.restore();}
+  for(const q of S.pads){if(!vs(q.x,q.y))continue;const X=q.x*T+20,Y=q.y*T+22;const k=q.down>0?0:(q.st>0?1-q.st/.8:1);if(q.down>0)continue;g.save();g.fillStyle=q.st>0?'#6a9a3a':'#4f8a2e';g.beginPath();g.arc(X,Y,15*(.55+.45*k),.4,Math.PI*2-.1);g.lineTo(X,Y);g.closePath();g.fill();g.fillStyle='#ff9ac8';if(k>.8){g.beginPath();g.arc(X+4,Y-3,3,0,7);g.fill();}g.restore();}
+  for(const q of S.gey){if(!vs(q.x,q.y))continue;const X=q.x*T+20,Y=q.y*T+24,ph=(S.t+q.ph)%q.per;g.save();g.fillStyle='#2a3a1a';g.beginPath();g.ellipse(X,Y,10,5,0,0,7);g.fill();
+    if(ph>q.per-.7){g.fillStyle='rgba(150,230,90,.7)';for(let k=0;k<3;k++){g.beginPath();g.arc(X-5+k*5,Y-2-Math.abs(Math.sin(t*12+k))*6,2.5,0,7);g.fill();}}g.restore();}
+  for(const m of S.sh)if(!m.got&&vs(m.x,m.y)){const X=m.x*T+20,Y=m.y*T+26;g.save();g.fillStyle='#e8e0d0';g.fillRect(X-2,Y-6,4,8);g.globalCompositeOperation='lighter';g.fillStyle='rgba(120,220,255,'+(.6+.3*Math.sin(t*4+m.x)).toFixed(2)+')';g.beginPath();g.ellipse(X,Y-8,9,6,0,Math.PI,0);g.fill();g.beginPath();g.arc(X,Y-8,14,0,7);g.fillStyle='rgba(120,220,255,.15)';g.fill();g.restore();}
+  const q=G.squeen;if(q&&q.alive&&vs(Math.round(q.x),Math.round(q.y))){const X=q.rx*T+20,Y=q.ry*T+18;g.save();if(S.inh>0){const k=1-S.inh/2.2;g.strokeStyle='rgba(150,230,90,'+(.4+.5*k).toFixed(2)+')';g.lineWidth=3+4*k;g.beginPath();g.arc(X,Y,26+16*k,0,7);g.stroke();}
+    if(S.chk>0){g.strokeStyle='#ffd23f';g.lineWidth=3;g.setLineDash([5,4]);g.beginPath();g.arc(X,Y,30,0,7);g.stroke();}g.restore();}
+  /* the poison meter */
+  if(S.on&&!S.done){g.save();g.setTransform(1,0,0,1,0,0);const w=g.canvas.width,v=Math.max(0,Math.round(S.tox));g.font='bold 18px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';const s='POISON '+v+'s';g.strokeText(s,w/2,84);g.fillStyle=v<20?'#ff5a4a':v<45?'#ffb03a':'#9be07a';g.fillText(s,w/2,84);g.restore();}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1043)drawSec43();}catch(e){}};}
+
+KLV[1043]={name:'The Plague Bog',wake:5,
+  intro:['43-SECRET: THE PLAGUE BOG','The stairs under the pond led down into a rotten bog, the Plague Queen\'s home. Just breathing the air here poisons you. <b style="display:inline;color:#9be07a">Your poison meter drains every second</b>: glowing antidote mushrooms buy you time. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Ugh... my head is spinning. What IS that smell?'],['sn0','Poison, dearie! Every breath of it. Eat the glowing mushrooms, quick!']],
+  steps:[['THE HERBALIST','Talk to Old Nettle.'],['THE GAS FENS','Cross the fens. Mind the geysers.'],['THE SUCKING MUD','Cross the mud on the lily pads. Keep moving!'],['THE PLAGUE QUEEN','Web her while she breathes in, then hit her while she chokes.'],['THE CURE','Open the chest in the Queen\'s hollow.']],
+  adv:[(p,c)=>c.nt,(p,c)=>p.x>=22,(p,c)=>c.ar,(p,c)=>c.gB],
+  b(){const M=kMap(46,26,'o'),r=cRng(1043*7919+5);kRectK(M,1,1,44,24,0);const F=S1043.fen,Md=S1043.mud,A=S1043.arena;
+    kOpen(M,2,9,7,15);kOpen(M,8,12,8,12);kOpen(M,F[0],F[1],F[2],F[3]);kOpen(M,22,3,22,22);kOpen(M,Md[0],Md[1],Md[2],Md[3]);kOpen(M,32,12,32,12);kOpen(M,A[0],A[1],A[2],A[3]);
+    /* reeds in the fens, never on a geyser, a mushroom or the way in */
+    const keep=new Set(S1043.gey.map(q=>q[0]+','+q[1]).concat(S1043.shrooms.map(q=>q+'')));for(let k=0;k<70;k++){const x=F[0]+Math.floor(r()*(F[2]-F[0]+1)),y=F[1]+Math.floor(r()*(F[3]-F[1]+1));if(keep.has(x+','+y)||(y==12&&x<12)||Math.abs(x-9)+Math.abs(y-12)<2)continue;cSet(M,x,y,2);M.ber.delete(x+','+y);}
+    for(let k=0;k<10;k++){const x=F[0]+Math.floor(r()*(F[2]-F[0]+1)),y=F[1]+Math.floor(r()*(F[3]-F[1]+1));if(!keep.has(x+','+y)&&M.grid[y][x]===0)M.water[y][x]=1;}
+    const p=cImp(3,12,1,0,KK('pebble_toss',10,'spider_web',6));
+    const qn=cMon('tch',39,12,{sleep:1,hp:800,max:800,boss:'THE PLAGUE QUEEN'});
+    const mons=[qn,cMon('tod',15,7,{sleep:1}),cMon('tod',17,18,{sleep:1}),cMon('tod',27,9,{sleep:1}),cMon('tod',28,17,{sleep:1}),cMon('tsh',41,5,{sleep:1})];
+    const gates=[{x:32,y:12,g:'H',c:'B',bars:1}];
+    kStart(1043,M,p,{tr:[],bank:1,mons,dist:[{x:22,y:5,k:'supply',o:p}]},{gates,amb:.35});kOpenGates('H');
+    G.squeen=qn;G.s1043={t:0,tox:100,on:0,done:0,inh:0,chk:0,iT:6,gey:S1043.gey.map(([x,y,per,ph])=>({x,y,per,ph})),pads:S1043.pads.map(([x,y])=>({x,y,st:0,down:0})),sh:S1043.shrooms.map(([x,y])=>({x,y}))};
+    CSPK.boss=['THE PLAGUE QUEEN','#9be07a'];G.tw={cracks:[],nests:[],boss:qn};
+    sNpcSet([{x:5,y:10,ch:7,nm:'Old Nettle',col:'#9be07a',stayLast:1,lines:['Another poor soul down the pond stairs! Listen close, dearie, you have no time to waste.','The bog air poisons you. When your meter runs out, you\'re done for. The glowing blue mushrooms are antidote: eat every one you pass.','The fens spit gas from the geysers, each to its own beat. Watch them bubble, then go. Past the fens, the mud: hop the lily pads and keep moving. They sink if you stand still, and the mud swallows anyone who stays on it.','The Queen\'s slime makes her impossible to hurt. But when she sucks in a big breath, lay a web where she\'ll walk. A web in the throat and she chokes, and THEN you can hurt her.'],on:(q,c)=>{c.nt=1;}},
+      {x:4,y:14,ch:5,nm:'Reed',col:'#ffd27a',lines:['Count the geyser bubbles: they always bubble before the gas.','On the mud, never stop. Pad, pad, pad!']},
+      {x:37,y:3,ch:7,nm:'Old Nettle',col:'#9be07a',hide:1,lines:['The Queen is gone, and the bog air is clearing already!','Her Toxin Mail is in the chest. Poison will hardly touch you now, dearie.']}]);},
+  logic(p,c){sNpcTick(p,c);const dt=sDt(),S=G.s1043,Md=S1043.mud;S.t+=dt;
+    if(!S.on&&c.h0){S.on=1;}
+    if(S.on&&!S.done){S.tox-=dt;for(const m of S.sh)if(!m.got&&p.x==m.x&&p.y==m.y){m.got=1;S.tox=Math.min(100,S.tox+35);note(p.x,p.y-1,'Antidote! +35s','#7ad0ff');try{sfx('pick',p.x,p.y,true);}catch(e){}}
+      if(S.tox<=20&&!c.w20){c.w20=1;cLive('you','The poison... it\'s getting worse. I need a mushroom!',2.4);}
+      if(S.tox<=0&&!G.over){G.sFail=['THE POISON TOOK YOU','Your poison meter ran out. Eat every glowing mushroom you pass, and don\'t waste time.'];campFail();return 1;}}
+    /* geysers */
+    for(const q of S.gey){const ph=(S.t+q.ph)%q.per;if(ph<1.1)for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=q.x+dx,y=q.y+dy;if(G.grid[y]&&G.grid[y][x]===0){let f=(q.f||(q.f={}))[dx+','+dy];if(!f||f.t<=0||!G.fl.includes(f)){f=q.f[dx+','+dy]={x,y,t:.15,o:null,d:12,c:'rgba(110,210,80,.6)'};G.fl.push(f);}else f.t=.15;}}}
+    /* the sucking mud */
+    const onMud=p.x>=Md[0]&&p.x<=Md[2]&&p.y>=Md[1]&&p.y<=Md[3];let pad=null;for(const q of S.pads){if(q.down>0){q.down-=dt;if(q.down<=0)q.st=0;continue;}if(q.x==p.x&&q.y==p.y){pad=q;q.st+=dt;if(q.st>=.8){q.down=2.5;note(q.x,q.y-1,'Glub!','#9be07a');}}else if(q.st>0&&q.st<.8)q.st=Math.max(0,q.st-dt*.5);}
+    if(onMud&&!pad){c.sink=(c.sink||0)+dt;if(c.sink>.35&&!c.sw){c.sw=1;note(p.x,p.y-1,'Sinking!','#ffb03a');}if(c.sink>=1&&!G.over){G.sFail=['SWALLOWED BY THE MUD','You stayed on the mud too long. Keep hopping from lily pad to lily pad, and never stand still on one.'];campFail();return 1;}}else{c.sink=0;c.sw=0;}
+    /* the plague queen */
+    if(!c.ar&&p.x>=34){const g0=G.kgate.find(g=>g.g=='H');if(g0&&kGateSet(g0,false)){c.ar=1;G.squeen.sleep=0;c.hp0=G.squeen.hp;evBanner('THE PLAGUE QUEEN','Web her while she breathes in!','#9be07a');cLive('boss','A juicy little imp... come closer, morsel.',2.6);try{sfx('rage',39,12,true);}catch(e){}}}
+    if(c.ar&&!c.gB){const q=G.squeen;
+      if(S.chk>0){S.chk-=dt;q.sleep=1;sHold(q,S.hx,S.hy);if(S.chk<=0){q.sleep=0;cLive('boss','*cough* ...You will PAY for that!',2);}}
+      else{S.iT-=dt;if(S.inh<=0&&S.iT<=0){S.inh=2.2;S.iT=7;cLive('boss','*HHHHHNNNGGG*',1.6);}
+        if(S.inh>0){S.inh-=dt;const w=(G.webs||[]).find(w=>w.x==Math.round(q.x)&&w.y==Math.round(q.y));
+          if(w){G.webs=G.webs.filter(z=>z!==w);S.inh=0;S.chk=6;S.hx=w.x;S.hy=w.y;note(Math.round(q.x),Math.round(q.y)-1,'CHOKING!','#ffd23f');evBanner('SHE\'S CHOKING!','Hit her now!','#ffd23f');try{sfx('web',q.x,q.y,true);}catch(e){}}
+          else if(S.inh<=0){/* the breath out: a cloud of plague gas around her */const qx=Math.round(q.x),qy=Math.round(q.y);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(dx*dx+dy*dy>10)continue;const x=qx+dx,y=qy+dy;if(G.grid[y]&&G.grid[y][x]===0)G.fl.push({x,y,t:1.6,o:null,d:14,c:'rgba(110,210,80,.6)'});}try{sfx('boom',qx,qy,true);}catch(e){}}}}
+      if(S.chk<=0&&q.alive&&q.hp<c.hp0){q.hp=c.hp0;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(Math.round(q.x),Math.round(q.y)-1,'TOO SLIMY!','#9be07a');}}c.hp0=q.hp;
+      c.sp=(c.sp===undefined?12:c.sp)-dt;if(q.alive&&c.sp<=0){c.sp=14;if(G.mons.filter(m=>m.alive&&m.k=='tod').length<5)cTwSpawn('tod',Math.round(q.x),Math.round(q.y),2);}
+      if(!q.alive){c.gB=1;S.done=1;S.inh=0;S.chk=0;for(const m of G.mons)if(m.alive&&m.k!='tch'){m.alive=false;try{smokePuff(Math.round(m.x),Math.round(m.y),.5);}catch(e){}}
+        G.kdec.push({k:'chest',x:39,y:3,on:()=>{G.cp.sdone=1;}});const nt=G.snpc[2];nt.hide=0;sNpcSay(nt,nt.lines);evBanner('THE PLAGUE QUEEN IS DEAD!','The bog air starts to clear. The poison is gone!','#ffd23f');return 0;}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 for(const n in SECL){const lv=1000+(+n),L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
 
