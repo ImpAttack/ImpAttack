@@ -4747,7 +4747,8 @@ const SECL={3:{n:'The Glow-Worm Grotto',r:'fp',rn:'+1 level point (spend it on a
   28:{n:'The Bramble Orchard',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The bramble is gone, the Mending Tree is in bloom, and Granny Thistle has given you a Ring of Mending.'},
   33:{n:'The Deep Quarry',r:'stone_shell',rn:'Stone Shell armour (equip it in Equipment)',win:'The Stone Warden is rubble, the quarry is quiet again, and old Flint has given you a Stone Shell.'},
   38:{n:'The Thunder Tor',r:'storm_cloak',rn:'Storm Cloak armour (equip it in Equipment)',win:'The storm over the tor has broken at last, and old Gale has given you the Storm Caller\'s Storm Cloak.'},
-  43:{n:'The Plague Bog',r:'toxin_mail',rn:'Toxin Mail armour (equip it in Equipment)',win:'The Plague Queen is gone, the bog air is clearing, and Old Nettle has given you a suit of Toxin Mail.'}};
+  43:{n:'The Plague Bog',r:'toxin_mail',rn:'Toxin Mail armour (equip it in Equipment)',win:'The Plague Queen is gone, the bog air is clearing, and Old Nettle has given you a suit of Toxin Mail.'},
+  48:{n:'The Ember Forge',r:'ember_plate',rn:'Ember Plate armour (equip it in Equipment)',win:'The Forge Tyrant is scrap, the old forge burns bright again, and Brann has given you an Ember Plate.'}};
 /* blue stars: one for each secret level cleared */
 const secStars=()=>Object.keys(SECL).filter(n=>S.camp&&S.camp.sd&&S.camp.sd[n]).length;
 const secFound=n=>!!(S.camp&&S.camp.sf&&S.camp.sf[n]),secDone=n=>!!(S.camp&&S.camp.sd&&S.camp.sd[n]);
@@ -7330,6 +7331,112 @@ KLV[1043]={name:'The Plague Bog',wake:5,
       c.sp=(c.sp===undefined?12:c.sp)-dt;if(q.alive&&c.sp<=0){c.sp=14;if(G.mons.filter(m=>m.alive&&m.k=='tod').length<5)cTwSpawn('tod',Math.round(q.x),Math.round(q.y),2);}
       if(!q.alive){c.gB=1;S.done=1;S.inh=0;S.chk=0;for(const m of G.mons)if(m.alive&&m.k!='tch'){m.alive=false;try{smokePuff(Math.round(m.x),Math.round(m.y),.5);}catch(e){}}
         G.kdec.push({k:'chest',x:39,y:3,on:()=>{G.cp.sdone=1;}});const nt=G.snpc[2];nt.hide=0;sNpcSay(nt,nt.lines);evBanner('THE PLAGUE QUEEN IS DEAD!','The bog air starts to clear. The poison is gone!','#ffd23f');return 0;}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+/* ======== 48's hidden way into 48-Secret ========
+   An ember egg sits in the big bonfire in the middle of the camp (you only see it up close). Nothing you have can crack it, but a
+   catapult boulder can: stand by the bonfire and let a catapult throw at you. The egg hatches into a little ember drake that is
+   dying of cold: it follows you, and you have 25 seconds to reach each of the other three campfires and warm it there (stand
+   beside the fire for 2 seconds). Warm it at all three and it flies back to the bonfire, which sinks into a glowing stairway: the
+   way into 48-Secret. Let it go cold, or wreck every catapult before the egg is cracked, and the chance is gone. */
+const S48={bon:{x:22,y:17},fires:[[13,15],[31,15],[22,25]]};
+{const L=KLV[48],_b=L.b,_lg=L.logic;
+  L.b=function(){_b.apply(this,arguments);G.s48={st:0,pb:[],warm:[0,0,0],wt:0,w:25,hx:22,hy:17};};
+  L.logic=function(p,c){if(s48Tick(p,c))return 1;return _lg?_lg.apply(this,arguments):0;};}
+function s48Tick(p,c){const s=G.s48;if(!s||G.over)return 0;const dt=sDt(),B=S48.bon;
+  if(s.st==0){if(!s.hint&&Math.max(Math.abs(p.x-B.x),Math.abs(p.y-B.y))<=1){s.hint=1;cLive('you','Is that... an egg, in the middle of the fire? It\'s hard as rock.',2.6);}
+    const cur=G.kboul||[];for(const b of s.pb)if(!cur.includes(b)&&Math.max(Math.abs(b.tx-B.x),Math.abs(b.ty-B.y))<=1){s.st=1;s.hx=B.x;s.hy=B.y;s.w=25;
+      try{sfx('rage',B.x,B.y,true);smokePuff(B.x,B.y,.8);}catch(e){}note(B.x,B.y-1,'CRACK!','#ffb03a');evBanner('THE EGG HATCHED!','A tiny ember drake, shivering. It needs warmth, fast!','#ff9a3c');cLive('you','A baby drake! It\'s freezing... the other campfires, quick!',2.6);break;}
+    s.pb=cur.slice();if(s.st==0&&G.kcats&&G.kcats.every(m=>!m.alive))s.st=9;return 0;}
+  if(s.st==1){s.hx+=(p.rx-s.hx)*Math.min(1,dt*3.5);s.hy+=(p.ry-.6-s.hy)*Math.min(1,dt*3.5);s.w-=dt;
+    let near=-1;S48.fires.forEach(([x,y],i)=>{if(!s.warm[i]&&Math.max(Math.abs(p.x-x),Math.abs(p.y-y))<=1)near=i;});
+    if(near>=0){s.wt+=dt;if(s.wt>=2){s.warm[near]=1;s.wt=0;s.w=25;const n=s.warm.filter(Boolean).length;const[x,y]=S48.fires[near];note(x,y-1,n<3?'Warmed! '+n+' of 3':'WARM AT LAST!','#ff9a3c');try{sfx('coin',x,y,true);}catch(e){}
+      if(n==1)cLive('you','It stopped shivering... for now. Next fire!',2.2);
+      if(n>=3){s.st=2;s.fly=0;cLive('you','It\'s glowing! Hey, where are you going?',2.4);}}}else s.wt=0;
+    if(s.w<=0){s.st=9;note(Math.round(s.hx),Math.round(s.hy)-1,'...','#9aa4b2');try{smokePuff(Math.round(s.hx),Math.round(s.hy),.6);}catch(e){}cLive('you','No... it went cold. The poor little thing.',2.6);}
+    return 0;}
+  if(s.st==2){s.fly+=dt;const k=Math.min(1,s.fly/2.5);s.hx+=(B.x-s.hx)*Math.min(1,dt*2);s.hy+=(B.y-.8-s.hy)*Math.min(1,dt*2);
+    if(k>=1&&!s.open){s.open=1;G.kfire=G.kfire.filter(f=>!(f.x==B.x&&f.y==B.y));try{sfx('boom',B.x,B.y,true);smokePuff(B.x,B.y,1);}catch(e){}G.shake=Math.max(G.shake||0,.3);evBanner('THE BONFIRE SINKS!','The drake dives into the bonfire, and the ashes open on a glowing stair...','#c084fc');}
+    if(s.open&&p.x==B.x&&p.y==B.y){cSecFound(48);return 1;}}
+  return 0;}
+function sDrake(x,y,sc,a,t){g.save();g.translate(x,y);g.scale(sc,sc);g.globalAlpha=a;const f=Math.sin(t*14)*.6;g.fillStyle='#c2410c';
+  g.beginPath();g.moveTo(-2,-2);g.lineTo(-14,-10-f*8);g.lineTo(-10,2);g.fill();g.beginPath();g.moveTo(2,-2);g.lineTo(14,-10-f*8);g.lineTo(10,2);g.fill();
+  g.fillStyle='#ea580c';g.beginPath();g.ellipse(0,2,6,8,0,0,7);g.fill();g.beginPath();g.arc(0,-8,5,0,7);g.fill();g.fillStyle='#fde047';g.fillRect(-3,-9,2,2);g.fillRect(1,-9,2,2);
+  g.strokeStyle='#ea580c';g.lineWidth=2.5;g.beginPath();g.moveTo(0,9);g.quadraticCurveTo(6,14,3,18);g.stroke();g.restore();}
+function drawS48(){const s=G.s48;if(!s)return;const t=performance.now()/1000,p=G.ps[0],B=S48.bon;
+  if(s.st==0&&p&&Math.max(Math.abs(p.x-B.x),Math.abs(p.y-B.y))<=2&&vs(B.x,B.y)){const X=B.x*T+20,Y=B.y*T+24;g.save();g.fillStyle='#2a1a12';g.beginPath();g.ellipse(X,Y,7,9,0,0,7);g.fill();g.strokeStyle='rgba(255,150,60,'+(.5+.3*Math.sin(t*3)).toFixed(2)+')';g.lineWidth=1.5;g.beginPath();g.moveTo(X-3,Y-6);g.lineTo(X+1,Y-1);g.lineTo(X-2,Y+3);g.stroke();g.restore();}
+  if(s.st==1||s.st==2){const X=s.hx*T+20,Y=s.hy*T+16;g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,120,40,'+(s.st==2?.45:.12+.2*(s.w/25)).toFixed(2)+')';g.beginPath();g.arc(X,Y,s.st==2?30:18,0,7);g.fill();g.restore();
+    sDrake(X,Y+Math.sin(t*5)*2,s.st==2?1.2:.85,s.st==1&&s.w<8?(.6+.4*Math.sin(t*12)):1,t);
+    if(s.st==1){const f=Math.max(0,s.w/25);g.save();g.fillStyle='#000';g.fillRect(X-18,Y-26,36,5);g.fillStyle=f<.3?'#60a5fa':'#fb923c';g.fillRect(X-18,Y-26,36*f,5);g.restore();
+      for(let i=0;i<3;i++)if(!s.warm[i]){const[x,y]=S48.fires[i];if(vs(x,y)){g.save();g.strokeStyle='rgba(255,170,80,'+(.35+.25*Math.sin(t*4+i)).toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(x*T+20,y*T+22,30,0,7);g.stroke();g.restore();}}}}
+  if(s.open&&vs(B.x,B.y)){const X=B.x*T,Y=B.y*T;g.save();g.fillStyle='#14100c';g.fillRect(X+4,Y+4,T-8,T-8);g.fillStyle='#4a3626';for(let k=0;k<4;k++)g.fillRect(X+6+k*2,Y+8+k*7,T-12-k*4,4);g.globalCompositeOperation='lighter';g.fillStyle='rgba(192,132,252,'+(.3+.2*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(X+20,Y+20,24,0,7);g.fill();g.restore();}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==48)drawS48();}catch(e){}};}
+
+/* ======== 48-SECRET: THE EMBER FORGE ========
+   The old dwarf forge under the siege camp, taken over by the Forge Tyrant. The Slag Run: waves of molten slag roll down the
+   hall, so dash from alcove to alcove. The Anvil Song: six anvils ring out a tune and you slap them back in the same order (4,
+   then 6, then 8 notes; a wrong note burns you and the round starts again). The Forge Tyrant: white-hot and unhurtable, he leaves
+   fire where he walks; lure him through a quench pool and he is QUENCHED for 5 seconds (the pool boils away and refills later). */
+const S1048={hall:[9,10,31,14],alc:[13,18,23,28],room:[33,14,43,23],arena:[33,2,44,11],anv:[[35,16],[38,16],[41,16],[35,21],[38,21],[41,21]],pools:[[35,4],[42,4],[35,9],[42,9],[38,6]]};
+function drawSec48(){const t=performance.now()/1000,S=G.s1048;if(!S)return;const Hh=S1048.hall;
+  /* the slag waves */
+  for(const w of S.waves){const X=w.x;for(let y=Hh[1];y<=Hh[3];y++)for(let k=0;k<3;k++){const x=Math.round(X)+k;if(x<Hh[0]||x>Hh[2]||!vs(x,y))continue;g.save();g.fillStyle='rgba(255,'+(90+k*40)+',20,'+(.85-k*.25).toFixed(2)+')';g.fillRect(x*T,y*T,T,T);g.fillStyle='rgba(255,230,120,'+(.5-k*.15).toFixed(2)+')';g.beginPath();g.arc(x*T+20+Math.sin(t*9+y)*6,y*T+20,6,0,7);g.fill();g.restore();}}
+  if(S.wT<1&&S.hallOn){const x=Hh[2];for(let y=Hh[1];y<=Hh[3];y++)if(vs(x,y)){g.save();g.fillStyle='rgba(255,120,30,'+(.25+.35*(1-S.wT)).toFixed(2)+')';g.fillRect(x*T,y*T,T,T);g.restore();}}
+  /* the anvils */
+  S1048.anv.forEach(([x,y],i)=>{if(!vs(x,y))return;const X=x*T+20,Y=y*T+22,lit=S.lit==i&&S.litT>0;g.save();g.fillStyle='#2a2f3a';g.fillRect(X-12,Y-2,24,10);g.fillStyle=lit?'#ffd27a':'#4b5563';g.beginPath();g.moveTo(X-16,Y-10);g.lineTo(X+14,Y-10);g.lineTo(X+18,Y-6);g.lineTo(X+10,Y-2);g.lineTo(X-12,Y-2);g.closePath();g.fill();
+    if(lit){g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,200,90,.45)';g.beginPath();g.arc(X,Y-6,26,0,7);g.fill();}g.fillStyle='#ffd27a';g.font='bold 11px sans-serif';g.textAlign='center';g.globalAlpha=.6;g.fillText(['I','II','III','IV','V','VI'][i],X,Y+18);g.restore();});
+  if(S.room&&!S.done){g.save();g.setTransform(1,0,0,1,0,0);const w=g.canvas.width;g.font='bold 18px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';const s=S.mode=='show'?'LISTEN...':'YOUR TURN: '+S.inp+' / '+S.seq.length;g.strokeText('ANVIL SONG '+(S.rnd+1)+'/3   '+s,w/2,84);g.fillStyle='#ffd27a';g.fillText('ANVIL SONG '+(S.rnd+1)+'/3   '+s,w/2,84);g.restore();}
+  /* the quench pools steam while they refill */
+  for(const q of S.pl)if(q.dry>0&&vs(q.x,q.y)){g.save();g.fillStyle='rgba(220,220,230,'+(.25+.15*Math.sin(t*6+q.x)).toFixed(2)+')';g.beginPath();g.arc(q.x*T+20,q.y*T+14-((t*20)%12),9,0,7);g.fill();g.restore();}
+  const m=G.styr;if(m&&m.alive&&vs(Math.round(m.x),Math.round(m.y))){const X=m.rx*T+20,Y=m.ry*T+16;g.save();g.globalCompositeOperation='lighter';if(S.q>0){g.fillStyle='rgba(120,180,255,.25)';g.beginPath();g.arc(X,Y,30,0,7);g.fill();}else{g.fillStyle='rgba(255,'+(140+Math.round(60*Math.sin(t*8)))+',60,.35)';g.beginPath();g.arc(X,Y,32,0,7);g.fill();}g.restore();}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1048)drawSec48();}catch(e){}};}
+{const _sh=slapHit;slapHit=function(p){try{if(G&&G.camp==1048&&G.s1048&&p&&p.human&&(p.fx||p.fy)){const S=G.s1048,tx=p.x+p.fx,ty=p.y+p.fy,i=S1048.anv.findIndex(([x,y])=>x==tx&&y==ty);
+    if(i>=0){if(S.room&&!S.done&&S.mode=='in'){S.lit=i;S.litT=.35;if(i==S.seq[S.inp]){S.inp++;try{sfx('coin',tx,ty,true);}catch(e){}
+        if(S.inp>=S.seq.length){S.rnd++;S.inp=0;if(S.rnd>=3){S.done=1;note(38,14,'The gate grinds open!','#ffd27a');kOpenGates('S');try{sfx('tele',38,13,true);}catch(e){}cLive('sn0','THAT\'s the old forge song! Go on through, lad, and mind the Tyrant!',2.6);}
+          else{S.seq=sAnvSeq(S,[4,6,8][S.rnd]);S.mode='show';S.si=-1;S.sT=1.2;note(38,18,'Round '+(S.rnd+1)+'!','#ffd27a');}}}
+      else{S.inp=0;S.mode='show';S.si=-1;S.sT=1.4;note(tx,ty-1,'WRONG NOTE!','#ff6b4a');try{sfx('boom',tx,ty,true);}catch(e){}for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=p.x+dx,y=p.y+dy;if(G.grid[y]&&G.grid[y][x]===0)G.fl.push({x,y,t:.6,o:null,d:20,c:'rgba(255,120,30,.7)'});}}}
+      return true;}}}catch(e){}
+  return _sh.apply(this,arguments);};}
+function sAnvSeq(S,n){const r=S.r,a=[];for(let i=0;i<n;i++){let k;do{k=Math.floor(r()*6);}while(a.length&&k==a[a.length-1]);a.push(k);}return a;}
+
+KLV[1048]={name:'The Ember Forge',wake:5,
+  intro:['48-SECRET: THE EMBER FORGE','Under the bonfire was a stairway into the old dwarf forge. The King\'s men never found it, but something worse did: the Forge Tyrant, a giant of living iron, white-hot and unhurtable. <b style="display:inline;color:#7ad0ff">Water is the only thing that cools him</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Phew, it\'s hot down here. Who are you?'],['sn0','Brann, last smith of this forge. The Tyrant drove us out, but you, little drake-friend, might get past him.']],
+  steps:[['THE SMITH','Talk to Brann.'],['THE SLAG RUN','Cross the hall. Hide in the alcoves when the slag rolls.'],['THE ANVIL SONG','Slap the anvils back in the order they ring. Three rounds.'],['THE FORGE TYRANT','Lure the Tyrant into the quench pools, then hit him while he is cool.'],['THE EMBER CHEST','Open the chest in the forge.']],
+  adv:[(p,c)=>c.br,(p,c)=>p.x>=32,(p,c)=>G.s1048.done,(p,c)=>c.gB],
+  b(){const M=kMap(46,26,'i');kRectK(M,1,1,44,24,0);const Hh=S1048.hall,R=S1048.room,A=S1048.arena;
+    kOpen(M,2,9,7,15);kOpen(M,8,12,8,12);kOpen(M,Hh[0],Hh[1],Hh[2],Hh[3]);for(const x of S1048.alc){kOpen(M,x,Hh[1]-1,x,Hh[1]-1);kOpen(M,x,Hh[3]+1,x,Hh[3]+1);}
+    kOpen(M,32,14,32,14);kOpen(M,R[0],R[1],R[2],R[3]);kOpen(M,38,12,38,13);kOpen(M,A[0],A[1],A[2],A[3]);
+    for(const[x,y]of S1048.anv)k1Set(M,x,y,1);for(const[x,y]of S1048.pools)M.water[y][x]=1;
+    const p=cImp(3,12,1,0,KK('pebble_toss',10));
+    const ty=cMon('gol',39,6,{sleep:1,hp:700,max:700,sc:2,boss:'THE FORGE TYRANT'});
+    const mons=[ty,cMon('wsp',36,19,{sleep:1}),cMon('wsp',41,19,{sleep:1})];
+    const gates=[{x:38,y:13,g:'S',c:'A',bars:1}];
+    kStart(1048,M,p,{tr:[],bank:1,mons,dist:[{x:32,y:14,k:'supply',o:p}]},{gates,amb:.45});
+    G.kfire.push({x:4,y:9,k:'braz',r:3},{x:6,y:15,k:'braz',r:3},{x:33,y:2,k:'braz',r:3.5},{x:44,y:2,k:'braz',r:3.5});
+    G.styr=ty;G.s1048={r:cRng(1048*7919+11),waves:[],wT:2,hallOn:0,room:0,done:0,rnd:0,inp:0,seq:[],mode:'show',si:-1,sT:1,lit:-1,litT:0,q:0,pl:S1048.pools.map(([x,y])=>({x,y,dry:0}))};G.s1048.seq=sAnvSeq(G.s1048,4);
+    CSPK.boss=['THE FORGE TYRANT','#ff9a3c'];G.tw={cracks:[],nests:[],boss:ty};
+    sNpcSet([{x:5,y:11,ch:4,nm:'Brann',col:'#ff9a3c',stayLast:1,lines:['A drake led you here? Then the old fire trusts you. Listen well.','The Slag Run: the furnace spills molten slag down the hall in waves. Duck into the alcoves top and bottom, and run between waves.','Then the Anvil Song. My anvils ring a tune; slap them back in the same order. A wrong note and the forge bites you. Three songs, each longer.','The Tyrant is white-hot: nothing hurts him. But drag him through a quench pool and he cools for a few heartbeats. Hit him THEN. Each pool boils away, and takes a while to fill again.'],on:(q,c)=>{c.br=1;}},
+      {x:4,y:14,ch:5,nm:'Cinder',col:'#ffd27a',lines:['Watch the far end of the hall: it glows just before the slag comes.','The anvils have numbers on them. Say the song out loud: it helps!']},
+      {x:35,y:3,ch:4,nm:'Brann',col:'#ff9a3c',hide:1,lines:['The Tyrant is scrap! My forge is mine again!','Take the Ember Plate from the chest. Forged in this very fire: flames will hardly scorch you.']}]);},
+  logic(p,c){sNpcTick(p,c);const dt=sDt(),S=G.s1048,Hh=S1048.hall,R=S1048.room;
+    /* the slag run */
+    S.hallOn=p.x>=8&&p.x<=32?1:0;
+    if(S.hallOn){S.wT-=dt;if(S.wT<=0){S.wT=3.2;S.waves.push({x:Hh[2]});try{sfx('dirt',Hh[2],12,true);}catch(e){}}}
+    for(const w of S.waves){w.x-=7*dt;const X=Math.round(w.x);for(let y=Hh[1];y<=Hh[3];y++)for(let k=0;k<2;k++){const x=X+k;if(x<Hh[0]||x>Hh[2])continue;if(p.alive&&p.x==x&&p.y==y&&!(c.sh>0)){c.sh=.6;kHit(p,40,'Molten slag');note(p.x,p.y-1,'SCORCHED!','#ff6b4a');}}if(w.x<Hh[0]-2)w.gone=1;}
+    S.waves=S.waves.filter(w=>!w.gone);if(c.sh>0)c.sh-=dt;
+    /* the anvil song */
+    S.room=p.x>=R[0]&&p.x<=R[2]&&p.y>=R[1]&&p.y<=R[3]?1:0;if(S.litT>0)S.litT-=dt;
+    if(S.room&&!S.done&&S.mode=='show'){S.sT-=dt;if(S.sT<=0){S.si++;if(S.si>=S.seq.length){S.mode='in';S.inp=0;S.lit=-1;}else{S.lit=S.seq[S.si];S.litT=.55;S.sT=.75-.06*S.rnd;const[x,y]=S1048.anv[S.lit];try{sfx('pick',x,y,true);}catch(e){}}}}
+    if(!S.room&&!S.done&&S.mode=='in'){S.mode='show';S.si=-1;S.sT=1;S.inp=0;}
+    /* the forge tyrant */
+    if(!c.ar&&p.y<=11&&p.x>=33){const g0=G.kgate.find(g=>g.g=='S');if(g0&&kGateSet(g0,false)){c.ar=1;G.styr.sleep=0;c.hp0=G.styr.hp;evBanner('THE FORGE TYRANT','Lure him into the quench pools, then strike!','#ff9a3c');cLive('boss','WHO DARES ENTER MY FORGE? I WILL MELT YOU DOWN!',2.6);try{sfx('rage',39,6,true);}catch(e){}}}
+    if(c.ar&&!c.gB){const m=G.styr,mx=Math.round(m.x),my=Math.round(m.y);
+      for(const q of S.pl)if(q.dry>0){q.dry-=dt;if(q.dry<=0){G.water[q.y][q.x]=1;note(q.x,q.y-1,'The pool fills again','#7ad0ff');}}
+      if(S.q>0){S.q-=dt;if(S.q>3.5)m.sleep=1;else m.sleep=0;if(S.q<=0)cLive('boss','I BURN AGAIN!',1.6);}
+      else{const pq=S.pl.find(q=>q.dry<=0&&q.x==mx&&q.y==my);if(pq){S.q=5;pq.dry=22;G.water[pq.y][pq.x]=0;try{sfx('boom',mx,my,true);smokePuff(mx,my,1);}catch(e){}note(mx,my-1,'QUENCHED!','#7ad0ff');}
+        else{c.ft=(c.ft||0)-dt;if(c.ft<=0&&G.grid[my]&&G.grid[my][mx]===0&&!G.water[my][mx]){c.ft=.25;G.fl.push({x:mx,y:my,t:2.5,o:null,d:14,c:'rgba(255,130,40,.65)'});}}}
+      if(!(S.q>0)&&m.alive&&m.hp<c.hp0){m.hp=c.hp0;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(mx,my-1,'WHITE HOT!','#ff9a3c');}}c.hp0=m.hp;
+      if(!m.alive){c.gB=1;S.q=0;G.kdec.push({k:'chest',x:39,y:3,on:()=>{G.cp.sdone=1;}});const b=G.snpc[2];b.hide=0;sNpcSay(b,b.lines);evBanner('THE TYRANT FALLS!','The Forge Tyrant cools into a heap of scrap.','#ffd23f');return 0;}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 for(const n in SECL){const lv=1000+(+n),L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
 
