@@ -489,7 +489,7 @@ const GLOCK=['frost_guard'];
 /* gear unlocked only by clearing a secret level (the level number that hides it) */
 /* gear whose first level costs no points (it comes free with the unlock) */
 const FREE1=new Set(['spiked_knuckles']),pneed=(k,cur)=>FREE1.has(k)&&!cur?0:pcost(k);
-const SECG={iron_hide:8,ring_mending:28,mole_boots:13,spiked_knuckles:23,ember_plate:99,toxin_mail:99,storm_cloak:99,stone_shell:99},PRELOCK=new Set(['iron_hide','ember_plate','toxin_mail','storm_cloak','stone_shell']),SECW={dragon_breath:18};
+const SECG={iron_hide:8,ring_mending:28,mole_boots:13,spiked_knuckles:23,ember_plate:48,toxin_mail:43,storm_cloak:38,stone_shell:33},PRELOCK=new Set(['iron_hide','ember_plate','toxin_mail','storm_cloak','stone_shell']),SECW={dragon_breath:18};
 /* secret gear is yours once its secret level is cleared; Iron Hide was free before 2026-12-19, so older accounts and anyone with points in it keep it */
 const secOwn=k=>{if(SECG[k]&&typeof SECL!='undefined'&&SECL[SECG[k]]&&SECL[SECG[k]].r===k&&S.camp&&S.camp.sd&&S.camp.sd[SECG[k]])return true;if(PRELOCK.has(k)){try{if(!cunlOn()||cunlGrand().old||((S.inv[0]||{})[k]|0)>0)return true;}catch(e){}}try{if(acctOn())return !!(SRV.prof&&SRV.prof.sunl&&SRV.prof.sunl[k]);}catch(e){}return !!(S.sunl&&S.sunl[k]);};
 const secMsg=k=>typeof SECL!='undefined'&&SECL[SECG[k]]&&SECL[SECG[k]].r===k?'find and beat '+SECG[k]+'-Secret to unlock it.':'a secret level coming soon unlocks it.';/* armour that does nothing yet (nothing deals ice damage): shown but locked */
@@ -4744,7 +4744,8 @@ const SECL={3:{n:'The Glow-Worm Grotto',r:'fp',rn:'+1 level point (spend it on a
   13:{n:'The Silk Garden',r:'mole_boots',rn:'Mole Boots (equip them in Equipment)',win:'Tansy\'s silkworms are safe, and the garden hums with happy munching.'},
   18:{n:'The Dragon Nursery',r:'dragon_breath',rn:'Dragon Breath (a new weapon, now in the shop)',win:'Sparky the baby dragon is hatched and happy, and Cinder has taught you the old dragon roar.'},
   23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The forge golems are scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'},
-  28:{n:'The Bramble Orchard',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The bramble is gone, the Mending Tree is in bloom, and Granny Thistle has given you a Ring of Mending.'}};
+  28:{n:'The Bramble Orchard',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The bramble is gone, the Mending Tree is in bloom, and Granny Thistle has given you a Ring of Mending.'},
+  33:{n:'The Deep Quarry',r:'stone_shell',rn:'Stone Shell armour (equip it in Equipment)',win:'The Stone Warden is rubble, the quarry is quiet again, and old Flint has given you a Stone Shell.'}};
 /* blue stars: one for each secret level cleared */
 const secStars=()=>Object.keys(SECL).filter(n=>S.camp&&S.camp.sd&&S.camp.sd[n]).length;
 const secFound=n=>!!(S.camp&&S.camp.sf&&S.camp.sf[n]),secDone=n=>!!(S.camp&&S.camp.sd&&S.camp.sd[n]);
@@ -7029,6 +7030,109 @@ KLV[1028]={name:'The Bramble Orchard',wake:5,
         let k=0;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++)if(G.grid[y][x]===2){cTwSet(x,y,0);if(k++%4==0)try{smokePuff(x,y,.4);}catch(e){}}
         G.kdec.push({k:'chest',x:40,y:3,on:()=>{G.cp.sdone=1;}});const gr=G.snpc[3];gr.hide=0;sNpcSay(gr,gr.lines);
         evBanner('THE THORN MOTHER IS GONE!','The bramble withers away, and the Mending Tree blooms again!','#9be07a');try{sfx('tele',40,4,true);}catch(e){}return 0;}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+/* ======== 33's hidden way into 33-Secret ========
+   Put out all ten braziers in the armory with Stalactite Rain (a rock patch on a brazier smothers it). A guard relights each one
+   80 seconds after it goes out, so all ten have to be dark together. Then, in the dark, a doorway glows behind the left banner
+   in the starting room. */
+const S33={door:{x:16,y:27},relight:80};
+{const L=KLV[33],_b=L.b,_lg=L.logic;
+  L.b=function(){_b.apply(this,arguments);G.s33={out:[],seen:[],st:0};};
+  L.logic=function(p,c){if(s33Tick(p,c))return 1;return _lg?_lg.apply(this,arguments):0;};}
+function s33Tick(p,c){const s=G.s33;if(!s||G.over)return 0;const dt=sDt();
+  /* a stalactite that has just landed on a brazier smothers it */
+  const st=(G.xs&&G.xs.stal)||[];for(const q of s.seen)if(!st.includes(q)){const f=(G.kfire||[]).find(f=>f.k=='braz'&&f.x==q.x&&f.y==q.y);
+      if(f&&s.st<2){G.kfire=G.kfire.filter(z=>z!==f);s.out.push({f,t:S33.relight});note(f.x,f.y-1,'Smothered!','#9a8f84');try{smokePuff(f.x,f.y,.8);}catch(e){}
+        const n=s.out.length;if(n==1)cLive('ally','Ooh, spooky. It\'s getting dark in here. I like the dark...',2.6);else if(n==5)cLive('ally','Half the fires out. Imps see better in the dark, you know.',2.6);}}
+  s.seen=st.slice();
+  if(s.st<2){for(const o of s.out){o.t-=dt;if(o.t<=0&&!o.back){o.back=1;G.kfire.push(o.f);note(o.f.x,o.f.y-1,'A guard relit it!','#ffb46a');}}s.out=s.out.filter(o=>!o.back);
+    if(s.out.length>=10&&!s.st){s.st=2;const d=S33.door;cTwSet(d.x,d.y,0);if(G.k1&&G.k1[d.y])G.k1[d.y][d.x]=0;try{sfx('tele',d.x,d.y,true);}catch(e){}G.shake=Math.max(G.shake||0,.3);
+      cLive('you','Every fire is out... and something is glowing behind that banner by the door!',3);}}
+  if(s.st==2){const d=S33.door;if(p.x==d.x&&p.y==d.y){cSecFound(33);return 1;}}
+  return 0;}
+function drawS33(){const s=G.s33;if(!s)return;const t=performance.now()/1000;
+  for(const o of s.out){const f=o.f;if(!vs(f.x,f.y))continue;const X=f.x*T+20,Y=f.y*T+26;g.save();g.fillStyle='#2a2622';g.fillRect(X-3,Y-2,6,14);g.fillStyle='#3a3530';g.beginPath();g.moveTo(X-13,Y-6);g.lineTo(X+13,Y-6);g.lineTo(X+8,Y+2);g.lineTo(X-8,Y+2);g.closePath();g.fill();
+    for(let k=0;k<3;k++){const ph=(t*.5+k/3)%1;g.fillStyle='rgba(150,140,130,'+(.35*(1-ph)).toFixed(2)+')';g.beginPath();g.arc(X+Math.sin(t+k*2)*4,Y-10-ph*22,3+ph*5,0,7);g.fill();}g.restore();}
+  if(s.st==2){const d=S33.door;if(vs(d.x,d.y)){const X=d.x*T,Y=d.y*T;g.save();g.fillStyle='#08040c';g.fillRect(X+4,Y,T-8,T);g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(X+20,Y+20,2,X+20,Y+20,30);gg.addColorStop(0,'rgba(192,132,252,'+(.55+.25*Math.sin(t*3)).toFixed(2)+')');gg.addColorStop(1,'rgba(192,132,252,0)');g.fillStyle=gg;g.fillRect(X-10,Y-10,T+20,T+20);g.restore();}}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==33)drawS33();}catch(e){}};}
+
+/* ======== 33-SECRET: THE DEEP QUARRY ========
+   The Sun Vault: two sunbeams, two crystals, thirteen mirrors (a slap turns one); only one way of the beams lights both crystals.
+   The Shaking Gallery: once you are in, the tunnels collapse behind you, and a dead end is a death trap.
+   The Stone Warden: his skin is stone and nothing hurts him, until a sunbeam hits him (SUNSTRUCK): then the beam burns him and
+   everything else hurts too, for a few seconds. Turn the two hall mirrors to swing the beam onto him. */
+const S1033={E:[{x:10,y:7,dx:1,dy:0},{x:18,y:3,dx:0,dy:1}],C:[[24,13],[20,3]],
+  mir:[[13,7,1],[13,9,0],[11,9,0],[11,13,1],[18,6,0],[16,6,0],[16,11,1],[20,11,0],[13,11,1],[22,19,1],[15,10,1],[14,17,1],[14,11,1]],
+  start:[0,1,0,1,1,0,1,0,0,0,0,1,1],pil:[[12,5],[13,6],[22,17],[21,10],[14,6]],
+  hallE:{x:26,y:6,dx:1,dy:0},hallM:[[31,6],[37,6]],gal:[26,13,42,23],arena:[27,2,42,11]};
+/* a beam from an emitter: mirrors turn it ('/' o=0, '\' o=1, o=2 lets it straight through); it stops at a wall, pillar or crystal */
+function sBeam(e){let x=e.x,y=e.y,dx=e.dx,dy=e.dy;const tiles=[],pts=[[x,y]];const seen=new Set();
+  for(let k=0;k<300;k++){x+=dx;y+=dy;const key=x+','+y+','+dx+','+dy;if(seen.has(key))break;seen.add(key);const m=(G.smir||[]).find(q=>q.x==x&&q.y==y);
+    if(m){if(m.o!==2){pts.push([x,y]);if(m.o===0)[dx,dy]=[-dy,-dx];else[dx,dy]=[dy,dx];}tiles.push(x+','+y);continue;}
+    if(!G.grid[y]||G.grid[y][x]!==0&&G.grid[y][x]!==2&&G.grid[y][x]!==3){pts.push([x,y]);return{tiles,pts,end:[x,y]};}
+    if(G.grid[y][x]!==0){pts.push([x,y]);return{tiles,pts,end:[x,y]};}tiles.push(x+','+y);}
+  pts.push([x,y]);return{tiles,pts,end:null};}
+{const _sh=slapHit;slapHit=function(p){try{if(G&&G.camp==1033&&G.smir&&p&&p.human&&(p.fx||p.fy)){const tx=p.x+p.fx,ty=p.y+p.fy,m=G.smir.find(q=>q.x==tx&&q.y==ty);
+    if(m){const n=performance.now();if(n-(m.lt||0)>250){m.lt=n;m.o=m.three?(m.o+1)%3:1-m.o;try{sfx('stone',tx,ty,true);}catch(e){}note(tx,ty-1,['/ turned','\\ turned','straight'][m.o],'#ffe08a');}return true;}}}catch(e){}
+  return _sh.apply(this,arguments);};}
+function drawSec33(){const t=performance.now()/1000;
+  for(const e of S1033.E.concat([S1033.hallE]))if(vs(e.x,e.y)){const X=e.x*T+20,Y=e.y*T+20;g.save();g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(X,Y,2,X,Y,24);gg.addColorStop(0,'rgba(255,240,170,.95)');gg.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=gg;g.beginPath();g.arc(X,Y,24,0,7);g.fill();g.restore();}
+  for(const[x,y]of S1033.C)if(vs(x,y)){const X=x*T+20,Y=y*T+20,lit=G.s1033&&G.s1033.lit&&G.s1033.lit[x+','+y];g.save();g.fillStyle=lit?'#9ff6ff':'#3a6a7a';g.beginPath();g.moveTo(X,Y-16);g.lineTo(X+10,Y);g.lineTo(X,Y+16);g.lineTo(X-10,Y);g.closePath();g.fill();
+    if(lit){g.globalCompositeOperation='lighter';g.fillStyle='rgba(160,250,255,'+(.4+.2*Math.sin(t*6)).toFixed(2)+')';g.beginPath();g.arc(X,Y,22,0,7);g.fill();}g.restore();}
+  for(const q of S1033.pil)if(vs(q[0],q[1])){const X=q[0]*T,Y=q[1]*T;g.save();g.fillStyle='#4a4440';g.fillRect(X+4,Y+2,T-8,T-4);g.fillStyle='#5e5750';g.fillRect(X+4,Y+2,T-8,6);g.restore();}
+  for(const m of G.smir||[]){if(!vs(m.x,m.y))continue;const X=m.x*T,Y=m.y*T;g.save();g.fillStyle='#3a3632';g.fillRect(X,Y,T,T);g.fillStyle='#4e4842';g.fillRect(X+3,Y+3,T-6,T-6);
+    g.strokeStyle='#e8f4ff';g.lineWidth=5;g.lineCap='round';g.beginPath();if(m.o===0){g.moveTo(X+8,Y+32);g.lineTo(X+32,Y+8);}else if(m.o===1){g.moveTo(X+8,Y+8);g.lineTo(X+32,Y+32);}else{g.moveTo(X+20,Y+7);g.lineTo(X+20,Y+33);}g.stroke();
+    g.strokeStyle='#7a90a8';g.lineWidth=1.5;g.stroke();if(m.three){g.fillStyle='#ffd23f';g.beginPath();g.arc(X+6,Y+6,2.5,0,7);g.fill();}g.restore();}
+  for(const b of (G.s1033&&G.s1033.beams)||[]){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';for(const[w,a]of[[11,.18],[5,.45],[2,.9]]){g.strokeStyle='rgba(255,236,150,'+(a*(.85+.15*Math.sin(t*12))).toFixed(2)+')';g.lineWidth=w;g.beginPath();b.forEach(([x,y],i)=>{const X=x*T+20,Y=y*T+20;i?g.lineTo(X,Y):g.moveTo(X,Y);});g.stroke();}g.restore();}
+  const w=G.swar;if(w&&w.alive&&vs(Math.round(w.x),Math.round(w.y))){const X=w.x*T+20,Y=w.y*T+18;g.save();if(G.s1033.sun>0){g.globalCompositeOperation='lighter';g.strokeStyle='rgba(255,220,120,'+(.5+.3*Math.sin(t*10)).toFixed(2)+')';g.lineWidth=4;g.beginPath();g.arc(X,Y,32,0,7);g.stroke();}
+    else{g.strokeStyle='rgba(150,140,130,.7)';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc(X,Y,32,0,7);g.stroke();}g.restore();}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1033)drawSec33();}catch(e){}};}
+
+KLV[1033]={name:'The Deep Quarry',wake:5,
+  intro:['33-SECRET: THE DEEP QUARRY','The dark doorway led down into an old quarry, far below the castle. The quarry folk carved a vault that only sunlight opens, and the Stone Warden still guards their best stone. <b style="display:inline;color:#ff8a6b">Nothing hurts the Warden unless sunlight is on him</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Down, down, down... is that sunlight? Underground?'],['sn0','Shafts, little one. Old ones. Mind your eyes.']],
+  steps:[['THE QUARRYMAN','Talk to old Flint.'],['THE SUN VAULT','Light BOTH crystals with the two sunbeams. Slap a mirror to turn it.'],['THE SHAKING GALLERY','Get through the gallery before it caves in on you.'],['THE STONE WARDEN','Swing the sunbeam onto the Warden, then hit him while he is SUNSTRUCK.'],['THE QUARRY STONE','Open the chest in the Warden\'s hall.']],
+  adv:[(p,c)=>c.fl,(p,c)=>c.gV,(p,c)=>c.ar,(p,c)=>c.gB],
+  b(){const M=kMap(46,26,'i');kRectK(M,1,1,44,24,0);const Gl=S1033.gal,A=S1033.arena;
+    kOpen(M,2,12,8,17);kOpen(M,9,15,9,15);kOpen(M,11,4,23,21);kOpen(M,25,18,26,18);
+    /* the gallery: a maze of 8x5 cells, carved with a seeded backtracker */
+    {const r=cRng(1033*7919+3),CW=8,CH=5,vis=new Set(),cx0=27,cy0=14,cell=(i,j)=>[cx0+2*i,cy0+2*j];const st=[[0,2]];vis.add('0,2');{const[x,y]=cell(0,2);cSet(M,x,y,0);M.k1[y][x]=0;}
+      while(st.length){const[i,j]=st[st.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[i+a,j+b,a,b]).filter(([a,b])=>a>=0&&b>=0&&a<CW&&b<CH&&!vis.has(a+','+b));
+        if(!nb.length){st.pop();continue;}const[a,b,da,db]=nb[Math.floor(r()*nb.length)];vis.add(a+','+b);const[x,y]=cell(i,j);for(const[X,Y]of[[x+da,y+db],[x+2*da,y+2*db]]){cSet(M,X,Y,0);M.k1[Y][X]=0;}st.push([a,b]);}}
+    kOpen(M,41,12,41,13);kOpen(M,A[0],A[1],A[2],A[3]);
+    for(const[x,y]of S1033.pil)k1Set(M,x,y,1);
+    const p=cImp(4,14,1,0,KK('stalactite_rain',8));
+    const war=cMon('gol',34,5,{sleep:1,hp:650,max:650,sc:1.9,boss:'THE STONE WARDEN'});
+    const mons=[war,cMon('bat',17,15,{sleep:1}),cMon('bat',20,8,{sleep:1}),cMon('rat',29,9,{sleep:1}),cMon('rat',40,4,{sleep:1})];
+    const gates=[{x:24,y:18,g:'V',c:'A',bars:1},{x:41,y:12,g:'H',c:'B',bars:1}];
+    kStart(1033,M,p,{tr:[],bank:1,mons,dist:[{x:40,y:10,k:'supply',o:p}]},{gates});kOpenGates('H');
+    G.smir=S1033.mir.map(([x,y],i)=>({x,y,o:S1033.start[i]})).concat(S1033.hallM.map(([x,y])=>({x,y,o:2,three:1})));for(const m of G.smir){G.grid[m.y][m.x]=1;G.hp[m.y][m.x]=0;if(G.mc)G.mc[m.y][m.x]=1;}
+    for(const[x,y]of S1033.C){G.grid[y][x]=1;}
+    /* the collapse order: distance through the gallery from its mouth */
+    {const D={},q=[[25,18]];D['25,18']=0;while(q.length){const[x,y]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(D[k]!==undefined||X<25||X>Gl[2]||Y<Gl[1]||Y>Gl[3]||G.grid[Y][X]!==0)continue;D[k]=D[x+','+y]+1;q.push([X,Y]);}}G.sgalD=D;}
+    G.swar=war;G.s1033={lit:{},beams:[],sun:0,col:-1};CSPK.boss=['THE STONE WARDEN','#c9b9a0'];G.tw={cracks:[],nests:[],boss:war};
+    sNpcSet([{x:5,y:13,ch:6,nm:'Flint',col:'#d8c8a0',stayLast:1,lines:['A visitor from the castle! Nobody comes down to the Deep Quarry any more. Not since the Warden woke.','First the Sun Vault. Two shafts of sunlight, two crystals. Light both and the far door opens. Slap a mirror and it turns.','Then the gallery. It shakes something awful. Once you are in, the tunnels cave in behind you. Do not take a wrong turn.','The Warden is stone through and through. Nothing hurts him in the dark... but sunlight cracks stone. Swing the sunbeam onto him with the two hall mirrors.'],on:(q,c)=>{c.fl=1;}},
+      {x:6,y:16,ch:5,nm:'Pebble',col:'#ffd27a',lines:['I tried the vault once. Every mirror I turned made it worse!','Grandpa says: follow each beam with your finger before you slap anything.']},
+      {x:36,y:3,ch:6,nm:'Flint',col:'#d8c8a0',hide:1,lines:['The Warden is rubble! After all these years!','In the chest: Stone Shell, cut from the quarry\'s heart. Rocks will bounce right off you.']}]);},
+  logic(p,c){sNpcTick(p,c);const dt=sDt(),S=G.s1033,Gl=S1033.gal;
+    /* beams and crystals */
+    const B=S1033.E.map(sBeam).concat(c.ar?[sBeam(S1033.hallE)]:[]);S.beams=B.map(b=>b.pts);S.lit={};for(const b of B)if(b.end)S.lit[b.end+'']=1;
+    const bt=new Set();for(const b of B)for(const k of b.tiles)bt.add(k);
+    c.burn=(c.burn||0)-dt;if(bt.has(p.x+','+p.y)&&c.burn<=0){c.burn=.5;p.hp-=6;note(p.x,p.y-1,'Hot! -6','#ffd23f');if(p.hp<=0&&!G.over){G.sFail=['BURNED UP','You stood in the sunbeams too long. They burn: step across them, don\'t stand in them.'];campFail();return 1;}}
+    if(!c.gV&&S1033.C.every(q=>S.lit[q+''])){c.gV=1;kOpenGates('V');evBanner('THE VAULT DOOR OPENS!','Both crystals blaze with sunlight.','#9ff6ff');try{sfx('tele',24,18,true);}catch(e){}}
+    else if(!c.gV&&!c.one&&S1033.C.some(q=>S.lit[q+''])){c.one=1;cLive('you','One crystal lit! Now the other one... without breaking this one.',2.6);}
+    /* the shaking gallery */
+    if(c.gV&&!c.gIn&&p.x>=26&&p.y>=Gl[1]){c.gIn=1;c.gt=0;const q=G.kgate.find(g=>g.g=='V');if(q)kGateSet(q,false);evBanner('THE GALLERY SHAKES!','RUN! It is caving in behind you!','#c9b9a0');try{sfx('boom',p.x,p.y,true);}catch(e){}}
+    if(c.gIn&&!c.ar){c.gt+=dt;const L=Math.floor((c.gt-1.5)/.2);if(L>S.col){for(const k in G.sgalD){const d=G.sgalD[k];if(d>S.col&&d<=L){const[x,y]=k.split(',').map(Number);if(G.grid[y][x]===0){cTwSet(x,y,3);if(d%3==0)try{smokePuff(x,y,.5);}catch(e){}}
+            if(p.x==x&&p.y==y&&!G.over){G.sFail=['CAVED IN','The gallery came down on you. Learn the way through: a wrong turn into a dead end is a death trap.'];campFail();return 1;}}}S.col=L;G.shake=Math.max(G.shake||0,.12);}}
+    /* the warden's hall */
+    if(!c.ar&&p.y<=11&&p.x>=27){const q=G.kgate.find(g=>g.g=='H');if(q&&kGateSet(q,false)){c.ar=1;G.swar.sleep=0;c.hp0=G.swar.hp;c.rk=6;evBanner('THE STONE WARDEN','Nothing hurts him in the dark. Turn the hall mirrors to swing the sunbeam onto him!','#c9b9a0');cLive('boss','...Who... disturbs... the stone?',2.6);try{sfx('rage',34,5,true);}catch(e){}}}
+    if(c.ar&&!c.gB){const w=G.swar;const inB=bt.has(Math.round(w.x)+','+Math.round(w.y));if(inB){if(S.sun<=0){note(Math.round(w.x),Math.round(w.y)-1,'SUNSTRUCK!','#ffd23f');cLive('boss','AARGH! The LIGHT!',1.6);}S.sun=3;c.sb=(c.sb||0)-dt;if(c.sb<=0){c.sb=.25;monHurt(w,7,p,0);}}
+      else S.sun=Math.max(0,S.sun-dt);
+      if(S.sun<=0&&w.alive&&w.hp<c.hp0){w.hp=c.hp0;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(Math.round(w.x),Math.round(w.y)-1,'STONE SKIN!','#c9b9a0');}}c.hp0=w.hp;
+      /* tremors: rocks fall near you */
+      c.rk-=dt;if(w.alive&&c.rk<=0){c.rk=6.5;const X=xInit();for(let k=0;k<4;k++){const x=p.x+Math.floor(Math.random()*5)-2,y=p.y+Math.floor(Math.random()*5)-2;if(G.grid[y]&&G.grid[y][x]===0){const tt=1+Math.random()*.4;X.stal.push({x,y,t:tt,t0:tt,o:w});}}cLive('boss',['STOMP!','The stone... obeys... ME.','Be... still...'][Math.floor(Math.random()*3)],1.8);}
+      if(!w.alive){c.gB=1;S.sun=0;G.kdec.push({k:'chest',x:34,y:3,on:()=>{G.cp.sdone=1;}});const fl=G.snpc[2];fl.hide=0;sNpcSay(fl,fl.lines);evBanner('THE WARDEN CRUMBLES!','The Stone Warden is a heap of rubble.','#ffd23f');try{sfx('boom',Math.round(w.x),Math.round(w.y),true);}catch(e){}return 0;}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 for(const n in SECL){const lv=1000+(+n),L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
 
