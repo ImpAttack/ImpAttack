@@ -2723,7 +2723,7 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.i
    death: 8 x 8 at 192 px; the same pixels per model unit in all three, so only the cell grows). Drawn instead of the code-drawn guard once decoded. */
 /* every converted kingdom enemy: kind -> its folder and size (D = drawn size of a 128 px cell, fb = feet line, st = ground per step cycle) */
 function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
-var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6)},GRDS=H3D.grd,GRDT=null;
+var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6)},GRDS=H3D.grd,GRDT=null;
 function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,c.u);}}
 function grdSpr(m,fl){const GRDS=H3D[m.k];if(!GRDS)return false;const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
   const i=G.mons?G.mons.indexOf(m):-1;let st=i>=0?NMS[i]:null;if(!st||st.k!=m.k){st={k:m.k};if(i>=0)NMS[i]=st;}
@@ -2733,6 +2733,7 @@ function grdSpr(m,fl){const GRDS=H3D[m.k];if(!GRDS)return false;const W=GRDS.wal
   if(busy||fx===undefined){const ax=m.lfx!==undefined?m.lfx:(m.fx||0),ay=m.lfy!==undefined?m.lfy:(m.fy||0);if(ax||ay){fx=ax;fy=ay;}else if(fx===undefined){fx=0;fy=1;}}
   let c=W,f;
   if(!m.alive){c=GRDS.die;if(!c.ok)return false;const dd=Math.max(0,m.dead||0);f=Math.max(0,Math.min(7,Math.floor((.6-dd)/.35*8)));if(dd<.25)g.globalAlpha=dd/.25;else g.globalAlpha=1;}/* falls over in 0.35 s, then fades */
+  else if(m.slam>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(7,Math.floor((1-m.slam/.9)*8)));}/* the Warden's ground slam: the whole overhead smash */
   else if(m.wu>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.min(4,Math.floor((1-m.wu/KHUM[m.k].wu)*5));}
   else if(m.sw2>0&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((1-m.sw2/.3)*3));}
   else{const moving=performance.now()-(st.mvT||0)<160;f=moving?Math.floor((((st.dph%1)+1)%1)*8)%8:8;}
