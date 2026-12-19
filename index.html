@@ -2084,8 +2084,8 @@ function update(dt){
     if(ml&&p.x==ml.x&&p.y==ml.y){if((p.bag||0)>0){const bv=p.bag;p.cash+=bv;p.bk=(p.bk||0)+bv;p.bag=0;note(p.x,p.y,'Banked $'+bv,'#ffd23f');coinSfx(100,p.x,p.y);}
       if(p.hearts.length){for(const j of p.hearts){G.steals.push({from:j,to:p.i});const vv=G.ps[j],vl=G.lairs[j];if(vv.rl>0){vv.rl--;note(vl.x,vl.y,NAMES[j]+': respawn lost!','#ff6b6b');}else if(!vv.alive&&vv.rt>0){vv.rt=0;note(vl.x,vl.y,NAMES[j]+' is out!','#ff6b6b');}}heartSfx(1,p.x,p.y);note(p.x,p.y,'Hearts delivered!','#ff6b8a');/* each stolen heart gives you a life back, never more than 3 lives (2 respawns left) */{const g0=p.rl|0;p.rl=Math.min(2,g0+p.hearts.length);if(p.rl>g0)note(p.x,p.y-1,'+'+(p.rl-g0)+' life'+(p.rl-g0>1?'s':''),'#7dff9a');}xpAdd(p,25*p.hearts.length);p.hearts=[];}}
     for(const l of G.lairs)if(l.i!==p.i&&p.x==l.x&&p.y==l.y&&inGame(G.ps[l.i])&&!p.hearts.includes(l.i)&&!(p.sto&&p.sto.includes(l.i))){p.hearts.push(l.i);(p.sto=p.sto||[]).push(l.i);heartSfx(0,p.x,p.y);note(p.x,p.y,NAMES[l.i]+': heart stolen!',COL[l.i]);}
-    if(!p.ug&&!G.camp&&G.tch){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
-      if(c.mim){mimicReveal(c.x,c.y,p,true);}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
+    if(!p.ug&&(!G.camp||G.cnpc)&&G.tch&&!p.cbot&&!p.cally){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
+      if(c.mim){mimicReveal(c.x,c.y,p,true);}else if(G.camp){const am=Math.min(c.v||250,PURSE_MAX-(p.bag||0));p.bag=(p.bag||0)+am;p.hv=(p.hv||0)+am;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$'+am,'#ffd23f');}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
     const t=(p.ug||p.cbot||p.cally)?-1:G.tr.findIndex(u=>u.x==p.x&&u.y==p.y);
     if(t>=0&&G.tr[t].m&&(!G.camp||G.cnpc)){G.tr.splice(t,1);mimicReveal(p.x,p.y,p);}else if(t>=0){const gv=Math.round(G.tr[t].v*(p.gd>0?1.5:1));if((p.bag||0)+gv<=PURSE_MAX){if(G.camp){if(G.tr[t].c)note(p.x,p.y-1,'Already claimed: pays $0','#9a8f84');else if(!G.tr[t].x2){G.cp.newTr=(G.cp.newTr||0)+gv;(G.cp.picked=G.cp.picked||[]).push(G.tr[t].x+','+G.tr[t].y);}}p.bag=(p.bag||0)+gv;p.hv=(p.hv||0)+gv;coinSfx(G.tr[t].v,p.x,p.y);if(G.camp&&(G.camp<4||G.cbank)){p.cash+=gv;p.bk=(p.bk||0)+gv;p.bag-=gv;G.cp.coins++;note(p.x,p.y,'+$'+gv,'#ffd23f');}G.tr.splice(t,1);}else purseFull(p);}
     {const ci=p.ug?-1:(G.chests||[]).findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.chests[ci],am=Math.min(c.v,PURSE_MAX-(p.bag||0));if(am>0){p.bag=(p.bag||0)+am;if(c.o!==p){p.chIn=(p.chIn||0)+am;if(c.o)c.o.chOut=(c.o.chOut||0)+am;}c.v-=am;note(p.x,p.y,'+$'+am+' chest','#ffd23f');chestSfx(p.x,p.y);if(c.v<=0)G.chests.splice(ci,1);else purseFull(p);}else purseFull(p);}}
@@ -4004,7 +4004,7 @@ function cStart(lv,M,p,o){const grid=M.grid,hp=M.hp,z=()=>grid.map(r=>r.map(()=>
      so counting them made 3 stars need every treasure AND a vein (level 17). (It used to take a typed number, which on levels 9 and 10 promised gold that did not exist.) */
   G.lvlGold=tr.reduce((a,t)=>a+(t.m?0:t.v),0)+(o.bgold||0);
   G.cbank=!!o.bank;G.cnpc=!!o.npc;G.cev=!!o.ev;cmLast='';
-  evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.gobs=[];G.mimics=[];G.ghosts=[];G.tch=[];G.gobT=1e9;G.mim=new Set();G.mons=o.mons||[];
+  evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.gobs=[];G.mimics=[];G.ghosts=[];G.tch=(o.tch||[]).map(c=>Object.assign({},c));G.gobT=1e9;G.mim=new Set();G.mons=o.mons||[];
   updateFog();follow(true);}
 const cTr=(M,a)=>a.map(([x,y,v,m])=>{cSet(M,x,y,0);return m?{x,y,v,m:1}:{x,y,v};});
 /* sleeping monsters wake when the imp comes near */
@@ -4127,10 +4127,10 @@ const CGEN={
   11:{w:40,h:19,dir:'h',goal:'exit',rooms:7,rock:.12,veins:2,tr:8,mons:{rat:9,bat:2},intro:['RAT WARREN','The caves are crawling with rats and a couple of Gas Bats. Find the exit on the far side.']},
   12:{w:33,h:33,dir:'v',goal:'lair',rooms:7,rock:.15,veins:3,tr:10,kit:'boulder',mons:{bee:6,rat:4},intro:['BEETLE BURROWS','You carry BOULDERS this time: a boulder rolls the way you face and crushes every creature in its path, then stops as a stone wall. Roll them at the Bomb Beetles from far away, and bring every treasure home.']},
   13:{w:42,h:21,dir:'h',goal:'exit',rooms:8,rock:.25,veins:2,tr:9,kit:'boulder',mons:{spi:5,rat:4,bat:1},intro:['SPIDER HALLS','Thick rock and Spitter Spiders, and you carry Boulders. Roll one down a hall to crush a spider, or leave it as a wall to block the spit. Boulders do not touch flying bats.']},
-  14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,mim:3,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and 3 of the treasures are Mimics.']},
+  14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,chests:[1,0],mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field. Two treasure chests are hidden out there: one is full of gold... and one is a Mimic.']},
   17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'pebble_toss',buff:'haste',n:{pebble_toss:10,haste:4}},mons:{spi:3,bee:2,rat:3,bat:1,mol:1},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
-  19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,mim:4,gob:1,gasAt:1000,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Mimics hide among the treasure, and a Treasure Goblin shows up after your first bank.']},
+  19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,chests:[1,0],gob:1,gasAt:1000,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Two treasure chests wait in the caves (one is a Mimic), and a Treasure Goblin shows up after your first bank.']},
   21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,kit:{main:'cave_in',buff:'flesh_mushroom',n:{cave_in:10,flesh_mushroom:3}},mons:{bat:7,mol:4,rat:5,spi:2},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water. You carry <b style="display:inline;color:#c9b79a">CAVE IN</b>: rocks drop in front of you, crush creatures, and <b style="display:inline;color:#6fc3ff">fill water</b> into dry floor.']},
   22:{w:35,h:35,dir:'v',goal:'lair',rooms:7,rock:.3,veins:4,tr:10,kit:'boulder',mons:{gol:2,rat:5,bee:2},intro:['GOLEM QUARRY','Two Rock Golems work this quarry, and you carry Boulders. A boulder hits a Golem hard and stops dead in front of it: a wall between you. Bring every treasure home.']},
   23:{w:46,h:19,dir:'h',goal:'exit',rooms:8,rock:.15,veins:2,tr:10,lava:1,vents:2,mons:{spi:3,rat:3},intro:['LAVA RUN','Halfway across, lava will burst out behind you and chase you east. Do not look back!']},
@@ -4152,7 +4152,7 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
     if(r()<.7){const mid=cells.slice(Math.floor(cells.length/3),Math.ceil(cells.length*2/3)).filter(([cx,cy])=>!inRoom.has(cx+','+cy));if(mid.length>1){const k=ri(0,mid.length-2);for(const[cx,cy]of mid.slice(k,k+2))cSet(M,cx,cy,2);}}}
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)if(M.grid[y][x]==2&&cheb(x,y,S.x,S.y)>3&&r()<L.rock)cSet(M,x,y,3);
   for(let n=0,t=0;n<(L.veins||0)&&t<500;t++){const x=ri(2,w-3),y=ri(2,h-3);if(M.grid[y][x]<2||cheb(x,y,S.x,S.y)<7)continue;cSet(M,x,y,6);n++;}
-  const lairs=[],o={bank:!lairGoal,npc:!!(L.mim||L.gob),ev:!!(L.vents||L.lava||L.wsp),gold:60*(L.veins||0)};
+  const lairs=[],o={bank:!lairGoal,npc:!!(L.mim||L.gob||L.chests),ev:!!(L.vents||L.lava||L.wsp),gold:60*(L.veins||0)};
   if(lairGoal){cLair(M,S.x,S.y,0,hz?[1,0]:[0,-1]);lairs.push({x:S.x,y:S.y,i:0});}
   let rv=null;const traps=[];
   if(L.goal=='heart'){cLair(M,E.x,E.y,1,hz?[-1,0]:[0,1]);lairs.push({x:E.x,y:E.y,i:1});
@@ -4171,6 +4171,8 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
   const mons=[];for(const k in L.mons){const c=take(L.mons[k],k=='gol'?10:8,3);for(const[x,y]of c)mons.push(cMon(k,x,y,{sleep:1}));}
   const p=cImp(S.x,S.y,hz?1:0,hz?0:-1,L.kit=='boulder'?CKITB:typeof L.kit=='object'?L.kit:CKIT);
   if(L.goal=='heart'){rv=cImp(E.x,E.y,-1,0,{});rv.i=1;rv.human=false;rv.alive=false;rv.rt=1e9;o.ps=[rv];}
+  /* treasure chests: the only place a Mimic hides in the Dirt Caves (1 = a Mimic, 0 = $250 of gold) */
+  if(L.chests){const cc=take(L.chests.length,6,3);o.tch=cc.map(([x,y],k)=>({x,y,mim:!!L.chests[k],v:250}));}
   o.tr=tr;o.mons=mons;o.lairs=lairs;o.traps=traps.map(t=>Object.assign(t,{o:L.goal=='heart'&&t.k&&cheb(t.x,t.y,E.x,E.y)<=2?rv:null,cd:0}));
   o.dist=lairGoal?[{x:S.x-(hz?0:2),y:S.y+(hz?2:0),k:'heal',o:p},{x:S.x+(hz?0:2),y:S.y-(hz?2:0)+(hz?0:0)+(hz?0:0),k:'supply',o:p}]:[{x:S.x+(hz?0:1),y:S.y+(hz?1:0),k:'heal',o:p}].concat(L.kit?[{x:S.x-(hz?0:1),y:S.y-(hz?1:0),k:'supply',o:p}]:[]);
   if(lairGoal&&hz)o.dist[1].y=S.y-2;
@@ -7968,9 +7970,9 @@ function laughSfx(x,y){try{audio();if(!AC||muted)return;const t0=AC.currentTime;
 function smokePuff(x,y,k){G.smk=G.smk||[];for(let i=0;i<Math.round(6*k)+1;i++)G.smk.push({x:x*T+20+(Math.random()-.5)*26,y:y*T+22+(Math.random()-.5)*14,vx:(Math.random()-.5)*20,vy:-14-Math.random()*22,r:7+Math.random()*9,t:0,life:.9+Math.random()*.7});}
 (function(){const _dn=drawNpcs;drawNpcs=function(){_dn();try{const now=performance.now()/1000;
   for(const m of G.mimics||[])if(m.ind&&m.alive&&vs(m.x,m.y)){g.save();g.font='bold 15px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText('HA HA HA!',m.x*T+21+Math.sin(now*40)*2,m.y*T-8+Math.sin(now*30)*2);g.fillStyle='#ffd23f';g.fillText('HA HA HA!',m.x*T+20+Math.sin(now*40)*2,m.y*T-9+Math.sin(now*30)*2);g.restore();}
-  for(const q of G.tch||[])if(!G.camp&&vs(q.x,q.y)){const cx=q.x*T+20,cy=q.y*T+22,pl=.5+.5*Math.sin(now*3+q.x);g.save();g.globalCompositeOperation='lighter';let ag=g.createRadialGradient(cx,cy,3,cx,cy,52+8*pl);ag.addColorStop(0,'rgba(255,225,110,'+(.55+.2*pl).toFixed(2)+')');ag.addColorStop(.45,'rgba(255,190,60,'+(.28+.1*pl).toFixed(2)+')');ag.addColorStop(1,'rgba(255,170,40,0)');g.fillStyle=ag;g.beginPath();g.arc(cx,cy,60,0,7);g.fill();
+  for(const q of G.tch||[])if((!G.camp||G.cnpc)&&vs(q.x,q.y)){const cx=q.x*T+20,cy=q.y*T+22,pl=.5+.5*Math.sin(now*3+q.x);g.save();g.globalCompositeOperation='lighter';let ag=g.createRadialGradient(cx,cy,3,cx,cy,52+8*pl);ag.addColorStop(0,'rgba(255,225,110,'+(.55+.2*pl).toFixed(2)+')');ag.addColorStop(.45,'rgba(255,190,60,'+(.28+.1*pl).toFixed(2)+')');ag.addColorStop(1,'rgba(255,170,40,0)');g.fillStyle=ag;g.beginPath();g.arc(cx,cy,60,0,7);g.fill();
     for(let k=0;k<5;k++){const ph=(now*.6+k/5)%1,an=k*1.256+now*.5;g.fillStyle='rgba(255,240,170,'+(.8*(1-ph)).toFixed(2)+')';g.beginPath();g.arc(cx+Math.cos(an)*(10+ph*20),cy-4-ph*28+Math.sin(an)*4,1.6+1.2*(1-ph),0,7);g.fill();}g.restore();}
-  for(const q of G.tch||[])if(!G.camp&&vs(q.x,q.y))drawChest({x:q.x,y:q.y,v:500,o:null,tc:1});
+  for(const q of G.tch||[])if((!G.camp||G.cnpc)&&vs(q.x,q.y))drawChest({x:q.x,y:q.y,v:500,o:null,tc:1});
   const dt=1/60;if(G.smk){for(const q of G.smk){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=dt*14;}G.smk=G.smk.filter(q=>q.t<q.life);
     for(const q of G.smk){const a=Math.max(0,1-q.t/q.life);g.fillStyle='rgba(205,205,215,'+(.55*a).toFixed(2)+')';g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.fill();g.fillStyle='rgba(140,140,155,'+(.3*a).toFixed(2)+')';g.beginPath();g.arc(q.x+q.r*.2,q.y+q.r*.2,q.r*.7,0,7);g.fill();}}
   }catch(e){}};})();
