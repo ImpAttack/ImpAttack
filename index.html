@@ -254,6 +254,29 @@ body:has(#menu.hide) #bgfx{display:none}
 #musb{position:fixed;top:6px;right:6px;z-index:60;width:42px;height:42px;padding:0;border-radius:8px;border:2px solid #050303;background:linear-gradient(#3a2a22,#17100c);box-shadow:inset 0 0 0 1px #86715f,0 0 10px rgba(255,80,20,.25);cursor:pointer;display:none;align-items:center;justify-content:center}
 body:has(#menu:not(.hide)) #musb{display:flex}
 #musb svg{width:26px;height:26px}#musb .x{display:none}#musb.off .w{display:none}#musb.off .x{display:block}
+
+/* Equipment tab: the imp in the middle, gear slots around it */
+.gear{display:grid;grid-template-columns:1fr 240px 1fr;grid-template-areas:'arm imp rng' 'glv imp bts';gap:10px;align-items:start;margin:6px 0}
+.gear .gimp{grid-area:imp;display:flex;flex-direction:column;align-items:center;align-self:start;position:sticky;top:0;padding-top:30px}
+.gear .gimp canvas{width:220px;height:220px;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}.gear .gimp b{color:#4cc9f0;margin-top:-6px}
+.gear .gs-armour{grid-area:arm}.gear .gs-gloves{grid-area:glv}.gear .gs-rings{grid-area:rng}.gear .gs-boots{grid-area:bts}
+.gpair{display:flex;flex-direction:column;gap:10px;position:relative}.gpair .gslot::after{display:none}
+.gslot .ghead{display:flex;width:100%;align-items:center;gap:8px;margin:0 0 6px;padding:6px 8px;border-radius:8px;background:#2a1a12;border:1px solid #7a4f2e;cursor:pointer;text-align:left}
+.gslot .ghead span{color:#ffd23f;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;font-size:12px}.gslot .ghead i{flex:1;color:#e8dccf;font-style:normal;font-size:13px}.gslot .ghead b{color:#ff9a3c}
+.gslot.open .ghead{border-color:#ffd23f}.gdrop{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:6px;border-radius:8px;background:#140c08;border:1px solid #ffd23f88}
+.gopt{display:grid!important;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;text-align:left;padding:5px 7px!important;margin:0!important;width:100%}
+.gopt img{width:34px;height:34px}.gopt b{display:block;font-size:13px}.gopt small{display:block;font-size:11px;color:#a39a93;line-height:1.2}.gopt em{font-style:normal;color:#9fe870;font-size:12px}
+.gopt.on{border-color:#5fd46f!important}.gopt.goff{display:block!important;text-align:center;color:#ffb15c}.gnone{color:#a39a93}
+.gslot{border:1px solid #5a3a22;border-radius:10px;background:rgba(30,18,12,.7);padding:6px;position:relative}
+.gslot h4{margin:0 0 4px;color:#ffd23f;font-size:13px;letter-spacing:.06em;text-transform:uppercase}.gslot h4 small{color:#a39a93;text-transform:none;letter-spacing:0}
+.gslot .gitems{display:flex;flex-direction:column;gap:6px}
+.gslot .item{width:auto!important;margin:0!important;display:grid!important;grid-template-columns:42px 1fr;column-gap:8px;row-gap:3px;align-items:center;text-align:left!important;padding:6px 8px!important;min-height:0!important;height:auto!important}
+.gslot .item img{grid-row:1/span 2;width:40px!important;height:40px!important;margin:0!important}
+.gslot .item>*:not(img){grid-column:2;justify-self:start;margin:0!important}
+.gslot .item small{font-size:11px;line-height:1.25}.gslot .item button{padding:3px 9px}
+.gs-armour::after,.gs-gloves::after{content:'';position:absolute;right:-11px;top:50%;width:11px;border-top:2px dashed #ff9a3c88}
+.gs-rings::after,.gs-boots::after{content:'';position:absolute;left:-11px;top:50%;width:11px;border-top:2px dashed #ff9a3c88}
+@media (max-width:700px){.gear{grid-template-columns:1fr;grid-template-areas:'imp' 'arm' 'glv' 'rng' 'bts'}.gslot::after{display:none}}
 </style></head><body>
 <div id="loadp" class="on">LOADING<i>.</i><i>.</i><i>.</i></div>
 <div id="bgfx"></div>
@@ -364,7 +387,7 @@ const VAR=Array.from({length:8},()=>({sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0})),CHR=
 const SP=[[1,1],[39,33],[39,1],[1,33],[20,1],[20,33],[1,17],[39,17]];
 const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const KEYS=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',b:'Space',f:'KeyE',c:'KeyQ',z:'ShiftLeft',w:'Digit2'},{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',b:'Enter',f:'Slash',c:'Period',z:'ShiftRight',w:''}];
-const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'},{k:'lava_boots',n:'Lava Boots',c:0,d:'Costs 2 level points. When you step onto lava you become immune for 5 seconds and can walk on it. Then 5 seconds of cooldown.'}];
+const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'},{k:'lava_boots',n:'Lava Boots',c:0,d:'Costs 2 level points. When you step onto lava you become immune for 5 seconds and can walk on it. Then 5 seconds of cooldown.'},{k:'iron_hide',n:'Iron Hide',c:0,d:'Armour. You take 5% less damage for each point (up to 20%).'},{k:'ember_plate',n:'Ember Plate',c:0,d:'Armour. Fire damage (lava, flames, bomb blasts, steam) is cut by 25% for each point (up to 50%).'},{k:'toxin_mail',n:'Toxin Mail',c:0,d:'Armour. Poison damage (gas, spit, hexes) is cut by 25% for each point (up to 50%).'},{k:'frost_guard',n:'Frost Guard',c:0,d:'Armour. Ice damage is cut by 25% for each point (up to 50%).'},{k:'storm_cloak',n:'Storm Cloak',c:0,d:'Armour. Lightning damage (wisps, bolts, shocked water) is cut by 25% for each point (up to 50%).'},{k:'stone_shell',n:'Stone Shell',c:0,d:'Armour. Rock damage (boulders, slams, tremors) is cut by 25% for each point (up to 50%).'},{k:'swift_boots',n:'Swift Boots',c:0,d:'Boots. You walk 4% faster for each point (up to 12%).'},{k:'brawler_gloves',n:'Brawler Gloves',c:0,d:'Gloves. Your slaps and digging hit 15% harder for each point (up to 45%).'},{k:'ring_mending',n:'Ring of Mending',c:0,d:'Ring. After 4 seconds without being hurt, you heal 2 HP a second for each point.'},{k:'ring_fortune',n:'Ring of Fortune',c:0,d:'Ring. Gold you pick up is worth 5% more for each point.'},{k:'ring_haste',n:'Ring of Haste',c:0,d:'Ring. You walk 3% faster for each point.'}];
 const WEAPONS=[
  {k:'cave_in',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. A rock that drops into water or lava fills it in as floor. 1 second cooldown.'},
  {k:'word_of_power',t:'sec',n:'Word of Power',c:200,d:'Five delayed bursts in a cross pattern. 5 second cooldown.'},
@@ -422,7 +445,7 @@ WEAPONS.push(
 const ITEMS=UPG.concat(WEAPONS);
 const BUFF={haste:p=>p.spd>0,stoneskin:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,flesh_mushroom:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,silent_creeper:p=>p.cr>0},BUFFCD=4;
 WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{silent_creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
-const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,lava_boots:1,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
+const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,lava_boots:1,iron_hide:4,ember_plate:2,toxin_mail:2,frost_guard:2,storm_cloak:2,stone_shell:2,swift_boots:3,brawler_gloves:3,ring_mending:2,ring_fortune:2,ring_haste:2,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
 /* ---- XP, level points, weapon capacity ---- */
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
@@ -437,9 +460,34 @@ const BDI='<span class="bd">\u25C6</span>';
 function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1+ptsGift(i)-ptsSpent(i);}
 /* accounts made after 2026-12-15 start with no free points (the server marks them fp:0); older accounts and offline keep 3 */
 function ptsGift(i){try{if(i===0&&acctOn()&&SRV.prof&&SRV.prof.fp===0)return 0;}catch(e){}return FREEPTS;}
+/* gear slots around the imp in the Equipment tab; you wear at most two rings */
+var GEARSLOT={armour:['iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell'],gloves:['brawler_gloves','backspin','bomb'],boots:['swift_boots','fat_leg','lava_boots'],rings:['ring_mending','ring_fortune','ring_haste']},RINGS=GEARSLOT.rings,GDROP=null;
+const ELARM={fire:'ember_plate',poison:'toxin_mail',ice:'frost_guard',lightning:'storm_cloak',rock:'stone_shell'};
+const slotOf=k=>Object.keys(GEARSLOT).find(s=>GEARSLOT[s].includes(k));
+/* what hurt you: the damage text the game shows ("-50 Steam", "-14 Wisp") or what you stand in */
+var ELKW={fire:/burn|lava|fire|flame|blast|bomb|steam|meteor|ember|magma/i,poison:/spit|hex|gas|poison|venom|spore|toxi/i,lightning:/wisp|bolt|zap|shock|lightning|storm|spark/i,ice:/ice|frost|freez|chill/i,rock:/boulder|slam|tremor|rock|stone|rubble|cave|quake|crush/i};
+{const _ng=note;note=function(x,y,t){try{if(G&&G.ps&&typeof t=='string'&&t[0]=='-')for(const p of G.ps)if(p&&p.human&&p.x==x&&p.y==y)for(const e in ELKW)if(ELKW[e].test(t)){p._el=e;p._elT=performance.now();break;}}catch(e){}return _ng.apply(this,arguments);};}
+function gearEl(p){if(p._elT&&performance.now()-p._elT<300)return p._el;const x=p.x,y=p.y;if(G.fl&&G.fl.some(f=>f.x==x&&f.y==y))return 'fire';if(G.gas&&G.gas[y]&&G.gas[y][x]>0)return 'poison';if(G.elec&&G.elec[y]&&G.elec[y][x]>0)return 'lightning';
+  if(G.lava)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(G.lava[y+dy]&&G.lava[y+dy][x+dx])return 'fire';return null;}
+/* equip k in a slot (rings: in ring slot n): take the points out of what is worn there, put one point in k. The list of +/- steps, so signed in they go to the server one by one */
+function gearOps(i,sl,k,n){const inv=S.inv[i]||{},ops=[],off=x=>{for(let j=inv[x]|0;j>0;j--)ops.push([x,-1]);};
+  if(sl=='rings'){const worn=RINGS.filter(r=>(inv[r]|0)>0);if(k&&worn.includes(k))return ops;const cur=worn[n];if(cur)off(cur);else if(k&&worn.length>=2)off(worn[1]);}
+  else{for(const x of GEARSLOT[sl])if(x!==k&&(inv[x]|0)>0)off(x);if(k&&(inv[k]|0)>0)return ops;}
+  if(k)ops.push([k,1]);return ops;}
+function gearLv(p,k){return p&&p.human?(((S.inv||[])[p.i]||{})[k]|0):0;}
+/* what the gear does in a match: armour gives back part of every hit, boots and the haste ring shorten each step, the mending ring heals when you are left alone, the fortune ring adds to gold you pick up */
+function gearTick(dt){if(!G||G.over||!G.ps)return;for(const p of G.ps){if(!p||!p.human)continue;
+  if(p._gG!==G){p._gG=G;p._ghp=p.hp;p._gmx=Math.max(100,p.hp|0);p._gc=p.cash|0;p._gq=0;const f=(1-.04*gearLv(p,'swift_boots'))*(1-.03*gearLv(p,'ring_haste'));if(f<1&&p.sp)p.sp*=f;}
+  if(!p.alive){p._ghp=p.hp;p._gc=p.cash|0;continue;}
+  if(p.hp<p._ghp){const el=gearEl(p),fr=Math.min(.75,.05*gearLv(p,'iron_hide')+(el?.25*gearLv(p,ELARM[el]):0));if(fr>0)p.hp=Math.min(p._ghp,p.hp+(p._ghp-p.hp)*fr);p._gq=4;}
+  else{p._gq=Math.max(0,(p._gq||0)-dt);const m=gearLv(p,'ring_mending');if(m&&!p._gq&&p.hp<p._gmx)p.hp=Math.min(p._gmx,p.hp+2*m*dt);}
+  if((p.cash|0)>p._gc){const r=gearLv(p,'ring_fortune');if(r){const add=Math.round(((p.cash|0)-p._gc)*.05*r);p.cash=Math.min(PURSE_MAX,(p.cash|0)+add);}}
+  p._ghp=p.hp;p._gc=p.cash|0;}}
+{const _ug=update;update=function(dt){const r=_ug.apply(this,arguments);try{gearTick(dt);}catch(e){}return r;};}
+{const _hg=hit;hit=function(a,b,dmg,p,own){if(own===1&&p&&p.human){const l=gearLv(p,'brawler_gloves');if(l)dmg=dmg*(1+.15*l);}return _hg.apply(this,[a,b,dmg,p,own].concat([].slice.call(arguments,5)));};}
 function allocLocal(i,ty,k,d){const t=ITEMS.find(x=>x.k==k);if(!t)return;S.cap=S.cap||[];const cap=S.cap[i]||(S.cap[i]={});S.inv[i]=S.inv[i]||{};d=d>0?1:-1;const free=ptsFree(i);
   if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(cur<0){if((S.w[i]|0)<unlockC(k))return;S.w[i]-=unlockC(k);delete cap[k];}else{if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}}else{if(cur<0)return;if(cur==0){return;}else{if((S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}}
-  else if(ty=='up'){if(!PTUP(k))return;const cur=S.inv[i][k]||0;if(d>0){if(free<pcost(k)||cur>=capOf(k))return;S.inv[i][k]=cur+1;}else{if(cur<1)return;if(cur==1)delete S.inv[i][k];else S.inv[i][k]=cur-1;}}
+  else if(ty=='up'){if(!PTUP(k))return;const cur=S.inv[i][k]||0;if(d>0){if(free<pcost(k)||cur>=capOf(k))return;{const sl=slotOf(k);if(!cur&&sl&&GEARSLOT[sl].filter(r=>(S.inv[i][r]|0)>0).length>=(sl=='rings'?2:1)){try{srvToast(sl=='rings'?'You wear two rings. Swap one in its ring slot.':'Your '+sl+' slot is taken. Tap the slot to swap.');}catch(e){}return;}}S.inv[i][k]=cur+1;}else{if(cur<1)return;if(cur==1)delete S.inv[i][k];else S.inv[i][k]=cur-1;}}
   save();}
 function xpBarHtml(i){const xp=((S.xp||[])[i])|0,L=lvlOf(xp),a=xpCum(L),b=L>=100?a:xpCum(L+1),pc=L>=100?100:Math.round((xp-a)/(b-a)*100),fr=ptsFree(i);
   return '<div class="xpb" style="width:100%;max-width:300px"><div style="display:flex;justify-content:space-between;font-size:12px"><b style="color:#ffd23f">Level '+L+'</b><span style="color:'+(fr>0?'#9fe870':'#a39a93')+'">'+BDI+fr+' point'+(fr==1?'':'s')+' to spend</span></div><div style="height:8px;border-radius:5px;background:#1d1511;border:1px solid #3a2a20;overflow:hidden;margin:2px 0"><div style="height:100%;width:'+pc+'%;background:linear-gradient(#ffb64a,#d9741a)"></div></div><div style="font-size:11px;color:#a39a93;text-align:right">XP '+xp+(L>=100?'':' / '+b)+'</div></div>';}
@@ -917,6 +965,14 @@ ICD.pebble_toss=c=>{c.save();c.strokeStyle='rgba(240,228,200,.7)';c.lineWidth=1.
   c.strokeStyle='rgba(70,58,44,.75)';c.lineWidth=1.1;c.beginPath();c.moveTo(sx+2,sy-8);c.lineTo(sx+4,sy-2);c.lineTo(sx+1,sy+4);c.stroke();Ec(c,sx-5,sy-5.5,3.2,2,'rgba(255,255,255,.6)');
   for(const[x,y]of[[sx-5,sy+4],[sx+6,sy+5],[sx+6,sy-6],[sx-1,sy+7]]){c.fillStyle='rgba(80,66,50,.6)';c.fillRect(x,y,1.5,1.5);}c.restore();};
 ICD.spike=ICD.spike_trap;/* the lair spike trap uses the same picture as the Spike Trap weapon */
+/* gear icons */
+{const arm=(a,b,d,gem)=>c=>{Ec(c,24,43,16,3.5,'rgba(0,0,0,.35)');Pc(c,[10,10,18,6,30,6,38,10,40,22,34,40,14,40,8,22],a);Pc(c,[18,6,30,6,28,14,20,14],b);c.fillStyle=d;c.fillRect(14,18,20,3);c.fillRect(15,26,18,3);c.fillStyle=gem;c.beginPath();c.arc(24,33,3,0,7);c.fill();};
+  ICD.iron_hide=arm('#7d8794','#5a626d','#aeb7c2','#ffd23f');ICD.ember_plate=arm('#a8432a','#6e2416','#ff9a3c','#ffd23f');ICD.toxin_mail=arm('#4f7d3a','#2f4f22','#9fe870','#c86bff');ICD.frost_guard=arm('#6aa8c9','#3f6f8a','#dff4ff','#ffffff');ICD.storm_cloak=arm('#4a4f8a','#2c2f5c','#ffe45c','#9fd8ff');ICD.stone_shell=arm('#8a7a66','#5c5044','#b8a88f','#d9c9a8');}
+ICD.swift_boots=c=>{Ec(c,24,43,17,3.5,'rgba(0,0,0,.35)');Pc(c,[14,8,26,8,27,28,40,34,41,41,12,41,12,30],'#2f6f8f');Pc(c,[14,8,26,8,26,16,14,16],'#4ea3c9');c.fillStyle='#e8f6ff';Pc(c,[4,22,12,20,12,24],'#e8f6ff');Pc(c,[2,30,12,28,12,32],'#cfeaff');Pc(c,[28,20,36,14,34,22],'#e8f6ff');};
+ICD.brawler_gloves=c=>{Ec(c,24,43,16,3.5,'rgba(0,0,0,.35)');Pc(c,[12,18,16,10,32,10,38,18,38,34,30,40,16,40,12,32],'#8a4a2a');c.fillStyle='#a86238';c.fillRect(16,12,4,10);c.fillRect(21,11,4,10);c.fillRect(26,11,4,10);c.fillRect(31,13,4,9);c.fillStyle='#3d2416';c.fillRect(14,34,22,5);c.fillStyle='#d9d9d9';c.fillRect(18,35,3,3);c.fillRect(24,35,3,3);c.fillRect(30,35,3,3);};
+{const ring=(gem,glow)=>c=>{Ec(c,24,43,13,3,'rgba(0,0,0,.35)');c.strokeStyle='#d9a53f';c.lineWidth=5;c.beginPath();c.ellipse(24,28,12,11,0,0,7);c.stroke();c.strokeStyle='#ffe08a';c.lineWidth=1.5;c.beginPath();c.ellipse(24,27,12,10,0,3.6,5.8);c.stroke();
+  const gr=c.createRadialGradient(24,15,1,24,15,11);gr.addColorStop(0,glow);gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.arc(24,15,11,0,7);c.fill();Pc(c,[24,8,30,14,24,21,18,14],gem);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(21,12,3,2);};
+  ICD.ring_mending=ring('#3ecf6a','rgba(120,255,160,.7)');ICD.ring_fortune=ring('#ffcf3a','rgba(255,220,90,.7)');ICD.ring_haste=ring('#4cc9f0','rgba(120,220,255,.7)');}
 const ICO={};for(const k in ICD){const[cc,cx]=mk(48,48);ICD[k](cx);ICO[k]=cc.toDataURL();}
 const ICI={};for(const k in ICO){const im=new Image();im.src=ICO[k];ICI[k]=im;}
 /* ======== § LAIR TRAPS, DISTRICTS & MENU UI ======== */
@@ -2691,13 +2747,30 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
       +(ct?'<div class="row" style="margin-top:10px"><button data-rm="1">Remove '+ct.n+' (refund $'+ct.c+')</button></div>':'');}
   else if(PK.kind=='upg'){title='Equipment';const fr=ptsFree(i);sub=BDI+'Level points: '+fr+' to spend. Spend a point with + and take it back with - at any time. Shield is still bought with gold. '+accText();
     const al=(ty,k,cur,max,mn)=>'<span>Points: <b>'+cur+'</b> / '+max+(pcost(k)>1?' <small>(costs '+pcost(k)+' points)</small>':'')+'</span>'+dia(cur,max)+'<span class="alc"><button data-al="'+ty+':'+k+':-1"'+(cur<=(mn||0)?' disabled':'')+'>-</button> <button data-al="'+ty+':'+k+':1"'+(fr<pcost(k)||cur>=max?' disabled':'')+'>+</button></span>';
-    body='<div class="row">'+UPG.map(t=>PTUP(t.k)?card(t,al('up',t.k,own(t.k),capOf(t.k))+bsBtn(i,t)):card(t,'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>'+bsBtn(i,t))).join('')+'</div>';}
+    const gc=t=>PTUP(t.k)?card(t,al('up',t.k,own(t.k),capOf(t.k))+bsBtn(i,t),own(t.k)>0):card(t,'<span>You have '+own(t.k)+' of '+capOf(t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capOf(t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>'+bsBtn(i,t),own(t.k)>0);
+    const U=k=>UPG.find(t=>t.k==k),wornR=RINGS.filter(r=>own(r)>0);
+    /* one slot: what is worn (with its + / -), tap the head to open the list and pick what to wear */
+    const slot=(id,nm,sl,n)=>{const ks=sl=='rings'?[wornR[n]].filter(Boolean):GEARSLOT[sl].filter(k=>own(k)>0),open=GDROP==id;
+      return '<div class="gslot gs-'+id+(open?' open':'')+'"><button class="ghead" data-gs="'+id+'"><span>'+nm+'</span><i>'+(ks.length?U(ks[0]).n+(ks.length>1?' +'+(ks.length-1):''):'Empty')+'</i><b>'+(open?'&#9650;':'&#9660;')+'</b></button>'
+        +(open?'<div class="gdrop">'+GEARSLOT[sl].map(k=>{const t=U(k),on=sl=='rings'?wornR[n]==k:own(k)>0,other=sl=='rings'&&!on&&own(k)>0;
+            return '<button class="gopt'+(on?' on':'')+'" data-ge="'+sl+':'+k+':'+(n|0)+'"'+(on||other?' disabled':'')+'><img src="'+ICO[k]+'" alt=""><span><b>'+t.n+'</b><small>'+t.d+'</small></span><em>'+(on?'Worn':other?'Other ring slot':'Wear')+'</em></button>';}).join('')
+          +(ks.length?'<button class="gopt goff" data-ge="'+sl+'::'+(n|0)+'">Take it off (points back)</button>':'')+'</div>':'')
+        +'<div class="gitems">'+ks.map(k=>gc(U(k))).join('')+(ks.length?'':'<small class="gnone">Nothing worn. Tap '+nm+' to choose.</small>')+'</div></div>';};
+    const loose=UPG.filter(t=>!Object.values(GEARSLOT).flat().includes(t.k));
+    body='<div class="gear">'+slot('armour','Armour','armour')+slot('gloves','Gloves','gloves')
+      +'<div class="gimp"><canvas id="gimpc" width="220" height="220"></canvas><b>'+CHARS[CHR[i]].n+'</b></div>'
+      +'<div class="gs-rings gpair">'+slot('ring1','Ring 1','rings',0)+slot('ring2','Ring 2','rings',1)+'</div>'+slot('boots','Boots','boots')+'</div>'
+      +(loose.length?'<h3 style="margin:10px 0 4px">Upgrades</h3><div class="row">'+loose.map(gc).join('')+'</div>':'');}
   else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k),z0=t.t=='buff'||capOf(t.k)<2;return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(capP(i,t.k),capOf(t.k),1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<=0||(cu>0&&own1>cu)?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(cu<0?(S.w[i]<unlockC(t.k)?' disabled':''):(ptsFree(i)<1||cu>=mx?' disabled':''))+'>'+(cu<0?'Unlock $'+unlockC(t.k):'+')+'</button></span>';};
     body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{if(wLocked(t.k))return wStar(t.k)?'<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffd23f;font-weight:bold">&#9733; Locked: get all 3 stars on every Dirt Caves level, 1-25 (you have '+minStars()+' / '+MINION_STARS+')</span></div>':wSoon(t.k)?'<div class="item clocked csoon"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.45)"><div class="soonb">COMING SOON</div><b>'+t.n+'</b><small>'+(t.d||'')+'</small></div>':'<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffb15c;font-weight:bold">Locked: clear campaign level '+CUNL.w[t.k]+'</span></div>';const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
-  pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="pkxw"><button data-p="x" class="pkx" title="Close" aria-label="Close">&#10005;</button></div><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;}
+  pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="pkxw"><button data-p="x" class="pkx" title="Close" aria-label="Close">&#10005;</button></div><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;if(PK.kind=='upg')gearImp(i);}
+/* the imp, large, in the middle of the Equipment tab: drawn the way it looks in a match, gently idling */
+function gearImp(i){clearInterval(window.__gimp);const one=()=>{const cv=document.getElementById('gimpc');if(!cv){clearInterval(window.__gimp);return;}const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,220,220);
+  const gr=c.createRadialGradient(110,120,10,110,120,105);gr.addColorStop(0,'rgba(255,170,80,.22)');gr.addColorStop(1,'rgba(255,170,80,0)');c.fillStyle=gr;c.fillRect(0,0,220,220);
+  const h=Math.max(30,impTop(i)),sc=Math.min(3.2,150/(h+16));c.translate(110,118+h*sc/2-8);c.scale(sc,sc);try{drawImp(c,0,0,i,0,1,performance.now()/1000,false);}catch(e){}};one();window.__gimp=setInterval(one,80);}
 
 /* ---- hold the Sell button for 2 seconds to sell ---- */
 function sellNow(k){const i=+spEl.value;
@@ -2711,6 +2784,8 @@ function sellNow(k){const i=+spEl.value;
  ['pointerup','pointercancel'].forEach(ev=>window.addEventListener(ev,stopHold));
  pickEl.addEventListener('pointerleave',stopHold);pickEl.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-sell]'))e.preventDefault();});}
 pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target===pickEl||(b&&b.dataset.p=='x')){closePick();return;}if(!b||b.disabled||!PK)return;const d=b.dataset;
+  if(d.gs){GDROP=GDROP==d.gs?null:d.gs;renderPick();return;}
+  if(d.ge){const a=d.ge.split(':');for(const[k,v]of gearOps(i,a[0],a[1],+a[2]))allocLocal(i,'up',k,v);GDROP=null;renderPick();renderImp();shop();return;}
   if(d.al){const a=d.al.split(':');allocLocal(i,a[0],a[1],+a[2]);renderPick();renderImp();shop();return;}
   if(d.pl){placeCell(PK.arg,d.pl);closePick();shop();renderLair();return;}
   if(d.rm){placeCell(PK.arg,'erase');closePick();shop();renderLair();return;}
@@ -6449,7 +6524,7 @@ function mWander(m,dt,spd){m.wt=(m.wt||0)-dt;const stuck=m.mvd!==undefined&&m.wa
 
 /* ======== § ACCOUNT-BOUND UPGRADES ======== */
 var ACC=null,ACCST='local',ACCLAST='';
-var PERMK=['bomb','range','shield','fat_leg','backspin','lava_boots'];
+var PERMK=['bomb','range','shield','fat_leg','backspin','lava_boots','iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell','swift_boots','brawler_gloves','ring_mending','ring_fortune','ring_haste'];
 function permObj(){const v=S.inv[0]||{},o={};for(const k of PERMK)o[k]=v[k]||0;return o;}
 function accText(){return ACCST=='bound'?'✔ Saved to your Claude account. Your upgrades follow you on any device.':ACCST=='syncing'?'Connecting to your Claude account...':'Saved on this device only. Open the game signed in to Claude to bind upgrades to your account.';}
 function accShow(){const el=document.getElementById('accnote');if(el)el.textContent=accText();}
@@ -7594,6 +7669,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
     const pk=t.closest('#pick');
     if(pk){const b=t.closest('button');if(!b||b.disabled||!PK)return;const d=b.dataset;if(d.p=='x')return;
       if(d.al){stop(e);const a=d.al.split(':');gsend({ctl:'alloc',t:a[0],k:a[1],d:+a[2]});return;}
+      if(d.ge){stop(e);const a=d.ge.split(':');for(const[k,v]of gearOps(0,a[0],a[1],+a[2]))gsend({ctl:'alloc',t:'up',k,d:v});GDROP=null;return;}
       if(d.sell){stop(e);return;}
       if(d.k){stop(e);gsend({ctl:'buy',k:d.k});return;}
       if(d.eq){stop(e);const w=WEAPONS.find(x=>x.k==d.eq);if(w)gsend({ctl:'look',sel:{[w.t]:d.eq}});return;}
