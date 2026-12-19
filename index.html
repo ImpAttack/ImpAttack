@@ -6956,9 +6956,11 @@ const S1028={hall:[22,4,33,19],arena:[35,2,44,21],ent:[22,12],
 const sSenAng=(q,t)=>q.a+q.amp*Math.sin(t*q.sp+q.ph);
 function sLos(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*4);for(let i=1;i<n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);if((x==x0&&y==y0)||(x==x1&&y==y1))continue;if(!G.grid[y]||G.grid[y][x]>=1)return false;}return true;}
 function sSees(q,t,x,y){const dx=x-q.x,dy=y-q.y,d=Math.hypot(dx,dy);if(d>q.r||d<.5)return false;let da=Math.atan2(dy,dx)-sSenAng(q,t);da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<=.42&&sLos(q.x,q.y,x,y);}
-function drawSec28(){const t=G.sT28||0,tw=performance.now()/1000,A=S1028.arena;
+/* the lanterns draw on a smooth local clock that follows the game's (online, G.sT28 arrives a snapshot at a time) */
+const SL28={t:0,at:0};
+function drawSec28(){const tw=performance.now()/1000,A=S1028.arena,gt=G.sT28||0;{const d=SL28.at?Math.min(.1,tw-SL28.at):0;SL28.at=tw;SL28.t+=d;const e=gt-SL28.t;if(Math.abs(e)>.5)SL28.t=gt;else SL28.t+=e*.08;}const t=SL28.t;
   for(const q of S1028.sen){if(!vs(q.x,q.y))continue;const an=sSenAng(q,t);g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,210,110,.16)';g.beginPath();g.moveTo(q.x*T+20,q.y*T+20);
-    for(let k=0;k<=14;k++){const a=an-.42+.84*k/14;let r=0;for(;r<q.r;r+=.25){const x=Math.round(q.x+Math.cos(a)*r),y=Math.round(q.y+Math.sin(a)*r);if((x!=q.x||y!=q.y)&&(!G.grid[y]||G.grid[y][x]>=1))break;}g.lineTo((q.x+Math.cos(a)*r)*T+20,(q.y+Math.sin(a)*r)*T+20);}
+    for(let k=0;k<=40;k++){const a=an-.42+.84*k/40,ca=Math.cos(a),sa=Math.sin(a);let r=0;for(;r<q.r;r+=.06){const x=Math.round(q.x+ca*r),y=Math.round(q.y+sa*r);if((x!=q.x||y!=q.y)&&(!G.grid[y]||G.grid[y][x]>=1))break;}r=Math.min(r,q.r);g.lineTo((q.x+ca*r)*T+20,(q.y+sa*r)*T+20);}
     g.closePath();g.fill();g.restore();sScare(q.x*T+20,q.y*T+18,tw,0,1);}
   const R=G.sroot||[];for(const r of R){if(r.dead||!vs(r.x,r.y))continue;const X=r.x*T+20,Y=r.y*T+22;g.save();g.strokeStyle=r.iv>0?'#ffb0b0':'#8a1a2a';g.lineWidth=5;
     for(let k=0;k<5;k++){const a=k*1.26+Math.sin(tw+k)*.2;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+Math.cos(a)*10,Y+Math.sin(a)*10-6,X+Math.cos(a)*18,Y+Math.sin(a)*14);g.stroke();}
