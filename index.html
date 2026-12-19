@@ -2619,11 +2619,26 @@ function monInit(){G.mons=[];const c=W*H/1435,N={rat:Math.round(6*c),bee:Math.ro
       const far=k=='gol'?11:8;if(G.lairs.some(l=>Math.abs(x-l.x)<=far&&Math.abs(y-l.y)<=far))continue;
       if(taken.some(t=>Math.abs(t[0]-x)+Math.abs(t[1]-y)<5))continue;sp=[x,y];}
     if(!sp)continue;taken.push(sp);G.mons.push({k,x:sp[0],y:sp[1],rx:sp[0],ry:sp[1],hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:Math.random()*1.2,at:0,inv:0,fl:0,fx:1,fy:0,st:k=='mol'?'dig':'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null});}}
-function monFreeAt(m,x,y){return x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===0&&!G.water[y][x]&&!(G.lava&&G.lava[y][x])&&!bombAt(x,y)&&!G.prj.some(r=>r.x==x&&r.y==y)&&!G.mons.some(q=>q!==m&&q.alive&&q.k!='bat'&&q.x==x&&q.y==y)&&!G.ps.some(p=>p.alive&&!p.ug&&p.x==x&&p.y==y)&&!(G.mimics||[]).some(q=>q.alive&&q.x==x&&q.y==y)&&!(G.bosses||[]).some(b=>b.alive&&b.x==x&&b.y==y);}
+/* spatial grid for path searches: while monPath runs nothing moves, so who stands where is collected once (MFC) instead of every tile it looks at
+   scanning every creature, bomb, shot and imp (that was tiles x creatures per search: the top cost of a busy Kingdom map) */
+var MFC=null;
+function mfcBuild(){const blk=new Set(),occ=new Map(),k=(x,y)=>y*W+x;
+  for(const b of G.bombs)blk.add(k(b.x,b.y));for(const r of G.prj)blk.add(k(r.x,r.y));for(const p of G.ps)if(p.alive&&!p.ug)blk.add(k(p.x,p.y));
+  for(const q of G.mimics||[])if(q.alive)blk.add(k(q.x,q.y));for(const b of G.bosses||[])if(b.alive)blk.add(k(b.x,b.y));
+  for(const q of G.mons)if(q.alive&&q.k!='bat'){const c=k(q.x,q.y);occ.set(c,(occ.get(c)||0)+1);}return{blk,occ};}
+function monFreeAt(m,x,y){if(!(x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===0&&!G.water[y][x]&&!(G.lava&&G.lava[y][x])))return false;
+  if(MFC){const c=y*W+x;if(MFC.blk.has(c))return false;const n=MFC.occ.get(c)||0;return n===0||(n===1&&m&&m.alive&&m.k!='bat'&&m.x==x&&m.y==y);}
+  return !bombAt(x,y)&&!G.prj.some(r=>r.x==x&&r.y==y)&&!G.mons.some(q=>q!==m&&q.alive&&q.k!='bat'&&q.x==x&&q.y==y)&&!G.ps.some(p=>p.alive&&!p.ug&&p.x==x&&p.y==y)&&!(G.mimics||[]).some(q=>q.alive&&q.x==x&&q.y==y)&&!(G.bosses||[]).some(b=>b.alive&&b.x==x&&b.y==y);}
 function monNear(m,r){let tg=null,bd=99;for(const p of G.ps)if(p.alive&&!p.ug){const d=Math.max(Math.abs(p.x-m.x),Math.abs(p.y-m.y));if(d<bd&&d<=r){bd=d;tg=p;}}return tg?[tg,bd]:[null,99];}
-function monPath(m,tg,maxD){const q=[[m.x,m.y,null,0]],seen=new Set([m.x+','+m.y]);let i=0;
-  while(i<q.length){const[x,y,f,d]=q[i++];if(d>=maxD)continue;
-    for(const[dx,dy]of DIRS){const a=x+dx,b=y+dy,k=a+','+b;if(seen.has(k))continue;seen.add(k);const ff=f||[dx,dy];if(a==tg.x&&b==tg.y)return ff;if(!monFreeAt(m,a,b))continue;q.push([a,b,ff,d+1]);}}
+/* tiles already seen: a reused number array stamped per search (was a Set of "x,y" strings: hundreds of throwaway strings per search for the garbage collector) */
+var MPS={a:null,w:0,h:0,g:0};
+function monPath(m,tg,maxD){const outer=!MFC;if(outer)MFC=mfcBuild();try{return monPath0(m,tg,maxD);}finally{if(outer)MFC=null;}}
+function monPath0(m,tg,maxD){const SW=W+2;if(!MPS.a||MPS.w!==W||MPS.h!==H){MPS.a=new Uint32Array(SW*(H+2));MPS.w=W;MPS.h=H;MPS.g=0;}if(++MPS.g>4e9){MPS.a.fill(0);MPS.g=1;}
+  /* the queue is four reused number arrays (x, y, first step, distance) instead of a new little array per tile */
+  const n=SW*(H+2);if(!MPS.qx||MPS.qx.length<n){MPS.qx=new Int16Array(n);MPS.qy=new Int16Array(n);MPS.qf=new Int8Array(n);MPS.qd=new Int32Array(n);}
+  const sn=MPS.a,gn=MPS.g,qx=MPS.qx,qy=MPS.qy,qf=MPS.qf,qd=MPS.qd,ND=DIRS.length,tx=tg.x,ty=tg.y;sn[(m.y+1)*SW+m.x+1]=gn;qx[0]=m.x;qy[0]=m.y;qf[0]=-1;qd[0]=0;let i=0,e=1;
+  while(i<e){const x=qx[i],y=qy[i],f=qf[i],d=qd[i];i++;if(d>=maxD)continue;
+    for(let j=0;j<ND;j++){const dx=DIRS[j][0],dy=DIRS[j][1],a=x+dx,b=y+dy;if(a<-1||b<-1||a>W||b>H)continue;const k=(b+1)*SW+a+1;if(sn[k]===gn)continue;sn[k]=gn;const ff=f<0?j:f;if(a==tx&&b==ty)return[DIRS[ff][0],DIRS[ff][1]];if(!monFreeAt(m,a,b))continue;qx[e]=a;qy[e]=b;qf[e]=ff;qd[e]=d+1;e++;}}
   return null;}
 function molHole(m){const d=m.dn;if(!d)return;if(Math.max(Math.abs(m.x-d.x),Math.abs(m.y-d.y))<4)return;if(holeAt(m.x,m.y)||holeAt(d.x,d.y))return;if(G.grid[d.y][d.x]!==0)return;
   G.holes=G.holes.filter(h=>h.mole!==m);G.holes.push({a:{x:d.x,y:d.y},b:{x:m.x,y:m.y},mole:m});note(m.x,m.y,'Burrow hole','#d9b36a');}
@@ -7874,9 +7889,16 @@ function mResolve(m,cx,cy){const r=.3;for(let it=0;it<4;it++){let mv=false;const
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(!mSolidAt(m,tx,ty,cx,cy,r))continue;const qx=Math.max(tx-.5,Math.min(tx+.5,cx)),qy=Math.max(ty-.5,Math.min(ty+.5,cy)),dx=cx-qx,dy=cy-qy,d2=dx*dx+dy*dy;
     if(d2<r*r){if(d2>1e-9){const d=Math.sqrt(d2),k=(r-d)/d;cx+=dx*k;cy+=dy*k;}else{const ex=cx-tx,ey=cy-ty;if(Math.abs(ex)>Math.abs(ey))cx=tx+Math.sign(ex||1)*(.5+r);else cy=ty+Math.sign(ey||1)*(.5+r);}mv=true;}}
   if(!mv)break;}return[cx,cy];}
+var MSB={n:0,b:0,g:null,m:new Map()};
+function msBuckets(){if(MSB.b===MSB.n&&MSB.g===G)return MSB.m;MSB.b=MSB.n;MSB.g=G;const M=MSB.m;M.clear();
+  for(const o of G.mons){if(!o.alive||!o.fm||o.px===undefined)continue;const k=Math.round(o.py)*4096+Math.round(o.px);let l=M.get(k);if(!l)M.set(k,l=[]);l.push(o);}return M;}
+{const _u=update;update=function(dt){MSB.n++;return _u.apply(this,arguments);};}/* one bucket build per game tick */
 function mSteer(m,dt,dx,dy,spd){if(m.px===undefined){m.px=m.x;m.py=m.y;m.vx=0;m.vy=0;}
   const L=Math.hypot(dx,dy);let tx=0,ty=0;if(L>1e-3){tx=dx/L*spd;ty=dy/L*spd;}
-  for(const o of G.mons){if(o===m||!o.alive||!o.fm||o.px===undefined)continue;const ex=m.px-o.px,ey=m.py-o.py,d=Math.hypot(ex,ey);if(d<.6&&d>.001){tx+=ex/d*1.2;ty+=ey/d*1.2;}}
+  /* push apart from nearby creatures: only the 3x3 tiles around this one are checked (buckets rebuilt once per game tick), not every creature on the map.
+     A creature moves well under a tile per tick, so anything within .6 is always in those 9 buckets. */
+  {const B=msBuckets(),cx=Math.round(m.px),cy=Math.round(m.py);for(let yy=cy-1;yy<=cy+1;yy++)for(let xx=cx-1;xx<=cx+1;xx++){const l=B.get(yy*4096+xx);if(!l)continue;
+    for(const o of l){if(o===m||!o.alive||!o.fm||o.px===undefined)continue;const ex=m.px-o.px,ey=m.py-o.py,d=Math.hypot(ex,ey);if(d<.6&&d>.001){tx+=ex/d*1.2;ty+=ey/d*1.2;}}}}
   const a=1-Math.exp(-dt*8);m.vx+=(tx-m.vx)*a;m.vy+=(ty-m.vy)*a;
   const ox=m.px,oy=m.py,n=Math.max(1,Math.ceil(Math.hypot(m.vx,m.vy)*dt/.12)),sd=dt/n;
   for(let i=0;i<n;i++){const r=mResolve(m,m.px+m.vx*sd,m.py+m.vy*sd),ax=(r[0]-m.px)/sd,ay=(r[1]-m.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(m.vx,m.vy)){m.vx=ax;m.vy=ay;}m.px=r[0];m.py=r[1];}
@@ -8502,12 +8524,15 @@ function onmGuestStart(m){
 function onmRes(v){if(v&&typeof v=='object'){if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(x&&typeof x=='object')v[i]=onmRes(x);}return v;}
     if(v.$p!==undefined&&Object.keys(v).length==1)return G.ps[v.$p]||null;for(const k in v){const x=v[k];if(x&&typeof x=='object')v[k]=onmRes(x);}}return v;}
 function onmApply(m){
-  const d=m.d||{};
+  const d=m.d||{};ONM.sN=(ONM.sN||0)+1;
+  /* each field keeps the newest update number it took, and older ones are skipped (updates can be applied out of order). If the numbers ever went back,
+     every field but the players' positions was skipped from then on: the world froze while your own imp still walked. Start fresh instead. */
+  if(typeof m.q=='number'){if(m.q<(ONM.maxQ||0)-60){onErrRep('update numbers went back from '+ONM.maxQ+' to '+m.q,'q');ONM.kq={};ONM.maxQ=m.q;}else if(m.q>(ONM.maxQ||0))ONM.maxQ=m.q;}
   if(!G){if(!d.grid||!d.ps)return;G={cam:{x:0,y:0},spec:-1,ps:[]};}
   if(d.ps){const ps=G.ps;d.ps.forEach((pd,i)=>{let o=ps[i];if(!o)o=ps[i]={};const ox=o.rx,oy=o.ry;for(const k in o)delete o[k];Object.assign(o,pd);
     /* snapshots arrive 15-30 times a second: glide the drawn position toward the new one every frame instead of jumping (see onmGuestTick) */
     if(ONM.guest&&pd.rx!==undefined&&ox!==undefined&&Math.abs(pd.rx-ox)<2.5&&Math.abs(pd.ry-oy)<2.5){o._tx=pd.rx;o._ty=pd.ry;o.rx=ox;o.ry=oy;}});ps.length=d.ps.length;}
-  for(const k in d){if(k=='ps'||ONSKIP[k])continue;if((ONM.kq[k]||0)>m.q)continue;ONM.kq[k]=m.q;G[k]=d[k];}
+  for(const k in d){if(k=='ps'||ONSKIP[k])continue;if((ONM.kq[k]||0)>m.q){ONM.skN=(ONM.skN||0)+1;continue;}ONM.kq[k]=m.q;G[k]=d[k];}
   if(d.ps){for(const o of G.ps)onmRes(o);}
   if(G.gas&&G.grid&&!ONM.host)try{if(!(G.gl instanceof Set)||d.gas)gasRebuild();}catch(e){}/* the gas cloud set is derived data (a Set does not travel as JSON): rebuild it on the receiving side so the gas is visible */
   for(const k in d){if(k=='ps'||ONSKIP[k])continue;if(d[k]&&typeof d[k]=='object')G[k]=onmRes(G[k]);}
@@ -8525,7 +8550,7 @@ function onmGuestTick(dt){
   const hp=ONL.peers[0];
   if(!G){return;}
   /* no world update for 6 s while the match runs: say so on screen and in the server log, instead of a silent frozen world */
-  {const nw=performance.now();if(!ONM.lastS)ONM.lastS=nw;const gap=nw-ONM.lastS;if(!G.over&&gap>6000){if(!ONM.stall){ONM.stall=1;onErrRep('no world update for 6 s (last q '+(ONM.kq.time||0)+', role '+ONL.role+')','stall');}stallBar(1);}else if(ONM.stall&&gap<1000){ONM.stall=0;stallBar(0);onErrRep('world updates came back','stall');}}
+  {const nw=performance.now();if(!ONM.lastS)ONM.lastS=nw;if(!ONM.stall&&nw-(ONM.cntT||0)>6000){ONM.cntT=nw;ONM.rawS=ONM.rawN||0;ONM.sS=ONM.sN||0;ONM.skS=ONM.skN||0;}const gap=nw-ONM.lastS,inRoom=ONL.role!='srv'||!!SRV.room;if(!inRoom){ONM.lastS=nw;}else if(!G.over&&gap>6000){if(!ONM.stall){ONM.stall=1;onErrRep('no world update for 6 s: server messages '+((ONM.rawN||0)-(ONM.rawS||0))+', updates '+((ONM.sN||0)-(ONM.sS||0))+', fields skipped '+((ONM.skN||0)-(ONM.skS||0))+', newest q '+(ONM.maxQ||0)+', clock q '+(ONM.kq.time||0)+', clock '+(+G.time||0).toFixed(1)+', over '+!!G.over+', socket '+(SRV.ws?SRV.ws.readyState:'none'),'stall');}stallBar(1);}else if(ONM.stall&&gap<1000){ONM.stall=0;stallBar(0);onErrRep('world updates came back','stall');}}
   {const k=1-Math.exp(-Math.min(dt,.05)*20);for(const p of G.ps)if(p&&p._tx!==undefined&&p.rx!==undefined){p.rx+=(p._tx-p.rx)*k;p.ry+=(p._ty-p.ry)*k;}}
   /* footsteps are made here from the smoothed movement (same stride rule as offline), not played from the host's step events: those arrive in bursts that follow the host's frame rate and sounded fast and uneven */
   for(const p of G.ps){if(!p||!p.alive||p.ug||p.rx===undefined)continue;const d=Math.hypot(p.rx-(p._sx===undefined?p.rx:p._sx),p.ry-(p._sy===undefined?p.ry:p._sy));p._sx=p.rx;p._sy=p.ry;
@@ -8587,7 +8612,7 @@ function srvConnect(first){
   const ch={readyState:'open',send:d=>{try{if(ws.readyState==1)ws.send(d);}catch(e){}}};peer.u=ch;peer.r=ch;ONL.peers=[peer];
   let opened=false;
   ws.onopen=()=>{opened=true;const t=srvTok();if(t)ws.send(JSON.stringify({ctl:'resume',token:t}));else SRV.busy=0;if(first)ws.send(JSON.stringify(first));ws.send(JSON.stringify({ctl:'list'}));onlRender();};
-  ws.onmessage=e=>{if(typeof e.data!='string'){onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(x=>onErrRep(x,'msg'));return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
+  ws.onmessage=e=>{ONM.rawN=(ONM.rawN||0)+1;if(typeof e.data!='string'){onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(x=>onErrRep(x,'msg'));return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
   ws.onerror=()=>{if(!opened)SRV.err='Could not reach the server. Check your internet, or try again later.';};
   ws.onclose=()=>{if(SRV.ws!==ws)return;SRV.ws=null;SRV.busy=0;peer.st='closed';
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
@@ -8814,7 +8839,7 @@ if(DED){(function(){
   dedSend=(cid,d,kind)=>{if(ws.readyState!=1)return;const body=typeof d=='string'?enc.encode(d):new Uint8Array(d);const f=new Uint8Array(3+body.length);f[0]=cid>>8;f[1]=cid&255;f[2]=kind!==undefined?kind:(typeof d=='string'?0:1);f.set(body,3);ws.send(f);};
   const mkPeer=(cid,acct,camp)=>{const ch={readyState:'open',send:d=>dedSend(cid,d)};return{n:cid,st:'open',slot:null,u:ch,r:ch,prof:acct&&acct.prof?Object.assign({},acct.prof,{b:ONBUILD,name:acct.name}):null,trusted:!!(acct&&acct.prof),camp:acct&&acct.prof?camp|0:0,cprof:acct&&acct.prof?acct.prof:null,rtt:null};};
   ws.onmessage=e=>{const b=new Uint8Array(e.data),cid=(b[0]<<8)|b[1],kind=b[2],txt=dec.decode(b.subarray(3));let m;try{m=JSON.parse(txt);}catch(x){return;}
-    if(kind==2){if(m.pub!==undefined)DLB.pub=!!m.pub;if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct,m.camp));dedLob();}
+    if(kind==2){if(m.diag){try{dedCtl({diag:{clock:G?+(+G.time||0).toFixed(1):null,over:G?!!G.over:null,paused:typeof paused!='undefined'?!!paused:null,match:!!ONM.active,q:ONM.q,peers:ONL.peers.map(q=>q.n+':'+q.st+':'+q.slot).join(' '),errors:typeof ERRN!='undefined'?ERRN:0,hidden:document.hidden}});}catch(x){}return;}if(m.pub!==undefined)DLB.pub=!!m.pub;if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct,m.camp));dedLob();}
       else if(m.prof!==undefined){const p=ONL.peers.find(q=>q.n==m.prof&&q.trusted);if(p&&m.p&&typeof m.p=='object'){p.prof=Object.assign({},m.p,{b:ONBUILD,name:p.prof&&p.prof.name});p.cprof=m.p;}dedLob();}
       else if(m.leave!==undefined){const p=ONL.peers.find(q=>q.n==m.leave);if(p){p.st='closed';if(!ONM.active)ONL.peers=ONL.peers.filter(q=>q!==p);}dedLob();}return;}
     const p=ONL.peers.find(q=>q.n==cid);if(p&&ONL.onmsg)ONL.onmsg(p,m);};
