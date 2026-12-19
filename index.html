@@ -464,6 +464,7 @@ function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1+ptsGift(i)-ptsSpent(i);}
 function ptsGift(i){try{if(i===0&&acctOn()&&SRV.prof&&SRV.prof.fp===0)return 0;}catch(e){}return FREEPTS;}
 /* gear slots around the imp in the Equipment tab; you wear at most two rings */
 var GEARSLOT={armour:['iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell'],gloves:['backspin','bomb'],boots:['fat_leg','lava_boots'],rings:[]},RINGS=GEARSLOT.rings,GDROP=null;
+const GLOCK=['frost_guard'];/* armour that does nothing yet (nothing deals ice damage): shown but locked */
 const ELARM={fire:'ember_plate',poison:'toxin_mail',ice:'frost_guard',lightning:'storm_cloak',rock:'stone_shell'};
 const slotOf=k=>Object.keys(GEARSLOT).find(s=>GEARSLOT[s].includes(k));
 /* what hurt you: the damage text the game shows ("-50 Steam", "-14 Wisp") or what you stand in */
@@ -484,7 +485,7 @@ function gearTick(dt){if(!G||G.over||!G.ps)return;for(const p of G.ps){if(!p||!p
   if(p.hp<p._ghp){const el=gearEl(p),fr=Math.min(.75,.05*gearLv(p,'iron_hide')+(el?.25*gearLv(p,ELARM[el]):0));if(fr>0)p.hp=Math.min(p._ghp,p.hp+(p._ghp-p.hp)*fr);}
   p._ghp=p.hp;}}
 {const _ug=update;update=function(dt){const r=_ug.apply(this,arguments);try{gearTick(dt);}catch(e){}return r;};}
-function allocLocal(i,ty,k,d){const t=ITEMS.find(x=>x.k==k);if(!t)return;S.cap=S.cap||[];const cap=S.cap[i]||(S.cap[i]={});S.inv[i]=S.inv[i]||{};d=d>0?1:-1;const free=ptsFree(i);
+function allocLocal(i,ty,k,d){const t=ITEMS.find(x=>x.k==k);if(!t)return;if(d>0&&ty=='up'&&typeof GLOCK!='undefined'&&GLOCK.includes(k)){try{toast('Frost Guard is locked for now: nothing deals ice damage yet.');}catch(e){}return;}S.cap=S.cap||[];const cap=S.cap[i]||(S.cap[i]={});S.inv[i]=S.inv[i]||{};d=d>0?1:-1;const free=ptsFree(i);
   if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(cur<0){if((S.w[i]|0)<unlockC(k))return;S.w[i]-=unlockC(k);delete cap[k];}else{if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}}else{if(cur<0)return;if(cur==0){return;}else{if((S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}}
   else if(ty=='up'){if(!PTUP(k))return;const cur=S.inv[i][k]||0;if(d>0){if(free<pcost(k)||cur>=capOf(k))return;{const sl=slotOf(k);if(!cur&&sl&&GEARSLOT[sl].filter(r=>(S.inv[i][r]|0)>0).length>=(sl=='rings'?2:1)){try{srvToast(sl=='rings'?'You wear two rings. Swap one in its ring slot.':'Your '+sl+' slot is taken. Tap the slot to swap.');}catch(e){}return;}}S.inv[i][k]=cur+1;}else{if(cur<1)return;if(cur==1)delete S.inv[i][k];else S.inv[i][k]=cur-1;}}
   save();}
@@ -2084,8 +2085,8 @@ function update(dt){
     if(ml&&p.x==ml.x&&p.y==ml.y){if((p.bag||0)>0){const bv=p.bag;p.cash+=bv;p.bk=(p.bk||0)+bv;p.bag=0;note(p.x,p.y,'Banked $'+bv,'#ffd23f');coinSfx(100,p.x,p.y);}
       if(p.hearts.length){for(const j of p.hearts){G.steals.push({from:j,to:p.i});const vv=G.ps[j],vl=G.lairs[j];if(vv.rl>0){vv.rl--;note(vl.x,vl.y,NAMES[j]+': respawn lost!','#ff6b6b');}else if(!vv.alive&&vv.rt>0){vv.rt=0;note(vl.x,vl.y,NAMES[j]+' is out!','#ff6b6b');}}heartSfx(1,p.x,p.y);note(p.x,p.y,'Hearts delivered!','#ff6b8a');/* each stolen heart gives you a life back, never more than 3 lives (2 respawns left) */{const g0=p.rl|0;p.rl=Math.min(2,g0+p.hearts.length);if(p.rl>g0)note(p.x,p.y-1,'+'+(p.rl-g0)+' life'+(p.rl-g0>1?'s':''),'#7dff9a');}xpAdd(p,25*p.hearts.length);p.hearts=[];}}
     for(const l of G.lairs)if(l.i!==p.i&&p.x==l.x&&p.y==l.y&&inGame(G.ps[l.i])&&!p.hearts.includes(l.i)&&!(p.sto&&p.sto.includes(l.i))){p.hearts.push(l.i);(p.sto=p.sto||[]).push(l.i);heartSfx(0,p.x,p.y);note(p.x,p.y,NAMES[l.i]+': heart stolen!',COL[l.i]);}
-    if(!p.ug&&(!G.camp||G.cnpc)&&G.tch&&!p.cbot&&!p.cally){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
-      if(c.mim){mimicReveal(c.x,c.y,p,true);}else if(G.camp){const am=Math.min(c.v||250,PURSE_MAX-(p.bag||0));p.bag=(p.bag||0)+am;p.hv=(p.hv||0)+am;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$'+am,'#ffd23f');}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
+    if(!p.ug&&(!G.camp||G.cnpc||G.tw)&&G.tch&&!p.cbot&&!p.cally){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
+      if(c.mim){mimicReveal(c.x,c.y,p,true);}else if(G.camp&&(G.camp<4||G.cbank)){const am=c.v||250;p.cash+=am;p.bk=(p.bk||0)+am;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$'+am,'#ffd23f');}else if(G.camp){const am=Math.min(c.v||250,PURSE_MAX-(p.bag||0));p.bag=(p.bag||0)+am;p.hv=(p.hv||0)+am;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$'+am,'#ffd23f');}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
     const t=(p.ug||p.cbot||p.cally)?-1:G.tr.findIndex(u=>u.x==p.x&&u.y==p.y);
     if(t>=0&&G.tr[t].m&&(!G.camp||G.cnpc)){G.tr.splice(t,1);mimicReveal(p.x,p.y,p);}else if(t>=0){const gv=Math.round(G.tr[t].v*(p.gd>0?1.5:1));if((p.bag||0)+gv<=PURSE_MAX){if(G.camp){if(G.tr[t].c)note(p.x,p.y-1,'Already claimed: pays $0','#9a8f84');else if(!G.tr[t].x2){G.cp.newTr=(G.cp.newTr||0)+gv;(G.cp.picked=G.cp.picked||[]).push(G.tr[t].x+','+G.tr[t].y);}}p.bag=(p.bag||0)+gv;p.hv=(p.hv||0)+gv;coinSfx(G.tr[t].v,p.x,p.y);if(G.camp&&(G.camp<4||G.cbank)){p.cash+=gv;p.bk=(p.bk||0)+gv;p.bag-=gv;G.cp.coins++;note(p.x,p.y,'+$'+gv,'#ffd23f');}G.tr.splice(t,1);}else purseFull(p);}
     {const ci=p.ug?-1:(G.chests||[]).findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.chests[ci],am=Math.min(c.v,PURSE_MAX-(p.bag||0));if(am>0){p.bag=(p.bag||0)+am;if(c.o!==p){p.chIn=(p.chIn||0)+am;if(c.o)c.o.chOut=(c.o.chOut||0)+am;}c.v-=am;note(p.x,p.y,'+$'+am+' chest','#ffd23f');chestSfx(p.x,p.y);if(c.v<=0)G.chests.splice(ci,1);else purseFull(p);}else purseFull(p);}}
@@ -2788,7 +2789,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
     const slot=(id,nm,sl,n)=>{const ks=sl=='rings'?[wornR[n]].filter(Boolean):GEARSLOT[sl].filter(k=>own(k)>0),open=GDROP==id;
       return '<div class="gslot gs-'+id+(open?' open':'')+'"><button class="ghead" data-gs="'+id+'"><span>'+nm+'</span><i>'+(ks.length?U(ks[0]).n+(ks.length>1?' +'+(ks.length-1):''):'Empty')+'</i><b>'+(open?'&#9650;':'&#9660;')+'</b></button>'
         +(open?'<div class="gdrop">'+GEARSLOT[sl].map(k=>{const t=U(k),on=sl=='rings'?wornR[n]==k:own(k)>0,other=sl=='rings'&&!on&&own(k)>0;
-            return '<button class="gopt'+(on?' on':'')+'" data-ge="'+sl+':'+k+':'+(n|0)+'"'+(on||other?' disabled':'')+'><img src="'+ICO[k]+'" alt=""><span><b>'+t.n+'</b><small>'+t.d+'</small></span><em>'+(on?'Worn':other?'Other ring slot':'Wear')+'</em></button>';}).join('')
+            const lk=GLOCK.includes(k)&&!on;return '<button class="gopt'+(on?' on':'')+(lk?' glock':'')+'" data-ge="'+sl+':'+k+':'+(n|0)+'"'+(on||other||lk?' disabled':'')+'><img src="'+ICO[k]+'" alt=""'+(lk?' style="filter:grayscale(1);opacity:.5"':'')+'><span><b>'+t.n+'</b><small>'+(lk?'Locked: coming soon. Nothing deals ice damage yet.':t.d)+'</small></span><em>'+(on?'Worn':other?'Other ring slot':lk?'&#128274; Locked':'Wear')+'</em></button>';}).join('')
           +(ks.length?'<button class="gopt goff" data-ge="'+sl+'::'+(n|0)+'">Take it off (points back)</button>':'')+'</div>':'')
         +'<div class="gitems">'+ks.map(k=>gc(U(k))).join('')+(ks.length?'':'<small class="gnone">Nothing worn. Tap '+nm+' to choose.</small>')+'</div></div>';};
     const loose=UPG.filter(t=>!Object.values(GEARSLOT).flat().includes(t.k));
@@ -3935,6 +3936,7 @@ const _updC=update;update=function(dt){
     if(!c.hr&&p.y<=16){c.hr=1;if(p.base!='slap')setHold('cycle','Cave Rats!','Two rats block the tunnel. Switch back to SLAP: it hits the tile in front of you and both corners.',{need:'slap'});else setHold('base','Cave Rats!','Two rats block the tunnel. Use your Slap: it hits the tile in front of you and both corners.');return;}
     if(c.kicked&&!c.h4&&p.hp<c.lhp&&G.mons.some(m=>m.k=='bat'&&m.alive&&Math.hypot(m.x-p.x,m.y-p.y)<=5)){c.h4=1;c.lhp=p.hp;setHold('cycle','FIRE damage does not work in WATER','Bombs are fire, so they fail in water. Switch back to SLAP to fight the flying enemies.',{need:'slap'});return;}
     c.lhp=p.hp;if(G.lairs[0]&&p.x==G.lairs[0].x&&p.y==G.lairs[0].y)campWin();}
+  if(G.camp<=10&&G.tw&&!G.hold&&cTwTick(p,c))return;
   if(CLOGIC[G.camp]&&CLOGIC[G.camp](p,c))return;
   if(G.exit&&p.alive&&p.x==G.exit.x&&p.y==G.exit.y)campWin();};
 /* a hand-built map (it used to be random): your lair in the south, 5 caves around it, only rats and bats. Beetles, spiders and moles wait for level 5, which explains them. */
@@ -4040,7 +4042,7 @@ function newCampaign7(){const M=cMap(27,27,2);
   cRect(M,2,2,24,13,0);for(let y=3;y<=12;y++)for(let x=3;x<=23;x++)if((x*5+y*7)%13==0)cSet(M,x,y,3);
   for(let y=14;y<=17;y++)cSet(M,13,y,0);
   const mim=new Set(['7,6','19,3','11,12','23,9']),a=[];
-  for(const y of[3,6,9,12])for(const x of[3,7,11,15,19,23])a.push([x,y,100,mim.has(x+','+y)]);
+  for(const y of[3,6,9,12])for(const x of[3,7,11,15,19,23])a.push([x,y,100,false]);
   const tr=cTr(M,a);
   const p=cImp(13,21,0,-1,{main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:2}});
   cStart(7,M,p,{tr,npc:1,lairs:[{x:13,y:21,i:0}],dist:[{x:11,y:22,k:'heal',o:p},{x:15,y:22,k:'supply',o:p}]});}
@@ -4081,7 +4083,7 @@ function newCampaign10(){const M=cMap(27,27,2);
 Object.assign(CSTEPS,{
   5:[['BOMB BEETLES','Dig north into the first cave. Beetles explode, so keep your distance.'],['SPITTER SPIDER','Dig north into the next cave. Use the rocks to block the spider’s view of you.'],['MOLE DIGGER','The dirt ahead hides a Mole Digger. Dig north and slap it when it pops up.'],['ESCAPE','Run through the glowing arrow exit at the top!']],
   6:[['SPIKE TRAP','A trap blocks the tunnel. Spike Traps hit for 30 every time you step on them and never run out. Dig a way around it.'],['GAS TRAP','Gas Traps fire once: a 3 by 3 poison cloud for 3 seconds. Dig around it, or run through and get out of the cloud fast.'],['LIGHTNING TRAP','The worst one: a bolt for 60 that runs 3 tiles along each straight tunnel. Dig a detour well clear of it.'],['THE VAULT','Grab all the treasure without stepping on a trap. Hurt? Stand on the Hatchery for 3 seconds to heal.'],['ESCAPE','Run through the glowing arrow exit to the east!']],
-  7:[['LOOT','Fill your purse with treasure from the cave to the north. Not every treasure is what it seems...'],['BANK IT','Walk onto the waypoint in the middle of your lair to bank your purse. Die with a full purse and it drops as a chest anyone can grab!'],['GET RICH','Bank $1500 in total. Keep looting and banking.']],
+  7:[['LOOT','Fill your purse with treasure from the cave to the north. Two treasure chests hide in there, and one of them is a Mimic... And watch out for the thief rat!'],['BANK IT','Walk onto the waypoint in the middle of your lair to bank your purse. Die with a full purse and it drops as a chest anyone can grab!'],['GET RICH','Bank $1500 in total. Keep looting and banking.']],
   8:[['RAID','A rival imp is out hunting. Sneak east into its lair and touch its waypoint to steal its heart. Its lair has traps: step around them.'],['BRING IT HOME','Carry the heart back to your own lair waypoint. If you die, it goes back to its owner.']],
   9:[['FISSURES','Cross the steam hall to the north. Watch the wisps and time your run.'],['DIG!','Dig north to the pool before the lava catches you.'],['ESCAPE','Wade through the pool and run through the exit!']],
   10:[['PREPARE','Restock at the Workshop and heal at the Hatchery, then go north into the arena.'],['DEFEAT THE GOLEM','Hit it with Lightning, bombs and slaps. Back off when it raises its fists!'],['ESCAPE','The Golem is down! Run through the exit in the north wall.']]});
@@ -4127,7 +4129,7 @@ const CGEN={
   11:{w:40,h:19,dir:'h',goal:'exit',rooms:7,rock:.12,veins:2,tr:8,mons:{rat:9,bat:2},bonus:'room',nests:['rat',3],boss:{k:'rat',hp:160,sc:1.8,n:'RAT KING',say:['Who dares enter MY warren?! Get them, my children!','Ha! Long live the new Rat King... me!']},intro:['RAT WARREN','The caves are crawling with rats. Rat nests in the walls keep breeding more: dig or bomb them shut. The RAT KING guards the barred exit on the far side, so beat him to open it. And keep an eye out for cracked walls...']},
   12:{w:33,h:33,dir:'v',goal:'lair',rooms:7,rock:.15,veins:3,tr:10,kit:'boulder',mons:{bee:6,rat:4},bonus:'vault',intro:['BEETLE BURROWS','You carry BOULDERS this time: a boulder rolls the way you face and crushes every creature in its path, then stops as a stone wall. Roll them at the Bomb Beetles from far away, and bring every treasure home. Somewhere in the burrows is a locked vault with a plate in front of its door: roll a boulder into the door to press it.']},
   13:{w:42,h:21,dir:'h',goal:'exit',rooms:8,rock:.25,veins:2,tr:9,kit:'boulder',mons:{spi:5,rat:4,bat:1},bonus:'room',nests:['egg',5],boss:{k:'spi',hp:160,sc:1.7,n:'SPIDER QUEEN',say:['Sssso... fresh meat for my babies!','Squashed the queen! Now, the exit...']},intro:['SPIDER HALLS','Thick rock and Spitter Spiders, and you carry Boulders. Egg sacs in the walls hatch when you get close: crush them from a distance with a boulder or a bomb. The SPIDER QUEEN guards the barred exit. Boulders do not touch flying bats.']},
-  14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,chests:[1,0],bonus:'room',gong:1,gmole:1,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and one is a glittering GOLDEN MOLE worth $300. Slap the gong to start a Whack-a-Mole round. Two treasure chests are hidden out there: one is full of gold... and one is a Mimic.']},
+  14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,chests:[0],bonus:'room',gong:1,gmole:1,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and one is a glittering GOLDEN MOLE worth $300. Slap the gong to start a Whack-a-Mole round, and look for the treasure chest hidden out there.']},
   17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'pebble_toss',buff:'haste',n:{pebble_toss:10,haste:4}},mons:{spi:3,bee:2,rat:3,bat:1,mol:1},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
   18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
   19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,chests:[1,0],gob:1,gasAt:1000,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Two treasure chests wait in the caves (one is a Mimic), and a Treasure Goblin shows up after your first bank.']},
@@ -4561,6 +4563,7 @@ function cTwTick(p,c){const tw=G.tw;if(!tw)return 0;const dt=1/60;
     if(p.x==q.x&&p.y==q.y){if(!q.on){q.on=1;cGong(p);}}else q.on=0;
     for(const m of G.mons)if(m.k=='mol'&&!m.alive&&!m._cnt){m._cnt=1;if(q.t>0)cTwPay(p,75,'Whack! +$');}}
   if(tw.gm&&!tw.gmD&&!tw.gm.alive){tw.gmD=1;tw.gm._cnt=1;cTwPay(p,300,'GOLDEN MOLE! +$');}
+  if(tw.ex&&tw.ex(p,c,tw))return 1;
   return 0;}
 function drawTw(){const tw=G.tw;if(!tw)return;const t=performance.now()/1000;
   for(const cr of tw.cracks){if(cr.gone||!vs(cr.x,cr.y)||G.grid[cr.y][cr.x]<2)continue;const x=cr.x*T,y=cr.y*T;g.save();g.strokeStyle='rgba(20,12,6,.85)';g.lineWidth=2;g.beginPath();g.moveTo(x+8,y+6);g.lineTo(x+18,y+16);g.lineTo(x+14,y+24);g.lineTo(x+24,y+34);g.moveTo(x+18,y+16);g.lineTo(x+30,y+12);g.moveTo(x+24,y+34);g.lineTo(x+33,y+30);g.stroke();
@@ -4581,7 +4584,51 @@ function drawTw(){const tw=G.tw;if(!tw)return;const t=performance.now()/1000;
     for(let k=0;k<5;k++){const ph=(t*.8+k/5)%1,a=k*1.26+t;g.fillStyle='rgba(255,215,90,'+(.9*(1-ph)).toFixed(2)+')';g.beginPath();g.arc(cx+Math.cos(a)*(8+ph*10),cy-ph*16,1.8,0,7);g.fill();}g.restore();}
   const b=tw.boss;if(b&&b.alive&&vs(b.x,b.y)){const cx=b.rx*T+20,top=b.ry*T+22-30*(b.sc||1);g.save();g.fillStyle='#ffd23f';g.strokeStyle='#7a5208';g.lineWidth=1.5;g.beginPath();g.moveTo(cx-10,top);g.lineTo(cx-10,top-8);g.lineTo(cx-5,top-3);g.lineTo(cx,top-10);g.lineTo(cx+5,top-3);g.lineTo(cx+10,top-8);g.lineTo(cx+10,top);g.closePath();g.fill();g.stroke();
     const bw=48,f=Math.max(0,b.hp/b.max);g.fillStyle='#000a';g.fillRect(cx-bw/2-1,top-21,bw+2,6);g.fillStyle='#c084fc';g.fillRect(cx-bw/2,top-20,bw*f,4);g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText(b.boss,cx+1,top-24);g.fillStyle='#e9d5ff';g.fillText(b.boss,cx,top-25);g.restore();}}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp&&G.tw)drawTw();}catch(e){}};}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp&&G.tw){drawTw();drawTw2();}}catch(e){}};}
+
+/* TUTORIAL TOUCH-UPS (levels 1-10): each level keeps its lesson and gains a twist and a secret room */
+function cTwSet(x,y,v){G.grid[y][x]=v;G.hp[y][x]=CHP[v]||0;if(G.mc&&G.mc[y])G.mc[y][x]=v;if(G.mh&&G.mh[y])G.mh[y][x]=G.hp[y][x];}
+/* a 3x3 room carved into solid ground, its way in a cracked dirt tile (or a gate), a chest in the middle and two gold veins at the back */
+function cTwRoom(lv,box,vault){const r=cRng(lv*31+7),tw=G.tw,D=[[1,0],[-1,0],[0,1],[0,-1]],p=G.ps[0],cand=[];
+  const x0=box?box[0]:2,y0=box?box[1]:2,x1=box?box[2]:W-3,y1=box?box[3]:H-3;for(let y=Math.max(2,y0);y<=Math.min(H-3,y1);y++)for(let x=Math.max(2,x0);x<=Math.min(W-3,x1);x++)cand.push([x,y]);
+  for(let i=cand.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]];}
+  const ex=G.exit;outer:for(const[cx,cy]of cand){if(Math.max(Math.abs(cx-p.x),Math.abs(cy-p.y))<6)continue;if(ex&&Math.max(Math.abs(cx-ex.x),Math.abs(cy-ex.y))<5)continue;
+    for(let y=cy-2;y<=cy+2;y++)for(let x=cx-2;x<=cx+2;x++){const v=G.grid[y][x],inner=Math.abs(x-cx)<=1&&Math.abs(y-cy)<=1;if(v<1||v==4||(inner&&(v<2||v==6))||(G.tr||[]).some(t=>t.x==x&&t.y==y)||(G.lairs||[]).some(l=>Math.abs(l.x-x)<=4&&Math.abs(l.y-y)<=4))continue outer;}
+    for(const[dx,dy]of D){const ox=cx+3*dx,oy=cy+3*dy;if(ox<1||oy<1||ox>W-2||oy>H-2||G.grid[oy][ox]!==0||G.water[oy][ox])continue;
+      for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++)cTwSet(x,y,0);
+      const gx=cx+2*dx,gy=cy+2*dy;if(gx<1||gy<1||gx>W-2||gy>H-2)continue;if(vault){cTwSet(gx,gy,1);tw.vault={x:gx,y:gy};G.plates=G.plates||[];G.gates=G.gates||[];G.gates.push({x:gx,y:gy,g:'V'});}else{cTwSet(gx,gy,2);tw.cracks.push({x:gx,y:gy});}
+      for(const sg of[-1,1])cTwSet(cx-dx+dy*sg,cy-dy+dx*sg,6);
+      tw.room={x:cx,y:cy};G.tch=G.tch||[];G.tch.push({x:cx,y:cy,mim:false,v:250});return true;}}return false;}
+function cTwSpawn(k,x,y,n,o){let c=0;for(let i=0;i<n;i++){const sp=cTwAdj(x,y);if(!sp)break;const m=cMon(k,sp[0],sp[1],o);G.mons.push(m);c++;try{smokePuff(sp[0],sp[1],.6);}catch(e){}}return c;}
+function cTwRing(q,p){if(q.rung)return;q.rung=1;try{sfx('coin',q.x,q.y,true);}catch(e){}const left=G.tw.bells.filter(b=>!b.rung).length;note(q.x,q.y-1,left?'DONG! '+left+' bell'+(left>1?'s':'')+' to go':'DONG!','#ffd23f');}
+{const _sh=slapHit;slapHit=function(p){const r=_sh.apply(this,arguments);try{if(G&&G.camp&&G.tw&&G.tw.bells&&p&&!p.cbot)for(const q of G.tw.bells)if(Math.abs(p.x+p.fx-q.x)+Math.abs(p.y+p.fy-q.y)==0||(p.x==q.x&&p.y==q.y))cTwRing(q,p);}catch(e){}return r;};}
+const CTOUCH={
+  1:{room:[9,1,17,13],init(tw){tw.lever={x:11,y:9};},ex(p,c,tw){const q=tw.lever;if(q&&!q.on&&p.x==q.x&&p.y==q.y){q.on=1;for(const row of G.water)row.fill(0);try{sfx('stone',q.x,q.y,true);}catch(e){}note(q.x,q.y-1,'Click! The pool drains away.','#7ad0ff');cLive('you','A lever! Bye bye, water.',2.4);}}},
+  2:{room:[1,14,9,38],ex(p,c,tw){if(!tw.cave&&p.y<=13){tw.cave=1;let n=0;for(let x=1;x<W-1;x++)if(G.grid[14][x]===0&&!(p.x==x&&p.y==14)){cTwSet(x,14,3);n++;try{smokePuff(x,14,1);}catch(e){}}if(n){try{sfx('boom',p.x,p.y,true);}catch(e){}G.shake=Math.max(G.shake||0,.5);evBanner('CAVE-IN!','The tunnel collapsed behind you. No going back now!','#ff9a3c');cLive('you','Phew! That was close...',2.4);}}}},
+  3:{room:[7,11,9,15],init(tw){tw.nests.push({x:4,y:11,k:'rat',t:3});G.hp[11][4]=120;}},
+  4:{vaultRoom:1,init(tw){tw.bells=[{x:11,y:3},{x:19,y:3},{x:12,y:16}];},ex(p,c,tw){
+      for(const q of tw.bells){if(q.rung)continue;if(p.x==q.x&&p.y==q.y)cTwRing(q,p);else for(const b of G.prj||[])if(b.o===p&&Math.round(b.x)==q.x&&Math.round(b.y)==q.y){cTwRing(q,p);break;}}
+      if(tw.vault&&!tw.vOpen&&tw.bells.every(q=>q.rung)){tw.vOpen=1;openGate('V');setTimedHold('main','THE VAULT IS OPEN!','You rang all three bells and a hidden vault door slid open somewhere in the caves. Find it for a treasure chest! (Tip: Pebble Toss rings a bell from far away.)');return 1;}}},
+  5:{room:[1,7,13,15]},
+  6:{room:[1,1,20,4],ex(p,c,tw){if(!tw.amb&&p.x>=22&&p.x<=28&&p.y>=2&&p.y<=10){tw.amb=1;const n=cTwSpawn('rat',25,3,2)+cTwSpawn('rat',25,9,1);if(n){evBanner('AMBUSH!','Rats burst out of the vault walls!','#ff6b5a');cLive('you','It\'s a trap! Of course it is.',2.4);}}}},
+  7:{room:[1,14,11,25],init(tw){G.tch.push({x:5,y:4,mim:true,v:250},{x:21,y:11,mim:false,v:250});const m=cMon('rat',17,7,{thief:1,hp:30,max:30,sleep:1});G.mons.push(m);tw.thief=m;},
+    ex(p,c,tw){const m=tw.thief;if(!m)return;if(m.alive&&!m.loot&&(p.bag||0)>0&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=1){const v=Math.min(60,p.bag);p.bag-=v;m.loot=v;note(p.x,p.y-1,'Thief rat stole $'+v+'!','#ff6b5a');cLive('you','HEY! Give that back, you little thief!',2.4);}
+      if(!m.alive&&!tw.thD){tw.thD=1;if(m.loot){const am=Math.min(m.loot,PURSE_MAX-(p.bag||0));p.bag=(p.bag||0)+am;note(m.x,m.y-1,'Got your $'+m.loot+' back!','#9be07a');}}}},
+  8:{room:[13,1,19,5],ex(p,c,tw){if(!tw.alarm&&p.hearts.length>0){tw.alarm=1;const n=cTwSpawn('rat',27,9,3)+cTwSpawn('bat',27,9,1);if(n){evBanner('ALARM!','Rats pour out of the rival lair. Run home!','#ff6b5a');try{sfx('boom',27,9,true);}catch(e){}}}}},
+  9:{room:[1,8,19,21],init(tw){G.tch.push({x:10,y:28,mim:false,v:250});}},
+  10:{room:[1,19,8,25],ex(p,c,tw){const gl=G.cGol;if(gl&&gl.alive&&!tw.gh&&gl.hp<=gl.max/2){tw.gh=1;const n=cTwSpawn('rat',gl.x,gl.y,2);if(n){evBanner('THE GOLEM ROARS!','Rats answer its call!','#ff9a3c');try{sfx('boom',gl.x,gl.y,true);}catch(e){}}}}}};
+function cTouch(lv){const T0=CTOUCH[lv];if(!T0||!G)return;const tw=G.tw={cracks:[],nests:[],vault:null,room:null,ex:T0.ex||null};G.tch=[];
+  if(T0.room)cTwRoom(lv,T0.room,false);else if(T0.vaultRoom)cTwRoom(lv,null,true);
+  if(T0.init)T0.init(tw);
+  if(G.cp){if(lv==1)G.cp.d0=G.grid.flat().filter(v=>v==2).length;if(lv==2)G.cp.r0=G.grid.flat().filter(v=>v==3).length;}}
+{const _nc=newCampaign;newCampaign=function(lv){const r=_nc.apply(this,arguments);try{if(lv>=1&&lv<=10)cTouch(lv);}catch(e){console.error('touch-up',e);}return r;};}
+function drawTw2(){const tw=G.tw,t=performance.now()/1000;
+  if(tw.lever&&vs(tw.lever.x,tw.lever.y)){const q=tw.lever,cx=q.x*T+20,cy=q.y*T+26;g.save();g.fillStyle='#3a3a40';g.fillRect(cx-10,cy,20,7);g.strokeStyle='#6b4a2a';g.lineWidth=4;g.lineCap='round';const a=q.on?.7:-.7;g.beginPath();g.moveTo(cx,cy+2);g.lineTo(cx+Math.sin(a)*18,cy+2-Math.cos(a)*18);g.stroke();g.fillStyle=q.on?'#7dffa8':'#ff6b5a';g.beginPath();g.arc(cx+Math.sin(a)*18,cy+2-Math.cos(a)*18,4,0,7);g.fill();
+    if(!q.on){g.globalAlpha=.4+.4*Math.sin(t*3);g.strokeStyle='#ffd23f';g.lineWidth=2;g.strokeRect(q.x*T+3,q.y*T+3,T-6,T-6);}g.restore();}
+  for(const q of tw.bells||[]){if(!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+14,sw=q.rung?Math.sin(t*6)*.25:Math.sin(t*1.5+q.x)*.06;g.save();g.translate(cx,cy-8);g.rotate(sw);
+    const gr=g.createLinearGradient(-11,0,11,0);gr.addColorStop(0,'#7a4a12');gr.addColorStop(.45,q.rung?'#fff0b0':'#e0a83a');gr.addColorStop(1,'#7a4a12');g.fillStyle=gr;g.beginPath();g.moveTo(-5,2);g.quadraticCurveTo(-6,14,-12,20);g.lineTo(12,20);g.quadraticCurveTo(6,14,5,2);g.quadraticCurveTo(0,-3,-5,2);g.fill();g.fillStyle='#4a2c0a';g.beginPath();g.arc(0,22,3,0,7);g.fill();g.restore();
+    if(q.rung){g.save();g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(cx,cy+4,2,cx,cy+4,22);gg.addColorStop(0,'rgba(255,220,90,.45)');gg.addColorStop(1,'rgba(255,220,90,0)');g.fillStyle=gg;g.beginPath();g.arc(cx,cy+4,22,0,7);g.fill();g.restore();}}
+  const m=tw.thief;if(m&&m.alive&&vs(m.x,m.y)){const cx=m.rx*T+20,cy=m.ry*T+4;g.save();g.fillStyle='#1b1b1b';g.fillRect(cx-8,cy+8,16,4);if(m.loot){g.fillStyle='#c9a24a';g.beginPath();g.arc(cx+9,cy+2,6,0,7);g.fill();g.fillStyle='#5a3f12';g.font='bold 9px sans-serif';g.textAlign='center';g.fillText('$',cx+9,cy+5);}g.restore();}}
 
 /* LEVEL 18: once the heart is taken, the rival wakes up as Glutt: a bot that hunts you, shouts at you,
    drops at most one bomb every 2 seconds and never picks up treasure */
@@ -8050,9 +8097,9 @@ function laughSfx(x,y){try{audio();if(!AC||muted)return;const t0=AC.currentTime;
 function smokePuff(x,y,k){G.smk=G.smk||[];for(let i=0;i<Math.round(6*k)+1;i++)G.smk.push({x:x*T+20+(Math.random()-.5)*26,y:y*T+22+(Math.random()-.5)*14,vx:(Math.random()-.5)*20,vy:-14-Math.random()*22,r:7+Math.random()*9,t:0,life:.9+Math.random()*.7});}
 (function(){const _dn=drawNpcs;drawNpcs=function(){_dn();try{const now=performance.now()/1000;
   for(const m of G.mimics||[])if(m.ind&&m.alive&&vs(m.x,m.y)){g.save();g.font='bold 15px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText('HA HA HA!',m.x*T+21+Math.sin(now*40)*2,m.y*T-8+Math.sin(now*30)*2);g.fillStyle='#ffd23f';g.fillText('HA HA HA!',m.x*T+20+Math.sin(now*40)*2,m.y*T-9+Math.sin(now*30)*2);g.restore();}
-  for(const q of G.tch||[])if((!G.camp||G.cnpc)&&vs(q.x,q.y)){const cx=q.x*T+20,cy=q.y*T+22,pl=.5+.5*Math.sin(now*3+q.x);g.save();g.globalCompositeOperation='lighter';let ag=g.createRadialGradient(cx,cy,3,cx,cy,52+8*pl);ag.addColorStop(0,'rgba(255,225,110,'+(.55+.2*pl).toFixed(2)+')');ag.addColorStop(.45,'rgba(255,190,60,'+(.28+.1*pl).toFixed(2)+')');ag.addColorStop(1,'rgba(255,170,40,0)');g.fillStyle=ag;g.beginPath();g.arc(cx,cy,60,0,7);g.fill();
+  for(const q of G.tch||[])if((!G.camp||G.cnpc||G.tw)&&vs(q.x,q.y)){const cx=q.x*T+20,cy=q.y*T+22,pl=.5+.5*Math.sin(now*3+q.x);g.save();g.globalCompositeOperation='lighter';let ag=g.createRadialGradient(cx,cy,3,cx,cy,52+8*pl);ag.addColorStop(0,'rgba(255,225,110,'+(.55+.2*pl).toFixed(2)+')');ag.addColorStop(.45,'rgba(255,190,60,'+(.28+.1*pl).toFixed(2)+')');ag.addColorStop(1,'rgba(255,170,40,0)');g.fillStyle=ag;g.beginPath();g.arc(cx,cy,60,0,7);g.fill();
     for(let k=0;k<5;k++){const ph=(now*.6+k/5)%1,an=k*1.256+now*.5;g.fillStyle='rgba(255,240,170,'+(.8*(1-ph)).toFixed(2)+')';g.beginPath();g.arc(cx+Math.cos(an)*(10+ph*20),cy-4-ph*28+Math.sin(an)*4,1.6+1.2*(1-ph),0,7);g.fill();}g.restore();}
-  for(const q of G.tch||[])if((!G.camp||G.cnpc)&&vs(q.x,q.y))drawChest({x:q.x,y:q.y,v:500,o:null,tc:1});
+  for(const q of G.tch||[])if((!G.camp||G.cnpc||G.tw)&&vs(q.x,q.y))drawChest({x:q.x,y:q.y,v:500,o:null,tc:1});
   const dt=1/60;if(G.smk){for(const q of G.smk){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=dt*14;}G.smk=G.smk.filter(q=>q.t<q.life);
     for(const q of G.smk){const a=Math.max(0,1-q.t/q.life);g.fillStyle='rgba(205,205,215,'+(.55*a).toFixed(2)+')';g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.fill();g.fillStyle='rgba(140,140,155,'+(.3*a).toFixed(2)+')';g.beginPath();g.arc(q.x+q.r*.2,q.y+q.r*.2,q.r*.7,0,7);g.fill();}}
   }catch(e){}};})();
