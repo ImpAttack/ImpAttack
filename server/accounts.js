@@ -46,7 +46,10 @@ function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' 
    got[lv] = treasure tiles already claimed, paid1[lv] = the level's other gold was paid once. Every account starts at level 1 and opens one level at a time.
    newc marks accounts made after the campaign went online: only they earn imps and weapons through it (older accounts keep everything). */
 const CAMP_ONLINE_MAX = 50; /* levels playable online (Dirt Caves 1-25, the Kingdom 26-50); must match KMAX in index.html */
-const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {} });
+const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} });
+/* secret levels: found through a hidden exit in their parent level (sf), cleared once for an unlock (sd). Keep in step with SECL in index.html.
+   They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
+const SEC_P = { 3: 'fp', 8: 'ring_mending', 13: 'mole_boots' }, SEC_GEAR = { ring_mending: 8, mole_boots: 13 };
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
 const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
 const CUNL_C = { Swoop: 15, Skrrt: 30, Panzer: 60, Galvic: 75, Grudge: 90, Glutt: 100, Sett: 125 };
@@ -54,7 +57,7 @@ const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in',
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic'];
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
 const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
-const campOk = (p, lv) => Number.isInteger(lv) && lv >= 1 && lv <= CAMP_ONLINE_MAX && lv <= campMax(p) + 1;
+const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 1000] && p.camp && p.camp.sf && p.camp.sf[lv - 1000]) : lv >= 1 && lv <= CAMP_ONLINE_MAX && lv <= campMax(p) + 1);
 const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
   if (!p.newc) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
@@ -70,6 +73,7 @@ function cleanCamp(c) { const o = campFresh(); if (!c || typeof c != 'object') r
     if (c.st && c.st[lv]) o.st[lv] = int(c.st[lv], 1, 3, 1);
     if (c.got && Array.isArray(c.got[lv])) { const g = c.got[lv].filter(s => typeof s == 'string' && /^\d{1,3},\d{1,3}$/.test(s)).slice(0, 300); if (g.length) o.got[lv] = Array.from(new Set(g)); }
     if (c.paid1 && c.paid1[lv]) o.paid1[lv] = 1; }
+  for (const n in SEC_P) { if (c.sf && c.sf[n]) o.sf[n] = 1; if (c.sd && c.sd[n]) o.sd[n] = 1; }
   if (c.lair) o.lair = 1; return o; }
 const cellOk = c => { const m = /^(-?\d),(-?\d)$/.exec(c); if (!m) return false; const x = +m[1], y = +m[2]; return x >= -2 && x <= 2 && y >= -2 && y <= 2 && (x || y); };
 /* Make any profile safe: only known items, counts within caps, valid selections. */
@@ -87,12 +91,13 @@ function clean(p) {
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
   o.wl2 = 1; if (p.lt15) o.lt15 = 1;
+  o.sfp = int(p.sfp, 0, 20, 0); /* extra level points from secret levels */
   o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
   o.bp = {}; for (const [k, t] of ITEM) if (isWeapon(t) && p.bp && p.bp[k] && (o.cap[k] || 0) >= 0) o.bp[k] = 1;
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
-    let over = spentOf(o) - (levelOf(o.xp) - 1 + o.fp);
+    let over = spentOf(o) - (levelOf(o.xp) - 1 + o.fp + o.sfp);
     for (const [k, t] of ITEM) { while (over > 0 && isPtUp(t) && o.inv[k] > 0) { o.inv[k]--; over -= pcost(k); if (!o.inv[k]) delete o.inv[k]; } }
     for (const k in o.bp) { if (over <= 0) break; delete o.bp[k]; over--; o.cap[k] = -1; o.inv[k] = 0; delete o.inv[k]; }
     for (const [k, t] of ITEM) { while (over > 0 && isWeapon(t) && o.cap[k] > 0) { o.cap[k]--; over--; if (!o.cap[k]) delete o.cap[k]; if ((o.inv[k] || 0) > 1 + (o.cap[k] || 0)) o.inv[k] = 1 + (o.cap[k] || 0); } }
@@ -109,6 +114,7 @@ function clean(p) {
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
   o.og = int(p.og, 0, 3, 0); /* Haunting Organ range upgrades */
+  o.sunl = {}; for (const k in SEC_GEAR) if (p.sunl && p.sunl[k]) o.sunl[k] = 1; /* gear unlocked by clearing a secret level */
   o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
   return o;
 }
@@ -194,10 +200,10 @@ function setLook(id, m) {
   saveProfile(id, n); return { p: n };
 }
 /* the Equipment tab's slots: one item worn in each, two rings. Points already in more than one (from before the slots) stay until the player swaps. */
-const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['backspin', 'bomb'], boots: ['fat_leg', 'lava_boots'], rings: [] };
+const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['backspin', 'bomb'], boots: ['fat_leg', 'lava_boots', 'mole_boots'], rings: ['ring_mending'] };
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
-  const avail = levelOf(p.xp) - 1 + p.fp - spentOf(p);
+  const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
     if (d > 0) { const lk = weaponLock(p, k); if (lk) return { err: lk }; }
@@ -207,6 +213,7 @@ function alloc(id, ty, k, d) {
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if ((p.inv[k] || 0) > cur) return { err: 'You hold more of it than that. Use some first.' }; if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
+    if (d > 0 && SEC_GEAR[k] && !(p.sunl && p.sunl[k])) return { err: (t.n || k) + ' is locked: find and beat ' + SEC_GEAR[k] + '-Secret.' };
     if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
     if (d > 0) { if (avail < pcost(k)) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
@@ -258,6 +265,8 @@ function applyResult(id, earn, inv, xp, inv0) {
 /* ---- result of a campaign level the server ran: the room's game page worked out the pay with the account's own record (no double dipping) ---- */
 function applyCamp(id, lv, r) {
   const p = profile(id); if (!campOk(p, lv) || !r || !r.won) return p;
+  if (lv > 1000) { const n = lv - 1000, c = p.camp; if (!c.sd[n]) { c.sd[n] = 1; const rw = SEC_P[n]; if (rw == 'fp') p.sfp = (p.sfp | 0) + 1; else { p.sunl = p.sunl || {}; p.sunl[rw] = 1; } } saveProfile(id, p); return profile(id); }
+  if (r.sf && +r.sf === lv && SEC_P[lv]) p.camp.sf[lv] = 1; /* left through the hidden exit: the secret level is found */
   const c = p.camp, st0 = c.st[lv] | 0; c.done[lv] = Math.max(c.done[lv] || 0, int(r.cash, 0, 1e6, 0));
   if (st0 < 3) p.xp = Math.min(1e8, p.xp + xpGain(r.xp)); /* campaign kills count as XP until the level has 3 stars */ c.st[lv] = Math.max(c.st[lv] || 0, int(r.stars, 1, 3, 1));
   const first = c.done[lv] === undefined || !c.paid1[lv];

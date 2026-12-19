@@ -139,7 +139,7 @@ function lobbyMsg(ws, m) {
   if (m.ctl === 'solo') { if (!need()) return; makeRoom(ws, { solo: true }); return; }
   /* a campaign level: a solo room whose game page plays that level. Only the next level you have reached is allowed. */
   if (m.ctl === 'camp') { if (!need()) return; if (ws.room) return; const lv = +m.lv;
-    if (!A.campOk(A.profile(ws.acct.id), lv)) { ctl(ws, { ctl: 'err', msg: lv > A.CAMP_ONLINE_MAX ? 'That level is coming soon.' : 'Level ' + lv + ' is locked. Beat level ' + (lv - 1) + ' first.' }); return; }
+    if (!A.campOk(A.profile(ws.acct.id), lv)) { ctl(ws, { ctl: 'err', msg: lv > 1000 ? 'Find that secret level first.' : lv > A.CAMP_ONLINE_MAX ? 'That level is coming soon.' : 'Level ' + lv + ' is locked. Beat level ' + (lv - 1) + ' first.' }); return; }
     makeRoom(ws, { solo: true, camp: lv }); return; }
   if (m.ctl === 'join') { joinRoom(ws, m.room); return; }
   if (m.ctl === 'quick') {
