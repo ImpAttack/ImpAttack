@@ -1090,7 +1090,7 @@ const DISTRICTS=[
 const WK={wgas:'gas',wwat:'water',wlav:'lava'};
 const blk=(kind,x,y)=>{if(!G.wards)G.wards=G.dist.filter(q=>WK[q.k]).map(q=>({kind:WK[q.k],x:G.lairs[q.o.i].x,y:G.lairs[q.o.i].y}));return G.wards.some(w=>w.kind==kind&&Math.abs(x-w.x)<=2&&Math.abs(y-w.y)<=2);};
 const ALLP=TRAPS.concat(DISTRICTS);
-function drawDist(d,t){const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);
+function drawDist(d,t){const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);const DI=typeof prI=='function'&&prI('d_'+d.k);if(DI){g.fillStyle='rgba('+col+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);ell(x+20,y+T-7,15,5,'rgba(0,0,0,.28)');const w=DI.width/3,h=DI.height/3;g.drawImage(DI,x+20-w/2,y+T-3-h,w,h);}else{g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);}
   if(d.k=='heal'){const c=d.ch===undefined?3:d.ch;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+T-9,T-10,5);for(let i=0;i<3;i++){g.fillStyle=i<c?'#7dffa8':'rgba(125,255,168,.2)';g.fillRect(x+6+i*((T-12)/3),y+T-8,(T-12)/3-2,3);}if(d.pr>0){g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+3,T-10,5);g.fillStyle='#ffd23f';g.fillRect(x+6,y+4,(T-12)*d.pr,3);}}}
 const TRPC={};TRAPS.forEach(t=>{const[cc,cx]=mk(48,48);ICD[t.k](cx);TRPC[t.k]=cc;});
 const WAYI=COL.map(col=>{const[cc,cx]=mk(48,48);drawWay(cx,24,26,col,0);return cc.toDataURL();});
@@ -2348,7 +2348,7 @@ function draw(){
   /* electrified water: the sparks go over the water (the old tile water drew them; lqWater does not) */
   if(G.elec&&G.elecAny){const t=performance.now()/1000;for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)if(G.elec[y][x]>0&&(!G.fogOn||G.vis[y][x]))drawElec(g,x,y,t);}
   drawEvents(x0,x1,y0,y1);drawTorches(x0,x1,y0,y1);
-  for(const l of G.lairs)if(vs(l.x,l.y)){const out=!inGame(G.ps[l.i]);drawWay(g,l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
+  for(const l of G.lairs)if(vs(l.x,l.y)){const out=!inGame(G.ps[l.i]);drawWay3(l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
   const drawHole=(x,y,glow)=>{const cx=x*T+20,cy=y*T+24,t=performance.now()/1000;ell(cx,cy+2,17,12,'#4a3320');ell(cx,cy+3,14,9,'#0a0705');ell(cx,cy+4,10,6,'#000');if(glow){g.strokeStyle='rgba(170,120,255,'+(.45+.25*Math.sin(t*4))+')';g.lineWidth=2;g.beginPath();g.ellipse(cx,cy+3,12+Math.sin(t*4)*1.5,7.5,0,0,7);g.stroke();}};
   for(const h of G.holes){if(vs(h.a.x,h.a.y))drawHole(h.a.x,h.a.y,true);if(vs(h.b.x,h.b.y))drawHole(h.b.x,h.b.y,true);}
   for(const p of G.ps)if(p.alive&&p.ug&&vs(p.ug.x0,p.ug.y0))drawHole(p.ug.x0,p.ug.y0,false);
@@ -3486,6 +3486,14 @@ function torchUpdate(dt){if(!G||G.over)return;if(G.kz){G.torches=G.torches||[];r
 /* baked 3D props (Meshy models rendered at the game camera, props/) and a looping 16-frame flame sheet */
 var PRI={};function prI(n){let i=PRI[n];if(!i){i=PRI[n]=new Image();i.src='props/'+n+'.webp';}return i.complete&&i.naturalWidth?i:null;}
 function flameAt(x,y,w,h,tm,ph){const im=prI('flame');if(!im)return;g.drawImage(im,(((tm*15+ph*7)|0)%16)*48,0,48,64,x-w/2,y-h,w,h);}
+/* lair waypoint: player-coloured rings on the floor, the baked stone pedestal, and its crystal tinted to the player's colour (cached per colour) */
+var WCC={};function wayCrystal(col){let c=WCC[col];if(c)return c;const m=prI('waycrystal');if(!m)return null;c=document.createElement('canvas');c.width=m.width;c.height=m.height;const q=c.getContext('2d');
+  q.drawImage(m,0,0);q.globalCompositeOperation='multiply';q.fillStyle=col;q.fillRect(0,0,c.width,c.height);q.globalCompositeOperation='screen';q.globalAlpha=.15;q.drawImage(m,0,0);q.globalAlpha=1;q.globalCompositeOperation='destination-in';q.drawImage(m,0,0);return WCC[col]=c;}
+function drawWay3(x,y,col,t){const B=prI('waypoint'),C=B&&wayCrystal(col);if(!C){drawWay(g,x,y,col,t);return;}
+  const r=15+Math.sin(t*3)*1.5,w=30,h=B.height*w/B.width,X=x-w/2,Y=y+15-h;g.save();
+  g.globalAlpha=.22;g.fillStyle=col;g.beginPath();g.ellipse(x,y+9,r+5,(r+5)*.6,0,0,7);g.fill();g.globalAlpha=1;
+  g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();g.ellipse(x,y+9,r+2,(r+2)*.6,0,0,7);g.stroke();g.lineWidth=1.5;g.beginPath();g.ellipse(x,y+9,r-4,(r-4)*.6,0,0,7);g.stroke();
+  g.drawImage(B,X,Y,w,h);g.drawImage(C,X,Y,w,h);g.globalCompositeOperation='lighter';g.globalAlpha=.25+.2*Math.sin(t*2.4);g.drawImage(C,X,Y,w,h);g.restore();}
 function drawTorches(x0,x1,y0,y1){if(!G.torches)return;const tm=performance.now()/1000;
   const TF=prI('torch'),TR=prI('torchr'),TL=prI('torchl'),FL=prI('flame');
   for(const t of G.torches){if(t.wx<x0-1||t.wx>x1||t.wy<y0-1||t.wy>y1||!vs(t.ox,t.oy))continue;
