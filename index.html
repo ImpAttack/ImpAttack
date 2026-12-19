@@ -2723,26 +2723,27 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.i
    death: 8 x 8 at 192 px; the same pixels per model unit in all three, so only the cell grows). Drawn instead of the code-drawn guard once decoded. */
 /* every converted kingdom enemy: kind -> its folder and size (D = drawn size of a 128 px cell, fb = feet line, st = ground per step cycle) */
 function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
-var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6)},GRDS=H3D.grd,GRDT=null;
+var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6)},GRDS=H3D.grd,GRDT=null;
 function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,c.u);}}
 function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
   const i=G.mons?G.mons.indexOf(m):-1;let st=i>=0?NMS[i]:null;if(!st||st.k!=m.k){st={k:m.k};if(i>=0)NMS[i]=st;}
   const rx=m.rx===undefined?m.x:m.rx,ry=m.ry===undefined?m.y:m.ry,dx=rx-(st.slx===undefined?rx:st.slx),dy=ry-(st.sly===undefined?ry:st.sly);st.slx=rx;st.sly=ry;const d=Math.hypot(dx,dy);
   if(d>.0008&&d<2){st.sfx=dx/d;st.sfy=dy/d;st.dph=(st.dph||0)+d/GRDS.st;st.mvT=performance.now();}
   let fx=st.sfx,fy=st.sfy;if(m.vol>0)st.vr=1;else if(st.vr){st.vr=0;st.rt=performance.now();}/* the Marshal's volley: aim while m.vol runs, then a 0.3 s shot */
-  const shot=st.rt&&performance.now()-st.rt<300,busy=m.wu>0||m.sw2>0||m.vol>0||m.cast>0||shot;
+  const shot=st.rt&&performance.now()-st.rt<300,busy=m.wu>0||m.sw2>0||m.vol>0||m.cast>0||m.cg=='wind'||shot;
   if(busy||fx===undefined){const ax=m.lfx!==undefined?m.lfx:(m.fx||0),ay=m.lfy!==undefined?m.lfy:(m.fy||0);if(ax||ay){fx=ax;fy=ay;}else if(fx===undefined){fx=0;fy=1;}}
   let c=W,f;
   if(!m.alive){c=GRDS.die;if(!c.ok)return false;const dd=Math.max(0,m.dead||0);f=Math.max(0,Math.min(7,Math.floor((.6-dd)/.35*8)));if(dd<.25)g.globalAlpha=dd/.25;else g.globalAlpha=1;}/* falls over in 0.35 s, then fades */
   else if(m.slam>0&&GRDS.atk.ok&&m.k=='kin'){c=GRDS.atk;f=6;const q=performance.now()/1000*14;fx=Math.sin(q);fy=Math.cos(q);}/* the King's spin: sword out, turning round */
   else if(m.slam>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(7,Math.floor((1-m.slam/.9)*8)));}
-  else if(m.cast>0&&GRDS.atk.ok){c=GRDS.atk;f=2;}/* the King's KNEEL! cast: sword held high *//* the Warden's ground slam: the whole overhead smash */
+  else if(m.cast>0&&GRDS.atk.ok){c=GRDS.atk;f=2;}
+  else if(m.cg=='wind'&&GRDS.atk.ok){c=GRDS.atk;f=2;}/* winding up a charge (Giant Boar pawing, King): wind-up frame, shaking *//* the King's KNEEL! cast: sword held high *//* the Warden's ground slam: the whole overhead smash */
   else if(m.vol>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(4,Math.floor((1-m.vol/(m.vn>3?.5:.65))*5)));}
   else if(shot&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((performance.now()-st.rt)/100));}
   else if(m.wu>0&&GRDS.atk.ok&&KHUM[m.k]){c=GRDS.atk;f=Math.min(4,Math.floor((1-m.wu/KHUM[m.k].wu)*5));}
   else if(m.sw2>0&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((1-m.sw2/.3)*3));}
   else{const moving=performance.now()-(st.mvT||0)<160;f=moving?Math.floor((((st.dph%1)+1)%1)*8)%8:8;}
-  const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=GRDS.D*S/128,fb=.5+(GRDS.fb-.5)*128/S,x=-D/2,y=12-fb*D;
+  const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=GRDS.D*S/128,fb=.5+(GRDS.fb-.5)*128/S,x=-D/2+(m.cg=='wind'&&m.alive?Math.sin(performance.now()/25)*GRDS.D/75:0),y=12-fb*D;
   if(m.alive){if(KCH[m.k])kChLine(m);ell(0,12,12*GRDS.D/90,4.5*GRDS.D/90,'rgba(0,0,0,.4)');}
   if(fl){if(!GRDT)GRDT=document.createElement('canvas');if(GRDT.width!=S){GRDT.width=S;GRDT.height=S;}const q=GRDT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(GRDT,0,0,S,S,x,y,D,D);}
   else g.drawImage(c.img,f*S,row*S,S,S,x,y,D,D);
