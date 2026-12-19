@@ -37,7 +37,8 @@ const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
 const UNLOCK_COST = 500, UNLOCK_K = { lightning_strike: 10000, bone_spear: 25000, blood_pact: 25000 }, unlockCost = k => UNLOCK_K[k] || UNLOCK_COST; /* keep in step with UNLOCKK in index.html */
 const PCOST = { backspin: 2, lava_boots: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
-const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
+const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += Math.max(0, ((p.inv && p.inv[k]) || 0) - (FREE1.has(k) ? 1 : 0)) * pcost(k); } return n; };
+const FREE1 = new Set(['spiked_knuckles']); /* first level comes free with the secret unlock: keep in step with FREE1 in index.html */
 const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' || t.t == 'sec') cap[k] = -1; /* new players start with capacity 0 on primary and secondary weapons */
   return { v: 2, nc: 1, newc: 1, fp: 0, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' }, camp: campFresh() }; }
@@ -49,7 +50,7 @@ const CAMP_ONLINE_MAX = 50; /* levels playable online (Dirt Caves 1-25, the King
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} });
 /* secret levels: found through a hidden exit in their parent level (sf), cleared once for an unlock (sd). Keep in step with SECL in index.html.
    They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
-const SEC_P = { 3: 'fp', 8: 'ring_mending', 13: 'mole_boots' }, SEC_GEAR = { ring_mending: 8, mole_boots: 13 };
+const SEC_P = { 3: 'fp', 8: 'ring_mending', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles' }, SEC_GEAR = { ring_mending: 8, mole_boots: 13, spiked_knuckles: 23 }, SEC_W = { dragon_breath: 18 };
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
 const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
 const CUNL_C = { Swoop: 15, Skrrt: 30, Panzer: 60, Galvic: 75, Grudge: 90, Glutt: 100, Sett: 125 };
@@ -63,6 +64,7 @@ function weaponLock(p, k) { /* a reason string when a new account may not unlock
   if (!p.newc) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
   if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: get all 3 stars on every Dirt Caves level (1-25).' : '';
   if (CUNL_W[k] && !cleared(p, CUNL_W[k])) return (t.n || k) + ' is locked: clear campaign level ' + CUNL_W[k] + '.';
+  if (SEC_W[k]) return p.sunl && p.sunl[k] ? '' : (t.n || k) + ' is locked: find and beat ' + SEC_W[k] + '-Secret.';
   if (k == 'lava_trap' && p.lt15) return ''; /* cleared level 15 back when it gave Lava Trap: keeps it */
   if (!CAMP_W.has(k)) return (t.n || k) + ' is coming soon.';
   return ''; }
@@ -114,7 +116,7 @@ function clean(p) {
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
   o.og = int(p.og, 0, 3, 0); /* Haunting Organ range upgrades */
-  o.sunl = {}; for (const k in SEC_GEAR) if (p.sunl && p.sunl[k]) o.sunl[k] = 1; /* gear unlocked by clearing a secret level */
+  o.sunl = {}; for (const k of Object.values(SEC_P)) if (p.sunl && p.sunl[k]) o.sunl[k] = 1; /* gear unlocked by clearing a secret level */
   o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
   return o;
 }
@@ -200,7 +202,7 @@ function setLook(id, m) {
   saveProfile(id, n); return { p: n };
 }
 /* the Equipment tab's slots: one item worn in each, two rings. Points already in more than one (from before the slots) stay until the player swaps. */
-const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['backspin', 'bomb'], boots: ['fat_leg', 'lava_boots', 'mole_boots'], rings: ['ring_mending'] };
+const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['backspin', 'bomb', 'spiked_knuckles'], boots: ['fat_leg', 'lava_boots', 'mole_boots'], rings: ['ring_mending'] };
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
   const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) - spentOf(p);
@@ -215,7 +217,7 @@ function alloc(id, ty, k, d) {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !(p.sunl && p.sunl[k])) return { err: (t.n || k) + ' is locked: find and beat ' + SEC_GEAR[k] + '-Secret.' };
     if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
-    if (d > 0) { if (avail < pcost(k)) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
+    if (d > 0) { if (avail < (FREE1.has(k) && !cur ? 0 : pcost(k))) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if (cur == 1) delete p.inv[k]; else p.inv[k] = cur - 1; }
   } else return { err: 'Unknown action.' };
