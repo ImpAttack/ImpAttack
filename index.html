@@ -6475,8 +6475,9 @@ for(let lv=46;lv<=50;lv++){const L=KLV[lv];CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;
 function sNpcSet(list){G.snpc=list.map((q,i)=>Object.assign({i,t:0,li:0,near:0},q));for(const q of G.snpc)CSPK['sn'+q.i]=[q.nm.toUpperCase(),q.col||'#c084fc'];}
 {const _sa=cSpeakerAt;cSpeakerAt=function(who){if(typeof who=='string'&&/^sn\d+$/.test(who)&&G&&G.snpc){const q=G.snpc[+who.slice(2)];if(q)return{x:q.x,y:q.y};}return _sa.apply(this,arguments);};}
 function sNpcTick(p,c){const dt=1/60;for(const q of G.snpc||[]){const d=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));
-  if(d<=1){if(!q.near){q.near=1;q.li=0;q.t=0;q.seen=1;}q.t-=dt;if(q.t<=0&&q.li<q.lines.length){cLive('sn'+q.i,q.lines[q.li],3.3);q.li++;q.t=3.5;if(q.li==q.lines.length&&q.on){const f=q.on;q.on=null;f(q,c);}}}
-  else if(d>=3)q.near=0;}}
+  if(d<=1){if(!q.near){q.near=1;q.li=0;q.t=0;q.seen=1;}q.t-=dt;if(q.t<=0&&q.li<q.lines.length){const last=q.li==q.lines.length-1;cLive('sn'+q.i,q.lines[q.li],q.stayLast&&last?1e6:3.3);if(q.stayLast&&last)q.stuck=1;q.li++;q.t=3.5;if(q.li==q.lines.length&&q.on){const f=q.on;q.on=null;f(q,c);}}}
+  else if(d>=3){q.near=0;if(q.stuck){q.stuck=0;G.lbub=(G.lbub||[]).filter(b=>b.who!=='sn'+q.i);}}}}
+/* a clue line (stayLast) keeps its bubble up while you stay near; it goes when you walk away */
 function sNpcSay(q,lines){q.lines=lines;q.li=0;q.t=0;q.near=0;q.seen=0;}
 function sBraz(lines){G.sbz=lines.map(q=>Object.assign({lit:0},q));for(const q of G.sbz){G.grid[q.y][q.x]=1;G.hp[q.y][q.x]=0;if(G.mc)G.mc[q.y][q.x]=1;}}
 function sBrazHit(x,y){const q=G&&G.sbz&&G.sbz.find(b=>b.x==x&&b.y==y);if(!q||q.lit)return false;const now=performance.now();if(now-(G.sbzT||0)<300)return true;G.sbzT=now;
@@ -6652,13 +6653,13 @@ KLV[1008]={name:'Smugglers\' Hollow',wake:5,
       {x:14,y:16,under:'crate',txt:'The fifth pull: the lever farthest to the right.'},
       {x:21,y:19,rk:[21,18],txt:'The last pull is the one lever not pulled before it.'}];
     G.kdec.push({k:'cage',x:21,y:4,inside:1});G.kdec.push({k:'chest',x:33,y:12,on:()=>{G.cp.sdone=1;}});G.scapt=capt;CSPK.boss=['CAPTAIN RATSNITCH','#c084fc'];G.tw={cracks:[],nests:[],boss:capt};
-    sNpcSet([{x:7,y:9,ch:4,nm:'Old Fen',col:'#9fd8ff',lines:['The Captain\'s gang took over my fishing hole. Smugglers! Rats!','They grabbed young Nib too, and locked him in a cage by the north wall.','Their vault has a nasty lever lock. I only ever heard one bit of it...','"The first pull is the MIDDLE lever." That\'s all I know. The smugglers scribbled the rest on notes and hid them.'],on:(q,c)=>{c.fen=1;}},
+    sNpcSet([{x:7,y:9,ch:4,nm:'Old Fen',col:'#9fd8ff',stayLast:1,lines:['The Captain\'s gang took over my fishing hole. Smugglers! Rats!','They grabbed young Nib too, and locked him in a cage by the north wall.','Their vault has a nasty lever lock. I only ever heard one bit of it...','All I ever heard was this: the FIRST pull is the MIDDLE lever. The smugglers scribbled the rest on notes and hid them.'],on:(q,c)=>{c.fen=1;}},
       {x:21,y:4,ch:1,nm:'Nib',col:'#ffd27a',hide:1,lines:['Help! Get me out of here!']},
       {x:33,y:10,ch:7,nm:'Mossy',col:'#9be07a',lines:['You opened the vault! I\'ve been hiding in here for DAYS.','The smugglers\' best loot is in that chest: a suit of Iron Hide armour. Take it!']}]);},
   logic(p,c){sNpcTick(p,c);sNoteTick(p);const cg=G.kdec.find(d=>d.k=='cage'),nib=G.snpc[1];
     if(G.scapt&&!c.capSeen&&G.scapt.alive&&Math.max(Math.abs(p.x-G.scapt.x),Math.abs(p.y-G.scapt.y))<=6){c.capSeen=1;G.scapt.sleep=0;cLive('boss','Who let THIS one in?! Get \'em, lads!',2.8);}
     if(G.scapt&&!G.scapt.alive&&!c.kdrop){c.kdrop=1;const x=G.scapt.x,y=G.scapt.y;G.kdec.push({k:'key',x,y,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}G.snotes.push({x:q.x,y:q.y,txt:'Lever 1 gets pulled twice: on the 2nd pull and the 4th.'});}});evBanner('CAPTAIN RATSNITCH IS BEATEN!','He dropped a key, and a crumpled note.','#c084fc');}
-    if(!c.freed&&cg&&Math.max(Math.abs(p.x-cg.x),Math.abs(p.y-cg.y))<=1){if(c.kkey){c.freed=1;cg.free=1;nib.hide=0;nib.y=cg.y+1;nib.x=cg.x+1;sNpcSay(nib,['Free! FREE! Thank you!','I heard the Captain counting while he pulled the levers...','"The THIRD pull is one more than the first." He said it every time!']);note(cg.x,cg.y,'Nib is free!','#7dffa8');}else if(!c.nolk){c.nolk=1;cLive('sn1','It\'s locked! The Captain has the key!',2.6);}}
+    if(!c.freed&&cg&&Math.max(Math.abs(p.x-cg.x),Math.abs(p.y-cg.y))<=1){if(c.kkey){c.freed=1;cg.free=1;nib.hide=0;nib.y=cg.y+1;nib.x=cg.x+1;nib.stayLast=1;sNpcSay(nib,['Free! FREE! Thank you!','I heard the Captain counting while he pulled the levers...','He always muttered the same thing: the THIRD pull is one more than the first!']);note(cg.x,cg.y,'Nib is free!','#7dffa8');}else if(!c.nolk){c.nolk=1;cLive('sn1','It\'s locked! The Captain has the key!',2.6);}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
 /* crate rooms: a layout of '#' fence, '$' crate, '.' plate; crates here cannot be broken or reset, so one bad push can trap a crate for good */
