@@ -8107,7 +8107,7 @@ function srvConnect(first){
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
     SRV.err=SRV.err||'Disconnected from the server.';ONL.role=null;ONL.peers=[];SRV.room=null;SRV.lob=null;SRV.acct=null;SRV.prof=null;onlRender();};}
 function srvMsg(m){
-  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};if(/^(fattoe|xavier)$/i.test(m.name))try{localStorage.setItem('impDev','1');}catch(e){}/* the owner's browsers may open offline test play (?nogate=1) */SRV.prof=m.prof;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
+  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};try{if(/^fattoe$/i.test(m.name))localStorage.setItem('impDev','1');else localStorage.removeItem('impDev');}catch(e){}/* only FatToe's browsers may open offline test play (?nogate=1); any other account signing in takes the mark away */SRV.prof=m.prof;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
     else{SRV.acct=null;SRV.prof=null;SRV.view='home';if(m.quiet){try{localStorage.removeItem('impTok');}catch(e){}}else if(m.err)SRV.err=m.err;else try{localStorage.removeItem('impTok');}catch(e){}}
     onlRender();return;}
   if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
