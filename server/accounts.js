@@ -38,7 +38,8 @@ const UNLOCK_COST = 500, UNLOCK_K = { lightning_strike: 10000, bone_spear: 25000
 const PCOST = { backspin: 2, lava_boots: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
 const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += Math.max(0, ((p.inv && p.inv[k]) || 0) - (FREE1.has(k) ? 1 : 0)) * pcost(k); } return n; };
-const FREE1 = new Set(['spiked_knuckles']); /* first level comes free with the secret unlock: keep in step with FREE1 in index.html */
+/* equipment is free to wear once owned: its first level costs no points. Keep in step with FREE1 in index.html (every Equipment slot item) */
+const FREE1 = new Set(['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell', 'spiked_knuckles', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets', 'lava_boots', 'mole_boots', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots', 'ring_mending', 'ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair']);
 const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' || t.t == 'sec') cap[k] = -1; /* new players start with capacity 0 on primary and secondary weapons */
   return { v: 2, nc: 1, newc: 1, fp: 0, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' }, camp: campFresh() }; }
