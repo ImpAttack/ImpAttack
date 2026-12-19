@@ -4740,7 +4740,8 @@ const SECL={3:{n:'The Glow-Worm Grotto',r:'fp',rn:'+1 level point (spend it on a
   8:{n:'Smugglers\' Hollow',r:'iron_hide',rn:'Iron Hide armour (equip it in Equipment)',win:'The smugglers are scattered, Nib is free, and the stolen loot is back where it belongs.'},
   13:{n:'The Silk Garden',r:'mole_boots',rn:'Mole Boots (equip them in Equipment)',win:'Tansy\'s silkworms are safe, and the garden hums with happy munching.'},
   18:{n:'The Dragon Nursery',r:'dragon_breath',rn:'Dragon Breath (a new weapon, now in the shop)',win:'Sparky the baby dragon is hatched and happy, and Cinder has taught you the old dragon roar.'},
-  23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The forge golems are scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'}};
+  23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The forge golems are scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'},
+  28:{n:'The Bramble Orchard',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The bramble is gone, the Mending Tree is in bloom, and Granny Thistle has given you a Ring of Mending.'}};
 /* blue stars: one for each secret level cleared */
 const secStars=()=>Object.keys(SECL).filter(n=>S.camp&&S.camp.sd&&S.camp.sd[n]).length;
 const secFound=n=>!!(S.camp&&S.camp.sf&&S.camp.sf[n]),secDone=n=>!!(S.camp&&S.camp.sd&&S.camp.sd[n]);
@@ -6227,9 +6228,9 @@ function cAutoEquip(lv){const a=CAUTO[lv];if(!a||acctOn())return;try{const lo=lo
    Locks apply only while the campaign is playable: offline / ?nogate=1 for now. Set CUNL_ONLINE=true when the campaign opens to accounts. */
 var CUNL_ONLINE=false;
 /* 5 zones of 25 levels: Dirt Caves 1-25, The Kingdom 26-50, The Desert 51-75, Lava Forge 76-100, The Abyss 101-125.
-   Dirt Caves unlocks a weapon every 5 levels from 10; each later zone unlocks 2 weapons (its levels 10 and 20) and an imp at its end (Panzer is the exception: level 60, mid The Desert, so the King at 50 only gives Fungal Spores). Sett is last. */
+   Dirt Caves unlocks a weapon every 5 levels from 10; each later zone unlocks 2 weapons (its levels 10 and 20) and an imp at its end, with exceptions: the King at 50 only gives Fungal Spores, The Desert (51-75) unlocks only Sett, at the oasis (70), and Panzer and Galvic wait for later zones. */
 const CUNL={w:{pebble_toss:4,boulder:10,spider_web:15,cave_in:20,quake_stomp:25,stalactite_rain:30,call_to_arms:35,charge:40,disease:45,word_of_power:50,gargoyle_gaze:70,magma_maw:85,meteor:95,soul_chain:110,armageddon:120},
-  c:{Swoop:15,Skrrt:30,Panzer:60,Galvic:75,Grudge:90,Glutt:100,Sett:125}};
+  c:{Swoop:15,Skrrt:30,Sett:70,Grudge:90,Glutt:100,Panzer:110,Galvic:125}};
 /* new players start with Diggler only. Skrrt and Glutt were added to the locks later: a save that already has one of them picked keeps it */
 /* signed in: the campaign runs on the server and the account holds its progress. Only accounts made after that (newc) earn imps and weapons through it */
 function acctOn(){try{return !!SRV.acct;}catch(e){return false;}}
@@ -6854,6 +6855,175 @@ KLV[1013]={name:'The Silk Garden',wake:5,
     /* a crate on a square it can never be pushed back from (and not on a plate) traps you: the level is lost */
     if(!c.stuck){for(const d of G.kdec){if(d.k!='crate'||d.gone)continue;const sk=d.x>=22?G.sokB:G.sokA;if((sk==G.sokA&&c.gA)||(sk==G.sokB&&c.gB))continue;if(!sk.live.has(d.x+','+d.y)){c.stuck=1.4;G.sStuck=1;note(d.x,d.y,'STUCK!','#ff5a4a');cLive('you','Oh no... that crate can never move to a plate now.',2.6);break;}}}
     else{c.stuck-=1/60;if(c.stuck<=0&&!G.over){campFail();return 1;}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+/* ======== 28's hidden way into 28-Secret ========
+   A scarecrow is tied to the bottom post of the first fence. A slap only finds "something hard"; a ROLLING BOULDER knocks it down and the
+   Old Crow bursts out with the Seed of Mending. It flees and pelts you with rotten berries, and is gone for good after 45 seconds unless you
+   hit it three times (bombs, boulders, slaps). It drops the seed, which warms as you near the one tilled patch in the middle field.
+   Plant it there and a bramble arch grows: the way into 28-Secret. */
+const S28={sc:{x:15,y:19},soil:{x:24,y:17}},CR28={rx:0,ry:0};
+CSPK.crow=['OLD CROW','#c9c9d6'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='crow'){const s=G&&G.s28;return s?{x:s.x,y:s.y}:{x:0,y:0};}return _sa.apply(this,arguments);};}
+{const L=KLV[28],_b=L.b,_lg=L.logic;
+  L.b=function(){_b.apply(this,arguments);const s=S28.soil;cTwSet(s.x,s.y,0);if(G.kber)G.kber.delete(s.x+','+s.y);G.s28={st:0};};
+  L.logic=function(p,c){if(s28Tick(p,c))return 1;return _lg.apply(this,arguments);};}
+const s28Free=(x,y)=>x>0&&y>1&&x<W-1&&y<H-2&&G.grid[y][x]===0&&!(G.exit&&G.exit.x==x&&G.exit.y==y);
+function s28Tick(p,c){const s=G.s28;if(!s||G.over)return 0;const dt=sDt(),sc=S28.sc;
+  if(!s.st){for(const r of G.prj||[])if(r.life!==undefined&&r.x+r.dx==sc.x&&r.y+r.dy==sc.y){
+      let best=null;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=sc.x+dx,y=sc.y+dy;if(!s28Free(x,y)||(x==r.x&&y==r.y)||(x==p.x&&y==p.y))continue;const d=Math.abs(dx)+Math.abs(dy);if(!best||d<best[2])best=[x,y,d];}
+      if(!best)break;Object.assign(s,{st:1,x:best[0],y:best[1],hp:3,t:45,mv:.6,bt:2.4,iv:0,hop:0,spl:[],tn:0});CR28.rx=sc.x;CR28.ry=sc.y;
+      try{sfx('rage',sc.x,sc.y,true);smokePuff(sc.x,sc.y,1);}catch(e){}G.shake=Math.max(G.shake||0,.3);
+      evBanner('THE OLD CROW!','It burst out of the scarecrow with something shiny in its beak!','#c9c9d6');cLive('crow','CAW! My shiny seed! You will never catch me!',2.6);break;}
+    return 0;}
+  if(s.st==1){s.t-=dt;s.iv-=dt;s.hop-=dt;
+    if(s.t<=0){s.st=3;s.spl=[];evBanner('THE CROW GOT AWAY','It flew off over the hill with its shiny seed.','#9a8f84');cLive('you','Noooo! It got away with the seed...',2.6);return 0;}
+    if(s.t<=10&&!s.w10){s.w10=1;cLive('crow','CAW CAW! Almost time to fly home!',2.2);}
+    /* hits: the imp's own blasts, a rolling boulder, or a slap */
+    let hit=s.slap;s.slap=0;if(!hit)hit=G.fl.some(f=>f.x==s.x&&f.y==s.y&&f.t>0&&f.o&&f.o.human);if(!hit)hit=(G.prj||[]).some(r=>r.life!==undefined&&r.x==s.x&&r.y==s.y);
+    if(hit&&s.iv<=0){s.hp--;s.iv=.9;s.hop=0;note(s.x,s.y-1,s.hp>0?'CAW! ('+s.hp+' left)':'CAW!!','#ffd23f');try{sfx('rage',s.x,s.y,true);smokePuff(s.x,s.y,.5);}catch(e){}
+      if(s.hp<=0){s.st=2;s.seed={x:s.x,y:s.y};s.spl=[];cLive('crow','CRAAAW! Fine! Keep your stupid seed!',2.4);evBanner('THE CROW DROPS IT!','It flaps away, squawking. Something is glowing where it fell.','#ffd23f');return 0;}
+      cLive('crow',['OW! My feathers!','CAW! That hurt, you brute!'][s.hp%2],2);}
+    /* flee: step to the free tile farthest from the imp; cornered, it flaps right over your head */
+    s.mv-=dt;if(s.mv<=0){s.mv=.26;const d0=Math.max(Math.abs(s.x-p.x),Math.abs(s.y-p.y));let best=null;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=s.x+dx,y=s.y+dy;if(!s28Free(x,y)||(x==p.x&&y==p.y))continue;const v=Math.max(Math.abs(x-p.x),Math.abs(y-p.y))+(Math.abs(x-p.x)+Math.abs(y-p.y))*.05+Math.random()*.3;if(!best||v>best[2])best=[x,y,v];}
+      if(best&&(best[2]>d0+.1||d0>4))[s.x,s.y]=best;
+      else if(d0<=2&&s.hop<=0){const c2=[];for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){const x=p.x+dx,y=p.y+dy,dd=Math.max(Math.abs(dx),Math.abs(dy));if(dd>=4&&dd<=6&&s28Free(x,y)&&Math.max(Math.abs(x-s.x),Math.abs(y-s.y))<=9)c2.push([x,y]);}
+        if(c2.length){[s.x,s.y]=c2[Math.floor(Math.random()*c2.length)];s.hop=2.4;note(s.x,s.y-1,'flap flap!','#c9c9d6');}}}
+    /* rotten berries: a shadow on your tile, then a splat */
+    s.bt-=dt;if(s.bt<=0){s.bt=2.6;s.spl.push({x:p.x,y:p.y,t:1.1});s.tn=(s.tn|0)+1;if(s.tn%2)cLive('crow',['Have a berry! A ROTTEN one!','Splat! Ha ha ha!','Catch me if you can, slowpoke!','CAW! Too slow, too slow!'][(s.tn>>1)%4],2);}
+    for(const b of s.spl){b.t-=dt;if(b.t<=0){b.gone=1;for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=b.x+dx,y=b.y+dy;if(G.grid[y]&&G.grid[y][x]===0)G.fl.push({x,y,t:.3,o:null,d:12,c:'#7a2a6a'});}try{sfx('dirt',b.x,b.y,true);}catch(e){}}}
+    s.spl=s.spl.filter(b=>!b.gone);return 0;}
+  if(s.st==2){if(s.seed&&p.x==s.seed.x&&p.y==s.seed.y){s.seed=null;s.has=1;try{sfx('pick',p.x,p.y,true);}catch(e){}cLive('you','A seed... it is warm, and it tugs at my hand. It wants soil somewhere.',3.2);}
+    if(s.has){const so=S28.soil,d=Math.abs(p.x-so.x)+Math.abs(p.y-so.y);if(d<=3&&!s.wig){s.wig=1;cLive('you','Whoa! The seed is wriggling like mad!',2.2);}
+      if(d==0){s.st=4;s.has=0;s.gt=2.4;try{sfx('dirt',p.x,p.y,true);smokePuff(p.x,p.y,.6);}catch(e){}cLive('you','Here? Okay... grow, little seed!',2.4);}}
+    return 0;}
+  if(s.st==4){if(!s.arch){s.gt-=dt;if(s.gt<=0){s.arch=1;s.at=0;try{sfx('tele',S28.soil.x,S28.soil.y,true);}catch(e){}G.shake=Math.max(G.shake||0,.3);cLive('you','A bramble arch! And there is a path behind it...',2.6);}}
+    else{const so=S28.soil;if(p.x==so.x&&p.y==so.y){s.at+=dt;if(s.at>=.7){cSecFound(28);return 1;}}else s.at=0;}}
+  return 0;}
+{const _sh=slapHit;slapHit=function(p){try{if(G&&G.camp==28&&G.s28&&p&&p.human&&(p.fx||p.fy)){const s=G.s28,tx=p.x+p.fx,ty=p.y+p.fy;
+    if(s.st==1&&s.x==tx&&s.y==ty)s.slap=1;
+    else if(!s.st&&tx==S28.sc.x&&ty==S28.sc.y){const n=performance.now();if(n-(s.slT||0)>2500){s.slT=n;s.sl=(s.sl|0)+1;cLive('you',['Stuffed with straw... and something hard. It will not budge for a slap.','Thump. Something in there is heavy. Did it just rustle?'][s.sl%2],3);}}}}catch(e){}
+  return _sh.apply(this,arguments);};}
+/* a straw scarecrow on a post (also the lantern sentries of 28-Secret) */
+function sScare(cx,cy,t,down,lamp){g.save();g.translate(cx,cy);if(down){g.rotate(1.35);g.translate(6,-4);}
+  g.fillStyle='rgba(0,0,0,.25)';if(!down){g.beginPath();g.ellipse(0,18,10,3,0,0,7);g.fill();}
+  g.fillStyle='#6b4a2a';g.fillRect(-2,-14,4,32);g.fillRect(-15,-6,30,3);
+  const sw=down?0:Math.sin(t*1.3)*1.5;g.fillStyle='#8a5a3a';g.beginPath();g.moveTo(-9,-6);g.lineTo(9,-6);g.lineTo(7+sw,10);g.lineTo(-7+sw,10);g.closePath();g.fill();
+  g.strokeStyle='#d8b860';g.lineWidth=1.5;for(const sx of[-15,15]){g.beginPath();g.moveTo(sx,-5);g.lineTo(sx+(sx<0?-3:3),-1);g.moveTo(sx,-5);g.lineTo(sx+(sx<0?-2:2),1);g.stroke();}
+  g.beginPath();g.moveTo(-5+sw,10);g.lineTo(-6+sw,14);g.moveTo(5+sw,10);g.lineTo(6+sw,14);g.stroke();
+  g.fillStyle='#e8d6a0';g.beginPath();g.arc(0,-15,7,0,7);g.fill();g.fillStyle='#2a1a10';g.fillRect(-4,-17,2.5,2.5);g.fillRect(2,-17,2.5,2.5);g.strokeStyle='#2a1a10';g.lineWidth=1;g.beginPath();g.moveTo(-3,-12);g.lineTo(3,-12);g.stroke();
+  g.fillStyle='#4a3a28';g.beginPath();g.moveTo(-11,-19);g.lineTo(11,-19);g.lineTo(5,-21);g.lineTo(0,-30);g.lineTo(-5,-21);g.closePath();g.fill();
+  if(lamp){const a=.75+.25*Math.sin(t*9);g.fillStyle='#3a3a3a';g.fillRect(13,-6,6,9);g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(16,-2,1,16,-2,14);gg.addColorStop(0,'rgba(255,220,120,'+a.toFixed(2)+')');gg.addColorStop(1,'rgba(255,180,60,0)');g.fillStyle=gg;g.beginPath();g.arc(16,-2,14,0,7);g.fill();}
+  g.restore();}
+function sCrow(cx,cy,t,fx,hurt){g.save();g.translate(cx,cy+Math.sin(t*7)*3-8);g.scale(fx,1);const f=Math.sin(t*18);
+  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(0,26,10,3,0,0,7);g.fill();
+  g.fillStyle=hurt?'#5a3a3a':'#1c1c24';g.beginPath();g.moveTo(-2,-2);g.quadraticCurveTo(-16,-14-f*10,-24,-4-f*12);g.quadraticCurveTo(-12,0,-2,4);g.fill();
+  g.beginPath();g.ellipse(0,2,11,7,-.15,0,7);g.fill();g.beginPath();g.moveTo(-9,2);g.lineTo(-18,6);g.lineTo(-16,0);g.fill();
+  g.beginPath();g.arc(9,-4,6,0,7);g.fill();g.fillStyle='#e0a020';g.beginPath();g.moveTo(14,-5);g.lineTo(21,-3);g.lineTo(14,-1);g.fill();
+  g.fillStyle='#ffd23f';g.beginPath();g.arc(20,-1,2.6,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(10,-6,1.8,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.arc(10.5,-6,.9,0,7);g.fill();
+  g.fillStyle=hurt?'#5a3a3a':'#1c1c24';g.beginPath();g.moveTo(2,-2);g.quadraticCurveTo(12,-16-f*10,6,-22-f*10);g.quadraticCurveTo(0,-8,-4,2);g.fill();g.restore();}
+function sSeed(cx,cy,t,r){g.save();g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(cx,cy,1,cx,cy,r);gg.addColorStop(0,'rgba(180,255,140,.9)');gg.addColorStop(1,'rgba(80,200,60,0)');g.fillStyle=gg;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.globalCompositeOperation='source-over';g.fillStyle='#ffd23f';g.beginPath();g.ellipse(cx,cy,3.5,5,.4,0,7);g.fill();g.restore();}
+function sArch(cx,cy,t,k){g.save();g.translate(cx,cy+18);g.scale(k,k);g.strokeStyle='#3e5a22';g.lineWidth=5;g.beginPath();g.arc(0,-14,15,Math.PI,0);g.lineTo(15,0);g.moveTo(-15,0);g.lineTo(-15,-14);g.stroke();
+  g.fillStyle='rgba(20,10,30,.85)';g.beginPath();g.arc(0,-14,11,Math.PI,0);g.lineTo(11,0);g.lineTo(-11,0);g.closePath();g.fill();
+  g.strokeStyle='#6a8a32';g.lineWidth=1.5;for(let a=0;a<9;a++){const an=Math.PI+a*Math.PI/8,x=Math.cos(an)*15,y=-14+Math.sin(an)*15;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*5,y+Math.sin(an)*5);g.stroke();}
+  g.fillStyle='#e06a9a';for(const[x,y]of[[-12,-22],[9,-27],[14,-10]]){g.beginPath();g.arc(x,y,2.5,0,7);g.fill();}
+  if(k>=1){g.globalCompositeOperation='lighter';g.fillStyle='rgba(192,132,252,'+(.25+.2*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(0,-10,10,0,7);g.fill();}g.restore();}
+function drawS28(){const s=G.s28;if(!s)return;const t=performance.now()/1000,sc=S28.sc,so=S28.soil;
+  if(vs(sc.x,sc.y))sScare(sc.x*T+20,sc.y*T+18,t,s.st>0,0);
+  if(vs(so.x,so.y)){const X=so.x*T,Y=so.y*T;g.save();g.fillStyle='#5a3a22';g.beginPath();g.ellipse(X+20,Y+24,14,7,0,0,7);g.fill();g.strokeStyle='#3e2814';g.lineWidth=1.5;for(const o of[-6,0,6]){g.beginPath();g.moveTo(X+10,Y+24+o*.5);g.lineTo(X+30,Y+24+o*.5);g.stroke();}g.restore();
+    if(s.st==4){const k=s.arch?1:Math.max(.15,1-(s.gt||0)/2.4);sArch(X+20,Y+20,t,k);}}
+  for(const b of s.spl||[])if(vs(b.x,b.y)){const k=1-b.t/1.1;g.save();g.fillStyle='rgba(90,20,70,'+(.2+.35*k).toFixed(2)+')';g.beginPath();g.ellipse(b.x*T+20,b.y*T+26,6+10*k,3+5*k,0,0,7);g.fill();g.fillStyle='#8a2a7a';g.beginPath();g.arc(b.x*T+20,b.y*T+26-60*(1-k),5,0,7);g.fill();g.restore();}
+  if(s.st==1){CR28.rx+=(s.x-CR28.rx)*.22;CR28.ry+=(s.y-CR28.ry)*.22;const cx=CR28.rx*T+20,cy=CR28.ry*T+20;const p=G.ps[0];
+    sCrow(cx,cy,t,p&&p.x>s.x?-1:1,s.iv>0&&Math.sin(t*30)>0);g.save();g.font='bold 12px sans-serif';g.textAlign='center';for(let i=0;i<3;i++){g.fillStyle=i<s.hp?'#ff5a6a':'#3a2a2a';g.fillText('\u2665',cx-12+i*12,cy-30);}
+    g.fillStyle='#000';g.fillText(Math.ceil(s.t)+'s',cx+1,cy+33);g.fillStyle='#ffd23f';g.fillText(Math.ceil(s.t)+'s',cx,cy+32);g.restore();}
+  if(s.seed&&vs(s.seed.x,s.seed.y))sSeed(s.seed.x*T+20,s.seed.y*T+24,t,14+3*Math.sin(t*4));
+  if(s.has){const p=G.ps[0];if(p){const d=Math.abs(p.x-so.x)+Math.abs(p.y-so.y),h=Math.max(0,1-d/22),sp=2+h*14;sSeed(p.rx*T+20,p.ry*T-4,t,8+h*20+3*Math.sin(t*sp));}}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==28)drawS28();}catch(e){}};}
+
+/* ======== 28-SECRET: THE BRAMBLE ORCHARD ========
+   The cider shed (4 crates, the door locks behind you, a stuck crate fails the level), the Scarecrow Watch (lantern sentries sweep the
+   field: seen = dragged back to the gate), and the Bramble Heart, where the bramble grows from four thorn roots until it swallows the
+   orchard. Only the imp's bombs break a root, and the Thorn Mother cannot be hurt while any root lives. */
+const SOKE=['###########','#        .#','#  #    $##','## $  # . #','##$ $ # . #','#     ##. #','##    #   #','###########'];
+const S1028={hall:[22,4,33,19],arena:[35,2,44,21],ent:[22,12],
+  /* hay walls split the field into four lanes (a zig-zag); each lane has a lantern at its end that sweeps along it */
+  sen:[{x:22,y:4,a:Math.PI/2,amp:.55,sp:.9,ph:0,r:16},{x:26,y:19,a:-Math.PI/2,amp:.55,sp:1,ph:1.2,r:16},{x:28,y:4,a:Math.PI/2,amp:.55,sp:.8,ph:2.4,r:16},{x:33,y:19,a:-Math.PI/2,amp:.5,sp:1.1,ph:.5,r:16},{x:33,y:4,a:Math.PI/2,amp:.5,sp:.95,ph:2,r:16}],
+  bales:[[23,9],[22,15],[25,14],[26,9],[29,10],[28,15],[32,15],[31,7]],
+  roots:[[37,6],[43,6],[37,18],[43,18]],keep:[[39,3],[40,3],[41,3],[40,4]]};
+const sSenAng=(q,t)=>q.a+q.amp*Math.sin(t*q.sp+q.ph);
+function sLos(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*4);for(let i=1;i<n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);if((x==x0&&y==y0)||(x==x1&&y==y1))continue;if(!G.grid[y]||G.grid[y][x]>=1)return false;}return true;}
+function sSees(q,t,x,y){const dx=x-q.x,dy=y-q.y,d=Math.hypot(dx,dy);if(d>q.r||d<.5)return false;let da=Math.atan2(dy,dx)-sSenAng(q,t);da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<=.42&&sLos(q.x,q.y,x,y);}
+function drawSec28(){const t=G.sT28||0,tw=performance.now()/1000,A=S1028.arena;
+  for(const q of S1028.sen){if(!vs(q.x,q.y))continue;const an=sSenAng(q,t);g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,210,110,.16)';g.beginPath();g.moveTo(q.x*T+20,q.y*T+20);
+    for(let k=0;k<=14;k++){const a=an-.42+.84*k/14;let r=0;for(;r<q.r;r+=.25){const x=Math.round(q.x+Math.cos(a)*r),y=Math.round(q.y+Math.sin(a)*r);if((x!=q.x||y!=q.y)&&(!G.grid[y]||G.grid[y][x]>=1))break;}g.lineTo((q.x+Math.cos(a)*r)*T+20,(q.y+Math.sin(a)*r)*T+20);}
+    g.closePath();g.fill();g.restore();sScare(q.x*T+20,q.y*T+18,tw,0,1);}
+  const R=G.sroot||[];for(const r of R){if(r.dead||!vs(r.x,r.y))continue;const X=r.x*T+20,Y=r.y*T+22;g.save();g.strokeStyle=r.iv>0?'#ffb0b0':'#8a1a2a';g.lineWidth=5;
+    for(let k=0;k<5;k++){const a=k*1.26+Math.sin(tw+k)*.2;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+Math.cos(a)*10,Y+Math.sin(a)*10-6,X+Math.cos(a)*18,Y+Math.sin(a)*14);g.stroke();}
+    g.fillStyle='#5a0a1a';g.beginPath();g.arc(X,Y,9,0,7);g.fill();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,60,90,'+(.3+.25*Math.sin(tw*3+r.x)).toFixed(2)+')';g.beginPath();g.arc(X,Y,7,0,7);g.fill();
+    g.globalCompositeOperation='source-over';g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='#ff8a9a';g.fillText(r.hp>1?'\u2665\u2665':'\u2665',X,Y-16);g.restore();}
+  /* thorns over the bramble */
+  if(G.s1028&&G.s1028.ar&&!G.s1028.bl){g.save();g.strokeStyle='rgba(60,20,30,.75)';g.lineWidth=1.6;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++){if(G.grid[y][x]!==2||!vs(x,y))continue;const X=x*T,Y=y*T,h=(x*7+y*13)%5;
+      g.beginPath();g.moveTo(X+6+h,Y+30);g.lineTo(X+20,Y+8+h);g.lineTo(X+34-h,Y+28);g.moveTo(X+12,Y+18);g.lineTo(X+8,Y+14);g.moveTo(X+28,Y+17);g.lineTo(X+33,Y+13);g.stroke();}g.restore();}
+  {const x=40,y=2;if(vs(x,y+1)){const X=x*T+20,Y=y*T+30,bl=G.s1028&&G.s1028.bl;g.save();g.fillStyle='#5a3a22';g.fillRect(X-6,Y-6,12,30);g.fillStyle=bl?'#3f9a3a':'#4a4a32';
+      for(const[dx,dy,r]of[[-18,-14,16],[18,-14,16],[0,-26,18],[-8,-8,14],[8,-8,14]]){g.beginPath();g.arc(X+dx,Y+dy,r,0,7);g.fill();}
+      if(bl){g.fillStyle='#ff9ac8';for(let k=0;k<12;k++){const a=k*2.4;g.beginPath();g.arc(X+Math.cos(a)*22,Y-16+Math.sin(a)*14,3,0,7);g.fill();}}g.restore();}}
+  if(G.s1028&&G.s1028.ar&&!G.s1028.bl){const pc=Math.round((G.s1028.pc||0)*100);g.save();g.setTransform(1,0,0,1,0,0);const w=g.canvas.width;g.font='bold 18px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';
+    const s='BRAMBLE '+pc+'% / 70%';g.strokeText(s,w/2,84);g.fillStyle=pc>=55?'#ff5a4a':pc>=35?'#ffb03a':'#9be07a';g.fillText(s,w/2,84);g.restore();}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1028)drawSec28();}catch(e){}};}
+
+KLV[1028]={name:'The Bramble Orchard',wake:5,
+  intro:['28-SECRET: THE BRAMBLE ORCHARD','The bramble arch led to a hidden orchard. Since the crow stole its seed, the old Mending Tree has been dying, and a thorny bramble is swallowing everything around it. Get through the cider shed and past the scarecrow watch, then save the tree. <b style="display:inline;color:#ff8a6b">The bramble keeps growing until its roots are gone</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Thorns everywhere... and it smells like rotten apples.'],['sn0','Is that... the SEED? Come here, dearie, come here!']],
+  steps:[['THE KEEPER','Talk to Granny Thistle.'],['THE CIDER SHED','Push all four crates onto the four plates. A crate in a corner is stuck for good.'],['THE SCARECROW WATCH','Cross the field without a lantern seeing you.'],['THE BRAMBLE HEART','Bomb the four thorn roots, then beat the Thorn Mother before the bramble covers the orchard.'],['THE MENDING TREE','Open the chest under the Mending Tree.']],
+  adv:[(p,c)=>c.th,(p,c)=>c.gS,(p,c)=>c.ar,(p,c)=>c.gB],
+  b(){const M=kMap(46,24,'o');kRectK(M,1,1,44,22,0);
+    const L=SOKE,ox=10,oy=8,r1=sDoorRow(L,0,1),r2=sDoorRow(L,9,L[0].length-2),EX=ox+L[0].length-1;const crates=[],plates=[];sokPlace(M,L,ox,oy,'S',crates,plates);
+    kOpen(M,2,8,8,15);kOpen(M,9,oy+r1,9,oy+r1);kOpen(M,EX+1,oy+r2,EX+1,oy+r2);const Hh=S1028.hall,A=S1028.arena;kOpen(M,Hh[0],Hh[1],Hh[2],Hh[3]);kOpen(M,34,11,34,11);kOpen(M,A[0],A[1],A[2],A[3]);
+    for(const q of S1028.sen)k1Set(M,q.x,q.y,1);
+    const hay=S1028.bales.slice();for(let y=4;y<=16;y++)hay.push([24,y],[30,y]);for(let y=7;y<=19;y++)hay.push([27,y]);for(const[x,y]of hay)cSet(M,x,y,2);
+    for(const x of[39,40,41])k1Set(M,x,2,0);
+    const p=cImp(3,12,1,0,KK('boulder',8));
+    const tm=cMon('spi',40,12,{sleep:1,hp:380,max:380,sc:1.8,boss:'THE THORN MOTHER'});
+    const mons=[tm,cMon('spi',38,15,{sleep:1}),cMon('spi',42,9,{sleep:1}),cMon('bat',4,9,{sleep:1})];
+    const gates=[{x:ox,y:oy+r1,g:'DS',c:'A'},{x:EX,y:oy+r2,g:'XS',c:'A',bars:1},{x:34,y:11,g:'H',c:'B',bars:1}];
+    kStart(1028,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates});kOpenGates('DS');kPushCrates(crates);G.kcrateHard=1;
+    G.sokS={box:[ox,oy,EX,oy+L.length-1],live:sokLive([ox,oy,EX,oy+L.length-1],plates,new Set([ox+','+(oy+r1),EX+','+(oy+r2)]))};
+    G.sroot=S1028.roots.map(([x,y])=>({x,y,hp:2,iv:0}));for(const r of G.sroot)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)cTwSet(r.x+dx,r.y+dy,2);
+    G.stm=tm;G.sT28=0;G.s1028={ar:0,bl:0,pc:0};CSPK.boss=['THE THORN MOTHER','#ff6a8a'];G.tw={cracks:[],nests:[],boss:tm};
+    sNpcSet([{x:5,y:10,ch:2,nm:'Granny Thistle',col:'#9be07a',stayLast:1,lines:['The Seed of Mending! You brought it home! Bless your pointy ears.','That wicked crow stole it from our Mending Tree, and the bramble crept in while it was gone. The Thorn Mother nests in it now.','The way to the tree goes through my cider shed. Four crates, four plates, and the door locks behind you. A crate in a corner never moves again.','Past the shed the old scarecrows keep watch with lanterns. If a lantern sees you, they drag you back to the gate. And the bramble roots... only bombs break those, dearie.'],on:(q,c)=>{c.th=1;}},
+      {x:6,y:14,ch:5,nm:'Burr',col:'#ffd27a',lines:['Granny says plan the shed backwards. The last crate in has the least room.','I hid in the hay once. The lanterns can\'t see through hay!']},
+      {x:24,y:18,ch:3,nm:'Mossy',col:'#9fd8ff',lines:['Psst! Over here! Every lantern watches its own lane, up and down. Lanterns can\'t see behind themselves.','Duck behind a bale while the light swings past, then run for the next one. Do not get greedy.']},
+      {x:38,y:3,ch:2,nm:'Granny Thistle',col:'#9be07a',hide:1,lines:['The tree is blooming! Oh, just look at it!','Take what\'s in the chest, dearie: the Ring of Mending, grown from the tree\'s own bark. It knits your wounds, slow and steady.']}]);},
+  logic(p,c){sNpcTick(p,c);const sk=G.sokS,dt=sDt(),S=G.s1028,Hh=S1028.hall,A=S1028.arena;G.sT28=(G.sT28||0)+dt;
+    const inS=p.x>sk.box[0]&&p.x<sk.box[2]&&p.y>sk.box[1]&&p.y<sk.box[3];
+    if(inS&&!c.shut){c.shut=1;const q=G.kgate.find(g=>g.g=='DS');if(q)kGateSet(q,false);cLive('you','The door locked behind me. Every push counts now...',2.6);}
+    if(!c.gS&&G.plates.every(plateOn)){c.gS=1;kOpenGates('XS');note(sk.box[2],sk.box[1]+4,'The shed door opens!','#4fc3f7');cLive('you','Out! Now... those scarecrows. Are they watching me?',2.6);}
+    sStuckCheck(c,sk,c.gS);if(sStuckTick(c))return 1;
+    /* the scarecrow watch */
+    c.spCD=(c.spCD||0)-dt;const inH=p.x>=Hh[0]&&p.x<=Hh[2]&&p.y>=Hh[1]&&p.y<=Hh[3];
+    if(inH&&!c.ar&&c.spCD<=0&&S1028.sen.some(q=>sSees(q,G.sT28,p.x,p.y))){c.spCD=2.5;c.spot=(c.spot|0)+1;const[ex,ey]=S1028.ent;note(p.x,p.y-1,'SPOTTED!','#ffd23f');try{sfx('rage',p.x,p.y,true);}catch(e){}
+      p.hp=Math.max(1,p.hp-10);p.x=p.px=p.rx=ex;p.y=p.py=p.ry=ey;if(G.mons.filter(m=>m.alive&&m.k=='bat').length<4)cTwSpawn('bat',29,17,1);
+      cLive('you',['Caught! Dragged right back to the gate...','Again?! Watch the lanterns, watch the lanterns...','Stay in the hay. Count the sweeps.'][(c.spot-1)%3],2.4);}
+    if(!c.gH0&&Math.abs(p.x-34)+Math.abs(p.y-11)<=1){c.gH0=1;kOpenGates('H');note(34,11,'The gate creaks open...','#ff8a9a');}
+    /* the bramble heart */
+    if(!c.ar&&p.x>=36){const q=G.kgate.find(g=>g.g=='H');if(q&&kGateSet(q,false)){c.ar=1;S.ar=1;G.stm.sleep=0;for(const m of G.mons)if(m.k=='spi')m.sleep=0;c.gw=1.5;c.sp=9;
+      evBanner('THE BRAMBLE HEART','Bomb the four thorn roots! The Thorn Mother cannot be hurt while one lives.','#ff6a8a');cLive('boss','My garden... my thorns... you will feed them, little imp.',2.8);try{sfx('rage',40,12,true);}catch(e){}}}
+    if(c.ar&&!c.gB){const R=G.sroot,live=R.filter(r=>!r.dead);
+      for(const r of live){r.iv-=dt;if(r.iv<=0&&G.fl.some(f=>f.x==r.x&&f.y==r.y&&f.t>0&&f.o&&f.o.human)){r.hp--;r.iv=.8;try{sfx('stone',r.x,r.y,true);}catch(e){}
+        if(r.hp<=0){r.dead=1;try{smokePuff(r.x,r.y,1);}catch(e){}const n=R.filter(q=>!q.dead).length;note(r.x,r.y-1,n?'ROOT DESTROYED! '+n+' left':'LAST ROOT!','#9be07a');
+          if(!n){evBanner('THE ROOTS ARE GONE!','The Thorn Mother is no longer shielded. Get her!','#9be07a');cLive('boss','NO! My roots! You will PAY for that!',2.4);}else if(n==2)cLive('boss','Stop that! Leave my roots alone!',2.2);}else note(r.x,r.y-1,'Crack! One more!','#ff8a9a');}}
+      c.gw-=dt;if(c.gw<=0&&live.length){c.gw=2;const kp=new Set(S1028.keep.map(a=>a+'')),rt=new Set(R.map(r=>r.x+','+r.y)),occ=(x,y)=>G.ps.some(q=>q.alive&&q.x==x&&q.y==y)||G.mons.some(m=>m.alive&&Math.round(m.x)==x&&Math.round(m.y)==y)||bombAt(x,y);
+        for(const r of live){let best=null;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++){if(G.grid[y][x]!==0||kp.has(x+','+y)||rt.has(x+','+y)||occ(x,y))continue;
+            const nb=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>G.grid[y+dy]&&G.grid[y+dy][x+dx]===2||(r.x==x+dx&&r.y==y+dy));if(!nb)continue;const v=Math.abs(x-r.x)+Math.abs(y-r.y)+Math.random()*2.5;if(!best||v<best[2])best=[x,y,v];}
+          if(best)cTwSet(best[0],best[1],2);}}
+      let tot=0,br=0;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++){if(G.grid[y][x]===1)continue;tot++;if(G.grid[y][x]===2)br++;}S.pc=br/Math.max(1,tot);
+      if(S.pc>=.7&&!G.over){G.sFail=['THE BRAMBLE TOOK THE ORCHARD','The bramble covered seven tenths of the orchard. Break the roots early: every living root keeps it growing, and your bombs clear the thorns too.'];campFail();return 1;}
+      const tm=G.stm;if(tm.alive&&live.length&&tm.hp<tm.max){tm.hp=tm.max;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(Math.round(tm.x),Math.round(tm.y)-1,'ROOTED!','#ff8a9a');}}
+      c.sp-=dt;if(tm.alive&&c.sp<=0){c.sp=11;if(G.mons.filter(m=>m.alive&&m.k=='spi').length<6)cTwSpawn('spi',Math.round(tm.x),Math.round(tm.y),2);}
+      if(!tm.alive){c.gB=1;S.bl=1;for(const m of G.mons)if(m.alive&&m.k=='spi'){m.alive=false;try{smokePuff(Math.round(m.x),Math.round(m.y),.6);}catch(e){}}
+        let k=0;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++)if(G.grid[y][x]===2){cTwSet(x,y,0);if(k++%4==0)try{smokePuff(x,y,.4);}catch(e){}}
+        G.kdec.push({k:'chest',x:40,y:3,on:()=>{G.cp.sdone=1;}});const gr=G.snpc[3];gr.hide=0;sNpcSay(gr,gr.lines);
+        evBanner('THE THORN MOTHER IS GONE!','The bramble withers away, and the Mending Tree blooms again!','#9be07a');try{sfx('tele',40,4,true);}catch(e){}return 0;}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 for(const n in SECL){const lv=1000+(+n),L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
 
@@ -7937,7 +8107,7 @@ function srvConnect(first){
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
     SRV.err=SRV.err||'Disconnected from the server.';ONL.role=null;ONL.peers=[];SRV.room=null;SRV.lob=null;SRV.acct=null;SRV.prof=null;onlRender();};}
 function srvMsg(m){
-  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};SRV.prof=m.prof;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
+  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};if(/^(fattoe|xavier)$/i.test(m.name))try{localStorage.setItem('impDev','1');}catch(e){}/* the owner's browsers may open offline test play (?nogate=1) */SRV.prof=m.prof;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
     else{SRV.acct=null;SRV.prof=null;SRV.view='home';if(m.quiet){try{localStorage.removeItem('impTok');}catch(e){}}else if(m.err)SRV.err=m.err;else try{localStorage.removeItem('impTok');}catch(e){}}
     onlRender();return;}
   if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
@@ -8427,7 +8597,9 @@ if(!DED)(function(){
 })();
 
 /* ======== § SIGN-IN GATE: everyone signs in on the main screen; Start runs a solo match on the server so earnings are real ======== */
-const NOGATE=!!DED||/[?&]nogate=1/.test(location.search);
+/* offline play is for testing only: a local copy, or a browser the owner's accounts (FatToe, Xavier) have signed in on. Anyone else gets the sign-in screen */
+const DEVOK=(()=>{try{return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol=='file:'||localStorage.getItem('impDev')==='1';}catch(e){return false;}})();
+const NOGATE=!!DED||(/[?&]nogate=1/.test(location.search)&&DEVOK);
 function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;o.bio=S.bio=='k'?'k':'c';return o;}
 if(!NOGATE){(function(){
   const st=document.createElement('style');
@@ -8479,7 +8651,7 @@ if(!NOGATE){(function(){
     const conn=SRV.ws&&SRV.ws.readyState==1;
     let h='<div class="gc"><h1 style="margin:0 0 4px;color:#ffb21a">Imp Attack</h1><div style="color:#c8b49a;margin-bottom:10px">Sign in to play. Your money and items are saved on your account.</div>';
     if(SRV.err)h+='<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>';
-    if(!conn)h+='<div style="color:#ffd23f;margin:8px 0">'+(SRV.busy?'Connecting to the server...':'Could not reach the server. Trying again...')+'</div><button data-g="retry">Try now</button> <button data-g="offline">Play offline (test, no account)</button>';
+    if(!conn)h+='<div style="color:#ffd23f;margin:8px 0">'+(SRV.busy?'Connecting to the server...':'Could not reach the server. Trying again...')+'</div><button data-g="retry">Try now</button>'+(DEVOK?' <button data-g="offline">Play offline (test, no account)</button>':'');
     else if(SRV.busy)h+='<div style="color:#ffd23f;margin:8px 0">One moment...</div>';
     else h+='<input id="gu" placeholder="name" maxlength="16" autocomplete="username"><input id="gp" type="password" placeholder="password" autocomplete="current-password"><div><button data-g="login">Sign in</button><button data-g="reg">Create account</button></div><div style="margin-top:10px;font-size:12px;color:#c8b49a">New here? Pick a name and password and press Create account. There is no email, so write your password down.</div>';
     return h+'</div>';}

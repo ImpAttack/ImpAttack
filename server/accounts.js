@@ -50,14 +50,14 @@ const CAMP_ONLINE_MAX = 50; /* levels playable online (Dirt Caves 1-25, the King
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} });
 /* secret levels: found through a hidden exit in their parent level (sf), cleared once for an unlock (sd). Keep in step with SECL in index.html.
    They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
-const SEC_P = { 3: 'fp', 8: 'iron_hide', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles' }, SEC_GEAR = { iron_hide: 8, ring_mending: 28, mole_boots: 13, spiked_knuckles: 23, ember_plate: 99, toxin_mail: 99, storm_cloak: 99, stone_shell: 99 }, /* 99: a secret level coming soon */ SEC_W = { dragon_breath: 18 };
+const SEC_P = { 3: 'fp', 8: 'iron_hide', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles', 28: 'ring_mending' }, SEC_GEAR = { iron_hide: 8, ring_mending: 28, mole_boots: 13, spiked_knuckles: 23, ember_plate: 99, toxin_mail: 99, storm_cloak: 99, stone_shell: 99 }, /* 99: a secret level coming soon */ SEC_W = { dragon_breath: 18 };
 /* secret gear is yours once its secret level is cleared (or unlocked before). Iron Hide was free before 2026-12-19: older accounts, and anyone with points in it, keep it */
 const secGearOwn = (p, k) => !!((p.sunl && p.sunl[k]) || (SEC_P[SEC_GEAR[k]] === k && p.camp && p.camp.sd && p.camp.sd[SEC_GEAR[k]]) || (PRELOCK.has(k) && (!p.newc || (p.inv && p.inv[k] > 0))));
 const PRELOCK = new Set(['iron_hide', 'ember_plate', 'toxin_mail', 'storm_cloak', 'stone_shell']); /* armour that was free before it was locked (2026-12-19) */
 const secGearMsg = k => SEC_P[SEC_GEAR[k]] === k ? 'find and beat ' + SEC_GEAR[k] + '-Secret.' : 'a secret level coming soon unlocks it.';
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
 const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
-const CUNL_C = { Swoop: 15, Skrrt: 30, Panzer: 60, Galvic: 75, Grudge: 90, Glutt: 100, Sett: 125 };
+const CUNL_C = { Swoop: 15, Skrrt: 30, Sett: 70, Grudge: 90, Glutt: 100, Panzer: 110, Galvic: 125 };
 const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'spider_web', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic'];
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
