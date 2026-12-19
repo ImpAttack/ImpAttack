@@ -508,7 +508,8 @@ function gearOps(i,sl,k,n){const inv=S.inv[i]||{},ops=[],off=x=>{for(let j=inv[x
 function gearLv(p,k){return p&&p.human?(((S.inv||[])[p.i]||{})[k]|0):0;}
 /* what the gear does in a match: armour gives back part of every hit, boots and the haste ring shorten each step, the mending ring heals when you are left alone, the fortune ring adds to gold you pick up */
 function gearTick(dt){if(!G||G.over||!G.ps)return;for(const p of G.ps){if(!p||!p.human)continue;
-  if(p._gG!==G){p._gG=G;p._ghp=p.hp;}
+  /* non-enumerable: this points at the whole game, and as a plain field every online snapshot carried a full copy of the game inside each player (~270 KB, 30 times a second) */
+  if(p._gG!==G){Object.defineProperty(p,'_gG',{value:G,writable:true,configurable:true,enumerable:false});p._ghp=p.hp;}
   if(!p.alive){p._ghp=p.hp;continue;}
   if(p.hp<p._ghp){const el=gearEl(p),fr=Math.min(.75,.05*gearLv(p,'iron_hide')+(el?.25*gearLv(p,ELARM[el]):0));if(fr>0)p.hp=Math.min(p._ghp,p.hp+(p._ghp-p.hp)*fr);}
   if(gearLv(p,'ring_mending')>0){if(p.hp<p._ghp)p._mT=0;else{p._mT=(p._mT||0)+dt;if(p._mT>=4&&p.hp<100)p.hp=Math.min(100,p.hp+.5*dt);}}
@@ -788,12 +789,16 @@ const shade=(hex,a)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min
 const Ec=(c,a,b,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(a,b,rx,ry,0,0,7);c.fill();};
 const Pc=(c,p,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(p[0],p[1]);for(let k=2;k<p.length;k+=2)c.lineTo(p[k],p[k+1]);c.closePath();c.fill();};
 /* how far above its centre an imp reaches, facing any way (drawn once off screen and measured; kept per imp, size and horns) */
-var IMPTOP={};
-function impTop(i){const V=VAR[i]||{},k=CHR[i]+'|'+V.sz+'|'+V.hl+'|'+(typeof dgOf=='function'&&dgOf(i)&&dgOf(i).ok?1:0);if(IMPTOP[k]!==undefined)return IMPTOP[k];let top=20;
+var IMPTOP={};try{IMPTOP=JSON.parse(localStorage.getItem('impTop1')||'{}')||{};}catch(e){IMPTOP={};}
+/* measuring reads pixels back (a GPU stall of ~40 ms), so inside a frame a miss returns a guess and the real measurement runs between frames */
+var IMPTQ=new Set(),IMPTB=false;
+function impTop(i,now){const V=VAR[i]||{},k=CHR[i]+'|'+V.sz+'|'+V.hl+'|'+(typeof dgOf=='function'&&dgOf(i)&&dgOf(i).ok?1:0);if(IMPTOP[k]!==undefined)return IMPTOP[k];
+  if(!now){IMPTQ.add(i);if(!IMPTB){IMPTB=true;setTimeout(function run(){const n=IMPTQ.values().next();if(n.done){IMPTB=false;return;}IMPTQ.delete(n.value);try{impTop(n.value,1);}catch(e){}setTimeout(run,16);},0);}return 36;}
+  let top=20;
   try{const cv=document.createElement('canvas');cv.width=cv.height=160;const c=cv.getContext('2d',{willReadFrequently:true});
     for(const[fx,fy]of[[1,0],[-1,0],[0,1],[0,-1]]){c.clearRect(0,0,160,160);drawImp(c,80,80,i,fx,fy,0,false);const d=c.getImageData(0,0,160,80).data;
       for(let y=0;y<80;y++){let h=false;for(let x=0;x<160;x++)if(d[(y*160+x)*4+3]>60){h=true;break;}if(h){top=Math.max(top,80-y);break;}}}}catch(e){}
-  return IMPTOP[k]=Math.min(70,top+3);/* +3: the walking hop */}
+  IMPTOP[k]=Math.min(70,top+3);/* +3: the walking hop */try{localStorage.setItem('impTop1',JSON.stringify(IMPTOP));}catch(e){}return IMPTOP[k];}
 function drawImp(c,x,y,i,fx,fy,tm,mv){
   const P=CHARS[CHR[i]],V=VAR[i],sk=BODY[i],dk=shade(sk,-45),lt=shade(sk,38),hl=P.hl*V.hl,s=i%2?-1:1,SZ=P.sz*V.sz,bx=P.bx,by=P.by,hx=P.hx,hy=P.hy,hc=bx-5+(hx-10)*.3,iv='#f4ead2';
   c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(x+3,y+7,17*SZ,12*SZ,0,0,7);c.fill();
@@ -1537,6 +1542,7 @@ function musicNext(){
   if(MUS){MUS.onended=null;MUS.pause();}
   MUS=mkAudio('music/drips'+i+'.mp3');MUS.volume=Math.min(1,.3*S.vol.m*S.vol.mu);MUS.muted=muted;
   MUS.onended=()=>{if(G&&!G.over&&MUS)musicNext();};
+  {const me=MUS;me.addEventListener('error',()=>{setTimeout(()=>{if(MUS===me&&me.error&&G&&!G.over)musicNext();},2500);});}/* a track that fails to load (after its .ogg/.mp3 fallback) moves on instead of leaving the match silent */
   MUS.play().catch(()=>{});}
 function musicStop(){if(MUS){MUS.onended=null;MUS.pause();MUS=null;}}
 function loadStones(){if(STONES.length||!AC)return;STONES=[null,null];
@@ -1600,6 +1606,8 @@ function sfx(kind,x,y,big){
   const v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2);
   if(v<.015)return;
   const t=AC.currentTime;
+  /* chain reactions: at most 4 explosion sounds start in any 80 ms (dozens at once crackled and stalled the audio) */
+  if(kind=='boom'){const bq=lastT._bq||(lastT._bq=[]);while(bq.length&&t-bq[0]>.08)bq.shift();if(bq.length>=4)return;bq.push(t);}
   if(kind!='boom'){if(t-(lastT[kind]||0)<(kind=='dirt'||kind=='stone'||kind=='chop'?.1:.04))return;lastT[kind]=t;}
   if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   const tone=(type,f0,f1,dur,gain)=>{const o=AC.createOscillator(),e=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);e.gain.setValueAtTime(gain*v,t);e.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(e);e.connect(AC.destination);o.start(t);o.stop(t+dur);};
@@ -1890,8 +1898,11 @@ function kick(p){const b=bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y
   if(!b.sl){b.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0),cd:0,kb:p};sfx('stone',b.x,b.y,false);}return true;}
 function slot(p,cat){if(!p.sel||G.over)return;if(p.dash)return;if(p.ug){if(cat=='buff')surface(p);return;}const k=p.sel[cat];if(!k)return;p.w=WEAPONS.findIndex(w=>w.k==k);fire(p);}
 /* the lava part of the danger map only changes when lava spreads: build it once per change instead of once per bot per tick */
-function lavaDz(){const n=G.lv.length,gl=G.gl;if(!G._lz||G._lzn!==n||G._lzg!==gl||G._lzv!==G.lv){const z=new Set(gl||[]);for(const l of G.lv)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)z.add((l[0]+dx)+','+(l[1]+dy));G._lz=z;G._lzn=n;G._lzg=gl;G._lzv=G.lv;}return G._lz;}
-function danger(extra){const s=new Set((G.lv&&G.lv.length)||(G.gl&&G.gl.size)?lavaDz():undefined);
+function lavaDz(){const n=G.lv.length,gl=G.gl;if(G._lz&&G._lzg===gl&&G._lzv===G.lv&&n>G._lzn){const z=G._lz;for(let i=G._lzn;i<n;i++){const l=G.lv[i];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)z.add((l[0]+dx)+','+(l[1]+dy));}G._lzn=n;}
+  else if(!G._lz||G._lzn!==n||G._lzg!==gl||G._lzv!==G.lv){const z=new Set(gl||[]);for(const l of G.lv)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)z.add((l[0]+dx)+','+(l[1]+dy));G._lz=z;G._lzn=n;G._lzg=gl;G._lzv=G.lv;}return G._lz;}
+/* the lava part is a shared cached set: each call layers its own small set on top instead of copying thousands of lava tiles (bots call this ~16 times a second each) */
+function DSet(b){this.s=new Set();this.b=b;}DSet.prototype.add=function(k){this.s.add(k);return this;};DSet.prototype.has=function(k){return this.s.has(k)||(this.b!==null&&this.b.has(k));};
+function danger(extra){const s=new DSet((G.lv&&G.lv.length)||(G.gl&&G.gl.size)?lavaDz():null);
   for(const b of G.bombs.concat(extra||[]))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o))s.add(x+','+y);
   if(G.fq)for(const e of G.fq)s.add(e.x+','+e.y);
   for(const r of G.prj)for(let k=0;k<=4;k++)s.add((r.x+r.dx*k)+','+(r.y+r.dy*k));
@@ -2040,27 +2051,35 @@ function ai(p){CB=p;
   const r=DIRS[Math.floor(Math.random()*4)];
   if(free(p.x+r[0],p.y+r[1])&&!d.has((p.x+r[0])+','+(p.y+r[1])))move(p,...r);}
 /* ======== § FOG OF WAR ======== */
+/* the fog fill runs every frame, so it uses flat typed arrays (no string keys, no per-tile lair search): on a dug-out or flooded map it covers thousands of tiles */
 function updateFog(){
+  if(DED){if(G)G.fogOn=false;return;}/* the server host draws nothing and every player works out their own fog */
   const hs=(ONM.active&&!DED)?[G.ps[ONM.guest?ONM.me:0]].filter(p=>p&&p.human&&inGame(p)):G.ps.filter(p=>p.human&&inGame(p));
   G.fogOn=!!G.fog&&hs.length>0&&!G.over;
   if(!G.fogOn)return;
   for(const r of G.vis)r.fill(0);
+  const N=W*H;if(!G._fgSeen||G._fgSeen.length!==N){G._fgSeen=new Uint32Array(N);G._fgBad=new Uint8Array(N);G._fgQ=new Int32Array(N);G._fgGen=0;}
+  const seen=G._fgSeen,bad=G._fgBad,Q=G._fgQ,grid=G.grid,vis=G.vis,exp=G.exp,mc=G.mc,mh=G.mh,hp=G.hp;
   for(const s of hs){
     const inside=G.lairs.find(l=>Math.abs(s.x-l.x)<=2&&Math.abs(s.y-l.y)<=2);
-    const bad=(x,y)=>G.lairs.some(l=>l.i!==s.i&&l!==inside&&Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2);
-    const mark=(x,y)=>{if(x>=0&&y>=0&&x<W&&y<H&&!bad(x,y)){G.vis[y][x]=1;G.exp[y][x]=1;G.mc[y][x]=G.grid[y][x];G.mh[y][x]=G.hp[y][x];}};
+    bad.fill(0);for(const l of G.lairs){if(l.i===s.i||l===inside)continue;for(let dy=-2;dy<=2;dy++){const y=l.y+dy;if(y<0||y>=H)continue;for(let dx=-2;dx<=2;dx++){const x=l.x+dx;if(x>=0&&x<W)bad[y*W+x]=1;}}}
+    const mark=(x,y)=>{if(x>=0&&y>=0&&x<W&&y<H&&!bad[y*W+x]){vis[y][x]=1;exp[y][x]=1;mc[y][x]=grid[y][x];mh[y][x]=hp[y][x];}};
+    let gen=++G._fgGen;if(gen>=0xffffffff){seen.fill(0);G._fgGen=gen=1;}
     for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(dx*dx+dy*dy<=5)mark(s.x+dx,s.y+dy);
-    const seen=new Set([s.x+','+s.y]),q=[[s.x,s.y]];
+    let qn=0;seen[s.y*W+s.x]=gen;Q[qn++]=s.y*W+s.x;
     {let x=s.x,y=s.y;const fx=s.fx||0,fy=s.fy||0;
       for(let k=0;k<80&&(fx||fy);k++){x+=fx;y+=fy;
-        if(x<0||y<0||x>=W||y>=H||bad(x,y))break;
+        if(x<0||y<0||x>=W||y>=H||bad[y*W+x])break;
         mark(x,y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)mark(x+dx,y+dy);
-        if(G.grid[y][x]!==0)break;
-        const key=x+','+y;if(!seen.has(key)){seen.add(key);q.push([x,y]);}}}
-    while(q.length){const[x,y]=q.pop();
-      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)mark(x+dx,y+dy);
-      for(const[dx,dy]of DIRS){const a=x+dx,b=y+dy,k=a+','+b;
-        if(a<0||b<0||a>=W||b>=H||seen.has(k)||G.grid[b][a]!==0||bad(a,b))continue;seen.add(k);q.push([a,b]);}}
+        if(grid[y][x]!==0)break;
+        const i=y*W+x;if(seen[i]!==gen){seen[i]=gen;Q[qn++]=i;}}}
+    while(qn){const i=Q[--qn],x=i%W,y=(i-x)/W;
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;const vr=vis[yy],er=exp[yy],cr=mc[yy],hr=mh[yy],gr=grid[yy],hpr=hp[yy],o=yy*W;
+        for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=W||bad[o+xx])continue;vr[xx]=1;er[xx]=1;cr[xx]=gr[xx];hr[xx]=hpr[xx];}}
+      if(x>0){const j=i-1;if(seen[j]!==gen&&grid[y][x-1]===0&&!bad[j]){seen[j]=gen;Q[qn++]=j;}}
+      if(x<W-1){const j=i+1;if(seen[j]!==gen&&grid[y][x+1]===0&&!bad[j]){seen[j]=gen;Q[qn++]=j;}}
+      if(y>0){const j=i-W;if(seen[j]!==gen&&grid[y-1][x]===0&&!bad[j]){seen[j]=gen;Q[qn++]=j;}}
+      if(y<H-1){const j=i+W;if(seen[j]!==gen&&grid[y+1][x]===0&&!bad[j]){seen[j]=gen;Q[qn++]=j;}}}
   }
 }
 const vs=(x,y)=>!G.fogOn||(G.vis[y]!==undefined&&G.vis[y][x]===1);
@@ -2299,6 +2318,7 @@ function draw(){
   {const ca=S.cam===55?55:70;if(ca!==CAMA){CAMA=ca;TYS=Math.sin(ca*Math.PI/180);FACEH=Math.round(15*WALLK*Math.cos(ca*Math.PI/180)/.342);for(const k in FACES)delete FACES[k];}}
   g.setTransform(KS,0,0,KS,0,0);
   g.fillStyle='#000';g.fillRect(0,0,VW,VH);
+  if(DCDQ.length){const[im,cb]=DCDQ.shift();try{g.globalAlpha=.004;g.drawImage(im,0,0,im.naturalWidth||1,im.naturalHeight||1,0,0,2,2);}catch(e){}g.globalAlpha=1;if(cb)try{cb();}catch(e){}}
   if(!G)return;
   const cx=Math.round(G.cam.x),cy=Math.round(G.cam.y);
   g.save();g.scale(Z,Z*TYS);{const sk=tremShake();g.translate(-cx+sk[0],-cy+sk[1]);}g.fillStyle='#1d2430';g.fillRect(0,0,W*T,H*T);
@@ -2661,7 +2681,7 @@ var NPT=null;
 /* sprite animation state lives here, not on the monster object: on a guest the whole monster list is replaced by every network snapshot, which wiped the walk phase and made the golem animate wrongly online */
 var NMS=[];
 function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.indexOf(m):-1;let st=_i>=0?NMS[_i]:null;if(!st||st.k!=m.k){st={k:m.k};if(_i>=0)NMS[_i]=st;}
-  if(!c.img){c.img=new Image();c.img.onload=()=>{c.ok=1;c.nw=Math.round(c.img.width/c.S)-1;};avifSrc(c.img,c.u);}
+  if(!c.img){c.img=new Image();c.img.onload=()=>{c.nw=Math.round(c.img.width/c.S)-1;dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,c.u);}
   if(!c.ok)return false;
   /* own tracker (slx/sly): the grid-gliding monsters (golem) already use lx/ly for their cell, which made the sprite think it moved backwards, very fast */const dx=m.rx-(st.slx===undefined?m.rx:st.slx),dy=m.ry-(st.sly===undefined?m.ry:st.sly);st.slx=m.rx;st.sly=m.ry;
   const d=Math.hypot(dx,dy);
@@ -2674,7 +2694,7 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.i
   ell(0,12,c.sh[0],c.sh[1],'rgba(0,0,0,.42)');
   const x=-D/2,y=12-c.fb*D;
   if(c.su&&m.sw>0){/* golem slam: 8 facings x 8 frames, raise then smash over the 0.7 s wind-up */
-    if(!c.simg){c.simg=new Image();c.simg.onload=()=>{c.sok=1;};avifSrc(c.simg,c.su);}
+    if(!c.simg){c.simg=new Image();c.simg.onload=()=>{dcd(c.simg,()=>{c.sok=1;});};avifSrc(c.simg,c.su);}
     if(c.sok){const sr=((Math.round(Math.atan2(st.sfx,st.sfy)/(2*Math.PI)*8)%8)+8)%8,sf=Math.min(7,Math.floor((1-m.sw/.7)*8));
       if(fl){if(!NPT)NPT=document.createElement('canvas');if(NPT.width!=S||NPT.height!=S){NPT.width=S;NPT.height=S;}const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.simg,sf*S,sr*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(NPT,0,0,S,S,x,y,D,D);}
       else g.drawImage(c.simg,sf*S,sr*S,S,S,x,y,D,D);
@@ -2686,7 +2706,7 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.i
   return true;}
 var MOLS={S:160,D:86,fb:.94};
 /* popped-up mole: 3D sprite (mound + mole), 12-frame idle loop; bite row right after an attack. Underground movement keeps the old dirt-mound drawing. */
-function molSpr(m,fl){const c=MOLS;if(!c.img){c.img=new Image();c.img.onload=()=>{c.ok=1;};avifSrc(c.img,'mole/up.webp');}
+function molSpr(m,fl){const c=MOLS;if(!c.img){c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,'mole/up.webp');}
   if(!c.ok)return false;const S=c.S,D=c.D;if(m.fx<0)g.scale(-1,1);
   const bite=m.at>1&&m.at<=1.4,row=bite?1:0,f=bite?Math.min(11,Math.floor((1.4-m.at)/.4*12)):Math.floor(((performance.now()/1000+(m.t||0))/2.2%1)*12)%12;
   const x=-D/2,y=12-c.fb*D;ell(0,12,22,7,'rgba(0,0,0,.35)');
@@ -2888,7 +2908,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
 /* the imp, large, in the middle of the Equipment tab: drawn the way it looks in a match, gently idling */
 function gearImp(i){clearInterval(window.__gimp);const one=()=>{const cv=document.getElementById('gimpc');if(!cv){clearInterval(window.__gimp);return;}const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,220,220);
   const gr=c.createRadialGradient(110,120,10,110,120,105);gr.addColorStop(0,'rgba(255,170,80,.22)');gr.addColorStop(1,'rgba(255,170,80,0)');c.fillStyle=gr;c.fillRect(0,0,220,220);
-  const h=Math.max(30,impTop(i)),sc=Math.min(3.2,150/(h+16));c.translate(110,118+h*sc/2-8);c.scale(sc,sc);try{drawImp(c,0,0,i,0,1,performance.now()/1000,false);}catch(e){}};one();window.__gimp=setInterval(one,80);}
+  const h=Math.max(30,impTop(i,1)),sc=Math.min(3.2,150/(h+16));c.translate(110,118+h*sc/2-8);c.scale(sc,sc);try{drawImp(c,0,0,i,0,1,performance.now()/1000,false);}catch(e){}};one();window.__gimp=setInterval(one,80);}
 
 /* ---- hold the Sell button for 2 seconds to sell ---- */
 function sellNow(k){const i=+spEl.value;
@@ -7520,7 +7540,7 @@ function zUpdate(dt){if(!G||G.over||!G.zw)return;const Z=G.zw;
     for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==R)continue;const x=o.x+dx,y=o.y+dy;if(zBlock(x,y)||G.grid[y][x]!==0)continue;r.cells.push([x,y]);zTileHit(r,x,y,25,.6);}}
   for(const d of Z.decoy.slice()){d.t-=dt;d.px+=(d.x-d.px)*Math.min(1,dt*9);d.py+=(d.y-d.py)*Math.min(1,dt*9);if(d.t<=0){Z.decoy=Z.decoy.filter(q=>q!==d);try{smokePuff(d.x,d.y,.5);}catch(e){}continue;}
     d.mv-=dt;if(d.mv<=0){d.mv=.33;const ds=DIRS.slice().sort(()=>Math.random()-.5);if(d.lx!==undefined&&Math.random()<.7)ds.unshift([d.lx,d.ly]);for(const[dx,dy]of ds){if(nwOpen(d.x+dx,d.y+dy)){d.x+=dx;d.y+=dy;d.lx=dx;d.ly=dy;d.fx=dx;d.fy=dy;break;}}}}}
-(function(){const _u=update;update=function(dt){_u(dt);try{zUpdate(dt);}catch(e){console.error(e);}};})();
+(function(){const _u=update;update=function(dt){_u(dt);try{if(G&&!G._iw&&G.ps){G._iw=1;for(const p of G.ps)impTop(p.i);}zUpdate(dt);}catch(e){console.error(e);}};})();/* each imp is measured (and its sprite decoded) between frames at match start, not the first time it walks on screen */
 
 /* bots go after decoys like real imps */
 {const _nf=nearestFoe;nearestFoe=function(p){const b=_nf.apply(this,arguments);if(!G||!G.zw||!G.zw.decoy.length)return b;let best=b,bd=b?Math.abs(b.x-p.x)+Math.abs(b.y-p.y):1e9;for(const d of G.zw.decoy){if(d.o===p)continue;const k=Math.abs(d.x-p.x)+Math.abs(d.y-p.y);if(k<bd){bd=k;best=d;}}return best;};}
@@ -7666,7 +7686,7 @@ function onlRender(){const body=document.getElementById('onbody');if(!body)retur
    and draw it with the normal drawing code. Their own settings (camera, quality, controls) stay local. */
 const ONM={host:false,guest:false,active:false,me:0,q:0,sent:{},acc:0,kf:0,fx:[],inp:null,ia:0,bak:null,kbak:null,bad:{},endSent:0,kq:{},n:4,bytes:0,msgs:0,pend:null,kb:{}};
 var ONV=[];
-const ONBUILD='2026-12-12-d',ONSKIP={cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1,gl:1,mim:1};
+const ONBUILD='2026-12-12-d',ONSKIP={cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1,gl:1,mim:1,_lz:1,_lzv:1,_lzn:1,_lzg:1,_iw:1,_fgSeen:1,_fgBad:1,_fgQ:1,_fgGen:1,tsnap:1};
 const onFake=i=>({u:'N'+i+'u',d:'N'+i+'d',l:'N'+i+'l',r:'N'+i+'r',b:'N'+i+'b',f:'N'+i+'f',c:'N'+i+'c',z:'N'+i+'z',w:'N'+i+'w'});
 const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
 function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
@@ -7703,9 +7723,13 @@ function onmHostTick(dt){
   for(const q of G.ps)if(q&&q.irt)q.iage=Math.round(now-q.irt);/* how long (ms) this player's latest control has been in use: lets their page line up its prediction */
   onmSnap(false);
   if(G.over&&!ONM.endSent&&!G.resShown){}}
-function onmPackKeys(){const ps=new Set(G.ps),rep=()=>{let first=true;return function(k,v){if(v&&typeof v=='object'&&ArrayBuffer.isView(v))return undefined;if(typeof v=='number')return Number.isInteger(v)?v:Math.round(v*100)/100;if(v&&typeof v=='object'){if(first){first=false;return v;}if(ps.has(v))return{$p:v.i};}return v;};};
+function onmPackKeys(){const ps=new Set(G.ps),rep=()=>{let first=true;return function(k,v){if(v===G&&k!=='')return undefined;/* never the whole game again */if(v&&typeof v=='object'&&ArrayBuffer.isView(v))return undefined;if(typeof v=='number')return Number.isInteger(v)?v:Math.round(v*100)/100;if(v&&typeof v=='object'){if(first){first=false;return v;}if(ps.has(v))return{$p:v.i};}return v;};};
   const out=[];
   for(const k of Object.keys(G)){if(ONSKIP[k])continue;const v=G[k];if(typeof v=='function'||v===undefined)continue;let s;
+    /* map-sized number grids (water, lava, hp, ...) are hashed first: an unchanged grid reuses its last string instead of being stringified again every tick */
+    if(Array.isArray(v)&&v.length===H&&Array.isArray(v[0])&&v[0].length===W&&typeof v[0][0]==='number'){const gh=ONM.gh||(ONM.gh={});let h=0,h2=0;for(let y=0;y<v.length;y++){const r=v[y];if(!r)continue;for(let x=0;x<r.length;x++){const c=(+r[x]||0)*100|0;h=(Math.imul(h,31)+c)|0;h2=(h2+Math.imul(c+1,x*131+y*7919+1))|0;}}
+      const c0=gh[k];if(c0&&c0.r===v&&c0.h===h&&c0.h2===h2){out.push([k,c0.s]);continue;}
+      try{s=JSON.stringify(v,rep());}catch(e){continue;}if(s===undefined)continue;gh[k]={r:v,h,h2,s};out.push([k,s]);continue;}
     try{s=k=='ps'?'['+v.map(p=>JSON.stringify(p,rep())).join(',')+']':JSON.stringify(v,rep());}catch(e){if(!ONM.bad[k]){ONM.bad[k]=1;try{console.warn('online: cannot send',k,e&&e.message);}catch(x){}}continue;}
     if(s===undefined)continue;out.push([k,s]);}
   return out;}
@@ -8627,11 +8651,11 @@ var RCACHE={g:null,m:{},f:0};
     for(let cy=Math.floor(y0/TCH_);cy<=Math.floor((y1-1)/TCH_);cy++)for(let cx=Math.floor(x0/TCH_);cx<=Math.floor((x1-1)/TCH_);cx++){
       if(cx*TCH_>=W||cy*TCH_>=H)continue;const k=cy*1000+cx;let e=RCACHE.m[k];
       if(!e){const mk=()=>{const c=document.createElement('canvas');c.width=(TCH_+2)*T;c.height=(TCH_+3)*T;return{c,q:c.getContext('2d')};};e=RCACHE.m[k]={a:mk(),b:mk(),sig:null};}
-      e.u=fr;const sg=rSig(cx,cy);if(e.sig!==sg){e.sig=sg;paint(e.a,cx,cy,drawFaces);paint(e.b,cx,cy,drawTeeth);}list.push([e,(cx*TCH_-1)*T,(cy*TCH_-1)*T]);}
+      e.u=fr;e.ut=performance.now();const sg=rSig(cx,cy);if(e.sig!==sg){e.sig=sg;paint(e.a,cx,cy,drawFaces);paint(e.b,cx,cy,drawTeeth);}list.push([e,(cx*TCH_-1)*T,(cy*TCH_-1)*T]);}
     for(const[e,x,y]of list)g.drawImage(e.a.c,x,y);
     if(G.kz&&_kz)try{kDecor(x0,x1,y0,y1);}catch(err){console.error(err);}
     for(const[e,x,y]of list)g.drawImage(e.b.c,x,y);
-    if(fr%120==0)for(const k in RCACHE.m)if(fr-RCACHE.m[k].u>240)delete RCACHE.m[k];};})();
+    if(fr%120==0){const nw=performance.now();for(const k in RCACHE.m)if(nw-RCACHE.m[k].ut>20000)delete RCACHE.m[k];}};})();/* off-screen chunks are kept for 20 s (was 240 frames: under a second on fast screens, so walking back repainted them) */
 
 /* ---- automatic quality: if frames run slow for a few seconds, drop glow/smoke and lower the render resolution ---- */
 var QS={n:0,sum:0,t0:0,good:0};
@@ -9239,7 +9263,9 @@ var MENUMUL=1.2;/* all imps in the main menu are drawn this much bigger */
 var AVIFD={galvic:1,diggler:1,skrrt:1,grudge:1,swoop:1,sett:1,panzer:1,glutt:1};
 function avifSrc(im,w){const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=w.replace(/\.webp$/,'.avif');}
 function dgSrc(im,DG,nm){const w=DG.dir+'/'+nm+'.webp';if(!AVIFD[DG.dir]){im.src=w;return;}const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=DG.dir+'/'+nm+'.avif';}
-function dcd(im,f){const g=()=>{try{f();}catch(e){}};try{if(im.decode){im.decode().then(g,g);return;}}catch(e){}g();}
+/* after decoding, each sheet is drawn once to a small canvas so the GPU upload happens here, not on the first frame an imp digs or dies (that cost ~25 ms) */
+var DCDQ=window.DCDQ||[];function dcdWarm(im,cb){(window.DCDQ=DCDQ).push([im,cb]);}
+function dcd(im,f){const g=()=>{dcdWarm(im,f);};try{if(im.decode){im.decode().then(g,g);return;}}catch(e){}g();}
 function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */
   /* decode the big sheet off the main thread first, so the first frame that draws it does not stall; and refresh the menu once for all eight sheets, not once each */
   dcd(im,()=>{DG.ok=true;if(!window.__ir)window.__ir=setTimeout(()=>{window.__ir=0;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}},150);});};im.onerror=()=>{DG.ok=false;};dgSrc(im,DG,'walk');DG.img=im;const dm=new Image();dm.onload=()=>{DG.dN=Math.round(dm.naturalWidth/128)-1;DG.dND=Math.round(dm.naturalHeight/128);dcd(dm,()=>{DG.dok=true;});};dgSrc(dm,DG,'dig');DG.dimg=dm;const km=new Image();km.onload=()=>{dcd(km,()=>{DG.kok=true;});};dgSrc(km,DG,'kick');DG.kimg=km;const tm_=new Image();tm_.onload=()=>{dcd(tm_,()=>{DG.tok=true;});};dgSrc(tm_,DG,'death');DG.timg=tm_;/* new 16-facing sheets (128 px): dig 12 frames, kick 10 frames, death 12 frames *//* arms-only digging sheet: 8 facings x 8 frames */}
