@@ -468,9 +468,9 @@ const GLOCK=['frost_guard'];
 /* gear unlocked only by clearing a secret level (the level number that hides it) */
 /* gear whose first level costs no points (it comes free with the unlock) */
 const FREE1=new Set(['spiked_knuckles']),pneed=(k,cur)=>FREE1.has(k)&&!cur?0:pcost(k);
-const SECG={iron_hide:8,ring_mending:28,mole_boots:13,spiked_knuckles:23},SECW={dragon_breath:18};
+const SECG={iron_hide:8,ring_mending:28,mole_boots:13,spiked_knuckles:23,ember_plate:99,toxin_mail:99,storm_cloak:99,stone_shell:99},PRELOCK=new Set(['iron_hide','ember_plate','toxin_mail','storm_cloak','stone_shell']),SECW={dragon_breath:18};
 /* secret gear is yours once its secret level is cleared; Iron Hide was free before 2026-12-19, so older accounts and anyone with points in it keep it */
-const secOwn=k=>{if(SECG[k]&&typeof SECL!='undefined'&&SECL[SECG[k]]&&SECL[SECG[k]].r===k&&S.camp&&S.camp.sd&&S.camp.sd[SECG[k]])return true;if(k=='iron_hide'){try{if(!cunlOn()||cunlGrand().old||((S.inv[0]||{}).iron_hide|0)>0)return true;}catch(e){}}try{if(acctOn())return !!(SRV.prof&&SRV.prof.sunl&&SRV.prof.sunl[k]);}catch(e){}return !!(S.sunl&&S.sunl[k]);};
+const secOwn=k=>{if(SECG[k]&&typeof SECL!='undefined'&&SECL[SECG[k]]&&SECL[SECG[k]].r===k&&S.camp&&S.camp.sd&&S.camp.sd[SECG[k]])return true;if(PRELOCK.has(k)){try{if(!cunlOn()||cunlGrand().old||((S.inv[0]||{})[k]|0)>0)return true;}catch(e){}}try{if(acctOn())return !!(SRV.prof&&SRV.prof.sunl&&SRV.prof.sunl[k]);}catch(e){}return !!(S.sunl&&S.sunl[k]);};
 const secMsg=k=>typeof SECL!='undefined'&&SECL[SECG[k]]&&SECL[SECG[k]].r===k?'find and beat '+SECG[k]+'-Secret to unlock it.':'a secret level coming soon unlocks it.';/* armour that does nothing yet (nothing deals ice damage): shown but locked */
 const ELARM={fire:'ember_plate',poison:'toxin_mail',ice:'frost_guard',lightning:'storm_cloak',rock:'stone_shell'};
 const slotOf=k=>Object.keys(GEARSLOT).find(s=>GEARSLOT[s].includes(k));
