@@ -37,7 +37,8 @@ const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
 const UNLOCK_COST = 500, UNLOCK_K = { lightning_strike: 10000, bone_spear: 25000, blood_pact: 25000 }, unlockCost = k => UNLOCK_K[k] || UNLOCK_COST; /* keep in step with UNLOCKK in index.html */
 const PCOST = { backspin: 2, lava_boots: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
-const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += ((p.inv && p.inv[k]) || 0) * pcost(k); } return n; };
+const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += Math.max(0, ((p.inv && p.inv[k]) || 0) - (FREE1.has(k) ? 1 : 0)) * pcost(k); } return n; };
+const FREE1 = new Set(['spiked_knuckles']); /* first level comes free with the secret unlock: keep in step with FREE1 in index.html */
 const xpGain = xp => int(xp, 0, 2000, 0); /* the host page reports the XP each imp earned: NPC kills, imp kills, hearts, boss kill, win */
 function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' || t.t == 'sec') cap[k] = -1; /* new players start with capacity 0 on primary and secondary weapons */
   return { v: 2, nc: 1, newc: 1, fp: 0, xp: 0, cap, bp: {}, w: START_CASH, inv: {}, sel: {}, lo: [{}, {}, {}], lc: 0, lw: { own: {}, sel: 'slate' }, fl: null, ch: 0, colr: 0, lair: { '1,0': 'supply', '-1,0': 'armoury' }, camp: campFresh() }; }
@@ -216,7 +217,7 @@ function alloc(id, ty, k, d) {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !(p.sunl && p.sunl[k])) return { err: (t.n || k) + ' is locked: find and beat ' + SEC_GEAR[k] + '-Secret.' };
     if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
-    if (d > 0) { if (avail < pcost(k)) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
+    if (d > 0) { if (avail < (FREE1.has(k) && !cur ? 0 : pcost(k))) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if (cur == 1) delete p.inv[k]; else p.inv[k] = cur - 1; }
   } else return { err: 'Unknown action.' };
