@@ -278,6 +278,7 @@ body:has(#menu:not(.hide)) #musb{display:flex}
 .gs-rings::after,.gs-boots::after{content:'';position:absolute;left:-11px;top:50%;width:11px;border-top:2px dashed #ff9a3c88}
 @media (max-width:700px){.gear{grid-template-columns:1fr;grid-template-areas:'imp' 'arm' 'glv' 'rng' 'bts'}.gslot::after{display:none}}
 
+.orgrng{margin-top:6px;padding:6px;border:1px solid #6a55c8;border-radius:8px;background:rgba(40,28,80,.45);font-size:12px;color:#cbbcff;display:flex;flex-direction:column;align-items:center;gap:4px}.orgrng b{color:#e3dbff}.orgrng small{color:#a99fd6}.orgrng em{color:#ffd27a;font-style:normal;font-weight:bold}
 .orgup{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border:1px solid #6a55c8;border-radius:10px;background:rgba(40,28,80,.45)}.orgup img{width:44px;height:44px}.orgup span{flex:1}.orgup b{display:block;color:#cbbcff}.orgup small{color:#b9b0d6}.orgup em{color:#9fe870;font-style:normal}
 </style></head><body>
 <div id="loadp" class="on">LOADING<i>.</i><i>.</i><i>.</i></div>
@@ -1083,7 +1084,7 @@ const DISTRICTS=[
  {k:'heal',n:'Hatchery',c:200,d:'Stand on it for 3 seconds to heal back to full health in one go, with a happy chick cheep. It holds up to 3 charges, uses 1 per heal and regains 1 charge every minute. Only you can use it.'},
  {k:'armoury',n:'Armoury',c:0,d:'Free, and only one fits in a lair. Build up to 3 loadouts in the main menu. During a match, step onto the Armoury and press the bomb / slap switch key to cycle between them. A weapon you did not carry yet is filled from what you own. Only you can use it.'},
  {k:'supply',n:'Workshop',c:250,d:'Stand on it to restock your weapons and bombs. Bombs do not come back when they explode: this is the only way to refill them. Only you can use it.'},
- {k:'organ',n:'Haunting Organ',c:10000,d:'Its dirge drags at enemy imps: any other imp in your lair walks 30% slower. Upgrade it in the Lair tab to reach 1 tile past your lair walls per upgrade (3 at most). Only one fits in a lair.'},
+ {k:'organ',n:'Haunting Organ',c:10000,d:'Its dirge drags at enemy imps: any other imp in your lair walks 30% slower. Upgrade its range right here in this window once it is built: 1 tile past your lair walls per upgrade (3 at most). Only one fits in a lair.'},
  {k:'wgas',n:'Propeller Root',c:300,d:'The roots spin and blow it clear: gas can never enter your lair. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
  {k:'wwat',n:'Water Mote',c:300,d:'A moat around the lair: water can never enter it. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
  {k:'wlav',n:'Bottomless Pit',c:300,d:'Lava drains away into the dark: it can never enter your lair. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'}];
@@ -1364,8 +1365,7 @@ touchEl.querySelectorAll('.tb').forEach(b=>{
     if(a=='r'){cycleBase(p);b.style.transform='scale(.92)';return;}
     if(a=='b'&&(p.base=='slap'||ONM.guest)){baseUse(p);b.style.transform='scale(.92)';return;}/* guests (server matches) must go through baseUse so the action is sent to the server, same as the PC key */
     if(a=='b'){const now=performance.now(),lb=p.lb;
-      if(now-(p.bt||0)<380&&lb&&G.bombs.includes(lb)&&!lb.sl&&p.alive&&!p.ug&&(p.fx||p.fy)){lb.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0),cd:0,ig:p};sfx('stone',lb.x,lb.y,false);p.bt=0;}
-      else{p.bt=now;if(!kick(p))place(p);}}else slot(p,a=='c'?'main':a=='f'?'sec':'buff');b.style.transform='scale(.92)';};
+      p.bt=now;if(!kick(p))place(p);}else slot(p,a=='c'?'main':a=='f'?'sec':'buff');b.style.transform='scale(.92)';};
   b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{b.style.transform='';};});
 function applyTouchStyle(){touchEl.style.setProperty('--tz',S.view.tz);touchEl.style.zoom=S.view.tz;touchEl.style.flexDirection=S.view.lh?'row-reverse':'row';}
 function resizeView(){S.view.mode='fill';const tc=document.body.classList.contains('touch');const land=tc&&innerWidth>innerHeight*1.15;document.body.classList.toggle('land',land);
@@ -1713,7 +1713,7 @@ function baseUse(p){if(hasBack(p)){const sb=G.bombs.find(b=>b.sl&&(b.sl.kb===p||
 const bcap=p=>Math.min(5,p.max),bleft=p=>p.bsup!==undefined?p.bsup:Math.max(0,p.max-p.bombs);
 function bombOut(p){if(p.human&&p.base=='bomb'&&!G.camp&&!G.hold){p.base='slap';note(p.x,p.y,'Out of bombs: Slap','#ffd23f');}}
 function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&(p.bombs>=Math.min(5,p.max)||(p.bsup!==undefined&&p.bsup<=0))){bombOut(p);return false;}if(!p.alive||p.ug||p.chk>0||bombAt(p.x,p.y)||G.water[p.y][p.x])return false;
-  const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4,r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p};G.bombs.push(nb);p.lb=nb;p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=Math.min(5,p.max)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
+  const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4,r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p};G.bombs.push(nb);p.lb=nb;nb.pt=performance.now();p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=Math.min(5,p.max)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
 const PURSE_MAX=1250,purseSlow=p=>Math.min(.3,.03*Math.floor((p.bag||0)/100));
 function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=t;note(p.x,p.y,'Purse full! $'+PURSE_MAX,'#ff9a3c');}}
 function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&o.i===G.own[y][x])))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else sfx(c==2?(G.kz=='o'?'chop':'dirt'):'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
@@ -1909,7 +1909,22 @@ function caveIn(p){const c=[];
   if(!pick.length)return false;
   pick.forEach(([x,y])=>G.drops.push({x,y,t:.6+Math.random()*.4,o:p}));
   caveSfx(p.x+p.fx*4,p.y+p.fy*4);return true;}
-function kick(p){const b=bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})();if(!b||!p.alive||p.ug||G.over)return false;
+/* a little more reach, so kicking feels fluid while walking (an imp walks about 6 tiles a second): along the line it faces, your own bomb up to 2.5 tiles
+   behind (just dropped while walking; before, it had to be the very tile you left) or any bomb up to 2 tiles ahead (before, a press just short of the tile
+   in front dropped a new bomb instead). Only through open floor. */
+function kickReach(p){if(!p||!(p.fx||p.fy))return null;const L=Math.hypot(p.fx,p.fy),ux=p.fx/L,uy=p.fy/L,px=p.px!==undefined?p.px:p.x,py=p.py!==undefined?p.py:p.y;let best=null,bd=1e9;
+  const open=(x,y)=>G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x];
+  for(const b of G.bombs){if(b.sl)continue;const ex=b.x-px,ey=b.y-py,al=ex*ux+ey*uy,pe=Math.abs(ex*uy-ey*ux);if(pe>.6)continue;
+    if(!(al>=-2.5&&al<0&&b.o===p)&&!(al>0&&al<=2))continue;
+    /* nothing solid between the imp's tile and the bomb */
+    let ok=true;const n=Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y));for(let i=1;i<n;i++){const tx=Math.round(p.x+(b.x-p.x)*i/n),ty=Math.round(p.y+(b.y-p.y)*i/n);if(!open(tx,ty)||bombAt(tx,ty)){ok=false;break;}}
+    if(!ok)continue;const d=Math.abs(al);if(d<bd){bd=d;best=b;}}
+  return best;}
+/* press again within 1 s of dropping a bomb: it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
+function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<1000))return null;
+  if(b.x!==p.x||b.y!==p.y){if(G.water[p.y][p.x]||G.grid[p.y][p.x]!==0||G.bombs.some(o=>o!==b&&o.x==p.x&&o.y==p.y))return null;b.x=p.x;b.y=p.y;b.ox=p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0;b.oy=p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0;}
+  return b;}
+function kick(p){const b=kickQuick(p)||bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})()||kickReach(p);if(!b||!p.alive||p.ug||G.over)return false;
   if(!b.sl){b.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0),cd:0,kb:p};sfx('stone',b.x,b.y,false);}return true;}
 function slot(p,cat){if(!p.sel||G.over)return;if(p.dash)return;if(p.ug){if(cat=='buff')surface(p);return;}const k=p.sel[cat];if(!k)return;p.w=WEAPONS.findIndex(w=>w.k==k);fire(p);}
 /* the lava part of the danger map only changes when lava spreads: build it once per change instead of once per bot per tick */
@@ -1953,6 +1968,10 @@ function organTick(){if(!G||!G.ps||!G.dist)return;const orgs=G.dist.filter(d=>d.
     if(slow){if(!p._orgS||Math.abs(p.sp-p._spB/.7)>1e-6){if(!p._orgS)p._spB=p.sp;else p._spB=p.sp;p.sp=p._spB/.7;p._orgS=1;if(!p._orgN||G.time<p._orgN){p._orgN=G.time-4;note(p.x,p.y,'Haunted! Slowed','#b6a6ff');}}}
     else if(p._orgS){p.sp=p._spB;p._orgS=0;}}}
 {const _uo=update;update=function(dt){const r=_uo.apply(this,arguments);try{organTick();}catch(e){}return r;};}
+/* Haunting Organ range, inside the organ's card in the lair tile window */
+function orgCardUp(i){const lay=S.lair[i]||{},has=Object.values(lay).includes('organ'),lv=Math.min(3,((S.og||[])[i])|0),c=orgUpCost(i);
+  return '<div class="orgrng"><b>Range</b> '+(lv?lv+' tile'+(lv>1?'s':'')+' past your walls':'your lair only')+' <small>('+lv+' / 3)</small>'
+    +(lv>=3?'<em>Max range</em>':'<button data-orgup="1"'+(!has||(S.w[i]|0)<c?' disabled':'')+'>+1 tile: $'+c.toLocaleString()+'</button>'+(has?'':'<small>Build it first</small>'))+'</div>';}
 function orgHtml(i){const lay=S.lair[i]||{},has=Object.values(lay).includes('organ'),lv=Math.min(3,((S.og||[])[i])|0);
   return '<div class="orgup"><img src="'+ICO.organ+'" alt=""><span><b>Haunting Organ range</b><small>'+(has?'Built in your lair.':'Not built yet: place it on a lair tile.')+' Reaches '+(lv?lv+' tile'+(lv>1?'s':'')+' past your lair walls':'your lair')+' ('+lv+' / 3 upgrades).</small></span>'
     +(lv>=3?'<em>Max range</em>':'<button data-orgup="1"'+((S.w[i]|0)<orgUpCost(i)?' disabled':'')+'>+1 tile: $'+orgUpCost(i).toLocaleString()+'</button>')+'</div>';}
@@ -2269,7 +2288,7 @@ const RTR=12,RT={};
 function rpath(q,m,r,w,h){q.beginPath();q.moveTo((m&1?r:0),0);q.lineTo(w-(m&2?r:0),0);if(m&2)q.arcTo(w,0,w,r,r);else q.lineTo(w,0);q.lineTo(w,h-(m&4?r:0));if(m&4)q.arcTo(w,h,w-r,h,r);else q.lineTo(w,h);q.lineTo((m&8?r:0),h);if(m&8)q.arcTo(0,h,0,h-r,r);else q.lineTo(0,h);q.lineTo(0,(m&1?r:0));if(m&1)q.arcTo(0,0,r,0,r);q.closePath();}
 function rtile(kind,sx,sy,m,src,id){const k=kind+'|'+id+'|'+sx+'|'+sy+'|'+m;let c=RT[k];if(c)return c;c=document.createElement('canvas');c.width=c.height=T;const q=c.getContext('2d');rpath(q,m,RTR,T,T);q.clip();q.drawImage(src,sx,sy,T,T,0,0,T,T);return RT[k]=c;}
 function cmask(cell,x,y){const w=(a,b)=>a<0||b<0||a>=W||b>=H||cell(a,b)>=1,N=w(x,y-1),E=w(x+1,y),S=w(x,y+1),Wt=w(x-1,y);return (!N&&!Wt?1:0)|(!N&&!E?2:0)|(!S&&!E?4:0)|(!S&&!Wt?8:0);}
-var WALLK=1.75;/* wall height multiplier: taller wall faces to match the bigger 3D characters */
+var WALLK=2.5;/* wall height multiplier: wall faces about as tall as the 3D characters (was 1.75); the faces near your imp go see-through (drawFaces) */
 var FACEH=Math.round(15*WALLK);const FACES={};function faceSprite(k,l,r,v,ts){v=v||0;ts=ts||'';const key=k+l+r+'v'+v+ts;if(FACES[key])return FACES[key];const cs={d:['#8a5d36','#7a4f2d','#5c3a20'],h:['#2f5f24','#285220','#1b3a15'],c:['#7a5230','#6b4728','#4a301a'],s:['#7b8494','#6c7587','#4f5766'],l:['#4b6a86','#3f5c78','#2c4258']}[k],c=document.createElement('canvas');c.width=T;c.height=FACEH+9;const q=c.getContext('2d');
   q.save();rpath(q,(l?8:0)|(r?4:0),RTR-2,T,FACEH+3);q.clip();
   {let sd=v*911+k.charCodeAt(0)*7+3;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};q.beginPath();q.moveTo(0,0);q.lineTo(T,0);q.lineTo(T,FACEH-1);var JP=[[T,FACEH-1]];for(let xx=T;xx>=0;xx-=5+rn()*5){const yy=FACEH+(rn()<.5?-1:1)*rn()*3;JP.push([xx,yy]);q.lineTo(xx,yy);}q.lineTo(0,FACEH);q.closePath();q.clip();
@@ -2277,18 +2296,33 @@ var FACEH=Math.round(15*WALLK);const FACES={};function faceSprite(k,l,r,v,ts){v=
   let gr=q.createLinearGradient(0,0,0,FACEH);gr.addColorStop(0,cs[0]);gr.addColorStop(.18,cs[1]);gr.addColorStop(1,cs[2]);q.fillStyle=gr;q.fillRect(0,0,T,FACEH+8);
   const LT=(k=='l'&&ts&&ts!='slate')?lwTex(ts):null;
   if(k!='l'||LT){/* realistic face: the same dirt/rock texture, darker toward the bottom, with a lit top rim */
-    q.drawImage(k=='l'?LT:k=='d'?DIRTTEX:k=='h'?KT.hedge:k=='c'?KT.crate:STONETEX,((v*3)%8)*T,(((v*5)+(k=='d'?1:4))%8)*T,T,FACEH+8,0,0,T,FACEH+8);
+    {const TX=k=='l'?LT:k=='d'?DIRTTEX:k=='h'?KT.hedge:k=='c'?KT.crate:STONETEX,th=(TX&&TX.height)||8*T;q.drawImage(TX,((v*3)%8)*T,Math.max(0,Math.min(th-(FACEH+8),(((v*5)+(k=='d'?1:4))%8)*T)),T,FACEH+8,0,0,T,FACEH+8);}
     const sh=q.createLinearGradient(0,0,0,FACEH+8);sh.addColorStop(0,'rgba(0,0,0,.22)');sh.addColorStop(.35,'rgba(0,0,0,.45)');sh.addColorStop(1,'rgba(0,0,0,.78)');q.fillStyle=sh;q.fillRect(0,0,T,FACEH+8);
     q.fillStyle='rgba(255,235,205,.10)';q.fillRect(0,0,T,2);}
   q.lineJoin='round';for(const c of CR){q.strokeStyle='rgba(0,0,0,.2)';q.lineWidth=1.2;q.beginPath();q.moveTo(c[0],c[1]);q.lineTo(c[2],c[3]);q.lineTo(c[4],c[5]);q.stroke();q.strokeStyle='rgba(255,255,255,.14)';q.lineWidth=1;q.beginPath();q.moveTo(c[0]+1.2,c[1]);q.lineTo(c[2]+1.2,c[3]);q.lineTo(c[4]+1.2,c[5]);q.stroke();}
   q.restore();
   q.save();q.globalCompositeOperation='destination-over';q.fillStyle='rgba(0,0,0,.16)';q.beginPath();q.moveTo(JP[0][0],2);for(const[xx,yy]of JP)q.lineTo(xx,Math.min(FACEH+8,yy+2.5));q.lineTo(0,2);q.closePath();q.fill();q.restore();
   return FACES[key]=c;}
+/* the cached wall layer has solid faces: for faces near your imp, paint the floor back over the face (from the terrain cache) at 1-alpha,
+   which looks exactly like a see-through face and follows the imp every frame */
+function faceFade(x0,x1,y0,y1){const V=faceViewers();if(!V.length)return;const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]),cw=TCH_*T,done=new Set();
+  for(const p of V){const px=Math.round(p.rx!==undefined?p.rx:p.x),py=Math.round(p.ry!==undefined?p.ry:p.y);
+    for(let y=Math.max(y0,py-7);y<=Math.min(y1-1,py+5);y++)for(let x=Math.max(x0,px-6);x<=Math.min(x1-1,px+6);x++){const k=y*W+x;if(done.has(k))continue;
+      const c=cell(x,y);if(c<2||c==5||cell(x,y+1)!==0)continue;const fa=faceAlpha(V,x,y);if(fa>=1)continue;done.add(k);
+      /* the face covers x*T..+T, (y+1)*T..+FACEH+9: copy that floor from the terrain chunks it lies in */
+      const rx=x*T,ry=(y+1)*T,rh=Math.min(FACEH+9,(H-y-1)*T);g.globalAlpha=1-fa;
+      for(let cy=Math.floor(ry/cw);cy<=Math.floor((ry+rh-1)/cw);cy++){const e=TCACHE.m[cy*1000+Math.floor(rx/cw)];if(!e)continue;const oy=cy*cw,a=Math.max(ry,oy),b=Math.min(ry+rh,oy+cw);if(b<=a)continue;
+        g.drawImage(e.c,rx-Math.floor(rx/cw)*cw,a-oy,T,b-a,rx,a,T,b-a);}
+      g.globalAlpha=1;}}}
+/* who the walls go see-through for: your imp (online: yours; on one screen: every human imp) */
+function faceViewers(){const out=[];if(!G||!G.ps)return out;if(ONM.guest){const p=G.ps[ONM.me];if(p&&p.alive)out.push(p);return out;}for(const p of G.ps)if(p&&p.human&&p.alive&&!p.ug)out.push(p);return out;}
+/* south wall faces within 4 tiles of your imp are see-through (fading back to solid by 5.5 tiles), so the taller walls never hide where you walk */
+function faceAlpha(VW_,x,y){let a=1;for(const p of VW_){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y,d=Math.hypot(x+.5-px,y+1.3-py);if(d<5.5){const k=d<=4?.35:.35+.65*(d-4)/1.5;if(k<a)a=k;}}return a;}
 function drawFaces(x0,x1,y0,y1){
-  const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]);
+  const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]),VWR=(typeof g0!='undefined'&&g!==g0)?[]:faceViewers();
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const c=cell(x,y);if(c<2||c==5)continue;
     const nF=cell(x,y-1)===0,wF=cell(x-1,y)===0,eF=cell(x+1,y)===0,sF=cell(x,y+1)===0;
-    if(sF){const l=!(cell(x-1,y)>=2&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=2&&cell(x+1,y+1)===0);g.drawImage(faceSprite(c==2?(G.kz?(G.kz=='o'?'h':'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:''),x*T,y*T+T);}
+    if(sF){const l=!(cell(x-1,y)>=2&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=2&&cell(x+1,y+1)===0);const fa=faceAlpha(VWR,x,y);if(fa<1)g.globalAlpha=fa;g.drawImage(faceSprite(c==2?(G.kz?(G.kz=='o'?'h':'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:''),x*T,y*T+T);if(fa<1)g.globalAlpha=1;}
     if(c==4){const m=cmask(cell,x,y),R=RTR,X=x*T,Y=y*T,ex=(a,b)=>cell(a,b)!==4;g.strokeStyle=COL[G.own[y][x]]||'#4aa3d8';g.lineWidth=3;g.lineCap='round';g.beginPath();
       if(ex(x,y-1)){g.moveTo(X+(m&1?R:0),Y+1.5);g.lineTo(X+T-(m&2?R:0),Y+1.5);}
       if(ex(x+1,y)){g.moveTo(X+T-1.5,Y+(m&2?R:0));g.lineTo(X+T-1.5,Y+T-(m&4?R:0));}
@@ -2926,7 +2960,7 @@ function renderLair(){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={});
       h+='<div class="lc wall" style="--bw:'+bw+';--bc:'+COL[i]+';--br:'+rd+(tl?';--bg:url('+tl+')':'')+'"></div>';}
     else if(!dx&&!dy)h+='<div class="lc mid"><img src="'+WAYI[i]+'" alt=""></div>';
     else{const k=lay[dx+','+dy],t=k&&ALLP.find(x=>x.k==k);h+='<button class="lc floor" data-c="'+dx+','+dy+'" title="'+(t?t.n+' (tap to change)':'Empty (tap to build)')+'">'+(k?'<img src="'+ICO[k]+'" alt="">':'<span class="pl">+</span>')+'</button>';}}
-  lairEl.innerHTML=h+'</div>'+orgHtml(i)+lwHtml(i);walletUpd();}
+  lairEl.innerHTML=h+'</div>'+lwHtml(i);walletUpd();}/* the Haunting Organ range upgrade lives in the organ's card in the lair tile window */
 function placeInfo(c,k){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={}),cur=lay[c];if(k=='erase')return{ok:!!cur,cur};
   const t=ALLP.find(x=>x.k==k),refund=cur?ALLP.find(x=>x.k==cur).c:0;let rm=null,extra=0;if(WK[k])for(const key in lay)if(key!==c&&WK[lay[key]]){rm=key;extra=ALLP.find(x=>x.k==lay[key]).c;}
   const isT=TRAPS.some(x=>x.k==k),wasT=cur&&TRAPS.some(x=>x.k==cur),nT=Object.values(lay).filter(v=>TRAPS.some(x=>x.k==v)).length,full=isT&&!wasT&&nT>=4,dupA=(k=='armoury'||k=='organ')&&Object.keys(lay).some(z=>z!==c&&lay[z]==k);
@@ -2943,7 +2977,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
   const card=(t,btn,on)=>'<div class="item'+(on?' eqd':'')+'"><img'+(mxd(t.k)?' class="mx"':'')+' src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+(t.d||'')+'</small>'+btn+'</div>';
   if(PK.kind=='cell'){const lay=S.lair[i]||{},cur=lay[PK.arg],ct=cur&&ALLP.find(x=>x.k==cur);
     title='Lair tile';sub=ct?'Now: '+ct.n+'. Pick something else to swap it (you get the old one refunded).':'This tile is empty. You pay when you build, and the layout is kept for every match.';
-    const pc=t=>{const q=placeInfo(PK.arg,t.k),on=cur==t.k;return card(t,'<span>'+(t.c?'$'+t.c:'FREE')+'</span><button data-pl="'+t.k+'"'+(on||!q.ok?' disabled':'')+'>'+(on?'Built here':q.dupA?'Only 1 allowed':'Build')+'</button>',on);};
+    const pc=t=>{const q=placeInfo(PK.arg,t.k),on=cur==t.k;return card(t,'<span>'+(t.c?'$'+t.c:'FREE')+'</span><button data-pl="'+t.k+'"'+(on||!q.ok?' disabled':'')+'>'+(on?'Built here':q.dupA?'Only 1 allowed':'Build')+'</button>'+(t.k=='organ'?orgCardUp(i):''),on);};
     body='<h3>Traps <small style="font-weight:normal;color:#a39a93">Max 4 per lair ('+Object.values(S.lair[i]||{}).filter(v=>TRAPS.some(x=>x.k==v)).length+'/4 used)</small></h3><div class="row">'+TRAPS.map(pc).join('')+'</div><h3>Districts <small style="font-weight:normal;color:#a39a93">Propeller Root, Water Mote and Bottomless Pit: only one of them per lair.</small></h3><div class="row">'+DISTRICTS.map(pc).join('')+'</div>'
       +(ct?'<div class="row" style="margin-top:10px"><button data-rm="1">Remove '+ct.n+' (refund $'+ct.c+')</button></div>':'');}
   else if(PK.kind=='upg'){title='Equipment';const fr=ptsFree(i);sub=BDI+'Level points: '+fr+' to spend. Spend a point with + and take it back with - at any time. Shield is still bought with gold. '+accText();
@@ -2988,6 +3022,8 @@ pickEl.onclick=e=>{const b=e.target.closest('button'),i=+spEl.value;if(e.target=
   if(d.gs){GDROP=GDROP==d.gs?null:d.gs;renderPick();return;}
   if(d.ge){const a=d.ge.split(':');for(const[k,v]of gearOps(i,a[0],a[1],+a[2]))allocLocal(i,'up',k,v);GDROP=null;renderPick();renderImp();shop();return;}
   if(d.al){const a=d.al.split(':');allocLocal(i,a[0],a[1],+a[2]);renderPick();renderImp();shop();return;}
+  if(d.orgup){if(acctOn()){try{srvSend({ctl:'orgup'});}catch(e2){}[700,1600].forEach(ms=>setTimeout(()=>{try{renderPick();renderLair();}catch(x){}},ms));}
+    else{const c=orgUpCost(i);if((S.w[i]|0)>=c&&(((S.og||[])[i])|0)<3){S.w[i]-=c;S.og=S.og||[];S.og[i]=(S.og[i]|0)+1;save();renderLair();shop();renderPick();}}return;}
   if(d.pl){placeCell(PK.arg,d.pl);closePick();shop();renderLair();return;}
   if(d.rm){placeCell(PK.arg,'erase');closePick();shop();renderLair();return;}
   if((d.eq&&wLocked(d.eq))||(d.k&&wLocked(d.k))||(d.al&&d.al.startsWith('cap:')&&wLocked(d.al.split(':')[1])))return;
@@ -9421,6 +9457,7 @@ var RCACHE={g:null,m:{},f:0};
       if(!e){const mk=()=>{const c=document.createElement('canvas');c.width=(TCH_+2)*T;c.height=(TCH_+3)*T;return{c,q:c.getContext('2d')};};e=RCACHE.m[k]={a:mk(),b:mk(),sig:null};}
       e.u=fr;e.ut=performance.now();const sg=rSig(cx,cy);if(e.sig!==sg){e.sig=sg;paint(e.a,cx,cy,drawFaces);paint(e.b,cx,cy,drawTeeth);}list.push([e,(cx*TCH_-1)*T,(cy*TCH_-1)*T]);}
     for(const[e,x,y]of list)g.drawImage(e.a.c,x,y);
+    try{faceFade(x0,x1,y0,y1);}catch(err){}
     if(G.kz&&_kz)try{kDecor(x0,x1,y0,y1);}catch(err){console.error(err);}
     for(const[e,x,y]of list)g.drawImage(e.b.c,x,y);
     if(fr%120==0){const nw=performance.now();for(const k in RCACHE.m)if(nw-RCACHE.m[k].ut>20000)delete RCACHE.m[k];}};})();/* off-screen chunks are kept for 20 s (was 240 frames: under a second on fast screens, so walking back repainted them) */
