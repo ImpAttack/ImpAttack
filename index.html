@@ -4598,6 +4598,8 @@ function drawBars(x,y,shim){const X=x*T,Y=y*T,t=performance.now()/1000;g.save();
   if(shim){g.globalCompositeOperation='lighter';for(let k=0;k<3;k++){const ph=(t*.5+k/3)%1;g.fillStyle='rgba(190,150,255,'+(.5*(1-ph)).toFixed(2)+')';g.fillRect(X+8+k*10,Y+T-4-ph*(T-8),2,2);}}g.restore();}
 function drawTw(){const tw=G.tw;if(!tw)return;const t=performance.now()/1000;
   if(tw.sexit&&tw.sexit.fake&&vs(tw.sexit.x,tw.sexit.y))drawBars(tw.sexit.x,tw.sexit.y,1);
+  if(tw.sexit&&tw.sexit.gate&&vs(tw.sexit.x,tw.sexit.y)){const cx=tw.sexit.x*T+20,cy=tw.sexit.y*T+20;g.save();g.globalCompositeOperation='lighter';for(let k=0;k<4;k++){const r=17-k*4,a=t*(k%2?-2.4:2)+k;g.strokeStyle='rgba('+(170+k*20)+','+(110+k*25)+',255,'+(.75-k*.12)+')';g.lineWidth=3;g.beginPath();g.arc(cx,cy,r,a,a+4.4);g.stroke();}
+    const gg=g.createRadialGradient(cx,cy,1,cx,cy,22);gg.addColorStop(0,'rgba(230,200,255,.8)');gg.addColorStop(1,'rgba(120,60,200,0)');g.fillStyle=gg;g.beginPath();g.arc(cx,cy,22,0,7);g.fill();g.restore();}
   if(tw.sbars&&!tw.sOpen&&vs(tw.sbars.x,tw.sbars.y))drawBars(tw.sbars.x,tw.sbars.y,0);
   if(tw.fake&&!tw.fake.found&&vs(tw.fake.x,tw.fake.y)){const f=tw.fake,sp=SPR[3][Math.ceil((CHP[3]||120)/40)]||SPR[3][SPR[3].length-1];g.save();if(sp)g.drawImage(sp,f.x*T,f.y*T);else{g.fillStyle='#5a4a3a';g.fillRect(f.x*T,f.y*T,T,T);}
     g.globalCompositeOperation='lighter';for(let k=0;k<4;k++){const ph=(t*.35+k/4)%1;g.fillStyle='rgba(200,190,255,'+(.35*(1-ph)).toFixed(2)+')';g.beginPath();g.arc(f.x*T+8+k*8+Math.sin(t+k)*3,f.y*T+T+ph*26,1.6,0,7);g.fill();}g.restore();}
@@ -4675,9 +4677,20 @@ const CTOUCH={
   7:{room:[1,14,11,25],init(tw){G.tch.push({x:5,y:4,mim:true,v:250},{x:21,y:11,mim:false,v:250});const m=cMon('rat',17,7,{thief:1,hp:30,max:30,sleep:1});G.mons.push(m);tw.thief=m;},
     ex(p,c,tw){const m=tw.thief;if(!m)return;if(m.alive&&!m.loot&&(p.bag||0)>0&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=1){const v=Math.min(60,p.bag);p.bag-=v;m.loot=v;note(p.x,p.y-1,'Thief rat stole $'+v+'!','#ff6b5a');cLive('you','HEY! Give that back, you little thief!',2.4);}
       if(!m.alive&&!tw.thD){tw.thD=1;if(m.loot){const am=Math.min(m.loot,PURSE_MAX-(p.bag||0));p.bag=(p.bag||0)+am;note(m.x,m.y-1,'Got your $'+m.loot+' back!','#9be07a');}}}},
-  8:{room:[13,1,19,5],init(tw){cTwBehind(tw,8);},ex(p,c,tw){if(!tw.alarm&&p.hearts.length>0){tw.alarm=1;const n=cTwSpawn('rat',27,9,3)+cTwSpawn('bat',27,9,1);if(n){evBanner('ALARM!','Rats pour out of the rival lair. Run home!','#ff6b5a');try{sfx('boom',27,9,true);}catch(e){}}}}},
+  8:{room:[13,1,19,5],ex(p,c,tw){if(!tw.alarm&&p.hearts.length>0){tw.alarm=1;const n=cTwSpawn('rat',27,9,3)+cTwSpawn('bat',27,9,1);
+      /* the rival comes home, finds its heart gone and chases you, bombing your tile every 3 seconds. Kill it and its lair opens the way to 8-Secret */
+      const rv=G.ps[1];if(rv){respawn(rv);rv.x=rv.px=rv.rx=27;rv.y=rv.py=rv.ry=9;rv.rt=1e9;rv.chaser=1;rv.bT=2;rv.sT=0;rv.inv=1;tw.rival=rv;}
+      evBanner('GET BACK TO YOUR LAIR!','The rival imp is home, and it wants its heart back!','#ff6b5a');try{sfx('boom',27,9,true);}catch(e){}
+      if(rv)cLive('rival','HEY! THIEF! Give back my HEART!',2.6);}
+    const rv=tw.rival;if(rv&&!tw.rDead&&!rv.alive){tw.rDead=1;rv.rt=1e9;rv.chaser=0;tw.sexit={x:27,y:9,n:8,gate:1};evBanner('THE RIVAL IS DOWN!','Something is glowing in its lair...','#c084fc');try{sfx('tele',27,9,true);}catch(e){}cLive('you','It stays down! And what is THAT glowing in its lair?',3);}}},
   9:{room:[1,8,19,21],init(tw){G.tch.push({x:10,y:28,mim:false,v:250});}},
   10:{room:[1,19,8,25],ex(p,c,tw){const gl=G.cGol;if(gl&&gl.alive&&!tw.gh&&gl.hp<=gl.max/2){tw.gh=1;const n=cTwSpawn('rat',gl.x,gl.y,2);if(n){evBanner('THE GOLEM ROARS!','Rats answer its call!','#ff9a3c');try{sfx('boom',gl.x,gl.y,true);}catch(e){}}}}}};
+CSPK.rival=['RIVAL IMP','#ff6b5a'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='rival'){const r=G&&G.tw&&G.tw.rival;return r?{x:r.x,y:r.y}:{x:0,y:0};}return _sa.apply(this,arguments);};}
+{const _ai=ai;ai=function(p){if(!p.chaser)return _ai.apply(this,arguments);const t=G.ps[0];if(!t||!t.alive||G.over)return;const nw=performance.now(),dt=Math.min(.5,(nw-(p.aT||nw))/1000);p.aT=nw;
+  p.bT-=dt;if(p.bT<=0){p.bT=3;if(!bombAt(t.x,t.y)){G.bombs.push({x:t.x,y:t.y,t:2,r:Math.max(2,p.r|0),o:p,free:1});note(t.x,t.y-1,'BOMB!','#ff6b5a');}
+    p.sT=(p.sT|0)+1;cLive('rival',['Give back my HEART!','THIEF! That is MINE!','Come back here, you little rat!','I will get you for this!','My HEART! Give it BACK!'][p.sT%5],2.2);}
+  const d=bfs(p,(a,b)=>Math.abs(a-t.x)+Math.abs(b-t.y)<=1,60);if(d){p.fx=d[0];p.fy=d[1];move(p,d[0],d[1]);}p.cd=Math.max(p.cd||0,.3);};}
 function cTouch(lv){const T0=CTOUCH[lv];if(!T0||!G)return;const tw=G.tw={cracks:[],nests:[],vault:null,room:null,ex:T0.ex||null};G.tch=[];
   if(T0.room)cTwRoom(lv,T0.room,false);else if(T0.vaultRoom)cTwRoom(lv,null,true);
   if(T0.init)T0.init(tw);
