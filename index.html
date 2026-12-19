@@ -4693,7 +4693,7 @@ function kCone(m,cx,cy){const r=(m.kview||4)*T,fx=m.lfx===undefined?(m.fx||1):m.
 {const _dl=drawLighting;drawLighting=function(cx,cy){_dl.apply(this,arguments);if(!G||!G.kz)return;g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);
   for(const m of G.mons)if(KHUM[m.k]&&m.route&&!m.alert&&m.alive&&vs(m.x,m.y))kCone(m,(m.rx===undefined?m.x:m.rx)*T+20,(m.ry===undefined?m.y:m.ry)*T+16);g.restore();};}
 function kDrawHums(list){const tm=performance.now()/1000,me=G.ps[0];
-  for(const m of list){if(!KHUM[m.k]||(!m.alive&&m.dead<=0)||!vs(m.x,m.y))continue;const D=KHUM[m.k],al=m.alive?1:Math.max(0,m.dead/.6),cx=(m.rx===undefined?m.x:m.rx)*T+20,by=(m.ry===undefined?m.y:m.ry)*T+22;
+  for(const m of list){if(!KHUM[m.k]||(!m.alive&&m.dead<=0)||!(vs(m.x,m.y)||m.k=='wsp'))continue;/* a wisp is a light: seen from afar like its glow, not only inside your vision */const D=KHUM[m.k],al=m.alive?1:Math.max(0,m.dead/.6),cx=(m.rx===undefined?m.x:m.rx)*T+20,by=(m.ry===undefined?m.y:m.ry)*T+22;
     const mv=m._lx===undefined?0:Math.hypot(cx-m._lx,by-m._ly);m._lx=cx;m._ly=by;m._ph=(m._ph||0)+mv*.09;if(mv>.15)m._mt=tm;const walk=tm-(m._mt||0)<.15;
 
     if(m.slam>0){const k=1-m.slam/.9;g.save();g.strokeStyle='rgba(255,70,40,'+(.3+.5*k)+')';g.lineWidth=3+k*3;g.beginPath();g.ellipse(cx,by,T*2.5*k,T*2.5*k*.75,0,0,7);g.stroke();g.restore();}
@@ -4990,10 +4990,10 @@ var KLV={
   logic(p,c){
     if(!c.al&&G.kspot>0){c.al=1;for(const m of G.mons)if(KHUM[m.k]){m.alert=1;m.sleep=0;m.kview=9;}
       for(const[x,y]of[[42,11],[42,13],[41,12]])if(G.grid[y][x]===0)G.mons.push(cMon('grd',x,y,{sleep:0,alert:1}));
-      /* two Shield Knights drop down, one on each side of the garden, level with you */
-      for(const x0 of[3,42]){let sp=null;for(let d=0;d<12&&!sp;d++)for(const y of[p.y-d,p.y+d])for(const x of[x0,x0+(x0<20?1:-1),x0+(x0<20?2:-2)])if(!sp&&y>1&&y<22&&G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&Math.abs(x-p.x)+Math.abs(y-p.y)>3)sp=[x,y];
-        if(sp){G.mons.push(cMon('kng',sp[0],sp[1],{sleep:0,alert:1}));try{kPuff(sp[0],sp[1],'190,180,160');sfx('boom',sp[0],sp[1],true);}catch(e){}note(sp[0],sp[1],'THUD!','#cfd4dc');}}
-      evBanner('ALARM!','You were spotted!','#ff4d4d');setTimedHold('','SPOTTED!','A guard saw you and raised the alarm! Every guard is after you now, more block the gate, and two <b style="display:inline;color:#7da2ff">Shield Knights</b> have dropped into the garden. Fight, or run for it!');return 1;}
+      /* on each side of the garden, level with you: a Shield Knight and two Archers drop down */
+      for(const[x0,mk]of[[3,'kng'],[42,'kng'],[3,'arc'],[42,'arc'],[3,'arc'],[42,'arc']]){let sp=null;for(let d=0;d<12&&!sp;d++)for(const y of[p.y-d,p.y+d])for(const x of[x0,x0+(x0<20?1:-1),x0+(x0<20?2:-2)])if(!sp&&y>1&&y<22&&G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&Math.abs(x-p.x)+Math.abs(y-p.y)>3)sp=[x,y];
+        if(sp){G.mons.push(cMon(mk,sp[0],sp[1],{sleep:0,alert:1}));try{kPuff(sp[0],sp[1],'190,180,160');sfx('boom',sp[0],sp[1],true);}catch(e){}note(sp[0],sp[1],'THUD!','#cfd4dc');}}
+      evBanner('ALARM!','You were spotted!','#ff4d4d');setTimedHold('','SPOTTED!','A guard saw you and raised the alarm! Every guard is after you now, more block the gate, and two <b style="display:inline;color:#7da2ff">Shield Knights</b> and four <b style="display:inline;color:#7da2ff">Archers</b> have dropped into the garden. Fight, or run for it!');return 1;}
     if(!c.ok&&!c.al&&p.x>=41){c.ok=1;cLive('you','Not one guard saw me. I am a SHADOW.',2.6);}}},
 33:{name:'The Armory',
   intro:['THE ARMORY','Skrrt found the castle armory, full of guards, crates and the King\'s gold. You have something new: <b style="display:inline;color:#c9b79a">STALACTITE RAIN</b>. Face where you want it and press: a patch of rocks crashes down a few tiles ahead.<br><br>Fight your way north to the armory\'s top door.'],
@@ -5287,7 +5287,7 @@ KDEC.totem=function(d,tm){const X=d.x*T+20,Y=d.y*T+34;ell(X,Y,10,4,'rgba(0,0,0,.
     for(const o of G.korb||[])G.klite.push({x:o.x,y:o.y,r:1.4});for(const d of G.kdec||[])if(d.k=='cauldron')G.klite.push({x:d.x,y:d.y,r:4.2});for(const l of G.klev||[])if(l.rune&&l.on)G.klite.push({x:l.x,y:l.y-.3,r:2.2});}
   _dl.apply(this,arguments);if(!G||!G.kz)return;
   g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);const tm=performance.now()/1000;
-  for(const m of G.mons){if(!m.alive||!vs(m.x,m.y))continue;
+  for(const m of G.mons){if(!m.alive||!(vs(m.x,m.y)||m.k=='wsp'))continue;
     if(m.k=='trn'&&m.root>0)trnRootWarn(m.rpos,1-m.root/.9);
     if(m.k=='trn'&&m.rft!==undefined&&m.rft-G.time<.5)trnRootBurst(m.rfp,(m.rft-G.time)/.5);
     if(m.k=='brb'&&m.cg=='wind'){const k=1-m.cgt/.95;g.strokeStyle='rgba(255,70,40,'+(.25+.55*k)+')';g.lineWidth=T*.8;g.lineCap='round';g.beginPath();g.moveTo(m.rx*T+20,m.ry*T+20);g.lineTo((m.rx+m.cdx*12)*T+20,(m.ry+m.cdy*12)*T+20);g.stroke();g.lineCap='butt';}
