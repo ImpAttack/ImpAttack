@@ -2333,7 +2333,8 @@ function draw(){
   {const ca=S.cam===55?55:70;if(ca!==CAMA){CAMA=ca;TYS=Math.sin(ca*Math.PI/180);FACEH=Math.round(15*WALLK*Math.cos(ca*Math.PI/180)/.342);for(const k in FACES)delete FACES[k];}}
   g.setTransform(KS,0,0,KS,0,0);
   g.fillStyle='#000';g.fillRect(0,0,VW,VH);
-  if(DCDQ.length){const[im,cb]=DCDQ.shift();try{g.globalAlpha=.004;g.drawImage(im,0,0,im.naturalWidth||1,im.naturalHeight||1,0,0,2,2);}catch(e){}g.globalAlpha=1;if(cb)try{cb();}catch(e){}}
+  if(DCDQ.length){const[im,cb]=DCDQ.shift();try{g.globalAlpha=.004;g.drawImage(im,0,0,im.naturalWidth||im.width||1,im.naturalHeight||im.height||1,0,0,2,2);}catch(e){}g.globalAlpha=1;if(cb)try{cb();}catch(e){}}
+  if(G&&typeof SHT=='object'&&SHT&&G!==SHT.g){SHT.g=G;clearTimeout(SHT.t);SHT.t=setTimeout(sheetTrim,2500);}
   if(!G)return;
   const cx=Math.round(G.cam.x),cy=Math.round(G.cam.y);
   g.save();g.scale(Z,Z*TYS);{const sk=tremShake();g.translate(-cx+sk[0],-cy+sk[1]);}g.fillStyle='#1d2430';g.fillRect(0,0,W*T,H*T);
@@ -2694,8 +2695,9 @@ function drawNpcBars(){
 var NPS={spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]},gol:{u:'golem/walk.webp',S:160,D:100,fb:.89,st:1.5,sh:[23,7],ND:24,su:'golem/slam.webp'}};
 var NPT=null;
 /* sprite animation state lives here, not on the monster object: on a guest the whole monster list is replaced by every network snapshot, which wiped the walk phase and made the golem animate wrongly online */
-var NMS=[];
-function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.indexOf(m):-1;let st=_i>=0?NMS[_i]:null;if(!st||st.k!=m.k){st={k:m.k};if(_i>=0)NMS[_i]=st;}
+var NMS=[];var NMX={a:null,n:-1,m:new Map()};/* monster -> list index, rebuilt only when the list changes (was an indexOf per enemy per frame: O(n^2)) */
+function monIdx(m){const a=G.mons;if(!a)return -1;if(NMX.a!==a||NMX.n!==a.length){NMX.a=a;NMX.n=a.length;NMX.m.clear();for(let k=0;k<a.length;k++)NMX.m.set(a[k],k);}const i=NMX.m.get(m);return i===undefined?-1:i;}
+function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let st=_i>=0?NMS[_i]:null;if(!st||st.k!=m.k){st={k:m.k};if(_i>=0)NMS[_i]=st;}
   if(!c.img){c.img=new Image();c.img.onload=()=>{c.nw=Math.round(c.img.width/c.S)-1;dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,c.u);}
   if(!c.ok)return false;
   /* own tracker (slx/sly): the grid-gliding monsters (golem) already use lx/ly for their cell, which made the sprite think it moved backwards, very fast */const dx=m.rx-(st.slx===undefined?m.rx:st.slx),dy=m.ry-(st.sly===undefined?m.ry:st.sly);st.slx=m.rx;st.sly=m.ry;
@@ -2724,9 +2726,10 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=G.mons?G.mons.i
 /* every converted kingdom enemy: kind -> its folder and size (D = drawn size of a 128 px cell, fb = feet line, st = ground per step cycle) */
 function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
 var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6)},GRDS=H3D.grd,GRDT=null;
-function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,c.u);}}
+function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{dcdB(im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}}
+function grdFree(Z){for(const k of['walk','atk','die']){const c=Z[k];c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
 function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
-  const i=G.mons?G.mons.indexOf(m):-1;let st=i>=0?NMS[i]:null;if(!st||st.k!=m.k){st={k:m.k};if(i>=0)NMS[i]=st;}
+  const i=monIdx(m);let st=i>=0?NMS[i]:null;if(!st||st.k!=m.k){st={k:m.k};if(i>=0)NMS[i]=st;}
   const rx=m.rx===undefined?m.x:m.rx,ry=m.ry===undefined?m.y:m.ry,dx=rx-(st.slx===undefined?rx:st.slx),dy=ry-(st.sly===undefined?ry:st.sly);st.slx=rx;st.sly=ry;const d=Math.hypot(dx,dy);
   if(d>.0008&&d<2){st.sfx=dx/d;st.sfy=dy/d;st.dph=(st.dph||0)+d/GRDS.st;st.mvT=performance.now();}
   let fx=st.sfx,fy=st.sfy;if(m.vol>0)st.vr=1;else if(st.vr){st.vr=0;st.rt=performance.now();}/* the Marshal's volley: aim while m.vol runs, then a 0.3 s shot */
@@ -2745,7 +2748,7 @@ function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack a
   else{const moving=performance.now()-(st.mvT||0)<160;f=moving?Math.floor((((st.dph%1)+1)%1)*8)%8:8;}
   const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=GRDS.D*S/128,fb=.5+(GRDS.fb-.5)*128/S,x=-D/2+(m.cg=='wind'&&m.alive?Math.sin(performance.now()/25)*GRDS.D/75:0),y=12-fb*D;
   if(m.alive){if(KCH[m.k])kChLine(m);ell(0,12,12*GRDS.D/90,4.5*GRDS.D/90,'rgba(0,0,0,.4)');}
-  if(fl){if(!GRDT)GRDT=document.createElement('canvas');if(GRDT.width!=S){GRDT.width=S;GRDT.height=S;}const q=GRDT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(GRDT,0,0,S,S,x,y,D,D);}
+  if(fl){if(!GRDT)GRDT={};let GT=GRDT[S];if(!GT){GT=GRDT[S]=document.createElement('canvas');GT.width=GT.height=S;GT.q=GT.getContext('2d');}const q=GT.q;q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(GT,0,0,S,S,x,y,D,D);}
   else g.drawImage(c.img,f*S,row*S,S,S,x,y,D,D);
   if(m.stn>0&&m.alive){g.globalAlpha=1;const tm=performance.now()/1000,hy=12-GRDS.D*.64,r=GRDS.D/10;for(let k=0;k<3;k++){const q=tm*4+k*2.1;g.fillStyle='#ffd23f';g.beginPath();g.arc(Math.cos(q)*r,hy+Math.sin(q)*r*.28,Math.max(1.8,GRDS.D/50),0,7);g.fill();}}/* stunned: stars over the head */
   return true;}
@@ -9995,12 +9998,23 @@ function avifSrc(im,w){const oe=im.onerror;let fb=0;im.onerror=function(e){if(!f
 function dgSrc(im,DG,nm){const w=DG.dir+'/'+nm+'.webp';if(!AVIFD[DG.dir]){im.src=w;return;}const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=DG.dir+'/'+nm+'.avif';}
 /* after decoding, each sheet is drawn once to a small canvas so the GPU upload happens here, not on the first frame an imp digs or dies (that cost ~25 ms) */
 var DCDQ=window.DCDQ||[];function dcdWarm(im,cb){(window.DCDQ=DCDQ).push([im,cb]);}
+/* sheets are turned into ImageBitmaps once decoded: they stay decoded until released, so the browser cannot throw a big sheet away and re-decode it in the middle of a frame (the freeze when hundreds of MB of sheets were loaded) */
+function dcdB(im,set,f){const fin=b=>{set(b);dcdWarm(b,f);};try{if(window.createImageBitmap){createImageBitmap(im).then(fin,()=>fin(im));return;}}catch(e){}fin(im);}
+function shFree(o){try{if(o&&o.close)o.close();}catch(e){}}
 function dcd(im,f){const g=()=>{dcdWarm(im,f);};try{if(im.decode){im.decode().then(g,g);return;}}catch(e){}g();}
-function dgLoad(DG){if(DG.img)return;const im=new Image();im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */
-  /* decode the big sheet off the main thread first, so the first frame that draws it does not stall; and refresh the menu once for all eight sheets, not once each */
-  dcd(im,()=>{DG.ok=true;if(!window.__ir)window.__ir=setTimeout(()=>{window.__ir=0;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}},150);});};im.onerror=()=>{DG.ok=false;};dgSrc(im,DG,'walk');DG.img=im;const dm=new Image();dm.onload=()=>{DG.dN=Math.round(dm.naturalWidth/128)-1;DG.dND=Math.round(dm.naturalHeight/128);dcd(dm,()=>{DG.dok=true;});};dgSrc(dm,DG,'dig');DG.dimg=dm;const km=new Image();km.onload=()=>{dcd(km,()=>{DG.kok=true;});};dgSrc(km,DG,'kick');DG.kimg=km;const tm_=new Image();tm_.onload=()=>{dcd(tm_,()=>{DG.tok=true;});};dgSrc(tm_,DG,'death');DG.timg=tm_;/* new 16-facing sheets (128 px): dig 12 frames, kick 10 frames, death 12 frames *//* arms-only digging sheet: 8 facings x 8 frames */}
+function dgLoad(DG){if(DG.img)return;const gn=DG.gen=(DG.gen||0)+1,im=new Image();DG.img=im;im.onload=()=>{DG.NW=Math.round(im.naturalWidth/DG.S)-1;/* frames per walk cycle come from the sheet width */
+  /* decoded off the main thread into a bitmap; refresh the menu once for all sheets, not once each */
+  dcdB(im,b=>{if(DG.gen!==gn){shFree(b);return;}DG.img=b;},()=>{if(DG.gen!==gn)return;DG.ok=true;if(!window.__ir)window.__ir=setTimeout(()=>{window.__ir=0;try{IMP.forEach((_,i)=>{IMP[i]=mkImpIcon(i);});drawLogo();renderMenu();renderImp();}catch(e){}},150);});};im.onerror=()=>{if(DG.gen===gn)DG.ok=false;};dgSrc(im,DG,'walk');}
+/* dig (arms-only, 8 facings), kick and death sheets: loaded only once the imp is drawn in a match (about 35 MB decoded per imp) */
+function dgLoadX(DG){if(DG.xl)return;DG.xl=1;const gn=DG.gen;const ld=(nm,key,okk,on)=>{const m=new Image();m.onload=()=>{if(on)on(m);dcdB(m,b=>{if(DG.gen!==gn||!DG.xl){shFree(b);return;}DG[key]=b;},()=>{if(DG.gen===gn&&DG.xl)DG[okk]=true;});};dgSrc(m,DG,nm);};
+  ld('dig','dimg','dok',m=>{DG.dN=Math.round(m.naturalWidth/128)-1;DG.dND=Math.round(m.naturalHeight/128);});ld('kick','kimg','kok');ld('death','timg','tok');}
+function dgFree(DG){DG.gen=(DG.gen||0)+1;for(const k of['img','dimg','kimg','timg']){shFree(DG[k]);DG[k]=null;}DG.ok=DG.dok=DG.kok=DG.tok=false;DG.xl=0;}
+/* when a match starts, release the sheets of imps and enemy kinds that are not in it (they load again by themselves if drawn later) */
+var SHT={g:null,t:0};function sheetTrim(){if(!G||DED)return;try{const ui=new Set();for(const p of G.ps||[]){const d=dgOf(p.i);if(d)ui.add(d);}
+  if(ui.size)for(const n in DGS){const d=DGS[n];if(!ui.has(d)&&d.img)dgFree(d);}
+  const uk=new Set();for(const m of G.mons||[]){uk.add(m.k);if(m.alpha)uk.add(m.k+'A');}for(const k in H3D)if(!uk.has(k)&&H3D[k].walk.img)grdFree(H3D[k]);}catch(e){}}
 /* the server's match engine never draws: skip the 32 big sheets (about 10 MB of AVIF), whose decoding without a GPU froze matches at the start. Game logic only uses the numbers in DGDEF. */
-if(!DED)for(const n in DGDEF)dgLoad(dgOfName(n));
+if(!DED){const u=new Set();try{for(let i=0;i<8;i++){const d=dgOf(i);if(d&&!u.has(d)){u.add(d);dgLoad(d);}}}catch(e){}if(!u.size)for(const n in DGDEF)dgLoad(dgOfName(n));}/* only the imps picked in the player slots; the others load when first drawn */
 function dgFrame(DG,c,dir,fr,dx,dy,w,h){dir=((dir%DG.ND)+DG.ND)%DG.ND;c.drawImage(DG.img,fr*DG.S,dir*DG.S,DG.S,DG.S,dx,dy,w,h);}
 var DGSLOW=2.1;/* longer stride = slower leg cycle for the same ground speed */
 var DGBIG=1.25;/* all 3D characters are drawn 25% bigger in game */
@@ -10023,7 +10037,7 @@ function dgAnim(DG,i,x,y,fx,fy,stridePx){/* per-imp animation state, driven by h
   return s;}
 function dgDraw(c,x,y,i,fx,fy,tm,mv){
   const DG=dgOf(i),P=CHARS[CHR[i]],V=VAR[i],SZ=P.sz*V.sz,D=Math.round(68*SZ),T0=(tm===undefined?performance.now()/1000:tm)+i*1.7;
-  const isIc=!!(c.canvas&&c.canvas.width<=96),D2=D*(isIc?1:DG.H*DGBIG),fyG=y+11;
+  const isIc=!!(c.canvas&&c.canvas.width<=96),D2=D*(isIc?1:DG.H*DGBIG),fyG=y+11;if(!isIc&&!DG.xl&&G)dgLoadX(DG);
   let A=null,dir,f=DG.NW,i0=DG.NW,i1=DG.NW,fb=0;
   if(isIc){const yaw=(fx||fy)?Math.atan2(fx,fy):0;dir=Math.round(yaw/(Math.PI*2)*DG.ND);}
   else{A=dgAnim(DG,i,x,y,fx,fy,D/2.5*DG.STRIDE*DGSLOW);dir=Math.round(A.yaw/(Math.PI*2)*DG.ND);
@@ -10068,7 +10082,7 @@ function dgDeaths(){/* falling-down animation for an imp that just died (16 faci
     const P=CHARS[CHR[p.i]],V=VAR[p.i],SZ=P.sz*V.sz,D2=Math.round(68*SZ)*DG.H*DGBIG,ff=Math.min(11,age/95),f0=Math.floor(ff),f1=Math.min(11,f0+1),fb=ff-f0,kd=((Math.round(s.yaw/(Math.PI*2)*16)%16)+16)%16,al=age>2100?Math.max(0,1-(age-2100)/600):1;
     const x=s.x*T+20,y=s.y*T+20+11;g.save();g.globalAlpha=al;g.fillStyle='rgba(0,0,0,.34)';g.beginPath();g.ellipse(x,y+((DG.FB||.88)-.844)*D2,Math.max(15*SZ+3,(DG.FW||.36)*D2*.5*1.15)-1,(Math.max(15*SZ+3,(DG.FW||.36)*D2*.5*1.15))*.4,0,0,7);g.fill();g.translate(x,y);g.imageSmoothingQuality='high';
     g.drawImage(DG.timg,f0*128,kd*128,128,128,-D2/2,-.844*D2,D2,D2);if(fb>.04&&f1!==f0){g.globalAlpha=al*fb;g.drawImage(DG.timg,f1*128,kd*128,128,128,-D2/2,-.844*D2,D2,D2);}g.restore();}}
-{const _di=drawImp;drawImp=function(c,x,y,i,fx,fy,tm,mv){const DG=dgOf(i);if(DG&&DG.ok){dgDraw(c,x,y,i,fx,fy,tm,mv);return;}_di(c,x,y,i,fx,fy,tm,mv);};}
+{const _di=drawImp;drawImp=function(c,x,y,i,fx,fy,tm,mv){const DG=dgOf(i);if(DG&&!DG.img&&!DED)dgLoad(DG);if(DG&&DG.ok){dgDraw(c,x,y,i,fx,fy,tm,mv);return;}_di(c,x,y,i,fx,fy,tm,mv);};}
 /* ---- live 3D (menu) ---- */
 const DGVS='attribute vec3 aP;attribute vec2 aU;attribute vec4 aJ;attribute vec4 aW;uniform vec4 uB[96];uniform mat3 uV;uniform vec3 uS;varying vec2 vU;varying vec3 vC0;varying vec3 vC1;varying vec3 vC2;'
 +'void main(){vec4 p=vec4(aP*(1.0/16384.0),1.0);int j0=int(aJ.x)*3;int j1=int(aJ.y)*3;int j2=int(aJ.z)*3;int j3=int(aJ.w)*3;'/* bones are 3 rows (3x4 affine) each: up to 32 bones in 96 vec4 */
