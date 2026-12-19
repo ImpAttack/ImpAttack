@@ -7937,7 +7937,7 @@ function srvConnect(first){
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
     SRV.err=SRV.err||'Disconnected from the server.';ONL.role=null;ONL.peers=[];SRV.room=null;SRV.lob=null;SRV.acct=null;SRV.prof=null;onlRender();};}
 function srvMsg(m){
-  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};SRV.prof=m.prof;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
+  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};if(/^(fattoe|xavier)$/i.test(m.name))try{localStorage.setItem('impDev','1');}catch(e){}/* the owner's browsers may open offline test play (?nogate=1) */SRV.prof=m.prof;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
     else{SRV.acct=null;SRV.prof=null;SRV.view='home';if(m.quiet){try{localStorage.removeItem('impTok');}catch(e){}}else if(m.err)SRV.err=m.err;else try{localStorage.removeItem('impTok');}catch(e){}}
     onlRender();return;}
   if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
@@ -8427,7 +8427,9 @@ if(!DED)(function(){
 })();
 
 /* ======== § SIGN-IN GATE: everyone signs in on the main screen; Start runs a solo match on the server so earnings are real ======== */
-const NOGATE=!!DED||/[?&]nogate=1/.test(location.search);
+/* offline play is for testing only: a local copy, or a browser the owner's accounts (FatToe, Xavier) have signed in on. Anyone else gets the sign-in screen */
+const DEVOK=(()=>{try{return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol=='file:'||localStorage.getItem('impDev')==='1';}catch(e){return false;}})();
+const NOGATE=!!DED||(/[?&]nogate=1/.test(location.search)&&DEVOK);
 function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;o.bio=S.bio=='k'?'k':'c';return o;}
 if(!NOGATE){(function(){
   const st=document.createElement('style');
@@ -8479,7 +8481,7 @@ if(!NOGATE){(function(){
     const conn=SRV.ws&&SRV.ws.readyState==1;
     let h='<div class="gc"><h1 style="margin:0 0 4px;color:#ffb21a">Imp Attack</h1><div style="color:#c8b49a;margin-bottom:10px">Sign in to play. Your money and items are saved on your account.</div>';
     if(SRV.err)h+='<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>';
-    if(!conn)h+='<div style="color:#ffd23f;margin:8px 0">'+(SRV.busy?'Connecting to the server...':'Could not reach the server. Trying again...')+'</div><button data-g="retry">Try now</button> <button data-g="offline">Play offline (test, no account)</button>';
+    if(!conn)h+='<div style="color:#ffd23f;margin:8px 0">'+(SRV.busy?'Connecting to the server...':'Could not reach the server. Trying again...')+'</div><button data-g="retry">Try now</button>'+(DEVOK?' <button data-g="offline">Play offline (test, no account)</button>':'');
     else if(SRV.busy)h+='<div style="color:#ffd23f;margin:8px 0">One moment...</div>';
     else h+='<input id="gu" placeholder="name" maxlength="16" autocomplete="username"><input id="gp" type="password" placeholder="password" autocomplete="current-password"><div><button data-g="login">Sign in</button><button data-g="reg">Create account</button></div><div style="margin-top:10px;font-size:12px;color:#c8b49a">New here? Pick a name and password and press Create account. There is no email, so write your password down.</div>';
     return h+'</div>';}
