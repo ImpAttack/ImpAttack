@@ -50,7 +50,7 @@ const CAMP_ONLINE_MAX = 50; /* levels playable online (Dirt Caves 1-25, the King
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} });
 /* secret levels: found through a hidden exit in their parent level (sf), cleared once for an unlock (sd). Keep in step with SECL in index.html.
    They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
-const SEC_P = { 3: 'fp', 8: 'iron_hide', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles', 28: 'ring_mending' }, SEC_GEAR = { iron_hide: 8, ring_mending: 28, mole_boots: 13, spiked_knuckles: 23, ember_plate: 99, toxin_mail: 99, storm_cloak: 99, stone_shell: 99 }, /* 99: a secret level coming soon */ SEC_W = { dragon_breath: 18 };
+const SEC_P = { 3: 'fp', 8: 'iron_hide', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles', 28: 'ring_mending', 33: 'stone_shell', 38: 'storm_cloak', 43: 'toxin_mail', 48: 'ember_plate' }, SEC_GEAR = { iron_hide: 8, ring_mending: 28, mole_boots: 13, spiked_knuckles: 23, ember_plate: 48, toxin_mail: 43, storm_cloak: 38, stone_shell: 33 }, SEC_W = { dragon_breath: 18 };
 /* secret gear is yours once its secret level is cleared (or unlocked before). Iron Hide was free before 2026-12-19: older accounts, and anyone with points in it, keep it */
 const secGearOwn = (p, k) => !!((p.sunl && p.sunl[k]) || (SEC_P[SEC_GEAR[k]] === k && p.camp && p.camp.sd && p.camp.sd[SEC_GEAR[k]]) || (PRELOCK.has(k) && (!p.newc || (p.inv && p.inv[k] > 0))));
 const PRELOCK = new Set(['iron_hide', 'ember_plate', 'toxin_mail', 'storm_cloak', 'stone_shell']); /* armour that was free before it was locked (2026-12-19) */
