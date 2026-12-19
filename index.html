@@ -4557,7 +4557,7 @@ function cTwInit(L,tw,E,hz){G.tw=tw;
   if(tw.vault){G.plates=G.plates||[];G.gates=G.gates||[];G.plates.push({x:tw.vault.px,y:tw.vault.py,g:'V'});G.gates.push({x:tw.vault.x,y:tw.vault.y,g:'V'});}
   if(tw.gate&&L.boss){G.plates=G.plates||[];G.gates=G.gates||[];G.gates.push({x:tw.gate.x,y:tw.gate.y,g:'X'});CSPK.boss=[L.boss.n,'#c084fc'];
     const b=L.boss,bx=hz?E.x-1:E.x,by=hz?E.y:E.y+1;const m=cMon(b.k,bx,by,{hp:b.hp,max:b.hp,sc:b.sc,boss:b.n,sleep:1});G.mons.push(m);tw.boss=m;}
-  if(L.secret&&tw.gate){const x=E.x;let y0=E.y-3;tw.sbars={x,y:y0};cTwSet(x,y0,1);tw.stun={x,y0};tw.sexit={x,y:0,n:L.secret,open:false};tw.eggSec=1;}
+  if(L.secret&&tw.gate){const x=E.x;const y0=1;for(let y=E.y-1;y>y0;y--)cTwSet(x,y,0);tw.sbars={x,y:y0};cTwSet(x,y0,1);tw.stun={x,y0};tw.sexit={x,y:0,n:L.secret,open:false};tw.eggSec=1;}
   if(tw.rsec){const x=E.x,y0=Math.max(2,E.y-3);tw.sbars={x,y:y0};cTwSet(x,y0,1);tw.stun={x,y0};tw.sexit={x,y:0,n:tw.rsec,open:false};}
   if(L.gmole){const m=G.mons.find(q=>q.k=='mol');if(m){m.gold=1;m.hp=m.max=40;tw.gm=m;}}
   if(L.gong){let best=null,bd=1e9;const cx=W>>1,cy=H>>1;for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){if(G.grid[y][x]!==0||G.water[y][x]||inLair(x,y)||G.tr.some(t=>t.x==x&&t.y==y)||(G.tch||[]).some(t=>t.x==x&&t.y==y)||(G.dist||[]).some(t=>t.x==x&&t.y==y))continue;const d=Math.abs(x-cx)+Math.abs(y-cy);if(d<bd){bd=d;best=[x,y];}}
