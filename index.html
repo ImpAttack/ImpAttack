@@ -6361,9 +6361,11 @@ const CUNL={w:{pebble_toss:4,boulder:10,spider_web:15,cave_in:20,quake_stomp:25,
 /* new players start with Diggler only. Skrrt and Glutt were added to the locks later: a save that already has one of them picked keeps it */
 /* signed in: the campaign runs on the server and the account holds its progress. Only accounts made after that (newc) earn imps and weapons through it */
 function acctOn(){try{return !!SRV.acct;}catch(e){return false;}}
-function cunlOn(){if(acctOn())return !!(SRV.prof&&SRV.prof.newc);return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
+/* the server's engine page is not signed in: for a campaign level it runs, the player's account decides (CUNL_DED, set in dedCamp) */
+var CUNL_DED=null;
+function cunlOn(){if(CUNL_DED)return CUNL_DED.on;if(acctOn())return !!(SRV.prof&&SRV.prof.newc);return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
 function campCleared(lv){return !!(S.camp&&S.camp.done&&S.camp.done[lv]!==undefined);}
-function cunlGrand(){if(acctOn())return{w:{},c:{},old:SRV.prof&&SRV.prof.newc?0:1};if(S.cgf&&!S.cgf.v3){S.cgf.v3=1;S.cgf.old=1;try{save();}catch(e){}}if(S.cgf){if(!S.cgf.v2){S.cgf.v2=1;try{const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(cn=='Skrrt'||cn=='Glutt')S.cgf.c[cn]=1;save();}catch(e){}}return S.cgf;}const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
+function cunlGrand(){if(CUNL_DED)return{w:{},c:{},old:CUNL_DED.on?0:1};if(acctOn())return{w:{},c:{},old:SRV.prof&&SRV.prof.newc?0:1};if(S.cgf&&!S.cgf.v3){S.cgf.v3=1;S.cgf.old=1;try{save();}catch(e){}}if(S.cgf){if(!S.cgf.v2){S.cgf.v2=1;try{const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(cn=='Skrrt'||cn=='Glutt')S.cgf.c[cn]=1;save();}catch(e){}}return S.cgf;}const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
   for(const k in CUNL.w)if((inv[k]|0)>0||(cap[k]|0)>0||sl.some(s=>s&&(s.main==k||s.sec==k)))g.w[k]=1;const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(CUNL.c[cn])g.c[cn]=1;}catch(e){}
   try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},lo=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);if((S.camp&&S.camp.done&&Object.keys(S.camp.done).length)||Object.keys(inv).some(k=>(inv[k]|0)>0)||Object.keys(cap).some(k=>(cap[k]|0)>0)||lo.some(s=>s&&(s.main||s.sec)))g.old=1;}catch(e){}
   g.v2=1;g.v3=1;S.cgf=g;try{save();}catch(e){}return g;}
@@ -8433,7 +8435,8 @@ const unb64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
 function oSend(p,m,rel){const ch=rel?p.r:p.u;if(ch&&ch.readyState=='open'){try{ch.send(typeof m=='string'||m instanceof ArrayBuffer?m:JSON.stringify(m));return true;}catch(e){}}return false;}
 async function onZip(str){const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(new TextEncoder().encode(str));w.close();return await new Response(cs.readable).arrayBuffer();}
 async function onUnzip(buf){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(new Uint8Array(buf));w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer());}
-function oSendMany(ps,str,rel){if(!ps.length)return;if(str.length<400||typeof CompressionStream=='undefined'){for(const p of ps)oSend(p,str,rel);return;}onZip(str).then(b=>{ONM.bytes+=b.byteLength*ps.length;for(const p of ps)oSend(p,b,rel);}).catch(()=>{for(const p of ps)oSend(p,str,rel);});}
+function oSendMany(ps,str,rel){if(!ps.length)return;if(typeof CompressionStream=='undefined'){for(const p of ps)oSend(p,str,rel);return;}const z=str.length<400?Promise.resolve(null):onZip(str).catch(()=>null);
+  ONM.sq=(ONM.sq||Promise.resolve()).then(()=>z).then(b=>{if(b){ONM.bytes+=b.byteLength*ps.length;for(const p of ps)oSend(p,b,rel);}else for(const p of ps)oSend(p,str,rel);}).catch(()=>{});}
 function oSendAll(m,rel){for(const p of ONL.peers)oSend(p,m,rel);}
 async function onlAct(a,i,t){
   const body=document.getElementById('onbody');
@@ -8483,7 +8486,7 @@ const ONBUILD='2026-12-12-d',ONSKIP={cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,f
 const onFake=i=>({u:'N'+i+'u',d:'N'+i+'d',l:'N'+i+'l',r:'N'+i+'r',b:'N'+i+'b',f:'N'+i+'f',c:'N'+i+'c',z:'N'+i+'z',w:'N'+i+'w'});
 const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
 function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
-  return{b:ONBUILD,ch:S.ch|0,colr:S.colr|0,inv:JSON.parse(JSON.stringify(S.inv[0]||{})),sel:{main:e('main'),sec:e('sec'),buff:e('buff')},lw:S.lw&&S.lw[0]?JSON.parse(JSON.stringify(S.lw[0])):null,fl:S.flSel&&S.flSel[0]!=null?S.flSel[0]:null};}
+  return{b:ONBUILD,dz:1,ch:S.ch|0,colr:S.colr|0,inv:JSON.parse(JSON.stringify(S.inv[0]||{})),sel:{main:e('main'),sec:e('sec'),buff:e('buff')},lw:S.lw&&S.lw[0]?JSON.parse(JSON.stringify(S.lw[0])):null,fl:S.flSel&&S.flSel[0]!=null?S.flSel[0]:null};}
 /* ---------- host: start ---------- */
 function onmStart(n){
   const live=ONL.peers.filter(p=>p.st=='open');if(!live.length||ONM.active||!window.G&&false)return;
@@ -8521,25 +8524,72 @@ function onmPackKeys(){const ps=new Set(G.ps),rep=()=>{let first=true;return fun
   for(const k of Object.keys(G)){if(ONSKIP[k])continue;const v=G[k];if(typeof v=='function'||v===undefined)continue;let s;
     /* map-sized number grids (water, lava, hp, ...) are hashed first: an unchanged grid reuses its last string instead of being stringified again every tick */
     if(Array.isArray(v)&&v.length===H&&Array.isArray(v[0])&&v[0].length===W&&typeof v[0][0]==='number'){const gh=ONM.gh||(ONM.gh={});let h=0,h2=0;for(let y=0;y<v.length;y++){const r=v[y];if(!r)continue;for(let x=0;x<r.length;x++){const c=(+r[x]||0)*100|0;h=(Math.imul(h,31)+c)|0;h2=(h2+Math.imul(c+1,x*131+y*7919+1))|0;}}
-      const c0=gh[k];if(c0&&c0.r===v&&c0.h===h&&c0.h2===h2){out.push([k,c0.s]);continue;}
-      try{s=JSON.stringify(v,rep());}catch(e){continue;}if(s===undefined)continue;gh[k]={r:v,h,h2,s};out.push([k,s]);continue;}
-    try{s=k=='ps'?'['+v.map(p=>JSON.stringify(p,rep())).join(',')+']':JSON.stringify(v,rep());}catch(e){if(!ONM.bad[k]){ONM.bad[k]=1;try{console.warn('online: cannot send',k,e&&e.message);}catch(x){}}continue;}
-    if(s===undefined)continue;out.push([k,s]);}
+      const c0=gh[k];if(c0&&c0.r===v&&c0.h===h&&c0.h2===h2){out.push([k,c0.s,v,'g']);continue;}
+      try{s=JSON.stringify(v,rep());}catch(e){continue;}if(s===undefined)continue;gh[k]={r:v,h,h2,s};out.push([k,s,v,'g']);continue;}
+    /* lists of objects (players, enemies, bombs, traps...) are written one element at a time: the same string as before, and the packed format
+       can then compare element by element */
+    let els=null;
+    try{if(Array.isArray(v)&&v.length&&v.some(e=>e&&typeof e=='object'&&!Array.isArray(e))){const isP=k=='ps';
+        els=v.map(e=>{if(!isP&&e&&typeof e=='object'&&ps.has(e))return '{"$p":'+e.i+'}';const t=JSON.stringify(e,rep());return t===undefined?'null':t;});s='['+els.join(',')+']';}
+      else s=k=='ps'?'['+v.map(p=>JSON.stringify(p,rep())).join(',')+']':JSON.stringify(v,rep());}catch(e){if(!ONM.bad[k]){ONM.bad[k]=1;try{console.warn('online: cannot send',k,e&&e.message);}catch(x){}}continue;}
+    if(s===undefined)continue;out.push(els?[k,s,v,'a',els]:[k,s]);}
   return out;}
+/* ---- packed updates: map grids and lists of objects go as changes against the copy the guests already hold (a version number per field).
+   A guest that misses a step asks for a full copy ({t:'zr'}); every 300 updates a full copy goes anyway. Pages without it (dz) get the old format. ---- */
+function onzRound(c){return typeof c=='number'&&isFinite(c)?(Number.isInteger(c)?c:Math.round(c*100)/100):null;}
+function onzState(){if(!ONM.zc||ONM.zc.g!==G)ONM.zc={g:G,k:{},force:1,kf:0};return ONM.zc;}
+/* full copy into the cache; returns the full JSON */
+function onzFull(zc,k,s,v,kind,els){const c=zc.k[k]={v:ONM.q,kind};
+  if(kind=='g'){const f=new Array(H*W);for(let y=0;y<H;y++){const r=v[y];for(let x=0;x<W;x++)f[y*W+x]=r?onzRound(r[x]):null;}c.f=f;}
+  else{c.els=els.slice();c.fs=[];}
+  return s;}
+/* changes since the cache; returns the patch JSON (or null to send a full copy instead) */
+function onzDiff(zc,k,s,v,kind,els){const c=zc.k[k];if(!c||c.kind!==kind)return null;
+  if(kind=='g'){if(v.length!==H)return null;const f=c.f,o=[];for(let y=0;y<H;y++){const r=v[y];if(!Array.isArray(r)||r.length!==W)return null;
+      for(let x=0;x<W;x++){const n=onzRound(r[x]),i=y*W+x;if(n!==f[i]){f[i]=n;o.push(i,n);}}}
+    return o.length*4>s.length?null:'{"c":'+JSON.stringify(o)+'}';}
+  const pe=c.els,fs=c.fs,ent=[],full=[];
+  const fsOf=i=>{let m=fs[i];if(m)return m;const o=JSON.parse(pe[i]);if(!o||typeof o!='object'||Array.isArray(o))return null;m={};for(const f in o)m[f]=JSON.stringify(o[f]);return fs[i]=m;};
+  for(let i=0;i<els.length;i++){const es=els[i];if(i<pe.length&&pe[i]===es)continue;
+    let om=i<pe.length?fsOf(i):null,no=null;if(om){no=JSON.parse(es);if(!no||typeof no!='object'||Array.isArray(no))om=null;}
+    if(!om){full.push('['+i+','+es+']');fs[i]=null;continue;}
+    const ch=[],nm={};for(const f in no){const t=JSON.stringify(no[f]);nm[f]=t;if(om[f]!==t)ch.push(JSON.stringify(f)+':'+t);}
+    const del=[];for(const f in om)if(!(f in nm))del.push(f);
+    ent.push('['+i+',{'+ch.join(',')+'}'+(del.length?','+JSON.stringify(del):'')+']');fs[i]=nm;}
+  c.els=els.slice();fs.length=els.length;
+  const out='{"n":'+els.length+',"e":['+ent.join(',')+'],"f":['+full.join(',')+']}';return out.length>s.length*.8?null:out;}
+/* guest: apply a patch to the held copy; false = it does not fit, ask for a full copy */
+function onzPatch(k,p){const b=ONM.zbase[k];if(b==null||!p)return false;
+  if(p.c){if(!Array.isArray(b))return false;const c=p.c;for(let j=0;j<c.length;j+=2){const i=c[j],r=b[(i/W)|0];if(!r)return false;r[i%W]=c[j+1];}return true;}
+  if(!Array.isArray(b)||typeof p.n!='number')return false;b.length=p.n;
+  for(const[i,o,del]of p.e||[]){const t=b[i];if(!t||typeof t!='object')return false;Object.assign(t,o);if(del)for(const f of del)delete t[f];}
+  for(const[i,v]of p.f||[])b[i]=v;
+  for(let i=0;i<b.length;i++)if(b[i]===undefined)return false;return true;}
 function onmSnap(first,only){
   ONM.q++;const all=onmPackKeys(),kfNow=first||(ONM.kf+=1)>=30;if(kfNow&&!first)ONM.kf=0;
-  const big=[],small=[];
-  for(const[k,s]of all){const ch=ONM.sent[k]!==s;if(ch)ONM.sent[k]=s;if(ch||kfNow&&s.length<=1500)ONM.kb[k]=(ONM.kb[k]||0)+s.length;
-    if(first){big.push('"'+k+'":'+s);continue;}
-    if(s.length>1500){if(ch)big.push('"'+k+'":'+s);}else if(ch||kfNow)small.push('"'+k+'":'+s);}
-  const fx=ONM.fx.length?JSON.stringify(ONM.fx.splice(0,50)):'[]';ONM.fx.length=0;
-  const mk=(d,x)=>'{"t":"s","q":'+ONM.q+',"hn":'+Math.round(performance.now())+',"d":{'+d.join(',')+'},"x":'+x+'}';
   const peers=only||ONL.peers.filter(p=>p.st=='open'&&(p.slot!=null||p.gh));/* ghost players (joined mid-match) watch too */
-  if(big.length){const m=mk(big,'[]');oSendMany(peers,m,true);}
-  if(small.length||fx!='[]'){const m=mk(small,fx);oSendMany(peers,m,false);}}
+  /* a snapshot for some players only (match start, someone joining) goes whole in the old format, and the next update sends full copies to everyone */
+  const zp=only?[]:peers.filter(p=>p.dz),lp=only?peers:peers.filter(p=>!p.dz),zc=zp.length?onzState():null;
+  if(only&&ONM.zc)ONM.zc.force=1;
+  const zfull=!!zc&&(zc.force||ONM.q-zc.kf>=300);if(zfull){zc.force=0;zc.kf=ONM.q;}
+  const big=[],small=[],bigZ=[],smallZ=[],z=[];
+  for(const[k,s,v,kind,els]of all){const ch=ONM.sent[k]!==s;if(ch)ONM.sent[k]=s;if(ch||kfNow&&s.length<=1500)ONM.kb[k]=(ONM.kb[k]||0)+s.length;
+    const e='"'+k+'":'+s,where=first?big:s.length>1500?(ch?big:null):(ch||kfNow?small:null);
+    if(lp.length&&where)where.push(e);
+    if(!zc)continue;
+    if(kind&&!first){if(zfull||!zc.k[k]){z.push('"'+k+'":[-1,'+ONM.q+','+onzFull(zc,k,s,v,kind,els)+']');continue;}
+      if(!ch)continue;const b=zc.k[k].v;let pt=null;try{pt=onzDiff(zc,k,s,v,kind,els);}catch(x){pt=null;}
+      if(pt===null){z.push('"'+k+'":[-1,'+ONM.q+','+onzFull(zc,k,s,v,kind,els)+']');continue;}
+      zc.k[k].v=ONM.q;z.push('"'+k+'":['+b+','+ONM.q+','+pt+']');continue;}
+    delete zc.k[k];if(where)(where===big?bigZ:smallZ).push(e);}
+  const fx=ONM.fx.length?JSON.stringify(ONM.fx.splice(0,50)):'[]';ONM.fx.length=0;
+  const mk=(d,x,zz)=>'{"t":"s","q":'+ONM.q+',"hn":'+Math.round(performance.now())+',"d":{'+d.join(',')+'},"x":'+x+(zz&&zz.length?',"z":{'+zz.join(',')+'}':'')+'}';
+  if(lp.length){if(big.length)oSendMany(lp,mk(big,'[]'),true);if(small.length||fx!='[]')oSendMany(lp,mk(small,fx),false);}
+  if(zp.length){if(bigZ.length||z.length)oSendMany(zp,mk(bigZ,'[]',z),true);if(smallZ.length||fx!='[]')oSendMany(zp,mk(smallZ,fx),false);}}
 /* ---------- host: messages from friends ---------- */
 function onmFromGuest(p,m){
-  if(m.t=='hello'){if(!p.trusted){p.prof=m.prof;p.ver=m.prof&&m.prof.b;}if(window.dedLob)dedLob();else onlRender();return true;}
+  if(m.t=='zr'){if(ONM.zc)ONM.zc.force=1;return true;}
+  if(m.t=='hello'){p.dz=!!(m.prof&&m.prof.dz);if(!p.trusted){p.prof=m.prof;p.ver=m.prof&&m.prof.b;}if(window.dedLob)dedLob();else onlRender();return true;}
   if(m.t=='sstart'&&window.dedStart){dedStart(p,m);return true;}
   if(!ONM.host||p.slot==null||!G)return false;
   if(m.t=='i'&&m.v){const s=G.ps[p.slot];if(!s||!s.human)return true;const v=m.v,k=KEYS[p.slot];ONV[p.slot]={x:+v.x||0,y:+v.y||0,m:+v.m||0,t:performance.now()};if(m.s!==undefined&&m.s!==s.iack){s.iack=m.s|0;s.irt=performance.now();}
@@ -8549,7 +8599,7 @@ function onmFromGuest(p,m){
   return false;}
 /* ---------- friend: start, receive, send controls ---------- */
 function onmGuestStart(m){
-  const r=m.ros;softCancel();ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.inp=null;ONM.endSent=0;ONM.lastS=0;ONM.stall=0;stallBar(0);audio();
+  const r=m.ros;softCancel();ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.zb={};ONM.zbase={};ONM.inp=null;ONM.endSent=0;ONM.lastS=0;ONM.stall=0;stallBar(0);audio();
   ONM.kbak=KEYS[1];for(let i=1;i<8;i++)KEYS[i]=onFake(i);
   const L=[FLOORPALS,SLABPALS,ASHPALS][r.fs],R0=Math.random;if(L)Math.random=()=>(r.fp+.5)/L.length;try{setFloor(r.fs);}finally{Math.random=R0;}
   W=r.W;H=r.H;lwApply(r.lw);
@@ -8560,7 +8610,13 @@ function onmGuestStart(m){
 function onmRes(v){if(v&&typeof v=='object'){if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(x&&typeof x=='object')v[i]=onmRes(x);}return v;}
     if(v.$p!==undefined&&Object.keys(v).length==1)return G.ps[v.$p]||null;for(const k in v){const x=v[k];if(x&&typeof x=='object')v[k]=onmRes(x);}}return v;}
 function onmApply(m){
-  const d=m.d||{};ONM.sN=(ONM.sN||0)+1;
+  const d=m.d||(m.d={});ONM.sN=(ONM.sN||0)+1;
+  if(!ONM.zb)ONM.zb={};if(!ONM.zbase)ONM.zbase={};
+  for(const k in d)ONM.zb[k]=undefined;/* a field sent whole the old way: its held copy is out of date */
+  if(m.z){let bad=0;for(const k in m.z){const e=m.z[k];if(!Array.isArray(e))continue;const b=e[0],v=e[1],pt=e[2];let ok=false;
+      if(b===-1){ONM.zbase[k]=pt;ok=true;}else if(ONM.zb[k]===b){try{ok=onzPatch(k,pt);}catch(x){ok=false;}}
+      if(ok){ONM.zb[k]=v;d[k]=structuredClone(ONM.zbase[k]);}else{ONM.zb[k]=undefined;ONM.zbase[k]=undefined;bad=1;}}
+    if(bad){ONM.zbad=(ONM.zbad||0)+1;const nw=performance.now(),hp=ONL.peers[0];if(hp&&nw-(ONM.zrT||0)>500){ONM.zrT=nw;oSend(hp,{t:'zr'},true);}}}
   /* each field keeps the newest update number it took, and older ones are skipped (updates can be applied out of order). If the numbers ever went back,
      every field but the players' positions was skipped from then on: the world froze while your own imp still walked. Start fresh instead. */
   if(typeof m.q=='number'){if(m.q<(ONM.maxQ||0)-60){onErrRep('update numbers went back from '+ONM.maxQ+' to '+m.q,'q');ONM.kq={};ONM.maxQ=m.q;}else if(m.q>(ONM.maxQ||0))ONM.maxQ=m.q;}
@@ -8853,6 +8909,7 @@ function dedCamp(p){
   S.inv=[pr.inv||{},{}];S.cap=[pr.cap||{},{}];S.xp=[pr.xp|0,0];S.w=[0,0];S.lair=[pr.lair?JSON.parse(JSON.stringify(pr.lair)):{},{}];S.lw=pr.lw?[pr.lw]:[];S.flSel=[pr.fl==null?null:pr.fl];
   if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo=[JSON.parse(JSON.stringify(pr.lo))];S.lc=[pr.lc|0];S.sel=[S.lo[0][S.lc[0]]||{},{}];}else{S.sel=[pr.sel||{},{}];S.lo=[[S.sel[0],{},{}]];S.lc=[0];}
   S.camp=JSON.parse(JSON.stringify(pr.camp||{}));S.camp.done=S.camp.done||{};
+  CUNL_DED={on:!!pr.newc};/* imps the account has not unlocked never come in as teammates */
   S.fog=0;S.ch=Math.min(7,Math.max(0,pr.ch|0));S.colr=Math.min(14,Math.max(0,pr.colr|0));
   assignChars(true);
   G=null;try{startCampaign0(lv);}catch(e){errBanner(e);}
