@@ -4745,7 +4745,8 @@ const SECL={3:{n:'The Glow-Worm Grotto',r:'fp',rn:'+1 level point (spend it on a
   18:{n:'The Dragon Nursery',r:'dragon_breath',rn:'Dragon Breath (a new weapon, now in the shop)',win:'Sparky the baby dragon is hatched and happy, and Cinder has taught you the old dragon roar.'},
   23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The forge golems are scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'},
   28:{n:'The Bramble Orchard',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The bramble is gone, the Mending Tree is in bloom, and Granny Thistle has given you a Ring of Mending.'},
-  33:{n:'The Deep Quarry',r:'stone_shell',rn:'Stone Shell armour (equip it in Equipment)',win:'The Stone Warden is rubble, the quarry is quiet again, and old Flint has given you a Stone Shell.'}};
+  33:{n:'The Deep Quarry',r:'stone_shell',rn:'Stone Shell armour (equip it in Equipment)',win:'The Stone Warden is rubble, the quarry is quiet again, and old Flint has given you a Stone Shell.'},
+  38:{n:'The Thunder Tor',r:'storm_cloak',rn:'Storm Cloak armour (equip it in Equipment)',win:'The storm over the tor has broken at last, and old Gale has given you the Storm Caller\'s Storm Cloak.'}};
 /* blue stars: one for each secret level cleared */
 const secStars=()=>Object.keys(SECL).filter(n=>S.camp&&S.camp.sd&&S.camp.sd[n]).length;
 const secFound=n=>!!(S.camp&&S.camp.sf&&S.camp.sf[n]),secDone=n=>!!(S.camp&&S.camp.sd&&S.camp.sd[n]);
@@ -7133,6 +7134,100 @@ KLV[1033]={name:'The Deep Quarry',wake:5,
       /* tremors: rocks fall near you */
       c.rk-=dt;if(w.alive&&c.rk<=0){c.rk=6.5;const X=xInit();for(let k=0;k<4;k++){const x=p.x+Math.floor(Math.random()*5)-2,y=p.y+Math.floor(Math.random()*5)-2;if(G.grid[y]&&G.grid[y][x]===0){const tt=1+Math.random()*.4;X.stal.push({x,y,t:tt,t0:tt,o:w});}}cLive('boss',['STOMP!','The stone... obeys... ME.','Be... still...'][Math.floor(Math.random()*3)],1.8);}
       if(!w.alive){c.gB=1;S.sun=0;G.kdec.push({k:'chest',x:34,y:3,on:()=>{G.cp.sdone=1;}});const fl=G.snpc[2];fl.hide=0;sNpcSay(fl,fl.lines);evBanner('THE WARDEN CRUMBLES!','The Stone Warden is a heap of rubble.','#ffd23f');try{sfx('boom',Math.round(w.x),Math.round(w.y),true);}catch(e){}return 0;}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+/* ======== 38's hidden way into 38-Secret ========
+   The hunters' bear traps catch wolves too. A wolf caught in a trap is held there whimpering; a slap opens the trap instead of
+   hurting it, and the wolf runs free. Free all three wolves, and let none of them die, and they wait for you at a den hidden in
+   the woods by the start: the way into 38-Secret. */
+const S38={den:{x:2,y:19}};
+{const L=KLV[38],_b=L.b,_lg=L.logic;
+  L.b=function(){_b.apply(this,arguments);G.s38={w:G.mons.filter(m=>m.k=='wlf'),fr:0,st:0};};
+  L.logic=function(p,c){if(s38Tick(p,c))return 1;return _lg?_lg.apply(this,arguments):0;};}
+function s38Tick(p,c){const s=G.s38;if(!s||G.over)return 0;
+  if(!s.st&&s.w.some(m=>!m.alive&&!m.freed))s.st=9;/* a wolf died: the way stays shut */
+  for(const m of s.w){if(!m.alive||m.freed)continue;
+    if(m.caught){m.x=m.cx;m.y=m.cy;m.calm=1;m.sleep=1;continue;}
+    const t=(G.ktrap||[]).find(t=>t.armed&&t.x==m.x&&t.y==m.y);if(t){t.armed=0;m.caught=1;m.cx=m.x;m.cy=m.y;m.calm=1;m.sleep=1;note(t.x,t.y,'SNAP!','#ff8a6b');note(t.x,t.y-1,'*whimper*','#cfd4dc');try{sfx('stone',t.x,t.y,true);}catch(e){}}}
+  if(!s.st&&s.fr>=3){s.st=1;const d=S38.den;for(let y=d.y-1;y<=24;y++)for(let x=d.x-1;x<=d.x+1;x++){if(y>d.y+1&&x!=d.x)continue;if(G.grid[y]&&G.grid[y][x]!==0){cTwSet(x,y,0);if(G.k1&&G.k1[y])G.k1[y][x]=0;}}
+    try{sfx('rage',d.x,d.y,true);}catch(e){}cLive('you','Howling... from the woods where I came in. All three of them!',3);}
+  if(s.st==1){const d=S38.den;if(p.x==d.x&&p.y==d.y){cSecFound(38);return 1;}}
+  return 0;}
+{const _sh=slapHit;slapHit=function(p){try{if(G&&G.camp==38&&G.s38&&p&&p.human&&(p.fx||p.fy)){const tx=p.x+p.fx,ty=p.y+p.fy,m=G.s38.w.find(m=>m.alive&&m.caught&&!m.freed&&m.x==tx&&m.y==ty);
+    if(m){const s=G.s38;m.freed=1;m.alive=false;s.fr++;try{smokePuff(tx,ty,.6);sfx('pick',tx,ty,true);}catch(e){}note(tx,ty-1,'It runs free!','#cfd4dc');
+      cLive('you',['Go on, get out of here! ...It looked back at me. Weird.','Another one free. It ran off toward the woods by the start.','That\'s all three.'][Math.min(2,s.fr-1)],2.6);return true;}}}catch(e){}
+  return _sh.apply(this,arguments);};}
+function drawS38(){const s=G.s38;if(!s)return;const t=performance.now()/1000;
+  for(const m of s.w)if(m.alive&&m.caught&&vs(m.x,m.y)){const X=m.x*T+20,Y=m.y*T+30;g.save();g.strokeStyle='#cfd4dc';g.lineWidth=2.5;g.beginPath();g.arc(X,Y,10,Math.PI*.1,Math.PI*.9,true);g.stroke();for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(X+k*4,Y-8);g.lineTo(X+k*4,Y-3);g.stroke();}g.restore();}
+  if(s.st==1){const d=S38.den;if(vs(d.x,d.y)){const X=d.x*T+20,Y=d.y*T+22;g.save();g.fillStyle='#120c08';g.beginPath();g.ellipse(X,Y+4,15,10,0,0,7);g.fill();g.fillStyle='#3a2c20';g.beginPath();g.ellipse(X,Y-4,17,6,0,Math.PI,0);g.fill();
+    for(const[dx,dy,f]of[[-26,-6,1],[26,-4,-1],[0,-24,1]]){const x=X+dx,y=Y+dy;g.save();g.translate(x,y);g.scale(f,1);g.fillStyle='#6a6e76';g.beginPath();g.ellipse(0,4,8,6,0,0,7);g.fill();g.beginPath();g.arc(5,-4,5,0,7);g.fill();g.beginPath();g.moveTo(3,-8);g.lineTo(5,-14);g.lineTo(7,-8);g.fill();g.beginPath();g.moveTo(7,-8);g.lineTo(10,-13);g.lineTo(10,-6);g.fill();
+      g.fillStyle='#ffd23f';g.fillRect(6,-5,1.6,1.6);g.restore();}g.restore();}}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==38)drawS38();}catch(e){}};}
+
+/* ======== 38-SECRET: THE THUNDER TOR ========
+   A storm sits on the tor. Lightning strikes where you stand (a glowing ring warns you), unless you are right next to a lightning
+   rod (the iron-topped crates): then the rod takes it. The Rod Field is a 3-crate puzzle under the storm; the Charged Pools light up
+   in moving stripes; the Storm Caller is shielded by four storm totems that only lightning breaks: push a rod beside a totem and
+   let the storm hit it. */
+const SOKF=['###########','#    # #  #','# $$#   # #','# #       #','#  $ # # .#','#  #    . #','#        .#','###########'];
+const S1038={hall:[21,4,31,21],arena:[33,2,44,23],tot:[[35,4],[43,4],[35,21],[43,21]],rods:[[37,8],[41,8],[37,17],[41,17]]};
+function sStorm(p,c,dt,every){c.stT=(c.stT===undefined?1.5:c.stT)-dt;if(c.stT<=0){c.stT=every;let x=p.x,y=p.y,rod=null;
+    for(const d of G.kdec)if(d.k=='crate'&&!d.gone&&Math.max(Math.abs(d.x-p.x),Math.abs(d.y-p.y))<=1&&(!rod||Math.max(Math.abs(d.x-p.x),Math.abs(d.y-p.y))<Math.max(Math.abs(rod.x-p.x),Math.abs(rod.y-p.y))))rod=d;
+    if(rod){x=rod.x;y=rod.y;}G.swarn.push({x,y,t:1.1,rod:!!rod});}
+  for(const w of G.swarn){w.t-=dt;if(w.t>0)continue;w.gone=1;G.sbolt.push({x:w.x,y:w.y,t:.3,sd:Math.random()*1e4});G.shake=Math.max(G.shake||0,.25);try{sfx('boom',w.x,w.y,true);}catch(e){}
+    if(w.rod){note(w.x,w.y-1,'The rod takes it!','#9fd8ff');for(const q of G.stot||[])if(!q.dead&&Math.max(Math.abs(q.x-w.x),Math.abs(q.y-w.y))<=1){q.dead=1;cTwSet(q.x,q.y,0);try{smokePuff(q.x,q.y,1);}catch(e){}const n=G.stot.filter(z=>!z.dead).length;note(q.x,q.y-1,n?'TOTEM SHATTERED! '+n+' left':'LAST TOTEM!','#9fd8ff');if(!n){evBanner('THE TOTEMS ARE GONE!','The Storm Caller\'s shield is down. Get her!','#9fd8ff');cLive('boss','NO! My totems! The storm... will still... answer ME!',2.4);}}continue;}
+    for(const q of G.ps)if(q.alive&&Math.abs(q.x-w.x)+Math.abs(q.y-w.y)<=1)kHit(q,22,'Lightning');
+    if(G.water[w.y]&&G.water[w.y][w.x])for(const q of G.ps)if(q.alive&&G.water[q.y][q.x]&&Math.abs(q.x-w.x)+Math.abs(q.y-w.y)<=4)kHit(q,15,'Lightning');}
+  G.swarn=G.swarn.filter(w=>!w.gone);for(const b of G.sbolt)b.t-=dt;G.sbolt=G.sbolt.filter(b=>b.t>0);}
+function drawSec38(){const t=performance.now()/1000,H0=S1038.hall,ph=G.s1038?G.s1038.ph:-1;
+  /* charged stripes in the pools */
+  if(G.s1038&&G.s1038.hall)for(let y=H0[1];y<=H0[3];y++)for(let x=H0[0];x<=H0[2];x++){if(!G.water[y][x]||!vs(x,y))continue;const gi=(x+y)%3;
+    if(gi==G.s1038.on){g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(140,210,255,'+(.3+.2*Math.sin(t*30+x)).toFixed(2)+')';g.fillRect(x*T,y*T,T,T);g.strokeStyle='rgba(220,245,255,.8)';g.lineWidth=1.5;g.beginPath();g.moveTo(x*T+4,y*T+20);for(let k=1;k<6;k++)g.lineTo(x*T+4+k*6.4,y*T+20+((k*7+Math.floor(t*20))%3-1)*7);g.stroke();g.restore();}
+    else if(gi==G.s1038.nx&&G.s1038.warn){g.save();g.fillStyle='rgba(140,210,255,.16)';g.fillRect(x*T,y*T,T,T);g.restore();}}
+  for(const d of G.kdec)if(d.k=='crate'&&!d.gone&&vs(d.x,d.y)){const X=d.x*T+20,Y=d.y*T;g.save();g.fillStyle='#8a8f98';g.fillRect(X-2,Y-14,4,22);g.fillStyle='#c98a4a';g.beginPath();g.moveTo(X,Y-22);g.lineTo(X+4,Y-14);g.lineTo(X-4,Y-14);g.closePath();g.fill();g.restore();}
+  for(const q of G.stot||[])if(!q.dead&&vs(q.x,q.y)){const X=q.x*T+20,Y=q.y*T+20;g.save();g.fillStyle='#3a3f52';g.fillRect(X-10,Y-18,20,36);g.fillStyle='#5a6a8a';for(let k=0;k<3;k++)g.fillRect(X-8,Y-14+k*11,16,6);g.globalCompositeOperation='lighter';g.fillStyle='rgba(120,190,255,'+(.4+.3*Math.sin(t*5+q.x)).toFixed(2)+')';g.beginPath();g.arc(X,Y-22,7,0,7);g.fill();g.restore();}
+  for(const w of G.swarn||[])if(vs(w.x,w.y)){const k=1-w.t/1.1;g.save();g.strokeStyle='rgba(170,220,255,'+(.35+.6*k).toFixed(2)+')';g.lineWidth=2+3*k;g.beginPath();g.arc(w.x*T+20,w.y*T+22,8+12*(1-k),0,7);g.stroke();g.restore();}
+  for(const b of G.sbolt||[]){const X=b.x*T+20,Y=b.y*T+22;g.save();g.globalCompositeOperation='lighter';g.strokeStyle='rgba(230,245,255,'+(b.t/.3).toFixed(2)+')';g.lineWidth=4;g.beginPath();g.moveTo(X+((b.sd%40)-20),Y-420);let x=X,yy=Y-420;for(let k=1;k<=10;k++){yy=Y-420+k*42;x=X+(k<10?Math.sin(b.sd+k*1.7)*16:0);g.lineTo(x,yy);}g.stroke();g.fillStyle='rgba(200,235,255,'+(b.t/.3*.5).toFixed(2)+')';g.beginPath();g.arc(X,Y,26,0,7);g.fill();g.restore();}
+  /* rain */
+  g.save();g.setTransform(1,0,0,1,0,0);const W2=g.canvas.width,H2=g.canvas.height;g.strokeStyle='rgba(170,190,220,.25)';g.lineWidth=1;g.beginPath();for(let k=0;k<70;k++){const x=((k*137.5+t*90)%W2),y=((k*71.3+t*700)%H2);g.moveTo(x,y);g.lineTo(x-4,y+16);}g.stroke();g.restore();}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1038)drawSec38();}catch(e){}};}
+
+KLV[1038]={name:'The Thunder Tor',wake:5,
+  intro:['38-SECRET: THE THUNDER TOR','The wolves led you up a hidden trail to a hilltop where a storm never ends. The Storm Caller lives up here, and her storm strikes anything that moves. <b style="display:inline;color:#9fd8ff">Lightning hits where you stand, unless you are right next to a lightning rod</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Rain, wind, thunder... and those iron things on the crates?'],['sn0','Lightning rods, lad! Stay near one if you like having eyebrows.']],
+  steps:[['THE SHEPHERD','Talk to old Gale.'],['THE ROD FIELD','Push the three rod crates onto the three plates. A crate in a corner is stuck for good, and the storm never stops.'],['THE CHARGED POOLS','Wade across the pools. Stay out of the water that is lit up.'],['THE STORM CALLER','Push a rod next to each totem and let lightning break it. Then beat the Storm Caller.'],['THE STORM CHEST','Open the chest on the tor.']],
+  adv:[(p,c)=>c.gl,(p,c)=>c.gS,(p,c)=>c.hallD,(p,c)=>c.gB],
+  b(){const M=kMap(46,26,'o');kRectK(M,1,1,44,24,0);
+    const L=SOKF,ox=9,oy=8,r1=sDoorRow(L,0,1),r2=sDoorRow(L,9,L[0].length-2),EX=ox+L[0].length-1;const crates=[],plates=[];sokPlace(M,L,ox,oy,'S',crates,plates);
+    kOpen(M,2,9,7,15);kOpen(M,8,oy+r1,8,oy+r1);kOpen(M,EX+1,oy+r2,EX+1,oy+r2);const H0=S1038.hall,A=S1038.arena;kOpen(M,H0[0],H0[1],H0[2],H0[3]);kOpen(M,32,12,32,12);kOpen(M,A[0],A[1],A[2],A[3]);
+    for(let y=H0[1];y<=H0[3];y++)for(let x=H0[0];x<=H0[2];x++){const isl=(x==H0[0]&&y==oy+r2)||(x==H0[2]&&y==12)||((x*7+y*11)%13==0&&x>H0[0]&&x<H0[2]);if(!isl)M.water[y][x]=1;}
+    for(const[x,y]of S1038.tot)k1Set(M,x,y,1);
+    const p=cImp(3,12,1,0,KK('pebble_toss',10));
+    const wc=cMon('wtc',39,12,{sleep:1,hp:700,max:700,boss:'THE STORM CALLER'});
+    const mons=[wc,cMon('wsp',25,8,{sleep:1}),cMon('wsp',28,16,{sleep:1}),cMon('wsp',23,19,{sleep:1}),cMon('wlf',38,5,{sleep:1}),cMon('wlf',40,20,{sleep:1})];
+    const gates=[{x:ox,y:oy+r1,g:'DS',c:'A'},{x:EX,y:oy+r2,g:'XS',c:'A',bars:1},{x:32,y:12,g:'H',c:'B',bars:1}];
+    kStart(1038,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates,night:1,amb:.62});kOpenGates('DS');kOpenGates('H');kPushCrates(crates.concat(S1038.rods));G.kcrateHard=1;
+    G.sokS={box:[ox,oy,EX,oy+L.length-1],live:sokLive([ox,oy,EX,oy+L.length-1],plates,new Set([ox+','+(oy+r1),EX+','+(oy+r2)]))};
+    G.stot=S1038.tot.map(([x,y])=>({x,y}));G.swarn=[];G.sbolt=[];G.swc=wc;G.s1038={on:-1,nx:0,warn:0,hall:0};CSPK.boss=['THE STORM CALLER','#9fd8ff'];G.tw={cracks:[],nests:[],boss:wc};
+    sNpcSet([{x:5,y:10,ch:4,nm:'Old Gale',col:'#b8d8ff',stayLast:1,lines:['You came up the wolf trail? Then the wolves trust you. Good. Nobody else gets up here alive.','The Storm Caller\'s storm strikes whatever moves. Watch for the glowing ring, and stand right next to a lightning rod when it comes.','My rod field is a crate puzzle: three rods, three plates, and the door locks behind you. A crate in a corner never moves again.','Past the pools, she hides behind four storm totems. Nothing breaks them but lightning. Push a rod right up beside a totem, stand near it, and let the sky do the rest.'],on:(q,c)=>{c.gl=1;}},
+      {x:4,y:14,ch:5,nm:'Tuft',col:'#ffd27a',lines:['The pools fizz in stripes. Watch which way the stripes move!','Imps wade slow. Start moving BEFORE the stripe goes dark.']},
+      {x:37,y:3,ch:4,nm:'Old Gale',col:'#b8d8ff',hide:1,lines:['The storm is breaking! I can see the stars!','Take her Storm Cloak from the chest, lad. Lightning will slide right off you.']}]);},
+  logic(p,c){sNpcTick(p,c);const sk=G.sokS,dt=sDt(),S=G.s1038,H0=S1038.hall;
+    const inS=p.x>sk.box[0]&&p.x<sk.box[2]&&p.y>sk.box[1]&&p.y<sk.box[3];
+    if(inS&&!c.shut){c.shut=1;const q=G.kgate.find(g=>g.g=='DS');if(q)kGateSet(q,false);cLive('you','Locked in, with the storm overhead. Think fast...',2.6);}
+    if(!c.gS&&G.plates.every(plateOn)){c.gS=1;kOpenGates('XS');note(sk.box[2],sk.box[1]+3,'The door opens!','#4fc3f7');}
+    sStuckCheck(c,sk,c.gS);if(sStuckTick(c))return 1;
+    if(inS&&!c.gS)sStorm(p,c,dt,2.4);
+    /* the charged pools: diagonal stripes light up in turn */
+    const inH=p.x>=H0[0]&&p.x<=H0[2]&&p.y>=H0[1]&&p.y<=H0[3];S.hall=c.gS&&!c.ar?1:0;
+    if(S.hall){c.pt=(c.pt||0)+dt;const per=1.5,k=Math.floor(c.pt/per);S.on=k%3;S.nx=(k+1)%3;S.warn=(c.pt%per)>per-.45?1:0;
+      if(inH&&G.water[p.y][p.x]&&(p.x+p.y)%3==S.on)kHit(p,18,'Lightning');if(p.x>H0[2])c.hallD=1;}
+    else S.on=-1;
+    /* the storm caller */
+    if(!c.ar&&p.x>=34){const q=G.kgate.find(g=>g.g=='H');if(q&&kGateSet(q,false)){c.ar=1;c.hallD=1;G.swc.sleep=0;c.hp0=G.swc.hp;c.stT=2;evBanner('THE STORM CALLER','Push a rod beside each totem and let lightning break it!','#9fd8ff');cLive('boss','Who climbs MY tor? The sky will answer you, little imp!',2.6);try{sfx('rage',39,12,true);}catch(e){}}}
+    if(c.ar&&!c.gB){const w=G.swc;sStorm(p,c,dt,2.2);
+      if(G.stot.some(q=>!q.dead)&&w.alive&&w.hp<c.hp0){w.hp=c.hp0;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(Math.round(w.x),Math.round(w.y)-1,'STORM SHIELD!','#9fd8ff');}}c.hp0=w.hp;
+      if(!w.alive){c.gB=1;G.swarn=[];G.kdec.push({k:'chest',x:39,y:3,on:()=>{G.cp.sdone=1;}});const gl=G.snpc[2];gl.hide=0;sNpcSay(gl,gl.lines);G.s1038.calm=1;evBanner('THE STORM BREAKS!','The Storm Caller is beaten, and the clouds roll away.','#ffd23f');return 0;}}
+    else if(!c.ar&&!inS){G.swarn=[];}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 for(const n in SECL){const lv=1000+(+n),L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
 
