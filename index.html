@@ -3471,8 +3471,7 @@ function spreadSp(k){const src=[];const arr=k=='lava'?G.lava:G.wsp;
   const nx=new Set();
   for(const[x,y]of src)for(const[dx,dy]of DIRS8){const a=x+dx,b=y+dy;if(a<1||b<1||a>=W-1||b>=H-1||G.grid[b][a]!==0||arr[b][a]||blk(k=='lava'?'lava':'water',a,b))continue;nx.add(a+','+b);}
   for(const h of G.holes||[])for(const[u,v]of[[h.a,h.b],[h.b,h.a]])if(arr[u.y][u.x]&&!arr[v.y][v.x]&&G.grid[v.y][v.x]===0&&!blk(k=='lava'?'lava':'water',v.x,v.y))nx.add(v.x+','+v.y);
-  for(const q of nx){const[a,b]=q.split(',').map(Number);if(k=='lava')setLava(a,b);else setWat(a,b);}
-  if(nx.size){const l=listener();sfx('stone',l.x,l.y,false);}}
+  for(const q of nx){const[a,b]=q.split(',').map(Number);if(k=='lava')setLava(a,b);else setWat(a,b);}/* spreading lava and water make no sound (the lava has its own loop near you) */}
 
 const isGasFl=f=>f.d===15&&f.c&&f.c.indexOf('110,210,80')>0;
 const isFireFl=f=>!isGasFl(f)&&!f.nv&&f.c!=='#7df9ff'&&f.c!=='#c5ccd8';
@@ -8116,16 +8115,22 @@ Object.assign(NEWW,{stalactite_rain:xStalac,bone_spear:xBone,gargoyle_gaze:xGaze
    It flies up to 5 tiles and hits the first enemy for 25 (through a short hidden flame, so creatures, NPCs, bosses and imps all take it the usual way).
    It never becomes a rock tile and never goes through anyone: a wall, block, bomb, boulder or your ally just stops it. 1.25 s cooldown ======== */
 CD.pebble_toss=1.25;CAP.pebble_toss=10;
+/* Pebble Toss sounds: the throw and the hit (an enemy or a wall), levelled to the bow and hit sounds */
+var PEBS={t:null,h:null,ld:0};
+function loadPeb(){if(PEBS.ld||!AC)return;PEBS.ld=1;[['t','pebble/throw.wav'],['h','pebble/hit.wav']].forEach(([k,u])=>fetch(u).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{PEBS[k]=d;}).catch(()=>{}));}
+function pebSfx(k,x,y){if(muted||!AC||!G)return;loadPeb();const buf=PEBS[k];if(!buf){sfx('stone',x,y,k=='h');return;}
+  const f=listener(),v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2);if(v<.015)return;
+  const s=AC.createBufferSource(),e=AC.createGain();s.buffer=buf;s.playbackRate.value=.95+Math.random()*.1;e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
 function pebToss(p){if(p.ug||!(p.fx||p.fy))return false;const a=p.x+p.fx,b=p.y+p.fy;
   if(a<0||b<0||a>=W||b>=H||G.grid[b][a]>=1||bombAt(a,b)||G.prj.some(r=>r.x==a&&r.y==b)||(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy)))return false;
-  G.peb=G.peb||[];G.peb.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,n:5,s:0});try{sfx('stone',p.x,p.y,false);}catch(e){}return true;}
+  G.peb=G.peb||[];G.peb.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,n:5,s:0});try{pebSfx('t',p.x,p.y);}catch(e){}return true;}
 function pebEnd(r,hitIt){G.peb=G.peb.filter(q=>q!==r);try{for(let i=0;i<(hitIt?6:3);i++)if(DUST.length<150)DUST.push({x:r.x+.5+(Math.random()-.5)*.5,y:r.y+.5+(Math.random()-.5)*.5,t:performance.now(),life:400,r:4,a:.5,c:'170,160,150'});}catch(e){}}
 function pebTick(dt){for(const r of G.peb.slice()){r.cd-=dt;if(r.cd>0)continue;
   if(r.n<=0){pebEnd(r,0);continue;}
   const a=r.x+r.dx,b=r.y+r.dy;
-  if(a<0||b<0||a>=W||b>=H||G.grid[b][a]>=1||bombAt(a,b)||G.prj.some(q=>q.x==a&&q.y==b)||(r.dx&&r.dy&&!diagOK(r.x,r.y,r.dx,r.dy))){pebEnd(r,0);try{sfx('stone',r.x,r.y,false);}catch(e){}continue;}
+  if(a<0||b<0||a>=W||b>=H||G.grid[b][a]>=1||bombAt(a,b)||G.prj.some(q=>q.x==a&&q.y==b)||(r.dx&&r.dy&&!diagOK(r.x,r.y,r.dx,r.dy))){pebEnd(r,0);try{pebSfx('h',r.x,r.y);}catch(e){}continue;}
   const f=chargeFoe(r.o,a,b);
-  if(f===1){r.x=a;r.y=b;/* a creature or NPC takes it straight away, even asleep (it wakes up); anything else through the hidden flame */const cm=(G.mons||[]).find(m=>m.alive&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up'));if(cm){cm.sleep=0;monHurt(cm,25,r.o,0);}else G.fl.push({x:a,y:b,t:.2,o:r.o,d:25,nv:1});note(a,b,'-25','#e8dccb');try{sfx('stone',a,b,true);}catch(e){}pebEnd(r,1);continue;}
+  if(f===1){r.x=a;r.y=b;/* a creature or NPC takes it straight away, even asleep (it wakes up); anything else through the hidden flame */const cm=(G.mons||[]).find(m=>m.alive&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up'));if(cm){cm.sleep=0;monHurt(cm,25,r.o,0);}else G.fl.push({x:a,y:b,t:.2,o:r.o,d:25,nv:1});note(a,b,'-25','#e8dccb');try{pebSfx('h',a,b);}catch(e){}pebEnd(r,1);continue;}
   if(f===0){pebEnd(r,0);continue;}
   r.x=a;r.y=b;r.n--;r.s++;r.cd=.15;}}
 {const _u=update;update=function(dt){_u.apply(this,arguments);if(G&&G.peb&&G.peb.length&&!G.over)pebTick(dt);};}
@@ -8673,7 +8678,7 @@ function onmEnd(){
   const _sm=showMenu;showMenu=function(m){try{onmEnd();}catch(e){}return _sm.apply(this,arguments);};
   const _sr=showResults;showResults=function(rs,m){if(ONM.host&&!ONM.endSent){ONM.endSent=1;let ow=[];try{ow=JSON.parse(ONM.bak).w||[];}catch(e){}for(const p of ONL.peers){if(p.slot==null||p.st!='open')continue;const sl=p.slot;oSend(p,{t:'end',rs,m,earn:Math.round((S.w[sl]||0)-(ow[sl]||0)),inv:S.inv[sl]||{}},true);}}return _sr.call(this,rs,m);};
   ['baseUse','cycleBase','slot'].forEach(n=>{const f=window[n];if(typeof f!='function')return;window[n]=function(p,c){if(ONM.guest){onmAct(n,c);return;}return f.apply(this,arguments);};});
-  ['sfx','bubStart','bubStop','caveSfx','chestSfx','chickSfx','coinSfx','creepSfx','dieSfx','gasSfx','goldSfx','heartSfx','hurtSfx','knightSfx','laughSfx','lavaSfx','mushSfx','respSfx','stepSfx','workSfx','zapSfx'].forEach(n=>{const f=window[n];if(typeof f!='function')return;
+  ['sfx','pebSfx','bubStart','bubStop','caveSfx','chestSfx','chickSfx','coinSfx','creepSfx','dieSfx','gasSfx','goldSfx','heartSfx','hurtSfx','knightSfx','laughSfx','lavaSfx','mushSfx','respSfx','stepSfx','workSfx','zapSfx'].forEach(n=>{const f=window[n];if(typeof f!='function')return;
     window[n]=function(){if(ONM.host&&G&&ONM.fx.length<50){try{const b=Array.prototype.map.call(arguments,x=>x&&typeof x=='object'?(G.ps.includes(x)?{$p:x.i}:null):x);ONM.fx.push([n].concat(b));}catch(e){}}return f.apply(this,arguments);};});
   const _dp=DUST.push;DUST.push=function(){if(ONM.host&&ONM.fx.length<50){try{for(const o of arguments)ONM.fx.push(['D',o]);}catch(e){}}return _dp.apply(this,arguments);};
   setInterval(()=>{try{if((ONL.role=='guest'||ONL.role=='srv')&&!ONM.active){const p=ONL.peers[0];if(p&&p.st=='open')oSend(p,{t:'hello',prof:onmProf()},true);}}catch(e){}},4000);
@@ -9370,17 +9375,34 @@ function drawBlastFx(list){const now=performance.now()/1000;
 
 /* ======== § AMBIENT AUDIO ======== */
 /* ---- lava spout ambience: loops while a human is within earshot of spout lava ---- */
+/* a seamless loop: each pass overlaps the next by X seconds with an equal-power crossfade, so the seam is never heard. L.out is the volume */
+const XFI=new Float32Array(64).map((_,i)=>Math.sin(i/63*Math.PI/2)),XFO=XFI.slice().reverse();
+function xfStart(buf,X){const out=AC.createGain();out.gain.value=0;out.connect(AC.destination);const L={out,buf,X,nx:0,srcs:[],first:1};xfPump(L);return L;}
+function xfPump(L){if(!L)return;const t=AC.currentTime;if(!L.first&&t<L.nx-1)return;const b=L.buf,X=Math.min(L.X,b.duration/3),st=L.first?t:Math.max(t,L.nx);
+  const off=L.first?Math.random()*Math.max(0,b.duration-X*3):0,len=b.duration-off,s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.connect(g);g.connect(L.out);
+  if(L.first||st>L.nx+.05)g.gain.setValueAtTime(1,st);else{g.gain.setValueAtTime(0,st);g.gain.setValueCurveAtTime(XFI,st,X);}
+  g.gain.setValueCurveAtTime(XFO,st+len-X,X);s.start(st,off,len);
+  s.onended=()=>{try{s.disconnect();g.disconnect();}catch(e){}L.srcs=L.srcs.filter(q=>q!==s);};L.srcs.push(s);L.first=0;L.nx=st+len-X;}
+function xfStop(L){if(!L)return;for(const s of L.srcs)try{s.stop();}catch(e){}try{L.out.disconnect();}catch(e){}L.srcs=[];}
 var LVL={buf:null,loading:0,src:null,gain:null,quiet:0};
-function lvlStop(){if(LVL.src){try{LVL.src.stop();}catch(e){}try{LVL.src.disconnect();LVL.gain.disconnect();}catch(e){}}LVL.src=null;LVL.gain=null;}
+function lvlStop(){if(LVL.src){xfStop(LVL.src);}LVL.src=null;LVL.gain=null;}
 function lvlTick(dt){
   if(!AC||muted||!G||G.over||!G.lv||!G.lv.length){if(LVL.src){if(LVL.gain&&!muted&&AC&&G&&!G.over)LVL.gain.gain.setTargetAtTime(0,AC.currentTime,.25);LVL.quiet+=dt;if(LVL.quiet>1||muted||!G||G.over)lvlStop();}return;}
-  if(!LVL.buf){if(!LVL.loading){LVL.loading=1;fetch('lava/loop.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{LVL.buf=d;}).catch(()=>{LVL.loading=2;});}return;}
+  if(!LVL.buf){if(!LVL.loading){LVL.loading=1;fetch('lava/flow.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{LVL.buf=d;}).catch(()=>{LVL.loading=2;});}return;}
   const l=listener();if(!l)return;let dm=99;for(const[x,y]of G.lv){const d=Math.hypot(l.x-x,l.y-y);if(d<dm)dm=d;}
   const R=14,v=dm<R?Math.pow(1-dm/R,1.4)*.9:0;
-  if(v>.01){LVL.quiet=0;if(!LVL.src){const s=AC.createBufferSource(),e=AC.createGain();s.buffer=LVL.buf;s.loop=true;e.gain.value=0;s.connect(e);e.connect(AC.destination);s.start(0,Math.random()*Math.max(1,LVL.buf.duration-1));LVL.src=s;LVL.gain=e;}
+  if(v>.01){LVL.quiet=0;if(!LVL.src){LVL.src=xfStart(LVL.buf,2);LVL.gain=LVL.src.out;}else xfPump(LVL.src);
     LVL.gain.gain.setTargetAtTime(v,AC.currentTime,.2);}
-  else if(LVL.src){LVL.gain.gain.setTargetAtTime(0,AC.currentTime,.25);LVL.quiet+=dt;if(LVL.quiet>1.5)lvlStop();}}
-(function(){const _u=update;update=function(dt){_u(dt);try{lvlTick(dt);}catch(e){}};})();
+  else if(LVL.src){xfPump(LVL.src);LVL.gain.gain.setTargetAtTime(0,AC.currentTime,.25);LVL.quiet+=dt;if(LVL.quiet>1.5)lvlStop();}}
+(function(){const _u=update;update=function(dt){_u(dt);try{lvlTick(dt);}catch(e){}try{wrmTick(dt);}catch(e){}};})();
+/* ---- sand worm rumble: loops while the worm tunnels, loudest near its head, never quieter than a distant rumble; fades out between passes ---- */
+var WRL={buf:null,loading:0,L:null,quiet:0};
+function wrmStop(){xfStop(WRL.L);WRL.L=null;}
+function wrmTick(dt){const w=G&&G.worm,on=!!(AC&&!muted&&G&&!G.over&&w&&w.state!='gap');
+  if(!on){if(WRL.L){if(AC&&!muted)WRL.L.out.gain.setTargetAtTime(0,AC.currentTime,.4);xfPump(WRL.L);WRL.quiet+=dt;if(WRL.quiet>2||muted||!G||G.over)wrmStop();}return;}
+  if(!WRL.buf){if(!WRL.loading){WRL.loading=1;fetch('worm/rumble.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{WRL.buf=d;}).catch(()=>{WRL.loading=2;});}return;}
+  const l=listener();if(!l)return;const[hx,hy]=wormTile(w,w.a,w.c),d=Math.hypot(l.x-hx,l.y-hy),v=(w.state=='warn'?.6:1)*Math.max(.25,Math.pow(Math.max(0,1-d/24),1.2))*.9;
+  WRL.quiet=0;if(!WRL.L)WRL.L=xfStart(WRL.buf,2);else xfPump(WRL.L);WRL.L.out.gain.setTargetAtTime(v,AC.currentTime,.3);}
 
 /* ---- main menu music: loops on every menu screen, pauses when a game starts ---- */
 var MM={a:null};
