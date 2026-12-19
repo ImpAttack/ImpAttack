@@ -389,7 +389,7 @@ const VAR=Array.from({length:8},()=>({sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0})),CHR=
 const SP=[[1,1],[39,33],[39,1],[1,33],[20,1],[20,33],[1,17],[39,17]];
 const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const KEYS=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',b:'Space',f:'KeyE',c:'KeyQ',z:'ShiftLeft',w:'Digit2'},{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',b:'Enter',f:'Slash',c:'Period',z:'ShiftRight',w:''}];
-const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'},{k:'lava_boots',n:'Lava Boots',c:0,d:'Costs 2 level points. When you step onto lava you become immune for 5 seconds and can walk on it. Then 5 seconds of cooldown.'},{k:'iron_hide',n:'Iron Hide',c:0,d:'Armour. You take 5% less damage for each point (up to 20%).'},{k:'ember_plate',n:'Ember Plate',c:0,d:'Armour. Fire damage (lava, flames, bomb blasts, steam) is cut by 25% for each point (up to 50%).'},{k:'toxin_mail',n:'Toxin Mail',c:0,d:'Armour. Poison damage (gas, spit, hexes) is cut by 25% for each point (up to 50%).'},{k:'frost_guard',n:'Frost Guard',c:0,d:'Armour. Ice damage is cut by 25% for each point (up to 50%).'},{k:'storm_cloak',n:'Storm Cloak',c:0,d:'Armour. Lightning damage (wisps, bolts, shocked water) is cut by 25% for each point (up to 50%).'},{k:'stone_shell',n:'Stone Shell',c:0,d:'Armour. Rock damage (boulders, slams, tremors) is cut by 25% for each point (up to 50%).'},{k:'ring_mending',n:'Ring of Mending',c:0,d:'Ring (secret unlock: 8-Secret). After 4 seconds without being hurt, you heal 2 HP a second.'},{k:'mole_boots',n:'Mole Boots',c:0,d:'Boots (secret unlock: 13-Secret). You dig 30% faster.'}];
+const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'},{k:'lava_boots',n:'Lava Boots',c:0,d:'Costs 2 level points. When you step onto lava you become immune for 5 seconds and can walk on it. Then 5 seconds of cooldown.'},{k:'iron_hide',n:'Iron Hide',c:0,d:'Armour. You take 5% less damage for each point (up to 20%).'},{k:'ember_plate',n:'Ember Plate',c:0,d:'Armour. Fire damage (lava, flames, bomb blasts, steam) is cut by 25% for each point (up to 50%).'},{k:'toxin_mail',n:'Toxin Mail',c:0,d:'Armour. Poison damage (gas, spit, hexes) is cut by 25% for each point (up to 50%).'},{k:'frost_guard',n:'Frost Guard',c:0,d:'Armour. Ice damage is cut by 25% for each point (up to 50%).'},{k:'storm_cloak',n:'Storm Cloak',c:0,d:'Armour. Lightning damage (wisps, bolts, shocked water) is cut by 25% for each point (up to 50%).'},{k:'stone_shell',n:'Stone Shell',c:0,d:'Armour. Rock damage (boulders, slams, tremors) is cut by 25% for each point (up to 50%).'},{k:'ring_mending',n:'Ring of Mending',c:0,d:'Ring (secret unlock: 8-Secret). After 4 seconds without being hurt, you heal 1 HP every 2 seconds.'},{k:'mole_boots',n:'Mole Boots',c:0,d:'Boots (secret unlock: 13-Secret). You dig 5% faster for each point (up to 25%).'},{k:'spiked_knuckles',n:'Spiked Knuckles',c:0,d:'Gloves (secret unlock: 23-Secret). Your slaps hit 30% harder.'}];
 const WEAPONS=[
  {k:'cave_in',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. A rock that drops into water or lava fills it in as floor. 1 second cooldown.'},
  {k:'word_of_power',t:'sec',n:'Word of Power',c:200,d:'Five delayed bursts in a cross pattern. 5 second cooldown.'},
@@ -447,7 +447,7 @@ WEAPONS.push(
 const ITEMS=UPG.concat(WEAPONS);
 const BUFF={haste:p=>p.spd>0,stoneskin:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,flesh_mushroom:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,silent_creeper:p=>p.cr>0},BUFFCD=4;
 WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{silent_creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
-const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,lava_boots:1,iron_hide:4,ember_plate:2,toxin_mail:2,frost_guard:2,storm_cloak:2,stone_shell:2,ring_mending:1,mole_boots:1,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
+const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,lava_boots:1,iron_hide:4,ember_plate:2,toxin_mail:2,frost_guard:2,storm_cloak:2,stone_shell:2,ring_mending:1,mole_boots:5,spiked_knuckles:1,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
 /* ---- XP, level points, weapon capacity ---- */
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
@@ -463,10 +463,10 @@ function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1+ptsGift(i)-ptsSpent(i);}
 /* accounts made after 2026-12-15 start with no free points (the server marks them fp:0); older accounts and offline keep 3 */
 function ptsGift(i){try{if(i===0&&acctOn()&&SRV.prof)return (SRV.prof.fp===0?0:FREEPTS)+(SRV.prof.sfp|0);}catch(e){}return FREEPTS+(i===0?(S.sfp|0):0);}
 /* gear slots around the imp in the Equipment tab; you wear at most two rings */
-var GEARSLOT={armour:['iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell'],gloves:['backspin','bomb'],boots:['fat_leg','lava_boots','mole_boots'],rings:['ring_mending']},RINGS=GEARSLOT.rings,GDROP=null;
+var GEARSLOT={armour:['iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell'],gloves:['backspin','bomb','spiked_knuckles'],boots:['fat_leg','lava_boots','mole_boots'],rings:['ring_mending']},RINGS=GEARSLOT.rings,GDROP=null;
 const GLOCK=['frost_guard'];
 /* gear unlocked only by clearing a secret level (the level number that hides it) */
-const SECG={ring_mending:8,mole_boots:13};const secOwn=k=>{try{if(acctOn())return !!(SRV.prof&&SRV.prof.sunl&&SRV.prof.sunl[k]);}catch(e){}return !!(S.sunl&&S.sunl[k]);};/* armour that does nothing yet (nothing deals ice damage): shown but locked */
+const SECG={ring_mending:8,mole_boots:13,spiked_knuckles:23},SECW={dragon_breath:18};const secOwn=k=>{try{if(acctOn())return !!(SRV.prof&&SRV.prof.sunl&&SRV.prof.sunl[k]);}catch(e){}return !!(S.sunl&&S.sunl[k]);};/* armour that does nothing yet (nothing deals ice damage): shown but locked */
 const ELARM={fire:'ember_plate',poison:'toxin_mail',ice:'frost_guard',lightning:'storm_cloak',rock:'stone_shell'};
 const slotOf=k=>Object.keys(GEARSLOT).find(s=>GEARSLOT[s].includes(k));
 /* what hurt you: the damage text the game shows ("-50 Steam", "-14 Wisp") or what you stand in */
@@ -485,10 +485,10 @@ function gearTick(dt){if(!G||G.over||!G.ps)return;for(const p of G.ps){if(!p||!p
   if(p._gG!==G){p._gG=G;p._ghp=p.hp;}
   if(!p.alive){p._ghp=p.hp;continue;}
   if(p.hp<p._ghp){const el=gearEl(p),fr=Math.min(.75,.05*gearLv(p,'iron_hide')+(el?.25*gearLv(p,ELARM[el]):0));if(fr>0)p.hp=Math.min(p._ghp,p.hp+(p._ghp-p.hp)*fr);}
-  if(gearLv(p,'ring_mending')>0){if(p.hp<p._ghp)p._mT=0;else{p._mT=(p._mT||0)+dt;if(p._mT>=4&&p.hp<100)p.hp=Math.min(100,p.hp+2*dt);}}
+  if(gearLv(p,'ring_mending')>0){if(p.hp<p._ghp)p._mT=0;else{p._mT=(p._mT||0)+dt;if(p._mT>=4&&p.hp<100)p.hp=Math.min(100,p.hp+.5*dt);}}
   p._ghp=p.hp;}}
 /* Mole Boots: digging hits 30% harder */
-{const _hm=hit;hit=function(x,y,d,o,dig){if(dig===1&&o&&o.human&&gearLv(o,'mole_boots')>0)d*=1.3;return _hm.call(this,x,y,d,o,dig);};}
+{const _hm=hit;hit=function(x,y,d,o,dig){if(dig===1&&o&&o.human&&gearLv(o,'mole_boots')>0)d*=1+.05*Math.min(5,gearLv(o,'mole_boots'));return _hm.call(this,x,y,d,o,dig);};}
 {const _ug=update;update=function(dt){const r=_ug.apply(this,arguments);try{gearTick(dt);}catch(e){}return r;};}
 function allocLocal(i,ty,k,d){const t=ITEMS.find(x=>x.k==k);if(!t)return;if(d>0&&ty=='up'&&typeof GLOCK!='undefined'&&(GLOCK.includes(k)||(SECG[k]&&!secOwn(k)))){try{toast('Frost Guard is locked for now: nothing deals ice damage yet.');}catch(e){}return;}S.cap=S.cap||[];const cap=S.cap[i]||(S.cap[i]={});S.inv[i]=S.inv[i]||{};d=d>0?1:-1;const free=ptsFree(i);
   if(ty=='cap'){if(!t.t||t.t=='up'||t.t=='base')return;const cur=cap[k]|0;if(d>0){if(cur<0){if((S.w[i]|0)<unlockC(k))return;S.w[i]-=unlockC(k);delete cap[k];}else{if(free<1||1+cur>=capOf(k))return;cap[k]=cur+1;}}else{if(cur<0)return;if(cur==0){return;}else{if((S.inv[i][k]||0)>cur)return;if(cur==1)delete cap[k];else cap[k]=cur-1;}}}
@@ -974,7 +974,7 @@ ICD.spike=ICD.spike_trap;/* the lair spike trap uses the same picture as the Spi
 {const arm=(a,b,d,gem)=>c=>{Ec(c,24,43,16,3.5,'rgba(0,0,0,.35)');Pc(c,[10,10,18,6,30,6,38,10,40,22,34,40,14,40,8,22],a);Pc(c,[18,6,30,6,28,14,20,14],b);c.fillStyle=d;c.fillRect(14,18,20,3);c.fillRect(15,26,18,3);c.fillStyle=gem;c.beginPath();c.arc(24,33,3,0,7);c.fill();};
   ICD.iron_hide=arm('#7d8794','#5a626d','#aeb7c2','#ffd23f');ICD.ember_plate=arm('#a8432a','#6e2416','#ff9a3c','#ffd23f');ICD.toxin_mail=arm('#4f7d3a','#2f4f22','#9fe870','#c86bff');ICD.frost_guard=arm('#6aa8c9','#3f6f8a','#dff4ff','#ffffff');ICD.storm_cloak=arm('#4a4f8a','#2c2f5c','#ffe45c','#9fd8ff');ICD.stone_shell=arm('#8a7a66','#5c5044','#b8a88f','#d9c9a8');}
 ICD.swift_boots=c=>{Ec(c,24,43,17,3.5,'rgba(0,0,0,.35)');Pc(c,[14,8,26,8,27,28,40,34,41,41,12,41,12,30],'#2f6f8f');Pc(c,[14,8,26,8,26,16,14,16],'#4ea3c9');c.fillStyle='#e8f6ff';Pc(c,[4,22,12,20,12,24],'#e8f6ff');Pc(c,[2,30,12,28,12,32],'#cfeaff');Pc(c,[28,20,36,14,34,22],'#e8f6ff');};
-ICD.mole_boots=c=>ICD.swift_boots(c);ICD.brawler_gloves=c=>{Ec(c,24,43,16,3.5,'rgba(0,0,0,.35)');Pc(c,[12,18,16,10,32,10,38,18,38,34,30,40,16,40,12,32],'#8a4a2a');c.fillStyle='#a86238';c.fillRect(16,12,4,10);c.fillRect(21,11,4,10);c.fillRect(26,11,4,10);c.fillRect(31,13,4,9);c.fillStyle='#3d2416';c.fillRect(14,34,22,5);c.fillStyle='#d9d9d9';c.fillRect(18,35,3,3);c.fillRect(24,35,3,3);c.fillRect(30,35,3,3);};
+ICD.mole_boots=c=>ICD.swift_boots(c);ICD.spiked_knuckles=c=>ICD.brawler_gloves(c);ICD.brawler_gloves=c=>{Ec(c,24,43,16,3.5,'rgba(0,0,0,.35)');Pc(c,[12,18,16,10,32,10,38,18,38,34,30,40,16,40,12,32],'#8a4a2a');c.fillStyle='#a86238';c.fillRect(16,12,4,10);c.fillRect(21,11,4,10);c.fillRect(26,11,4,10);c.fillRect(31,13,4,9);c.fillStyle='#3d2416';c.fillRect(14,34,22,5);c.fillStyle='#d9d9d9';c.fillRect(18,35,3,3);c.fillRect(24,35,3,3);c.fillRect(30,35,3,3);};
 {const ring=(gem,glow)=>c=>{Ec(c,24,43,13,3,'rgba(0,0,0,.35)');c.strokeStyle='#d9a53f';c.lineWidth=5;c.beginPath();c.ellipse(24,28,12,11,0,0,7);c.stroke();c.strokeStyle='#ffe08a';c.lineWidth=1.5;c.beginPath();c.ellipse(24,27,12,10,0,3.6,5.8);c.stroke();
   const gr=c.createRadialGradient(24,15,1,24,15,11);gr.addColorStop(0,glow);gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.arc(24,15,11,0,7);c.fill();Pc(c,[24,8,30,14,24,21,18,14],gem);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(21,12,3,2);};
   ICD.ring_mending=ring('#3ecf6a','rgba(120,255,160,.7)');ICD.ring_fortune=ring('#ffcf3a','rgba(255,220,90,.7)');ICD.ring_haste=ring('#4cc9f0','rgba(120,220,255,.7)');}
@@ -2805,7 +2805,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
   else{const lb={main:['Primary weapon','Q'],sec:['Secondary weapon','E'],buff:['Buff','Left Shift']}[PK.kind];title=lb[0]+' ('+lb[1]+')';sub='Pick what goes in this slot. Capacity starts at 1 per weapon: spend level points (+ / -) to raise it, and buy the weapons with gold to fill it. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const bf=PK.kind=='buff';if(bf)sub='This is your imp\'s built-in buff. It always starts every match full, up to its capacity. '+BDI+' Level points to spend: '+ptsFree(i)+'.';
     const capc=t=>{const cu=(((S.cap||[])[i])||{})[t.k]|0,mx=capOf(t.k)-1,own1=own(t.k),z0=t.t=='buff'||capOf(t.k)<2;return '<span>Capacity <b>'+capP(i,t.k)+'</b> / '+capOf(t.k)+'</span>'+dia(capP(i,t.k),capOf(t.k),1)+'<span class="alc"><button data-al="cap:'+t.k+':-1"'+(cu<=0||(cu>0&&own1>cu)?' disabled':'')+'>-</button> <button data-al="cap:'+t.k+':1"'+(cu<0?(S.w[i]<unlockC(t.k)?' disabled':''):(ptsFree(i)<1||cu>=mx?' disabled':''))+'>'+(cu<0?'Unlock $'+unlockC(t.k):'+')+'</button></span>';};
-    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{if(wLocked(t.k))return wStar(t.k)?'<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffd23f;font-weight:bold">&#9733; Locked: get all 3 stars on every Dirt Caves level, 1-25 (you have '+minStars()+' / '+MINION_STARS+')</span></div>':wSoon(t.k)?'<div class="item clocked csoon"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.45)"><div class="soonb">COMING SOON</div><b>'+t.n+'</b><small>'+(t.d||'')+'</small></div>':'<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffb15c;font-weight:bold">Locked: clear campaign level '+CUNL.w[t.k]+'</span></div>';const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
+    body='<div class="row">'+WEAPONS.filter(w=>bf?w.k==eq(i,'buff'):w.t==PK.kind).map(t=>{if(wLocked(t.k))return wStar(t.k)?'<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffd23f;font-weight:bold">&#9733; Locked: get all 3 stars on every Dirt Caves level, 1-25 (you have '+minStars()+' / '+MINION_STARS+')</span></div>':wSoon(t.k)?'<div class="item clocked csoon"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.45)"><div class="soonb">COMING SOON</div><b>'+t.n+'</b><small>'+(t.d||'')+'</small></div>':'<div class="item clocked"><img src="'+ICO[t.k]+'" alt="" style="filter:grayscale(1) brightness(.55)"><b>&#128274; '+t.n+'</b><small>'+(t.d||'')+'</small><span style="color:#ffb15c;font-weight:bold">Locked: '+(SECW[t.k]?'find and beat '+SECW[t.k]+'-Secret':'clear campaign level '+CUNL.w[t.k])+'</span></div>';const on=(t.t=='buff'?eq(i,t.t):eqN(i,t.t))==t.k;return card(t,capc(t)+(bf?'<span>Always full: '+capP(i,t.k)+' of '+capP(i,t.k)+'</span>':'<span>You have '+own(t.k)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||own(t.k)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button><button data-sell="'+t.k+'"'+(own(t.k)<1?' disabled':'')+'>Sell $'+sellP(t)+'</button>')+(bf?'':'<button data-eq="'+t.k+'"'+(on?' disabled':'')+'>'+(on?'Equipped':'Equip')+'</button>'),on);}).join('')+'</div>';}
   const _oc=pickEl.querySelector('.card'),_st=_oc?_oc.scrollTop:0,_wasOn=pickEl.classList.contains('on');
   pickEl.innerHTML='<div class="card" style="max-width:800px;width:94%"><div class="pkxw"><button data-p="x" class="pkx" title="Close" aria-label="Close">&#10005;</button></div><div class="shd" style="max-width:none"><h2>'+title+'</h2><div class="wallet" style="margin:0">$'+S.w[i]+'</div></div><small style="display:block;margin-bottom:6px;color:#a39a93">'+sub+'</small>'+body+'<div class="row" style="margin-top:14px"><button data-p="x">Close</button></div></div>';const _nc=pickEl.querySelector('.card');if(_nc&&_wasOn&&_st)_nc.scrollTop=_st;if(PK.kind=='upg')gearImp(i);}
 /* the imp, large, in the middle of the Equipment tab: drawn the way it looks in a match, gently idling */
@@ -3597,7 +3597,7 @@ function slapHit(p){const fx=p.fx,fy=p.fy,x0=p.x,y0=p.y;
   if(fx&&fy){cells.push([x0+fx,y0],[x0,y0+fy]);}else if(fx){cells.push([x0+fx,y0-1],[x0+fx,y0+1]);}else{cells.push([x0-1,y0+fy],[x0+1,y0+fy]);}
   {const op=(x,y)=>G.grid[y]&&G.grid[y][x]===0;if(!op(x0+fx,y0+fy))cells.splice(1);else for(let i=cells.length-1;i>=1;i--)if(!op(cells[i][0],cells[i][1]))cells.splice(i,1);}
   const at=(c,x,y)=>c[0]==x&&c[1]==y,inC=(x,y)=>cells.some(c=>at(c,x,y));
-  let hitAny=false;const D=20+(p.rg>0?5:0);
+  let hitAny=false;const D=(20+(p.rg>0?5:0))*(gearLv(p,'spiked_knuckles')>0?1.3:1);
   if(G.gk&&G.gk.state=='run'&&inC(G.gk.x,G.gk.y)){gkHit(p);hitAny=true;}
   for(const bb of G.bosses||[])if(bb.alive&&bb.drop<=0&&inC(bb.x,bb.y)){bossHurt(bb,D,p);hitAny=true;}
   for(const m of (G.mons||[]).slice())if(m.alive&&inC(m.x,m.y)){const h0=m.hp;monHurt(m,D,p,.5);if(m.hp<h0||!m.alive)hitAny=true;}
@@ -4136,11 +4136,11 @@ const CGEN={
   13:{w:42,h:21,dir:'h',goal:'exit',rooms:8,rock:.25,veins:2,tr:9,kit:'boulder',mons:{spi:5,rat:4,bat:1},bonus:'room',nests:['egg',5],secret:13,boss:{k:'spi',hp:160,sc:1.7,n:'SPIDER QUEEN',say:['Sssso... fresh meat for my babies!','Squashed the queen! Now, the exit...']},intro:['SPIDER HALLS','Thick rock and Spitter Spiders, and you carry Boulders. Egg sacs in the walls hatch when you get close: crush them from a distance with a boulder or a bomb. The SPIDER QUEEN guards the barred exit. Boulders do not touch flying bats.']},
   14:{w:35,h:35,dir:'v',goal:'bank',bank:1200,rooms:7,rock:.1,veins:2,tr:16,chests:[0],bonus:'room',gong:1,gmole:1,mons:{mol:5,rat:3},intro:['THE MOLE FIELD','Bank $1200 at your lair. Moles tunnel under the field, and one is a glittering GOLDEN MOLE worth $300. Slap the gong to start a Whack-a-Mole round, and look for the treasure chest hidden out there.']},
   17:{w:23,h:44,dir:'v',goal:'exit',rooms:7,rock:.15,veins:2,tr:10,vents:3,wsp:1,imp:'Swoop',kit:{main:'pebble_toss',buff:'haste',n:{pebble_toss:10,haste:4}},mons:{spi:3,bee:2,rat:3,bat:1,mol:1},intro:['STEAM TUNNELS','You fly as <b style="display:inline;color:#7dffa8">SWOOP</b> with <b style="display:inline;color:#7dffa8">HASTE</b>. Three caves are full of steam vents: watch the wisps and time your run north. Halfway up, a water spout will burst behind you.']},
-  18:{w:45,h:23,dir:'h',goal:'heart',rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
+  18:{w:45,h:23,dir:'h',goal:'heart',sfake:18,rooms:7,rock:.15,veins:2,tr:8,mons:{rat:5,spi:2,bee:2},intro:['HEART OF THE WARREN','Cross the warren, steal the heart from the trapped rival lair in the east and carry it home.']},
   19:{w:37,h:37,dir:'v',goal:'bank',bank:2000,rooms:8,rock:.12,veins:4,tr:22,chests:[1,0],gob:1,gasAt:1000,mons:{bee:3,mol:2,rat:3},intro:['GOLD RUSH','Bank $2000. Two treasure chests wait in the caves (one is a Mimic), and a Treasure Goblin shows up after your first bank.']},
   21:{w:44,h:21,dir:'h',goal:'exit',rooms:8,rock:.12,veins:2,tr:10,water:4,kit:{main:'cave_in',buff:'flesh_mushroom',n:{cave_in:10,flesh_mushroom:3}},mons:{bat:7,mol:4,rat:5,spi:2},intro:['FLOODED DEEP','Flooded caves slow you down, and Gas Bats fly straight over the water. Bombs fizzle out in water. You carry <b style="display:inline;color:#c9b79a">CAVE IN</b>: rocks drop in front of you, crush creatures, and <b style="display:inline;color:#6fc3ff">fill water</b> into dry floor.']},
   22:{w:35,h:35,dir:'v',goal:'lair',rooms:7,rock:.3,veins:4,tr:10,kit:'boulder',mons:{gol:2,rat:5,bee:2},intro:['GOLEM QUARRY','Two Rock Golems work this quarry, and you carry Boulders. A boulder hits a Golem hard and stops dead in front of it: a wall between you. Bring every treasure home.']},
-  23:{w:46,h:19,dir:'h',goal:'exit',rooms:8,rock:.15,veins:2,tr:10,lava:1,vents:2,mons:{spi:3,rat:3},intro:['LAVA RUN','Halfway across, lava will burst out behind you and chase you east. Do not look back!']},
+  23:{w:46,h:19,dir:'h',goal:'exit',srunes:23,rooms:8,rock:.15,veins:2,tr:10,lava:1,vents:2,mons:{spi:3,rat:3},intro:['LAVA RUN','Halfway across, lava will burst out behind you and chase you east. Do not look back!']},
   24:{w:25,h:48,dir:'v',goal:'exit',rooms:9,rock:.18,veins:3,tr:12,traps:6,vents:2,mons:{rat:4,bee:3,spi:3,mol:2,bat:2,gol:1},intro:['THE GAUNTLET','Everything the Dirt Caves can throw at you, on one long climb north.']}};
 const CNAME={11:'Rat Warren',12:'Beetle Burrows',13:'Spider Halls',14:'The Mole Field',15:'The Knight',16:'Boulder Locks',17:'Steam Tunnels',18:'Heart of the Warren',19:'Gold Rush',20:'The Goblin King',21:'Flooded Deep',22:'Golem Quarry',23:'Lava Run',24:'The Gauntlet',25:'The Golem King'};
 function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floor(r()*(b-a+1)),w=L.w,h=L.h,hz=L.dir=='h',M=cMap(w,h,2);
@@ -4188,6 +4188,10 @@ function cGenLevel(lv){const L=CGEN[lv],r=cRng(lv*7919+13),ri=(a,b)=>a+Math.floo
   /* water pools in middle rooms */
   const mids=rooms.slice(1,-1);
   for(let k=0;k<(L.water||0)&&k<mids.length;k++){const q=mids[(k*2+1)%mids.length];for(let y=q.y-2;y<=q.y+2;y++)for(let x=q.x-3;x<=q.x+3;x++)if(M.grid[y]&&M.grid[y][x]===0&&((x-q.x)/3.2)**2+((y-q.y)/2.2)**2<=1)M.water[y][x]=1;}
+  /* secret exits: a fake wall above a middle room (sfake), or three glowing runes (srunes) */
+  if(L.sfake){const mid=Math.floor(rooms.length/2);fk:for(const q of [rooms[mid],rooms[mid-1],rooms[mid+1]])for(let x=q.x-q.rx+1;x<=q.x+q.rx-1;x++){const y=q.y-q.ry-1;if(y<3||M.grid[y][x]===0||M.grid[y+1][x]!==0)continue;let ok=true;for(let yy=y-1;yy>=1;yy--)if(M.grid[yy][x]===0){ok=false;break;}if(!ok)continue;cSet(M,x,y,0);tw.fake={x,y,n:L.sfake};hidT.push(x+','+y);break fk;}}
+  if(L.srunes){tw.runes=[];const ix=[1,Math.floor(rooms.length/2),rooms.length-2];for(const i of ix){const q=rooms[i];let pk=null;for(let d=0;d<=3&&!pk;d++)for(let y=q.y-d;y<=q.y+d&&!pk;y++)for(let x=q.x-d;x<=q.x+d&&!pk;x++){if(x<2||y<2||x>w-3||y>h-3)continue;if(M.grid[y][x]===0&&!M.water[y][x]&&!hidT.includes(x+','+y))pk=[x,y];}
+    if(pk){tw.runes.push({x:pk[0],y:pk[1],on:0});hidT.push(pk[0]+','+pk[1]);}}tw.rsec=L.srunes;}
   const used=new Set([S.x+','+S.y,E.x+','+E.y]);for(const k of hidT)used.add(k);for(const q of tw.nests)used.add(q.x+','+q.y);const nearLair=(x,y)=>lairs.some(l=>cheb(x,y,l.x,l.y)<=3);
   const open=[];for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++)if(M.grid[y][x]===0&&!M.water[y][x]&&!nearLair(x,y))open.push([x,y]);
   for(let i=open.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[open[i],open[j]]=[open[j],open[i]];}
@@ -4543,6 +4547,7 @@ function cTwInit(L,tw,E,hz){G.tw=tw;
   if(tw.gate&&L.boss){G.plates=G.plates||[];G.gates=G.gates||[];G.gates.push({x:tw.gate.x,y:tw.gate.y,g:'X'});CSPK.boss=[L.boss.n,'#c084fc'];
     const b=L.boss,bx=hz?E.x-1:E.x,by=hz?E.y:E.y+1;const m=cMon(b.k,bx,by,{hp:b.hp,max:b.hp,sc:b.sc,boss:b.n,sleep:1});G.mons.push(m);tw.boss=m;}
   if(L.secret&&tw.gate){const x=E.x;let y0=E.y-3;tw.sbars={x,y:y0};cTwSet(x,y0,1);for(let y=y0-1;y>=1;y--)cTwSet(x,y,0);cTwSet(x,0,0);tw.sexit={x,y:0,n:L.secret,open:false};tw.eggSec=1;}
+  if(tw.rsec){const x=E.x,y0=Math.max(2,E.y-3);tw.sbars={x,y:y0};cTwSet(x,y0,1);for(let y=y0-1;y>=1;y--)cTwSet(x,y,0);cTwSet(x,0,0);tw.sexit={x,y:0,n:tw.rsec,open:false};}
   if(L.gmole){const m=G.mons.find(q=>q.k=='mol');if(m){m.gold=1;m.hp=m.max=40;tw.gm=m;}}
   if(L.gong){let best=null,bd=1e9;const cx=W>>1,cy=H>>1;for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){if(G.grid[y][x]!==0||G.water[y][x]||inLair(x,y)||G.tr.some(t=>t.x==x&&t.y==y)||(G.tch||[]).some(t=>t.x==x&&t.y==y)||(G.dist||[]).some(t=>t.x==x&&t.y==y))continue;const d=Math.abs(x-cx)+Math.abs(y-cy);if(d<bd){bd=d;best=[x,y];}}
     if(best)tw.gong={x:best[0],y:best[1],t:0,cd:0,on:0};}}
@@ -4555,6 +4560,9 @@ function cGong(p){const q=G.tw&&G.tw.gong;if(!q||q.t>0||q.cd>0)return;q.t=20;try
 function cTwTick(p,c){const tw=G.tw;if(!tw)return 0;const dt=1/60;
   /* a secret exit: fake bars you can walk through, or bars opened by a lever or by playing the level a different way */
   if(tw.sexit&&tw.sexit.open!==false&&p.x==tw.sexit.x&&p.y==tw.sexit.y){cSecFound(tw.sexit.n);return 1;}
+  if(tw.fake&&!tw.fake.found&&p.x==tw.fake.x&&p.y==tw.fake.y){const f=tw.fake;f.found=1;for(let y=f.y-1;y>=0;y--)cTwSet(f.x,y,0);tw.sexit={x:f.x,y:0,n:f.n};note(f.x,f.y-1,'A FAKE WALL!','#c084fc');try{sfx('stone',f.x,f.y,true);}catch(e){}cLive('you','Huh! My hand went right through that wall. A secret tunnel!',2.8);}
+  if(tw.runes&&!tw.sOpen){for(const q of tw.runes)if(!q.on&&p.x==q.x&&p.y==q.y){q.on=1;const n=tw.runes.filter(r=>r.on).length;note(q.x,q.y-1,'RUNE '+n+' OF '+tw.runes.length+'!','#c084fc');try{sfx('coin',q.x,q.y,true);}catch(e){}if(n==1)cLive('you','A glowing rune! I bet there are more of these around.',2.6);}
+    if(tw.runes.length&&tw.runes.every(q=>q.on)){cTwSecOpen(tw);evBanner('ALL THREE RUNES!','Iron bars grind open somewhere by the exit...','#c084fc');}}
   if(tw.slev&&!tw.slev.on&&p.x==tw.slev.x&&p.y==tw.slev.y){tw.slev.on=1;cTwSecOpen(tw);note(p.x,p.y-1,'CLUNK!','#ffd23f');}
   if(tw.eggSec&&!tw.sOpen){const eg=tw.nests.filter(q=>q.k=='egg');if(eg.some(q=>q.hatched)){if(!tw.eggMiss){tw.eggMiss=1;}}else if(eg.length&&eg.every(q=>q.dead)){cTwSecOpen(tw);setTimedHold('','A HIDDEN PASSAGE!','You crushed every egg sac before a single one hatched. Somewhere near the Spider Queen, iron bars grind open...');return 1;}}
   if(tw.room&&!tw.secret&&!tw.vault&&Math.abs(p.x-tw.room.x)<=1&&Math.abs(p.y-tw.room.y)<=1){tw.secret=1;note(p.x,p.y-1,'SECRET ROOM!','#ffd23f');cLive('you',['Ooh, a secret room!','What do we have here?','Hidden treasure!'][Math.floor(Math.random()*3)],2.4);}
@@ -4580,6 +4588,10 @@ function drawBars(x,y,shim){const X=x*T,Y=y*T,t=performance.now()/1000;g.save();
 function drawTw(){const tw=G.tw;if(!tw)return;const t=performance.now()/1000;
   if(tw.sexit&&tw.sexit.fake&&vs(tw.sexit.x,tw.sexit.y))drawBars(tw.sexit.x,tw.sexit.y,1);
   if(tw.sbars&&!tw.sOpen&&vs(tw.sbars.x,tw.sbars.y))drawBars(tw.sbars.x,tw.sbars.y,0);
+  if(tw.fake&&!tw.fake.found&&vs(tw.fake.x,tw.fake.y)){const f=tw.fake,sp=SPR[3][Math.ceil((CHP[3]||120)/40)]||SPR[3][SPR[3].length-1];g.save();if(sp)g.drawImage(sp,f.x*T,f.y*T);else{g.fillStyle='#5a4a3a';g.fillRect(f.x*T,f.y*T,T,T);}
+    g.globalCompositeOperation='lighter';for(let k=0;k<4;k++){const ph=(t*.35+k/4)%1;g.fillStyle='rgba(200,190,255,'+(.35*(1-ph)).toFixed(2)+')';g.beginPath();g.arc(f.x*T+8+k*8+Math.sin(t+k)*3,f.y*T+T+ph*26,1.6,0,7);g.fill();}g.restore();}
+  if(tw.runes)for(const q of tw.runes){if(!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+20,a=q.on?1:.35+.3*Math.sin(t*2.5+q.x);g.save();g.globalCompositeOperation='lighter';g.strokeStyle='rgba(192,132,252,'+a.toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(cx,cy,12,0,7);g.stroke();
+    g.beginPath();g.moveTo(cx,cy-8);g.lineTo(cx+6,cy+5);g.lineTo(cx-6,cy+5);g.closePath();g.moveTo(cx,cy-3);g.lineTo(cx,cy+9);g.stroke();g.restore();}
   for(const cr of tw.cracks){if(cr.gone||!vs(cr.x,cr.y)||G.grid[cr.y][cr.x]<2)continue;const x=cr.x*T,y=cr.y*T;g.save();g.strokeStyle='rgba(20,12,6,.85)';g.lineWidth=2;g.beginPath();g.moveTo(x+8,y+6);g.lineTo(x+18,y+16);g.lineTo(x+14,y+24);g.lineTo(x+24,y+34);g.moveTo(x+18,y+16);g.lineTo(x+30,y+12);g.moveTo(x+24,y+34);g.lineTo(x+33,y+30);g.stroke();
     const gl=.5+.5*Math.sin(t*2.5+cr.x);g.fillStyle='rgba(255,220,120,'+(.25+.45*gl).toFixed(2)+')';g.fillRect(x+17,y+15,2,2);g.fillRect(x+23,y+33,2,2);g.fillRect(x+29,y+12,2,2);g.restore();}
   for(const q of tw.nests){if(q.dead||!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+22;g.save();
@@ -4619,7 +4631,9 @@ function cTwRing(q,p){if(q.rung)return;q.rung=1;try{sfx('coin',q.x,q.y,true);}ca
 /* ---- SECRET LEVELS: one per five levels, found through a hidden exit, cleared once for an unlock (no gold, no XP) ---- */
 const SECL={3:{n:'The Glow-Worm Grotto',r:'fp',rn:'+1 level point (spend it on any upgrade)',win:'The glow-worms are home again, and the grotto shines like a sky full of stars.'},
   8:{n:'Smugglers\' Hollow',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The smugglers are scattered, Nib is free, and the stolen loot is back where it belongs.'},
-  13:{n:'The Silk Garden',r:'mole_boots',rn:'Mole Boots (equip them in Equipment)',win:'Tansy\'s silkworms are safe, and the garden hums with happy munching.'}};
+  13:{n:'The Silk Garden',r:'mole_boots',rn:'Mole Boots (equip them in Equipment)',win:'Tansy\'s silkworms are safe, and the garden hums with happy munching.'},
+  18:{n:'The Dragon Nursery',r:'dragon_breath',rn:'Dragon Breath (a new weapon, now in the shop)',win:'Sparky the baby dragon is hatched and happy, and Cinder has taught you the old dragon roar.'},
+  23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The forge golems are scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'}};
 const secFound=n=>!!(S.camp&&S.camp.sf&&S.camp.sf[n]),secDone=n=>!!(S.camp&&S.camp.sd&&S.camp.sd[n]);
 function cSecFound(n){if(!G||G.over)return;G.cp.secf=n;const p=G.ps[0];note(p.x,p.y-1,'SECRET EXIT!','#c084fc');try{sfx('coin',p.x,p.y,true);}catch(e){}campWin();}
 function cTwSecOpen(tw){tw.sOpen=1;if(tw.sbars){cTwSet(tw.sbars.x,tw.sbars.y,0);try{sfx('stone',tw.sbars.x,tw.sbars.y,true);}catch(e){}note(tw.sbars.x,tw.sbars.y,'The bars slide open!','#c084fc');}if(tw.sexit)tw.sexit.open=true;}
@@ -6108,7 +6122,7 @@ function cunlGrand(){if(acctOn())return{w:{},c:{},old:SRV.prof&&SRV.prof.newc?0:
 const CAMP_W=new Set(['lightning_strike','pebble_toss','boulder','cave_in','spider_web','quake_stomp','stalactite_rain','call_to_arms','charge','word_of_power','disease']);
 /* 2026-12-17: level 15 gives Spider Web, and Lava Trap is coming soon. A save or account that had cleared 15 before keeps Lava Trap (lt15) */
 if(!S.wl2){S.wl2=1;if(campCleared(15))S.lt15=1;try{save();}catch(e){}}
-function wSoon(k){if(k=='lava_trap'&&(acctOn()?!!(SRV.prof&&SRV.prof.lt15):!!S.lt15))return false;const w=WEAPONS.find(x=>x.k==k);return !!w&&(w.t=='main'||w.t=='sec')&&!CAMP_W.has(k)&&k!='minion'&&cunlOn()&&!cunlGrand().old;}
+function wSoon(k){if(SECW[k])return false;if(k=='lava_trap'&&(acctOn()?!!(SRV.prof&&SRV.prof.lt15):!!S.lt15))return false;const w=WEAPONS.find(x=>x.k==k);return !!w&&(w.t=='main'||w.t=='sec')&&!CAMP_W.has(k)&&k!='minion'&&cunlOn()&&!cunlGrand().old;}
 /* Minion unlocks when the first zone (Dirt Caves, levels 1-25) is complete with all 3 stars on every level, new players only. minStars counts only those stars */
 const MINION_STARS=75,campStarTot=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(const k in s)n+=s[k]|0;return n;},minStars=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(let l=1;l<=25;l++)n+=Math.min(3,s[l]|0);return n;};
 function wStar(k){return k=='minion'&&cunlOn()&&!cunlGrand().old&&minStars()<MINION_STARS;}
@@ -6124,7 +6138,7 @@ function cunlAnnounce(lv,first,b){if(!cunlOn())return;const c=cwEl.querySelector
 /* a weapon earned in the campaign is unlocked for free (no gold unlock fee). The server does the same for accounts */
 function campFreeUnl(){try{if(!S||!S.cap||!S.cap[0])return;let ch=0;for(const k in CUNL.w)if((S.cap[0][k]|0)<0&&campCleared(CUNL.w[k])){delete S.cap[0][k];ch=1;}if((S.cap[0].minion|0)<0&&minStars()>=MINION_STARS){delete S.cap[0].minion;ch=1;}if(ch)save();}catch(e){}}
 {const _sh=shop;shop=function(){campFreeUnl();return _sh.apply(this,arguments);};}
-function wLocked(k){if(wStar(k))return true;if(wSoon(k))return true;const lv=CUNL.w[k];return !!lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().w[k];}
+function wLocked(k){if(wStar(k))return true;if(SECW[k])return cunlOn()&&!cunlGrand().old&&!secOwn(k);if(wSoon(k))return true;const lv=CUNL.w[k];return !!lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().w[k];}
 function impLockLv(ci){const n=CHARS[ci]&&CHARS[ci].n,lv=CUNL.c[n];return lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().c[n]?lv:0;}
 function cunlFor(lv){const o=[];for(const k in CUNL.w)if(CUNL.w[k]==lv){const w=WEAPONS.find(x=>x.k==k);o.push((w?w.n:k)+' ('+(w&&w.t=='main'?'Primary':'Secondary')+')');}for(const n in CUNL.c)if(CUNL.c[n]==lv)o.push('the imp '+n);return o;}
 function cunlToast(t){let W=document.getElementById('cunlt');if(!W){W=document.createElement('div');W.id='cunlt';W.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:700;padding:10px 18px;border-radius:8px;z-index:200;pointer-events:none;text-align:center;transition:opacity .2s';document.body.appendChild(W);}
@@ -6447,10 +6461,95 @@ function drawSec(){const t=performance.now()/1000;
       for(let k=0;k<5;k++){const ph=(t*1.6+k/5)%1;g.fillStyle=q.col;g.globalAlpha=1-ph;g.beginPath();g.arc(cx+Math.sin(k*2+t*4)*6,cy-8-ph*22,5*(1-ph)+1.5,0,7);g.fill();}}
     else{g.globalAlpha=.35+.25*Math.sin(t*2+q.x);g.fillStyle='#222';g.fillRect(cx-9,cy-10,18,4);}g.restore();}
   if(G.sglow)for(const w of G.sglow){if(!vs(Math.round(w.x),Math.round(w.y)))continue;const a=.5+.5*Math.sin(t*2+w.p);g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(150,255,170,'+(.35+.5*a).toFixed(2)+')';g.beginPath();g.arc(w.x*T+20+Math.sin(t*.7+w.p)*8,w.y*T+20+Math.cos(t*.9+w.p)*6,2.2,0,7);g.fill();g.restore();}
-  for(const q of G.snpc||[]){if(q.hide||!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+20,p=G.ps[0];g.save();try{drawImp(g,cx,cy,q.ch,p&&p.x<q.x?-1:1,0,t,Math.sin(t*2+q.i)>.8);}catch(e){}
+  for(const q of G.snpc||[]){if(q.hide||!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+20,p=G.ps[0];g.save();try{if(q.dragon)sDragon(cx,cy,t,p&&p.x<q.x?-1:1);else sVillager(cx,cy,t,q,p&&p.x<q.x?-1:1);}catch(e){}
     g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText(q.nm,cx+1,cy-25);g.fillStyle=q.col||'#e9d5ff';g.fillText(q.nm,cx,cy-26);
     if(!q.seen){const b=Math.sin(t*4)*2;g.fillStyle='#ffd23f';g.font='bold 16px sans-serif';g.fillText('!',cx,cy-38+b);}g.restore();}}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp>1000)drawSec();}catch(e){}};}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp>1000){drawSec2();drawSec();}}catch(e){}};}
+/* secret-level villagers: their own look (robes, hats, hoods, beards, aprons), never a playable imp */
+const SVSK=['#7fae5a','#c9875a','#8a9bb8','#b07ac0','#d0a050','#6fa89a','#c46a5a','#9a8a70'],SVRB=['#5a3a7a','#2f5a8a','#7a4a2a','#3f6a3a','#8a2f3a','#4a4a5a','#2a6a6a','#7a6a2a'];
+function sVillager(cx,cy,t,q,fx){const st=q.ch|0,sk=SVSK[(st+q.i*3)%8],rb=SVRB[(st*5+q.i)%8],bob=Math.sin(t*2.2+q.i)*1.5,bl=Math.sin(t*1.7+q.i*2)>.96;g.save();g.translate(cx,cy+bob-2);g.scale((fx||1)*1.3,1.3);
+  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,17-bob,12,4,0,0,7);g.fill();
+  g.fillStyle=rb;g.beginPath();g.moveTo(-11,16);g.quadraticCurveTo(-10,-2,0,-4);g.quadraticCurveTo(10,-2,11,16);g.closePath();g.fill();
+  g.fillStyle='rgba(255,255,255,.15)';g.fillRect(-1,-2,2,17);
+  if(st==2||st==6){g.fillStyle='#d8c8a0';g.beginPath();g.moveTo(-6,2);g.lineTo(6,2);g.lineTo(7,15);g.lineTo(-7,15);g.closePath();g.fill();}
+  g.fillStyle=sk;g.beginPath();g.moveTo(-9,-12);g.lineTo(-17,-17);g.lineTo(-8,-7);g.fill();g.beginPath();g.moveTo(9,-12);g.lineTo(17,-17);g.lineTo(8,-7);g.fill();
+  g.beginPath();g.arc(0,-11,9,0,7);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(-3,-12,2.4,0,7);g.arc(4,-12,2.4,0,7);g.fill();g.fillStyle='#111';if(bl){g.fillRect(-5,-12,4,1.2);g.fillRect(2,-12,4,1.2);}else{g.beginPath();g.arc(-2.4,-12,1.2,0,7);g.arc(4.6,-12,1.2,0,7);g.fill();}
+  g.strokeStyle='#3a2a20';g.lineWidth=1.2;g.beginPath();g.arc(1,-8,3,.2,2.9);g.stroke();
+  if(st==4||st==6){g.fillStyle='#e8e4dc';g.beginPath();g.moveTo(-6,-7);g.quadraticCurveTo(1,8,8,-7);g.closePath();g.fill();}
+  if(st==0||st==5){g.fillStyle=st==0?'#6a4a8a':'#3a6a4a';g.beginPath();g.moveTo(-10,-16);g.lineTo(10,-16);g.lineTo(3,-34);g.closePath();g.fill();g.fillStyle='#ffd23f';g.beginPath();g.arc(3,-34,2.2,0,7);g.fill();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(-10,-17,20,3);}
+  else if(st==1||st==7){g.fillStyle=st==1?'#c0392b':'#2f7a8a';g.beginPath();g.arc(0,-15,8.5,Math.PI,0);g.fill();g.fillRect(-9,-16,18,3);g.beginPath();g.moveTo(-9,-15);g.lineTo(-15,-10);g.lineTo(-8,-12);g.fill();}
+  else if(st==3){g.fillStyle=rb;g.beginPath();g.arc(0,-12,11,Math.PI*1.05,Math.PI*1.95);g.lineTo(10,-6);g.lineTo(-10,-6);g.closePath();g.globalAlpha=.9;g.fill();g.globalAlpha=1;}
+  else if(st==2){g.fillStyle='#8a6a3a';g.beginPath();g.ellipse(0,-18,13,3,0,0,7);g.fill();g.fillRect(-6,-26,12,8);}
+  g.restore();}
+/* a baby dragon, embers to carry, a cold dragon egg */
+function sDragon(cx,cy,t,fx){g.save();g.translate(cx,cy+Math.sin(t*3)*2);g.scale(fx||1,1);const fl=Math.sin(t*9)*.5+.5;
+  g.fillStyle='#b8341c';g.beginPath();g.moveTo(-4,-4);g.lineTo(-18,-16+fl*6);g.lineTo(-14,-2);g.closePath();g.fill();g.beginPath();g.moveTo(2,-4);g.lineTo(12,-18+fl*6);g.lineTo(10,-2);g.closePath();g.fill();
+  g.fillStyle='#e0532c';g.beginPath();g.ellipse(0,4,12,9,0,0,7);g.fill();g.beginPath();g.moveTo(-10,6);g.quadraticCurveTo(-20,10,-18,0);g.lineTo(-12,4);g.fill();
+  g.beginPath();g.ellipse(12,-4,8,7,0,0,7);g.fill();g.fillStyle='#ffd27a';g.beginPath();g.ellipse(2,7,7,4,0,0,7);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(14,-6,2.6,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.arc(15,-6,1.3,0,7);g.fill();
+  if(Math.sin(t*1.3)>.7){g.globalCompositeOperation='lighter';for(let k=0;k<4;k++){g.fillStyle='rgba(255,'+(140+k*25)+',40,'+(.7-k*.15)+')';g.beginPath();g.arc(22+k*6,-2+Math.sin(t*20+k)*2,4-k*.6,0,7);g.fill();}}g.restore();}
+function drawSec2(){const t=performance.now()/1000;
+  if(G.segg&&!G.segg.hatched&&vs(G.segg.x,G.segg.y)){const e=G.segg,cx=e.x*T+20,cy=e.y*T+22,n=G.cp.emb|0;g.save();g.fillStyle='#3a2a22';g.beginPath();g.ellipse(cx,cy+10,19,7,0,0,7);g.fill();
+    const wob=n>=3?Math.sin(t*14)*.08:0;g.translate(cx,cy);g.rotate(wob);const gg=g.createLinearGradient(-12,-18,12,14);gg.addColorStop(0,n?'#ffb46a':'#bcd4e6');gg.addColorStop(1,n?'#a8401c':'#5b7a94');g.fillStyle=gg;g.beginPath();g.ellipse(0,-2,12,16,0,0,7);g.fill();
+    g.fillStyle='rgba(0,0,0,.25)';for(const[a,b]of[[-4,-8],[5,-2],[-2,6],[4,9]]){g.beginPath();g.arc(a,b,2,0,7);g.fill();}
+    if(n){g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,140,40,'+(.15*n+.1*Math.sin(t*4))+')';g.beginPath();g.arc(0,0,20+n*3,0,7);g.fill();}g.restore();}
+  for(const q of G.semb||[]){if(q.got||q.hide||!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+20+Math.sin(t*3+q.x)*3;g.save();g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(cx,cy,1,cx,cy,16);gg.addColorStop(0,'#fff2b0');gg.addColorStop(.4,'#ff9a2a');gg.addColorStop(1,'rgba(255,60,0,0)');g.fillStyle=gg;g.beginPath();g.arc(cx,cy,16,0,7);g.fill();g.restore();}}
+function sEmbTick(p,c){for(const q of G.semb||[]){if(q.got||q.hide)continue;if(p.x==q.x&&p.y==q.y){q.got=1;c.emb=(c.emb|0)+1;note(q.x,q.y-1,'EMBER STONE '+c.emb+' OF 3!','#ff9a2a');try{sfx('pick',q.x,q.y,true);}catch(e){}
+  if(c.emb<3)cLive('you',['Ooh, warm! One ember stone.','Two! One more to find.'][c.emb-1],2.4);else cLive('you','All three! Back to the egg!',2.4);}}}
+
+KLV[1018]={name:'The Dragon Nursery',wake:5,
+  intro:['18-SECRET: THE DRAGON NURSERY','Behind the fake wall: a warm, hidden nursery where an old imp guards the last dragon egg in the Dirt Caves. But the egg has gone cold... Talk to the locals and help it hatch. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','It\'s so warm in here. And is that... an EGG? A huge one?'],['sn0','Careful, careful! Come, little imp. I need your help.']],
+  steps:[['THE KEEPER','Talk to Cinder at the entrance.'],['EMBER STONES','Find the three ember stones (pick one up by walking onto it).'],['THE EGG','Bring the ember stones to the egg in the middle of the hall.'],['THE HOARD','Open the chest in the hoard room.']],
+  adv:[(p,c)=>c.cin,(p,c)=>(c.emb|0)>=3,(p,c)=>c.hatch],
+  b(){const M=kMap(36,23,'i');kRectK(M,1,1,34,21,0);
+    kOpen(M,2,9,7,13);kOpen(M,8,11,8,11);kOpen(M,9,6,24,16);kOpen(M,12,3,20,4);kOpen(M,16,5,16,5);kOpen(M,12,18,20,20);kOpen(M,16,17,16,17);kOpen(M,26,9,30,13);kOpen(M,25,11,25,11);kOpen(M,32,9,33,13);kOpen(M,31,11,31,11);
+    for(const[x,y]of[[13,9],[21,9],[13,13],[21,13],[18,19],[14,19]])cSet(M,x,y,2);
+    for(let y=14;y<=15;y++)for(let x=19;x<=23;x++)M.water[y][x]=1;
+    const lv={x:19,y:2,g:['C'],c:'C',n:'1'};cSet(M,lv.x,lv.y,3);M.k1[lv.y][lv.x]=0;
+    const p=cImp(3,11,1,0,SKIT);
+    const gol=cMon('gol',16,19,{sleep:1});
+    const mons=[gol,cMon('bat',11,8,{sleep:1}),cMon('bat',22,7,{sleep:1}),cMon('rat',14,15,{sleep:1}),cMon('rat',28,12,{sleep:1}),cMon('bat',28,10,{sleep:1})];
+    kStart(1018,M,p,{tr:[],bank:1,mons,dist:[]},{gates:[{x:16,y:5,g:'A',c:'A'},{x:25,y:11,g:'C',c:'B',bars:1},{x:31,y:11,g:'D',c:'C',bars:1}],plates:[{x:10,y:6,g:'A'}],levers:[lv]});
+    kPushCrates([[10,13]]);
+    G.segg={x:17,y:11};G.sgol=gol;G.semb=[{x:13,y:3},{x:16,y:19,hide:1},{x:29,y:11}];
+    G.kdec.push({k:'chest',x:33,y:11,on:()=>{G.cp.sdone=1;}});
+    sNpcSet([{x:5,y:9,ch:4,nm:'Cinder',col:'#ffb46a',lines:['I have kept this egg warm for a hundred years. Then the goblins came and stole my three ember stones.','Without them, the egg is going cold. Find the stones and bring them to the egg, quickly!','One is up in the north room: push the crate up the west wall onto the plate to open its gate.','One is down south, where the golem sleeps. And one is locked in the east vault. Flint knows the way.'],on:(q,c)=>{c.cin=1;}},
+      {x:18,y:3,ch:1,nm:'Flint',col:'#ffd27a',lines:['You got in! The lever in the wall up here opens the east vault. Slap it!','Watch the bats in the hall. They HATE the warmth.']},
+      {x:11,y:15,ch:0,nm:'Smudge',col:'#9fd8ff',lines:['Is it hatching? Is it hatching yet?','I\'ve been waiting SO long. I\'m going to name it Sparky.']},
+      {x:32,y:9,ch:5,nm:'Old Scale',col:'#e9b0ff',hide:1,lines:['A dragon hatched! I never thought I\'d see the day.','Take the hoard\'s treasure, friend: Cinder\'s scroll of Dragon Breath. You earned it.']}]);},
+  logic(p,c){sNpcTick(p,c);sEmbTick(p,c);
+    if(!c.gA&&G.plates.every(plateOn)){c.gA=1;kOpenGates('A');note(16,5,'The north gate opens!','#4fc3f7');}
+    if(G.sgol&&!G.sgol.alive&&!c.golD){c.golD=1;const e=G.semb[1];e.hide=0;e.x=G.sgol.x;e.y=G.sgol.y;note(e.x,e.y,'It dropped an ember stone!','#ff9a2a');}
+    if(!c.hatch&&(c.emb|0)>=3&&Math.max(Math.abs(p.x-G.segg.x),Math.abs(p.y-G.segg.y))<=1){c.hatch=1;G.segg.hatched=1;kOpenGates('D');
+      G.snpc.push({i:G.snpc.length,x:G.segg.x,y:G.segg.y,ch:0,dragon:1,nm:'Sparky',col:'#ff9a2a',t:0,li:0,near:0,lines:['Squeak! SQUEAK!','*a tiny puff of fire* ...hic!']});CSPK['sn'+(G.snpc.length-1)]=['SPARKY','#ff9a2a'];G.snpc[3].hide=0;
+      evBanner('THE EGG HATCHES!','Say hello to Sparky! The hoard room bars slide open.','#ff9a2a');try{sfx('boom',p.x,p.y,true);}catch(e){}sNpcSay(G.snpc[2],['IT HATCHED! I told you! SPARKY!']);return 0;}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+
+KLV[1023]={name:'The Rusty Forge',wake:5,
+  intro:['23-SECRET: THE RUSTY FORGE','The runes opened a way into an old imp forge, deep under the lava. The smith\'s golems have gone haywire and locked up his apprentice! Talk to the locals and put things right. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Clang... clang... who\'s banging on metal down here?'],['sn0','Over here! Mind the sparks!']],
+  steps:[['THE SMITH','Talk to Anvil.'],['THE CRATE LOCK','Push all three crates onto the three plates to open the forge door.'],['THE GOLEMS','Smash the three forge golems.'],['THE ANVIL','Open the chest by the anvil.']],
+  adv:[(p,c)=>c.anv,(p,c)=>c.gF,(p,c)=>c.gG],
+  b(){const M=kMap(38,21,'i');kRectK(M,1,1,36,19,0);
+    kOpen(M,2,8,7,12);kOpen(M,8,10,9,10);kOpen(M,10,5,18,15);kOpen(M,19,10,19,10);kOpen(M,20,4,30,16);kOpen(M,31,10,31,10);kOpen(M,32,8,35,12);
+    for(const[x,y]of[[11,11],[17,11],[13,13],[15,13]])cSet(M,x,y,2);
+    const p=cImp(3,10,1,0,KK('cave_in',10));
+    const gl=[cMon('gol',24,7,{sleep:1}),cMon('gol',27,10,{sleep:1}),cMon('gol',24,13,{sleep:1})];
+    const mons=gl.concat([cMon('rat',12,6,{sleep:1}),cMon('bat',16,14,{sleep:1})]);
+    kStart(1023,M,p,{tr:[],bank:1,mons,dist:[{x:2,y:12,k:'heal',o:p}]},{gates:[{x:19,y:10,g:'F',c:'A'},{x:31,y:10,g:'G',c:'B',bars:1}],plates:[{x:12,y:6,g:'F'},{x:14,y:6,g:'F'},{x:16,y:6,g:'F'}]});
+    kPushCrates([[12,9],[14,11],[16,9]]);
+    G.sgl=gl;G.kdec.push({k:'cage',x:28,y:5,inside:1});G.kdec.push({k:'chest',x:34,y:10,on:()=>{G.cp.sdone=1;}});
+    sNpcSet([{x:5,y:8,ch:6,nm:'Anvil',col:'#ffb46a',lines:['My golems! Built them to work the bellows, and now they\'ve gone rusty and mad.','They locked my apprentice Rivet in a cage, and sealed the forge door.','The door opens when all three plates hold a crate. Push them straight up!','Smash the golems and I\'ll forge you something special. Use your cave-ins on them!'],on:(q,c)=>{c.anv=1;}},
+      {x:10,y:13,ch:3,nm:'Soot',col:'#9fd8ff',lines:['Psst. A crate only moves when you walk into it from the other side.','Stuck one in a corner? Dig it out and it pops back where it started.']},
+      {x:28,y:6,ch:7,nm:'Rivet',col:'#ffd27a',hide:1,lines:['You smashed them all! Thank you!','Master Anvil left your prize on the anvil. Go on, open the chest!']},
+      {x:33,y:8,ch:2,nm:'Ingot',col:'#e9b0ff',lines:['Hot off the anvil! Spiked Knuckles. Slap hard, little imp.']}]);},
+  logic(p,c){sNpcTick(p,c);const cg=G.kdec.find(d=>d.k=='cage');
+    if(!c.gF&&G.plates.every(plateOn)){c.gF=1;kOpenGates('F');note(19,10,'The forge door opens!','#4fc3f7');cLive('you','Three crates, three plates. In we go!',2.2);}
+    if(c.gF&&!c.wake&&p.x>=20){c.wake=1;for(const m of G.sgl)m.sleep=0;evBanner('THE FORGE GOLEMS AWAKEN!','Smash all three!','#ff5a4a');cLive('sn2','Help! They\'re coming for you!',2.4);}
+    if(!c.gG&&G.sgl.every(m=>!m.alive)){c.gG=1;kOpenGates('G');if(cg)cg.free=1;G.snpc[2].hide=0;evBanner('THE GOLEMS ARE SCRAP!','Rivet is free and the anvil room is open.','#ffd23f');return 0;}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
 const SKIT=KK('pebble_toss',10);
 
 KLV[1003]={name:'The Glow-Worm Grotto',wake:5,
@@ -6471,7 +6570,7 @@ KLV[1003]={name:'The Glow-Worm Grotto',wake:5,
     G.sglow=[];for(let k=0;k<14;k++)G.sglow.push({x:27+Math.random()*4,y:6+Math.random()*6,p:Math.random()*6});
     G.kdec.push({k:'chest',x:30,y:9,on:()=>{G.cp.sdone=1;}});
     sNpcSet([{x:5,y:8,ch:5,nm:'Wick',col:'#ffd27a',lines:['Nobody finds the Grotto by accident. You must have sharp eyes!','The braziers went out last winter, and my glow-worms fled into the dark.','Light all four in the right order and they will come home. Pip remembers the old rhyme.','Oh, and that gate behind me? It opens when something heavy sits on the plate in the little side room.'],on:(q,c)=>{c.wick=1;}},
-      {x:19,y:9,ch:3,nm:'Pip',col:'#9be07a',lines:['The rhyme? Ahem. First the cold of water deep...','...then the moss where beetles sleep...','...then the fire\'s angry red...','...and last the gold where kings are fed!','Blue, green, red, gold. Slap a brazier to light it. Get it wrong and they all go out!']},
+      {x:19,y:9,ch:3,nm:'Pip',col:'#9be07a',lines:['The rhyme? Ahem. First the cold of water deep...','...then the moss where beetles sleep...','...then the fire\'s angry red...','...and last the gold where kings are fed!','Slap a brazier to light it. Get it wrong and they all go out!']},
       {x:29,y:11,ch:6,nm:'Burl',col:'#e9b0ff',lines:['Shhh... listen. They\'re humming. My glow-worms are home!','The chest is yours, friend. Inside is a Stone of Insight: it teaches you one more trick.']}]);},
   logic(p,c){sNpcTick(p,c);
     if(!c.gA&&G.plates&&G.plates.every(plateOn)){c.gA=1;kOpenGates('A');note(13,9,'The gate grinds open!','#4fc3f7');cLive('you','The crate did it! Into the hall.',2.2);return 0;}
@@ -6837,7 +6936,7 @@ function mWander(m,dt,spd){m.wt=(m.wt||0)-dt;const stuck=m.mvd!==undefined&&m.wa
 
 /* ======== § ACCOUNT-BOUND UPGRADES ======== */
 var ACC=null,ACCST='local',ACCLAST='';
-var PERMK=['bomb','range','shield','fat_leg','backspin','lava_boots','iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell','ring_mending','mole_boots'];
+var PERMK=['bomb','range','shield','fat_leg','backspin','lava_boots','iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell','ring_mending','mole_boots','spiked_knuckles'];
 function permObj(){const v=S.inv[0]||{},o={};for(const k of PERMK)o[k]=v[k]||0;return o;}
 function accText(){return ACCST=='bound'?'✔ Saved to your Claude account. Your upgrades follow you on any device.':ACCST=='syncing'?'Connecting to your Claude account...':'Saved on this device only. Open the game signed in to Claude to bind upgrades to your account.';}
 function accShow(){const el=document.getElementById('accnote');if(el)el.textContent=accText();}
