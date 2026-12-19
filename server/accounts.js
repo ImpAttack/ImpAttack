@@ -202,7 +202,7 @@ function setLook(id, m) {
   saveProfile(id, n); return { p: n };
 }
 /* the Equipment tab's slots: one item worn in each, two rings. Points already in more than one (from before the slots) stay until the player swaps. */
-const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['backspin', 'bomb', 'spiked_knuckles'], boots: ['fat_leg', 'lava_boots', 'mole_boots'], rings: ['ring_mending'] };
+const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['spiked_knuckles'], boots: ['lava_boots', 'mole_boots'], rings: ['ring_mending'] };
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
   const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) - spentOf(p);
