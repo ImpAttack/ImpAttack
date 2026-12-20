@@ -2880,12 +2880,34 @@ function drawMons(){const T0=performance.now()/1000;
       g.fillStyle='#ff8a2a';g.fillRect(-6,-2,12,1.5);}},SPW.m[0],SPW.m[1],SPW.m[2],SPW.m[3]);
     g.restore();
     if(m.k=='spi'&&m.web>0&&m.wt){g.strokeStyle='rgba(235,235,255,'+(.3+.5*(1-m.web/.7)).toFixed(2)+')';g.lineWidth=1.5;g.beginPath();g.moveTo(m.rx*T+20,m.ry*T+22);g.lineTo(m.wt.x*T+20,m.wt.y*T+20);g.stroke();}}}
+var KB3=h3d('knightboss',180,.845,.6),KB3S=new WeakMap(),KB3T=null,KB3TN=[null,'#5a5f78','#ffd25a'];/* the 3D Knight boss: the Crimson Knight's sheets, recoloured per frame for the Black and Golden Knights */
+function knight3(b,x,y,lift,sc,al){const Z=KB3,W=Z.walk;if(!W.img)grdLoad(Z);if(!W.ok)return false;
+  let s=KB3S.get(b);if(!s){s={};KB3S.set(b,s);}
+  const rx=b.rx===undefined?b.x:b.rx,ry=b.ry===undefined?b.y:b.ry,dx=rx-(s.lx===undefined?rx:s.lx),dy=ry-(s.ly===undefined?ry:s.ly),d=Math.hypot(dx,dy);s.lx=rx;s.ly=ry;
+  if(d>.0008&&d<2){s.ph=(s.ph||0)+d/Z.st;s.mvT=performance.now();}
+  let fx=b.fx||0,fy=b.fy||0;if(!fx&&!fy)fy=1;let c=W,f;
+  if(!b.alive){c=Z.die;if(!c.ok)return false;f=Math.max(0,Math.min(7,Math.floor((2.5-b.dead)/.6*8)));}/* falls in 0.6 s, then fades with al */
+  else if(b.sw>0&&Z.atk.ok){c=Z.atk;const ph=1-b.sw/.5;f=ph<.6?Math.floor(ph/.6*5.99):Math.min(7,6+Math.floor((ph-.6)/.4*2));}/* wind-up while the red zone shows, then the chop */
+  else{const mv=b.drop<=0&&performance.now()-(s.mvT||0)<160;f=mv?Math.floor((((s.ph%1)+1)%1)*8)%8:8;}
+  const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=Z.D*S/128*sc,fb=.5+(Z.fb-.5)*128/S,tn=KB3TN[b.skin||0],fl=b.fl>0;
+  g.save();g.globalAlpha=al;{const k=Math.max(.3,1-lift/400);ell(x,y+12,12*Z.D/90*k,4.5*Z.D/90*k,'rgba(0,0,0,.45)');}
+  const dx0=x-D/2,dy0=y-lift+12-fb*D;
+  if(tn||fl){if(!KB3T)KB3T={};let GT=KB3T[S];if(!GT){GT=KB3T[S]=document.createElement('canvas');GT.width=GT.height=S;GT.q=GT.getContext('2d');}const q=GT.q;
+    q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);
+    if(tn){q.globalCompositeOperation='multiply';q.fillStyle=tn;q.fillRect(0,0,S,S);q.globalCompositeOperation='destination-in';q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);}
+    if(fl){q.globalCompositeOperation='source-atop';q.globalAlpha=.55;q.fillStyle='#fff';q.fillRect(0,0,S,S);}
+    g.drawImage(GT,0,0,S,S,dx0,dy0,D,D);}
+  else g.drawImage(c.img,f*S,row*S,S,S,dx0,dy0,D,D);
+  g.restore();
+  if(b.alive&&b.drop<=0){g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-22,y+24,44,6);g.fillStyle='#c1272d';g.fillRect(x-21,y+25,42*b.hp/b.max,4);}
+  return true;}
 function drawBoss(){for(const b of G.bosses||[])drawKnight(b);}
 function drawKnight(b){if(!vs(b.x,b.y))return;if(!b.alive&&b.dead<=0)return;if(b.drop>.7)return;
   const K=SKINS[b.skin||0],x=(b.rx===undefined?b.x:b.rx)*T+20,y=(b.ry===undefined?b.y:b.ry)*T+20,t=b.t;let al=1,sc=1,lift=0;
   if(b.drop>0){const k=b.drop/.7;lift=k*k*150;al=1-k*.5;sc=1+k*.45;}
   if(!b.alive)al=Math.max(0,b.dead/2.5);
   if(b.alive&&b.sw>0&&!b.hit){const pu=.25+.15*Math.sin(performance.now()/60);g.fillStyle='rgba(255,50,40,'+pu.toFixed(3)+')';for(const[zx,zy]of bossZone(b))if(G.grid[zy]&&G.grid[zy][zx]!==1&&G.grid[zy][zx]!==4)g.fillRect(zx*T+2,zy*T+2,T-4,T-4);}
+  if(knight3(b,x,y,lift,sc,al))return;/* 3D sheets once loaded; the drawing below is the fallback */
   const an=Math.atan2(b.fy,b.fx),cs=Math.cos(an),sn=Math.sin(an),LX=(-5*cs-5*sn)*.9,LY=(5*sn-5*cs)*.9,mv=b.alive&&b.mv>.12&&b.sw<=0&&b.sc<=0,wk=mv?Math.sin(t*11)*4:0,bob=mv?Math.abs(Math.sin(t*11))*1.2:0;
   let sa=.25,trail=false;if(b.alive&&b.sw>0){const ph=1-b.sw/.5;if(ph<.6)sa=.25+(-1.66-.25)*(ph/.6);else{sa=-1.66+3.32*((ph-.6)/.4);trail=true;}}
   const rg=(cx,cy,r0,r1,st)=>{const q=g.createRadialGradient(cx,cy,r0,cx,cy,r1);st.forEach(([o,c])=>q.addColorStop(o,c));return q;};
