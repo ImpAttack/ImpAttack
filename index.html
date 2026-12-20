@@ -2742,7 +2742,7 @@ function drawNpcBars(){
   for(const m of G.mons||[]){if(!m.alive||!vs(m.x,m.y)||(m.k=='mol'&&m.st!='up'))continue;const big=m.k=='gol';if(big&&G.camp&&G.camp%5==0)continue;/* boss levels: the Golem's bar is at the top of the screen */npcBar(m.rx*T+20,m.ry*T+(big?(G.camp==25?-114:-46):m.k=='mol'?-14:2),m.hp,m.max,big?(G.camp==25?60:38):28,big?'#d0883a':m.k=='mol'?'#c9a26a':'#d9534f');}
   for(const m of G.mimics||[]){if(!m.alive||!vs(m.x,m.y))continue;npcBar(m.rx*T+20,m.ry*T+2,m.hp,m.max,28,'#e3b341');}
 }
-var NPS={spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]},gol:{u:'golem/walk.webp',S:160,D:100,fb:.89,st:1.5,sh:[23,7],ND:24,su:'golem/slam.webp'}};
+var NPS={spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},bee:{u:'beetle/walk.webp',S:128,D:56,fb:.92,st:.35,sh:[11,3.5],nf:1},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]},gol:{u:'golem/walk.webp',S:160,D:100,fb:.89,st:1.5,sh:[23,7],ND:24,su:'golem/slam.webp'}};
 var NPT=null;
 /* sprite animation state lives here, not on the monster object: on a guest the whole monster list is replaced by every network snapshot, which wiped the walk phase and made the golem animate wrongly online */
 var NMS=[];var NMX={a:null,n:-1,m:new Map()};/* monster -> list index, rebuilt only when the list changes (was an indexOf per enemy per frame: O(n^2)) */
@@ -2754,7 +2754,7 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let s
   const d=Math.hypot(dx,dy);
   if(d>.0008&&d<2){st.sfx=dx/d;st.sfy=dy/d;st.dph=(st.dph||0)+d/c.st;st.mvT=performance.now();}
   else if(st.sfx===undefined){st.sfx=m.fx||1;st.sfy=m.fy||0;}
-  if(m.fx<0)g.scale(-1,1);
+  if(m.fx<0&&!c.nf)g.scale(-1,1);/* nf: the sheet already has every facing, no mirroring */
   const moving=performance.now()-(st.mvT||0)<(m.k=='gol'?420:160);/* golems pause briefly on each tile between steps: keep the walk going through it */
   const ND=c.ND||16,row=((Math.round(Math.atan2(st.sfx,st.sfy)/(2*Math.PI)*ND)%ND)+ND)%ND;
   let col=moving?Math.floor(((st.dph%1)+1)%1*c.nw)%c.nw:c.nw;const S=c.S,D=c.D;

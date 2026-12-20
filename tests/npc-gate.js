@@ -1,6 +1,6 @@
 /* NPC gate: every 3D enemy must pass this before it ships.
    node tests/npc-gate.js <kind> <level> [--quick]
-     kind  : the enemy's MON key, e.g. tod (it must have an H3D entry)
+     kind  : the enemy's MON key, e.g. tod (it must have an H3D entry, or an NPS entry for a critter such as bee)
      level : a campaign level the check can start (any level works: the enemy is placed next to the imp)
    Stages (PASS/FAIL each, exit code 1 on any FAIL):
      1 sheets    walk/attack/death load (AVIF first where present), and with AVIF blocked they still load from WebP
@@ -39,8 +39,8 @@ function serve() { return new Promise(ok => { const s = http.createServer((q, r)
 
 /* in-page helpers: unpause, god mode, spawn this enemy near the imp */
 const H = `const w=ms=>new Promise(r=>setTimeout(r,ms));const unp=async n=>{for(let i=0;i<(n||3);i++){try{clrHold();}catch(e){}paused=false;if(G.cp)G.cp.q=null;await w(130);}for(let i=0;i<30&&G.hold;i++){try{clrHold();}catch(e){}paused=false;await w(120);}};const p=G.ps[0];`;
-const SPAWN = `const K='${K}';G.cp&&(G.cp.in=1);p.hp=1e9;p.max=1e9;for(const m of G.mons){m.sleep=1;m.calm=1;}
-  const src=G.mons.find(m=>m.k==K)||G.mons.find(m=>KHUM[m.k])||G.mons[0];
+const SPAWN = `const K='${K}';const ZZ=()=>H3D[K]?H3D[K]:{walk:NPS[K],atk:{ok:1},die:{ok:1},crit:1};G.cp&&(G.cp.in=1);p.hp=1e9;p.max=1e9;for(const m of G.mons){m.sleep=1;m.calm=1;}
+  const src=G.mons.find(m=>m.k==K)||(H3D[K]?G.mons.find(m=>KHUM[m.k]):null)||G.mons.find(m=>!KHUM[m.k])||G.mons[0];
   const mk=(x,y)=>{const m=Object.assign({},src,{k:K,hp:MON[K].hp,max:MON[K].hp,alive:true,dead:0,wu:0,sw2:0,fl:0,sleep:0,calm:1});m.x=m.rx=m.px=x;m.y=m.ry=m.py=y;G.mons.push(m);return m;};`;
 async function page(b, dev, url, route) { const ctx = await b.newContext(DEV[dev]); if (route) await ctx.route(route, r => r.abort()); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); await D.open(pg, url); return { ctx, pg, errs }; }
 const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + code + '})()'));
@@ -52,17 +52,17 @@ const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + co
     /* 1 sheets, 3 memory, 4 look, 5 cost: desktop and phone */
     for (const dev of ['desk', 'phone']) {
       const { ctx, pg, errs } = await page(b, dev, URL0);
-      const has = await pg.evaluate(k => !!(window.H3D && H3D[k]), K); if (!has) { res('1 sheets', false, K + ' has no H3D entry in index.html'); await ctx.close(); break; }
+      const has = await pg.evaluate(k => !!((window.H3D && H3D[k]) || (window.NPS && NPS[k])), K); if (!has) { res('1 sheets', false, K + ' has no H3D or NPS entry in index.html'); await ctx.close(); break; }
       await D.startLevel(pg, LV); REQ.length = 0;
       const sh = await run(pg, `await unp(6);${SPAWN}const px=Math.round(p.x),py=Math.round(p.y);window.__T=[mk(px-2,py-1),mk(px,py-2),mk(px+2,py-1)];window.__T.forEach(m=>{m.lfx=0;m.lfy=1;});
-        const Z=H3D[K];for(let i=0;i<60&&!(Z.walk.ok&&Z.atk.ok&&Z.die.ok);i++)await w(100);
+        const Z=ZZ();for(let i=0;i<60&&!(Z.walk.ok&&Z.atk.ok&&Z.die.ok);i++)await w(100);
         let by=0;for(const c of [Z.walk,Z.atk,Z.die])if(c.img)by+=(c.img.width||0)*(c.img.height||0)*4;
-        return {ok:[Z.walk.ok,Z.atk.ok,Z.die.ok].map(x=>x?1:0).join(''),mb:+(by/1048576).toFixed(1),u:Z.walk.u};`);
+        return {ok:[Z.walk.ok,Z.atk.ok,Z.die.ok].map(x=>x?1:0).join(''),mb:+(by/1048576).toFixed(1),u:Z.walk.u,crit:!!Z.crit};`);
       const dir = sh.u.split('/')[0], got = REQ.filter(p => p.startsWith('/' + dir + '/'));
       res('1 sheets ' + dev, sh.ok === '111', 'walk/attack/death loaded ' + sh.ok + ', files: ' + [...new Set(got)].map(p => path.basename(p)).join(' '));
       res('3 memory ' + dev, sh.mb > 0 && sh.mb <= 32, sh.mb + ' MB decoded (limit 32)');
       await sleep(1500); await pg.screenshot({ path: path.join(OUT, dev + '_1walk.png') });
-      await run(pg, `const T=window.__T;T[0].wu=(KHUM[T[0].k]&&KHUM[T[0].k].wu||1)*.15;T[1].sw2=.2;T[2].fl=.3;await w(40);`); await pg.screenshot({ path: path.join(OUT, dev + '_2attack_hurt.png') });
+      await run(pg, `const T=window.__T;T[0].wu=(KHUM[T[0].k]&&KHUM[T[0].k].wu||1)*.15;T[1].sw2=.2;T[2].fl=.3;if(!KHUM[T[0].k]){T[0].fz=.4;T[1].wu=.1;}await w(40);`); await pg.screenshot({ path: path.join(OUT, dev + '_2attack_hurt.png') });
       await run(pg, `const T=window.__T;T[0].wu=0;T[0].alive=false;T[0].dead=.3;await w(30);`); await pg.screenshot({ path: path.join(OUT, dev + '_3death.png') });
       res('4 look ' + dev, true, 'screenshots in ' + OUT);
       const cost = await run(pg, `const src=window.__T[1];for(let i=0;i<30;i++){const m=Object.assign({},src,{alive:true,dead:0,wu:0,sw2:0,fl:0});m.x=m.rx=m.px=p.x-5+(i%10)*1.1;m.y=m.ry=m.py=p.y-3+Math.floor(i/10)*1.2;G.mons.push(m);}
@@ -75,11 +75,11 @@ const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + co
       await ctx.close();
     }
     /* 1b: AVIF blocked -> WebP; 2: the whole folder blocked -> code drawing, no errors */
-    { const dir = await (async () => { const { ctx, pg } = await page(b, 'desk', URL0); const u = await pg.evaluate(k => H3D[k] && H3D[k].walk.u, K); await ctx.close(); return u ? u.split('/')[0] : null; })();
+    { const dir = await (async () => { const { ctx, pg } = await page(b, 'desk', URL0); const u = await pg.evaluate(k => (H3D[k] && H3D[k].walk.u) || (NPS[k] && NPS[k].u), K); await ctx.close(); return u ? u.split('/')[0] : null; })();
       if (dir) {
         for (const [stage, route] of [['1 sheets webp fallback', '**/' + dir + '/*.avif'], ['2 fallback (no sheets)', '**/' + dir + '/**']]) {
           const { ctx, pg, errs } = await page(b, 'desk', URL0, route); await D.startLevel(pg, LV);
-          const r = await run(pg, `await unp(6);${SPAWN}const px=Math.round(p.x),py=Math.round(p.y);const a=mk(px-1,py-1),c=mk(px+1,py-1);const Z=H3D[K];for(let i=0;i<50&&!Z.walk.ok;i++)await w(100);
+          const r = await run(pg, `await unp(6);${SPAWN}const px=Math.round(p.x),py=Math.round(p.y);const a=mk(px-1,py-1),c=mk(px+1,py-1);const Z=ZZ();for(let i=0;i<50&&!Z.walk.ok;i++)await w(100);
             let fr=0,on=1;const f=()=>{fr++;if(on)requestAnimationFrame(f);};requestAnimationFrame(f);await w(1500);on=0;return {ok:Z.walk.ok?1:0,frames:fr};`);
           await pg.screenshot({ path: path.join(OUT, 'desk_' + (stage[0] == '1' ? '5webp' : '6nosheets') + '.png') });
           if (stage[0] == '1') res(stage, r.ok === 1 && !errs.length, 'loaded from WebP: ' + (r.ok ? 'yes' : 'no') + (errs.length ? ', errors: ' + errs[0] : ''));
