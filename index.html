@@ -2775,7 +2775,7 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let s
    death: 8 x 8 at 192 px; the same pixels per model unit in all three, so only the cell grows). Drawn instead of the code-drawn guard once decoded. */
 /* every converted kingdom enemy: kind -> its folder and size (D = drawn size of a 128 px cell, fb = feet line, st = ground per step cycle) */
 function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
-var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6)},GRDS=H3D.grd,GRDT=null;
+var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6),tod:h3d('toad',86,.86,.6)},GRDS=H3D.grd,GRDT=null;
 function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{dcdB(im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}}
 function grdFree(Z){for(const k of['walk','atk','die']){const c=Z[k];c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
 function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
@@ -2797,11 +2797,20 @@ function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack a
   else if(m.sw2>0&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((1-m.sw2/.3)*3));}
   else{const moving=performance.now()-(st.mvT||0)<160;f=moving?Math.floor((((st.dph%1)+1)%1)*8)%8:8;}
   const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=GRDS.D*S/128,fb=.5+(GRDS.fb-.5)*128/S,x=-D/2+(m.cg=='wind'&&m.alive?Math.sin(performance.now()/25)*GRDS.D/75:0),y=12-fb*D;
-  if(m.alive){if(KCH[m.k])kChLine(m);ell(0,12,12*GRDS.D/90,4.5*GRDS.D/90,'rgba(0,0,0,.4)');}
+  if(m.alive){if(KCH[m.k])kChLine(m);if(!(KHUM[m.k]&&KHUM[m.k].swim&&G.water&&G.water[m.y]&&G.water[m.y][m.x]))ell(0,12,12*GRDS.D/90,4.5*GRDS.D/90,'rgba(0,0,0,.4)');}/* no ground shadow while swimming */
+  const KH=KHUM[m.k],wet3=m.alive&&KH&&KH.swim&&G.water&&G.water[m.y]&&G.water[m.y][m.x],tg=m.alive&&m.sw2>0&&KH&&KH.verb=='Tongue';
+  if(tg&&fy<-.3)tongue3(m,GRDS.D,fx,fy,KH);/* facing away: the tongue goes behind the body */
+  if(wet3){g.save();g.beginPath();g.rect(x-4,y-4,D+8,12-GRDS.D*.13-y+4);g.clip();}/* swimming: legs hidden under the murky water */
   if(fl){if(!GRDT)GRDT={};let GT=GRDT[S];if(!GT){GT=GRDT[S]=document.createElement('canvas');GT.width=GT.height=S;GT.q=GT.getContext('2d');}const q=GT.q;q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(GT,0,0,S,S,x,y,D,D);}
   else g.drawImage(c.img,f*S,row*S,S,S,x,y,D,D);
+  if(wet3){g.restore();const wl=12-GRDS.D*.13,t=performance.now()/400;g.strokeStyle='rgba(200,230,210,.55)';g.lineWidth=1.5;g.beginPath();g.ellipse(0,wl,GRDS.D*.2+Math.sin(t)*1.5,GRDS.D*.06,0,0,7);g.stroke();}
+  if(tg&&fy>=-.3)tongue3(m,GRDS.D,fx,fy,KH);
   if(m.stn>0&&m.alive){g.globalAlpha=1;const tm=performance.now()/1000,hy=12-GRDS.D*.64,r=GRDS.D/10;for(let k=0;k<3;k++){const q=tm*4+k*2.1;g.fillStyle='#ffd23f';g.beginPath();g.arc(Math.cos(q)*r,hy+Math.sin(q)*r*.28,Math.max(1.8,GRDS.D/50),0,7);g.fill();}}/* stunned: stars over the head */
   return true;}
+/* a 3D toad's tongue: lashes out from the mouth along its facing, longest at the start of the strike (2 tiles for reach 2), then snaps back */
+function tongue3(m,DD,fx,fy,KH){const k=Math.min(1,m.sw2/.3),len=k*(KH.reach>=2?T*1.6:T*.8),mx=fx*DD*.08,my=12-DD*.54+fy*DD*.04,ex=mx+fx*len,ey=my+fy*len;
+  g.save();g.globalAlpha=1;g.strokeStyle='#e86a8a';g.lineWidth=Math.max(3,DD/30);g.lineCap='round';g.beginPath();g.moveTo(mx,my);g.lineTo(ex,ey);g.stroke();
+  g.fillStyle='#f08aa4';g.beginPath();g.arc(ex,ey,Math.max(3,DD/28),0,7);g.fill();g.restore();}
 var MOLS={S:160,D:86,fb:.94};
 /* popped-up mole: 3D sprite (mound + mole), 12-frame idle loop; bite row right after an attack. Underground movement keeps the old dirt-mound drawing. */
 function molSpr(m,fl){const c=MOLS;if(!c.img){c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,'mole/up.webp');}
@@ -8605,7 +8614,7 @@ function onmFromGuest(p,m){
   return false;}
 /* ---------- friend: start, receive, send controls ---------- */
 function onmGuestStart(m){
-  const r=m.ros;softCancel();ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.zb={};ONM.zbase={};ONM.inp=null;ONM.endSent=0;ONM.lastS=0;ONM.stall=0;stallBar(0);audio();
+  const r=m.ros;softCancel();ONM.guest=true;ONM.host=false;ONM.active=true;ONM.applied=0;ONM.me=m.me;ONM.kq={};ONM.maxQ=0;ONM.zb={};ONM.zbase={};ONM.inp=null;/* a new match counts its updates from 1 again: not a fault */ONM.endSent=0;ONM.lastS=0;ONM.stall=0;stallBar(0);audio();
   ONM.kbak=KEYS[1];for(let i=1;i<8;i++)KEYS[i]=onFake(i);
   const L=[FLOORPALS,SLABPALS,ASHPALS][r.fs],R0=Math.random;if(L)Math.random=()=>(r.fp+.5)/L.length;try{setFloor(r.fs);}finally{Math.random=R0;}
   W=r.W;H=r.H;lwApply(r.lw);
