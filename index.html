@@ -2775,10 +2775,10 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let s
    death: 8 x 8 at 192 px; the same pixels per model unit in all three, so only the cell grows). Drawn instead of the code-drawn guard once decoded. */
 /* every converted kingdom enemy: kind -> its folder and size (D = drawn size of a 128 px cell, fb = feet line, st = ground per step cycle) */
 function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
-var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6),tod:h3d('toad',86,.86,.6),tsh:h3d('toadshaman',86,.845,.6),tch:Object.assign(h3d('toadchief',110,.86,.6),{mh:.49})},GRDS=H3D.grd,GRDT=null;
+var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6),tod:h3d('toad',86,.86,.6),tsh:h3d('toadshaman',86,.845,.6),tch:Object.assign(h3d('toadchief',110,.86,.6),{mh:.49}),trn:h3d('treant',125,.86,.75)},GRDS=H3D.grd,GRDT=null;
 function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{dcdB(im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}}
 function grdFree(Z){for(const k of['walk','atk','die']){const c=Z[k];c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
-function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
+function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;if(m.k=='trn'&&m.alive&&(m.sleep||m._slz))return false;/* a sleeping treant keeps the plain-tree drawing until it wakes */const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
   const i=monIdx(m);let st=i>=0?NMS[i]:null;if(!st||st.k!=m.k){st={k:m.k};if(i>=0)NMS[i]=st;}
   const rx=m.rx===undefined?m.x:m.rx,ry=m.ry===undefined?m.y:m.ry,dx=rx-(st.slx===undefined?rx:st.slx),dy=ry-(st.sly===undefined?ry:st.sly);st.slx=rx;st.sly=ry;const d=Math.hypot(dx,dy);
   if(d>.0008&&d<2){st.sfx=dx/d;st.sfy=dy/d;st.dph=(st.dph||0)+d/GRDS.st;st.mvT=performance.now();}
@@ -2790,6 +2790,7 @@ function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack a
   else if(m.slam>0&&GRDS.atk.ok&&m.k=='kin'){c=GRDS.atk;f=6;const q=performance.now()/1000*14;fx=Math.sin(q);fy=Math.cos(q);}/* the King's spin: sword out, turning round */
   else if(m.slam>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(7,Math.floor((1-m.slam/.9)*8)));}
   else if(m.cast>0&&GRDS.atk.ok){c=GRDS.atk;f=2;}
+  else if(m.root>0&&GRDS.atk.ok){c=GRDS.atk;f=3;}/* a treant calling up its roots: arms raised */
   else if(m.cg=='wind'&&GRDS.atk.ok){c=GRDS.atk;f=2;}/* winding up a charge (Giant Boar pawing, King): wind-up frame, shaking *//* the King's KNEEL! cast: sword held high *//* the Warden's ground slam: the whole overhead smash */
   else if(m.vol>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(4,Math.floor((1-m.vol/(m.vn>3?.5:.65))*5)));}
   else if(shot&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((performance.now()-st.rt)/100));}
