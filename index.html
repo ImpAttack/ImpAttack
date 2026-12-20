@@ -2776,7 +2776,7 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let s
    death: 8 x 8 at 192 px; the same pixels per model unit in all three, so only the cell grows). Drawn instead of the code-drawn guard once decoded. */
 /* every converted kingdom enemy: kind -> its folder and size (D = drawn size of a 128 px cell, fb = feet line, st = ground per step cycle) */
 function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
-var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6),tod:h3d('toad',86,.86,.6),tsh:h3d('toadshaman',86,.845,.6),tch:Object.assign(h3d('toadchief',110,.86,.6),{mh:.49}),trn:h3d('treant',125,.86,.75),wtc:h3d('witch',115,.83,.6)},GRDS=H3D.grd,GRDT=null;
+var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6),tod:h3d('toad',86,.86,.6),tsh:h3d('toadshaman',86,.845,.6),tch:Object.assign(h3d('toadchief',110,.86,.6),{mh:.49}),trn:h3d('treant',125,.86,.75),wtc:h3d('witch',115,.83,.6),cat:h3d('catapult',150,.80,1)},GRDS=H3D.grd,GRDT=null;
 function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{dcdB(im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}}
 function grdFree(Z){for(const k of['walk','atk','die']){const c=Z[k];c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
 function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;if(m.k=='trn'&&m.alive&&(m.sleep||m._slz))return false;/* a sleeping treant keeps the plain-tree drawing until it wakes */const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
@@ -2790,6 +2790,7 @@ function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack a
   if(!m.alive){c=GRDS.die;if(!c.ok)return false;const dd=Math.max(0,m.dead||0);f=Math.max(0,Math.min(7,Math.floor((.6-dd)/.35*8)));if(dd<.25)g.globalAlpha=dd/.25;else g.globalAlpha=1;}/* falls over in 0.35 s, then fades */
   else if(m.slam>0&&GRDS.atk.ok&&m.k=='kin'){c=GRDS.atk;f=6;const q=performance.now()/1000*14;fx=Math.sin(q);fy=Math.cos(q);}/* the King's spin: sword out, turning round */
   else if(m.slam>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(7,Math.floor((1-m.slam/.9)*8)));}
+  else if(m.k=='cat'&&m.sw>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(7,Math.floor((1-m.sw/.5)*8)));}/* a catapult throwing: the arm whips over, then winds back */
   else if(m.cast>0&&GRDS.atk.ok){c=GRDS.atk;f=2;}
   else if(m.root>0&&GRDS.atk.ok){c=GRDS.atk;f=3;}/* a treant calling up its roots: arms raised */
   else if(m.cg=='wind'&&GRDS.atk.ok){c=GRDS.atk;f=2;}/* winding up a charge (Giant Boar pawing, King): wind-up frame, shaking *//* the King's KNEEL! cast: sword held high *//* the Warden's ground slam: the whole overhead smash */
@@ -6485,6 +6486,7 @@ function kBoulTick(dt){if(!G.kboul||!G.kboul.length)return;
 
 KAI.cat=function(m,tg,td,dt){mSteer(m,dt,0,0,0);m.vx=m.vy=0;if(m.sw>0)m.sw-=dt;
   let best=null,bd=99;for(const p of G.ps)if(p.alive&&!p.ug){const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<bd){bd=d;best=p;}}
+  if(best&&bd<=18){const dx=best.x-m.x,dy=best.y-m.y,l=Math.hypot(dx,dy)||1,k=Math.min(1,dt*1.5);m.lfx=(m.lfx===undefined?dx/l:m.lfx+(dx/l-m.lfx)*k);m.lfy=(m.lfy===undefined?dy/l:m.lfy+(dy/l-m.lfy)*k);}/* slowly swings round to aim at the nearest imp */
   m.ct=(m.ct===undefined?1.5+Math.random()*2:m.ct)-dt;
   if(best&&bd<=18&&bd>=2&&m.ct<=0){m.ct=3.4+Math.random()*1.2;m.sw=.5;(G.kboul=G.kboul||[]).push({sx:m.x,sy:m.y-1,tx:best.x,ty:best.y,t:0,T:1.3});note(m.x,m.y,'THWUMP!','#d9b36a');try{sfx('stone',m.x,m.y,true);}catch(e){}}
   return true;};
