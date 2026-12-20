@@ -203,9 +203,10 @@ function onHost(ws, code) {
   ws.on('close', () => { if (room.host === ws) { room.host = null; closeRoom(room, 'The match engine stopped.'); } });
 }
 function onClient(ws) {
-  ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; }); ws.msgs = 0;
+  ws.isAlive = true; ws.lastPong = ws.lastMsg = Date.now(); ws.on('pong', () => { ws.isAlive = true; ws.lastPong = Date.now(); }); ws.msgs = 0;
   const rl = setInterval(() => { ws.msgs = 0; }, 1000);
   ws.on('message', (d, bin) => {
+    ws.lastMsg = Date.now();
     if (bin) return;
     if (++ws.msgs > 300) return; // simple flood limit
     const txt = d.toString();
@@ -220,7 +221,9 @@ function onClient(ws) {
     }
     toHost(ws.room, ws.cid, 0, txt);
   });
-  ws.on('close', () => {
+  ws.on('close', (code, reason) => {
+    /* why a player in a room went: the close code, and how long since its last heartbeat reply and its last message */
+    if (ws.room) { const n = Date.now(); LOG('room', ws.room.code, 'player', ws.cid, 'connection closed', code, String(reason || '').slice(0, 60), ws.hbDrop ? 'by heartbeat' : '', '| last pong', n - ws.lastPong, 'ms ago, last message', n - ws.lastMsg, 'ms ago'); }
     clearInterval(rl); perIp.set(ws.ip, Math.max(0, (perIp.get(ws.ip) || 1) - 1));
     if (ws.acct && online.get(ws.acct.id) === ws) online.delete(ws.acct.id);
     leaveRoom(ws);
@@ -237,7 +240,12 @@ function lbPay(id, gold, xp, msg) {
 setInterval(() => { try { if (W.tick(lbPay)) { LOG('weekly board reset'); lbDirty = true; } } catch (e) { LOG('weekly error', e.message); } if (lbDirty) { lbDirty = false; lbPush(); } }, 5000).unref();
 try { W.tick(lbPay); } catch (e) { LOG('weekly error', e.message); }
 setInterval(() => { const l = JSON.stringify({ ctl: 'list', rooms: roomList() }); for (const ws of wss.clients) if (ws.watch && !ws.room) send(ws, l); }, 3000).unref();
-setInterval(() => { for (const ws of wss.clients) { if (ws.isHost) continue; if (ws.isAlive === false) { ws.terminate(); continue; } ws.isAlive = false; try { ws.ping(); } catch (e) {} } }, 20000);
+/* heartbeat every 20 s. A player that is still sending (inputs come several times a second in a match) is alive even if its heartbeat reply is late or lost:
+   those players used to be cut off mid-match, which froze their world. Only a connection with no reply and no message for 40 s is dropped. */
+setInterval(() => { const n = Date.now(); for (const ws of wss.clients) { if (ws.isHost) continue;
+  if (ws.isAlive === false) { if (n - ws.lastMsg > 40000) { ws.hbDrop = 1; ws.terminate(); continue; }
+    if (ws.room && !ws.hbNote) { ws.hbNote = 1; LOG('room', ws.room.code, 'player', ws.cid, 'no heartbeat reply for', n - ws.lastPong, 'ms, but still sending: kept'); } }
+  ws.isAlive = false; try { ws.ping(); } catch (e) {} } }, 20000);
 
 server.listen(PORT, () => LOG('Imp Attack server on port', PORT, 'serving', ROOT, 'max rooms', MAX_ROOMS));
 process.on('SIGTERM', () => { for (const r of rooms.values()) closeRoom(r, 'The server is restarting.'); setTimeout(() => process.exit(0), 500); });
