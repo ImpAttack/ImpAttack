@@ -113,7 +113,12 @@ function take(k, limit) { const now = Date.now(); let f = tries.get(k); if (!f |
 setInterval(() => { const now = Date.now(); for (const [k, f] of tries) if (now - f.last > 900e3 && f.until < now) tries.delete(k); }, 60e3).unref();
 const REG_LIMIT = +process.env.REG_LIMIT || 5, IP_TRIES = +process.env.IP_TRIES || 30;
 function signedIn(ws, who, token) {
-  const old = online.get(who.id); if (old && old !== ws) { ctl(old, { ctl: 'err', msg: 'You signed in somewhere else.' }); try { old.close(); } catch (e) {} }
+  const old = online.get(who.id);
+  /* the same account opening in another tab or device used to sign the match window out mid-match (a background tab reconnects on its own,
+     so every match froze a little after it started). While the old connection is in a room, the new one is told so instead */
+  if (old && old !== ws && old.room && old.readyState === 1) { LOG('room', old.room.code, 'player', old.cid, who.name, 'signed in from another window: refused while in the room');
+    ctl(ws, { ctl: 'auth', name: null, err: 'You are in a match in another window. Finish or leave it there first.' }); return; }
+  if (old && old !== ws) { LOG('lobby', who.name, 'signed in somewhere else: the older connection is signed out'); ctl(old, { ctl: 'err', msg: 'You signed in somewhere else.' }); try { old.close(); } catch (e) {} }
   ws.acct = who; online.set(who.id, ws);
   ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id) });
 }

@@ -1495,6 +1495,7 @@ function mkAudio(u){const a=new Audio(aurl(u));if(aurl(u)!==u){let fb=0;a.addEve
 function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const real=AC.destination;FXG=AC.createGain();FXG.connect(real);Object.defineProperty(AC,'destination',{get:()=>FXG});applyVol();}if(AC.state=='suspended')AC.resume();loadSteps();loadCoins();loadHurt();loadDie();loadDigs();loadStones();loadHeart();loadResp();loadWets();loadMush();loadSlap();loadBub();loadCave();loadBomb();loadZap();loadCreep();loadChick();loadWork();loadGas();loadGold();loadLava();loadKnight();loadChest();loadArm();loadCsmp();}catch(e){}return AC;}
 /* start the sound effects loading at the first tap or key press (the sign-in screen), not when a match starts, so decoding never competes with the first frames */
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{audio();}catch(e){}},{once:true,capture:true}));
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{if(typeof SRV!='undefined'&&SRV.away)SRV.away=0;}catch(e){}},{capture:true,passive:true}));/* using a window that another one signed out lets it reconnect */
 const IMPIMG=[];const impImg=i=>IMPIMG[i]||(IMPIMG[i]=Object.assign(new Image(),{src:IMP[i]}));/* per-imp icon image, kept outside the player object so it is never sent over the network or wiped by a snapshot */
 let STEPS=[],COINS=[],HURT=[],DIE=[],DIGS=[],STONES=[];
 let RESP=null;
@@ -8725,7 +8726,7 @@ function srvMsg(m){
   if(m.ctl=='room'){SRV.room=m.code;SRV.id=m.id;SRV.busy=0;SRV.pub=!!m.pub;SRV.solo=!!m.solo;SRV.started=0;SRV.err='';const p=ONL.peers[0];if(p){p.st='open';try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}onlRender();return;}
   if(m.ctl=='left'){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')&&!cwEl.classList.contains('on'))showMenuSoft('');srvToLobby();return;}
   if(m.ctl=='err'){SRV.err=m.msg||'Server error.';SRV.busy=0;
-    if(/signed in somewhere else/.test(SRV.err)){srvClose();ONL.role=null;ONL.peers=[];}
+    if(/signed in somewhere else/.test(SRV.err)){const inM=ONM.active&&ONM.guest&&!resEl.classList.contains('on');SRV.away=1;srvClose();ONL.role=null;ONL.peers=[];if(inM)showMenuSoft('Your account signed in from another window or device, so this match closed here.');SRV.err='You signed in somewhere else.';}
     else if(m.left){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')&&!cwEl.classList.contains('on'))showMenuSoft(SRV.err);srvToLobby();return;}
     onlRender();return;}
   if(m.ctl=='lb'){SRV.lb=m;SRV.lbEnd=Date.now()+(+m.left||0);if(SRV.room&&SRV.pub)onlRender();try{lbRender();}catch(e){}return;}
@@ -9334,7 +9335,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
       }},true);
   setInterval(()=>{try{
     mirror();if(SRV.acct&&!window.__fsTried){window.__fsTried=1;autoFS();}const gated=!SRV.acct&&!ONM.active,_gd=gated?'flex':'none';if(gate.style.display!==_gd){gate.style.display=_gd;try{window.fitMenu&&window.fitMenu();}catch(e){}}
-    if(!SRV.ws&&!SRV.busy&&Date.now()-lastTry>4000){lastTry=Date.now();srvConnect(null);}
+    if(!SRV.ws&&!SRV.busy&&!SRV.away&&Date.now()-lastTry>4000){lastTry=Date.now();srvConnect(null);}/* signed out by another window: wait until the player uses this one again */
     else if(!SRV.ws&&SRV.busy&&Date.now()-lastTry>9000){SRV.busy=0;}
     if(gated){const k=[SRV.ws&&SRV.ws.readyState,SRV.busy,SRV.err].join('|');if(k!=gkey){gkey=k;const u=(document.getElementById('gu')||{}).value,p=(document.getElementById('gp')||{}).value;gate.innerHTML=gateHtml();const a=document.getElementById('gu'),b=document.getElementById('gp');if(a&&u)a.value=u;if(b&&p)b.value=p;}gateFx();}
     const k2=SRV.acct?SRV.acct.name+'|'+(SRV.prof?SRV.prof.w:''):'';if(k2!=bkey){bkey=k2;bar.innerHTML=barHtml();bar.style.display=k2?'flex':'none';try{window.fitMenu&&window.fitMenu();}catch(e){}}
