@@ -1952,9 +1952,9 @@ function bfs(p,goal,maxD,avoid){
   return null;}
 let CB=null;const brk=(p,x,y)=>{const c=G.grid[y][x];return c==2||c==3||c==5||c==6||(c==4&&G.own[y][x]===p.i);};
 const crateNear=(x,y)=>DIRS.some(([dx,dy])=>{const c=G.grid[y+dy][x+dx];return c==2||c==3||c==5||c==6;});
-const foes=p=>G.ps.filter(q=>q.alive&&!q.ug&&q!==p&&!(q.cn>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>2)).concat(G.zw?G.zw.decoy.filter(d=>d.o!==p):[]);
+const foes=p=>G.ps.filter(q=>q.alive&&!q.ug&&q!==p&&!(p.team!==undefined&&q.team===p.team)&&!(q.cn>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>2)).concat(G.zw?G.zw.decoy.filter(d=>d.o!==p):[]);
 const enemyNear=(p,x,y)=>foes(p).some(q=>(q.x==x&&Math.abs(q.y-y)<=2)||(q.y==y&&Math.abs(q.x-x)<=2));
-function move(p,dx,dy){if(p.rev>0){dx=-dx;dy=-dy;}if(p.gl>0&&!p.human&&Math.random()<.5){const d=DIRS[Math.floor(Math.random()*4)];dx=d[0];dy=d[1];}if(!p.human&&p.ph&&p.ph.some(h=>h.x==p.x+dx&&h.y==p.y+dy&&performance.now()-h.t<500)&&!G.bombs.some(b=>b.t<2.2&&Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=5)&&!G.fl.some(f=>f.x==p.x&&f.y==p.y))return;const dg=dx&&dy;if(dg){if(!diagOK(p.x,p.y,dx,dy))return;p.fx=dx;p.fy=dy;p.dv=null;}else{p.fx=dx;p.fy=dy;p.dv=null;}const a=p.x+dx,b=p.y+dy;if(free(a,b)&&!(!p.human&&G.lava&&G.lava[b][a])){const wet=G.water[p.y][p.x]||G.water[b][a];creep(p);if(!p.human){const nw=performance.now();p.ph=(p.ph||[]).filter(h=>nw-h.t<500);p.ph.push({x:p.x,y:p.y,t:nw});}p.x=a;p.y=b;p.mt=performance.now()/1000;p.cd=p.sp*(p.hearts.length?2:1)*(wet?1.667:1)*(p.chk>0?.909:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.human?1:1.25)*(dg?1.414:1)*(p.tar>0?2:1)/(1-purseSlow(p));stepSfx(p,wet);}}
+function move(p,dx,dy){if(p.rev>0){dx=-dx;dy=-dy;}if(p.gl>0&&!p.human&&Math.random()<.5){const d=DIRS[Math.floor(Math.random()*4)];dx=d[0];dy=d[1];}if(!p.human&&p.ph&&p.ph.some(h=>h.x==p.x+dx&&h.y==p.y+dy&&performance.now()-h.t<500)&&!G.bombs.some(b=>b.t<2.2&&Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=5)&&!G.fl.some(f=>f.x==p.x&&f.y==p.y))return;const dg=dx&&dy;if(dg){if(!diagOK(p.x,p.y,dx,dy))return;p.fx=dx;p.fy=dy;p.dv=null;}else{p.fx=dx;p.fy=dy;p.dv=null;}const a=p.x+dx,b=p.y+dy;if(free(a,b)&&!(!p.human&&G.lava&&G.lava[b][a])){const wet=G.water[p.y][p.x]||G.water[b][a];creep(p);if(!p.human){const nw=performance.now();p.ph=(p.ph||[]).filter(h=>nw-h.t<500);p.ph.push({x:p.x,y:p.y,t:nw});}p.x=a;p.y=b;p.mt=performance.now()/1000;p.cd=p.sp*(p.hearts.length?2:1)*(wet?1.667:1)*(qsAt(a,b)?2:1)*(p.chk>0?.909:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.human?1:1.25)*(dg?1.414:1)*(p.tar>0?2:1)/(1-purseSlow(p));stepSfx(p,wet);}}
 /* players dig their own lair walls with Slap, not by walking into them (bots still walk through theirs). Settings has a switch back to walking, for testing. */
 const lwWalk=()=>!!(typeof S!='undefined'&&S.view&&S.view.lwwalk&&!DED);
 {const _hl=hit;hit=function(x,y,d,o,dig){if(dig===1&&o&&o.human&&!o._slapDig&&!lwWalk()&&G.grid[y]&&G.grid[y][x]===4&&G.own&&G.own[y][x]===o.i)return;return _hl.apply(this,arguments);};}
@@ -1986,7 +1986,7 @@ function digStep(p,d){let best=null,bd=1e9;
     if(brk(p,a,b)){chip(p,a,b);return true;}
     if(free(a,b)&&!d.has(a+','+b)){move(p,ox,oy);return true;}}
   return false;}
-function nearestFoe(p){let b=null,bd=1e9;for(const q of G.ps){if(!q.alive||q.ug||q===p||(q.cn>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>2))continue;const k=Math.abs(q.x-p.x)+Math.abs(q.y-p.y);if(k<bd){bd=k;b=q;}}return b;}
+function nearestFoe(p){let b=null,bd=1e9;for(const q of G.ps){if(!q.alive||q.ug||q===p||(p.team!==undefined&&q.team===p.team)||(q.cn>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>2))continue;const k=Math.abs(q.x-p.x)+Math.abs(q.y-p.y);if(k<bd){bd=k;b=q;}}return b;}
 function digTo(p,t,d){const dx=t.x-p.x,dy=t.y-p.y,sx=Math.sign(dx),sy=Math.sign(dy);
   const opts=(Math.abs(dx)>=Math.abs(dy)?[[sx,0],[0,sy]]:[[0,sy],[sx,0]]).filter(o=>o[0]||o[1]);
   for(const[ox,oy]of opts){const a=p.x+ox,b=p.y+oy;if(brk(p,a,b)){chip(p,a,b);return true;}if(free(a,b)&&!d.has(a+','+b)){move(p,ox,oy);return true;}}
@@ -2204,7 +2204,7 @@ function update(dt){
     /* Dragon Breath burn: 1 damage a second while it lasts */
     if(p.burnT>0&&!p.ug){p.burnT-=dt;p.burnAc=(p.burnAc||0)+dt;if(p.burnAc>=1){p.burnAc-=1;p.hp-=1;note(p.x,p.y,'-1 Burn','#ff8a3a');if(p.hp<=0){p.burnT=0;kill(p,p.burnO);continue;}}}
     let f=null;for(const q of G.fl)if(q.x==p.x&&q.y==p.y&&(!f||(q.d||40)>(f.d||40)))f=q;
-    if(f&&f.nv&&lbTry(p))f=null;
+    if(f&&f.nv&&lbTry(p))f=null;if(f&&f.o&&f.o!==p&&f.o.team!==undefined&&f.o.team===p.team)f=null;/* 2v2: your team's fire does not hurt you */
     if(f&&p.inv<=0&&!p.ug&&(!G.water[p.y][p.x]||f.c==='rgba(110,210,80,.6)')){
       if(p.mir>0&&f.nv&&f.o&&f.o!==p&&f.o.alive&&G.ps.includes(f.o)){p.mir=0;p.inv=.8;note(p.x,p.y,'Reflected!','#cfe8ff');sfx('mirror',p.x,p.y,true);nwHurt(f.o,f.d||40,p);}
       else if(p.sh>0){p.sh--;p.inv=1;}
@@ -2290,7 +2290,7 @@ function rpath(q,m,r,w,h){q.beginPath();q.moveTo((m&1?r:0),0);q.lineTo(w-(m&2?r:
 function rtile(kind,sx,sy,m,src,id){const k=kind+'|'+id+'|'+sx+'|'+sy+'|'+m;let c=RT[k];if(c)return c;c=document.createElement('canvas');c.width=c.height=T;const q=c.getContext('2d');rpath(q,m,RTR,T,T);q.clip();q.drawImage(src,sx,sy,T,T,0,0,T,T);return RT[k]=c;}
 function cmask(cell,x,y){const w=(a,b)=>a<0||b<0||a>=W||b>=H||cell(a,b)>=1,N=w(x,y-1),E=w(x+1,y),S=w(x,y+1),Wt=w(x-1,y);return (!N&&!Wt?1:0)|(!N&&!E?2:0)|(!S&&!E?4:0)|(!S&&!Wt?8:0);}
 var WALLK=2.5;/* wall height multiplier: wall faces about as tall as the 3D characters (was 1.75); the faces near your imp go see-through (drawFaces) */
-var FACEH=Math.round(15*WALLK);const FACES={};function faceSprite(k,l,r,v,ts){v=v||0;ts=ts||'';const key=k+l+r+'v'+v+ts;if(FACES[key])return FACES[key];const cs={d:['#8a5d36','#7a4f2d','#5c3a20'],h:['#2f5f24','#285220','#1b3a15'],c:['#7a5230','#6b4728','#4a301a'],s:['#7b8494','#6c7587','#4f5766'],l:['#4b6a86','#3f5c78','#2c4258']}[k],c=document.createElement('canvas');c.width=T;c.height=FACEH+9;const q=c.getContext('2d');
+var FACEH=Math.round(15*WALLK);const FACES={};function faceSprite(k,l,r,v,ts){v=v||0;ts=ts||'';const key=k+l+r+'v'+v+ts;if(FACES[key])return FACES[key];const cs={d:['#8a5d36','#7a4f2d','#5c3a20'],h:['#2f5f24','#285220','#1b3a15'],c:['#7a5230','#6b4728','#4a301a'],s:['#7b8494','#6c7587','#4f5766'],l:['#4b6a86','#3f5c78','#2c4258'],zm:['#8b857a','#77736a','#55524b'],zd:['#c99a58','#b0844a','#7e5c32'],zo:['#3d6e26','#33601f','#224416'],zj:['#24461a','#1e3c16','#14280f']}[k],c=document.createElement('canvas');c.width=T;c.height=FACEH+9;const q=c.getContext('2d');
   q.save();rpath(q,(l?8:0)|(r?4:0),RTR-2,T,FACEH+3);q.clip();
   {let sd=v*911+k.charCodeAt(0)*7+3;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};q.beginPath();q.moveTo(0,0);q.lineTo(T,0);q.lineTo(T,FACEH-1);var JP=[[T,FACEH-1]];for(let xx=T;xx>=0;xx-=5+rn()*5){const yy=FACEH+(rn()<.5?-1:1)*rn()*3;JP.push([xx,yy]);q.lineTo(xx,yy);}q.lineTo(0,FACEH);q.closePath();q.clip();
   var CR=[];for(let i=0;i<2+(v&1);i++){const x0=4+rn()*(T-8);CR.push([x0,1+rn()*3,x0+(rn()-.5)*9,5+rn()*3,x0+(rn()-.5)*12,FACEH]);}}
@@ -2323,7 +2323,7 @@ function drawFaces(x0,x1,y0,y1){
   const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]),VWR=(typeof g0!='undefined'&&g!==g0)?[]:faceViewers();
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const c=cell(x,y);if(c<2||c==5)continue;
     const nF=cell(x,y-1)===0,wF=cell(x-1,y)===0,eF=cell(x+1,y)===0,sF=cell(x,y+1)===0;
-    if(sF){const l=!(cell(x-1,y)>=2&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=2&&cell(x+1,y+1)===0);const fa=faceAlpha(VWR,x,y);if(fa<1)g.globalAlpha=fa;g.drawImage(faceSprite(c==2?(G.kz?(G.kz=='o'?'h':'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:''),x*T,y*T+T);if(fa<1)g.globalAlpha=1;}
+    if(sF){const l=!(cell(x-1,y)>=2&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=2&&cell(x+1,y+1)===0);const fa=faceAlpha(VWR,x,y);if(fa<1)g.globalAlpha=fa;g.drawImage(faceSprite(c==2?(G.kz?(G.kz=='o'?(G.kzt?'z'+G.kzt.charAt(0):'h'):'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:''),x*T,y*T+T);if(fa<1)g.globalAlpha=1;}
     if(c==4){const m=cmask(cell,x,y),R=RTR,X=x*T,Y=y*T,ex=(a,b)=>cell(a,b)!==4;g.strokeStyle=COL[G.own[y][x]]||'#4aa3d8';g.lineWidth=3;g.lineCap='round';g.beginPath();
       if(ex(x,y-1)){g.moveTo(X+(m&1?R:0),Y+1.5);g.lineTo(X+T-(m&2?R:0),Y+1.5);}
       if(ex(x+1,y)){g.moveTo(X+T-1.5,Y+(m&2?R:0));g.lineTo(X+T-1.5,Y+T-(m&4?R:0));}
@@ -2340,9 +2340,9 @@ var drawRaised=drawFaces;
 /* ---- terrain cache: each 8x8 tile chunk is painted once and only repainted when its tiles change ---- */
 var TCACHE={g:null,m:{}},TCH_=8;
 function tileBase(g,x,y,cellF){const fg=G.fogOn&&!G.vis[y][x],c=fg?G.mc[y][x]:G.grid[y][x],hh=fg?G.mh[y][x]:G.hp[y][x];
-    const KZ=G.kz,FT=KZ?(KZ=='o'?(G.kswp?KT2.marsh:G.kwood?KT2.wood:KT.grass):KT.flag):FLOORTEX;if(c!==1){if(KZ&&c===0&&G.kroad)kRoadTile(g,x,y,FT);else g.drawImage(FT,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);if(c===0){if(y>0&&G.grid[y-1][x]>=1)g.drawImage(SHN,x*T,y*T);if(x>0&&G.grid[y][x-1]>=1)g.drawImage(SHW,x*T,y*T);}}
-    if(c==1){if(KZ){const k1=G.k1&&G.k1[y]?G.k1[y][x]:0;const BR=k1==2||(KZ=='i'&&k1!=1&&k1!=3);g.drawImage(k1==1||k1==3?FT:BR?KT.brick:KT.forest,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);if(BR&&KZ=='i'){g.fillStyle='rgba(8,6,12,.42)';g.fillRect(x*T,y*T,T,T);const o=(a,b)=>G.grid[b]&&G.grid[b][a]!==1;g.fillStyle='rgba(190,170,150,.22)';if(o(x,y+1))g.fillRect(x*T,y*T+T-4,T,4);if(o(x,y-1))g.fillRect(x*T,y*T,T,2);if(o(x-1,y))g.fillRect(x*T,y*T,2,T);if(o(x+1,y))g.fillRect(x*T+T-2,y*T,2,T);}}else{g.fillStyle='#050506';g.fillRect(x*T,y*T,T,T);}}
-    if(c==2){const h=Math.max(1,Math.min(3,Math.ceil(hh/40)));{const DX=KZ?(KZ=='o'?(G.kswp?KT2.reed:KT.hedge):KT.crate):DIRTTEX,mk0=cmask(cellF,x,y);if(mk0)g.drawImage(rtile('d',(x%8)*T,(y%8)*T,mk0,DX,KZ?(G.kswp?'sw':KZ):0),x*T,y*T);else g.drawImage(DX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);}if(KZ&&G.kber&&G.kber.has&&G.kber.has(x+','+y))g.drawImage(KT.berry,x*T,y*T);if(h<3)g.drawImage(DMG[h],x*T,y*T);if(!KZ){const v0=(x*7+y*13)&3,st=(a,b)=>{const q=cellF(a,b);return q==3||q==6;};if(x+1<W&&st(x+1,y))g.drawImage(intrusion(0,x%8,y%8,v0),x*T,y*T);if(y+1<H&&st(x,y+1))g.drawImage(intrusion(1,x%8,y%8,v0),x*T,y*T);if(x>0&&st(x-1,y))g.drawImage(intrusion(2,x%8,y%8,v0),x*T,y*T);if(y>0&&st(x,y-1))g.drawImage(intrusion(3,x%8,y%8,v0),x*T,y*T);}
+    const KZ=G.kz,ZT=G.kzt&&window.KT3&&KT3[G.kzt],FT=KZ?(ZT?ZT.g:KZ=='o'?(G.kswp?KT2.marsh:G.kwood?KT2.wood:KT.grass):KT.flag):FLOORTEX;if(c!==1){if(KZ&&c===0&&G.kroad)kRoadTile(g,x,y,FT);else g.drawImage(FT,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);if(c===0){if(y>0&&G.grid[y-1][x]>=1)g.drawImage(SHN,x*T,y*T);if(x>0&&G.grid[y][x-1]>=1)g.drawImage(SHW,x*T,y*T);}}
+    if(c==1){if(KZ){const k1=G.k1&&G.k1[y]?G.k1[y][x]:0;const BR=k1==2||(KZ=='i'&&k1!=1&&k1!=3);g.drawImage(k1==1||k1==3?FT:BR?KT.brick:ZT?ZT.w:KT.forest,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);if(BR&&KZ=='i'){g.fillStyle='rgba(8,6,12,.42)';g.fillRect(x*T,y*T,T,T);const o=(a,b)=>G.grid[b]&&G.grid[b][a]!==1;g.fillStyle='rgba(190,170,150,.22)';if(o(x,y+1))g.fillRect(x*T,y*T+T-4,T,4);if(o(x,y-1))g.fillRect(x*T,y*T,T,2);if(o(x-1,y))g.fillRect(x*T,y*T,2,T);if(o(x+1,y))g.fillRect(x*T+T-2,y*T,2,T);}}else{g.fillStyle='#050506';g.fillRect(x*T,y*T,T,T);}}
+    if(c==2){const h=Math.max(1,Math.min(3,Math.ceil(hh/40)));{const DX=KZ?(ZT?ZT.s:KZ=='o'?(G.kswp?KT2.reed:KT.hedge):KT.crate):DIRTTEX,mk0=cmask(cellF,x,y);if(mk0)g.drawImage(rtile('d',(x%8)*T,(y%8)*T,mk0,DX,KZ?(ZT?'z'+G.kzt:G.kswp?'sw':KZ):0),x*T,y*T);else g.drawImage(DX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);}if(KZ&&G.kber&&G.kber.has&&G.kber.has(x+','+y))g.drawImage(KT.berry,x*T,y*T);if(h<3)g.drawImage(DMG[h],x*T,y*T);if(!KZ){const v0=(x*7+y*13)&3,st=(a,b)=>{const q=cellF(a,b);return q==3||q==6;};if(x+1<W&&st(x+1,y))g.drawImage(intrusion(0,x%8,y%8,v0),x*T,y*T);if(y+1<H&&st(x,y+1))g.drawImage(intrusion(1,x%8,y%8,v0),x*T,y*T);if(x>0&&st(x-1,y))g.drawImage(intrusion(2,x%8,y%8,v0),x*T,y*T);if(y>0&&st(x,y-1))g.drawImage(intrusion(3,x%8,y%8,v0),x*T,y*T);}
       const mk=(y>0&&G.grid[y-1][x]===0?1:0)|(x+1<W&&G.grid[y][x+1]===0?2:0)|(y+1<H&&G.grid[y+1][x]===0?4:0)|(x>0&&G.grid[y][x-1]===0?8:0);if(mk)g.drawImage(OVL[mk][(x*7+y*13)%2],x*T,y*T);}
     else if(c==3||c==6){const h=Math.max(1,Math.min(6,Math.ceil(hh/40)));{const mk0=cmask(cellF,x,y);if(mk0)g.drawImage(rtile('s',(x%8)*T,(y%8)*T,mk0,STONETEX,0),x*T,y*T);else g.drawImage(STONETEX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);}if(c==6)g.drawImage(GOLDV[(x*7+y*13)%2],x*T,y*T);if(h<6)g.drawImage(SDMG[h],x*T,y*T);
       const mk=(y>0&&G.grid[y-1][x]===0?1:0)|(x+1<W&&G.grid[y][x+1]===0?2:0)|(y+1<H&&G.grid[y+1][x]===0?4:0)|(x>0&&G.grid[y][x-1]===0?8:0);if(mk)g.drawImage(OVL[mk][(x*7+y*13+1)%2],x*T,y*T);}
@@ -2678,7 +2678,7 @@ function monPath0(m,tg,maxD){const SW=W+2;if(!MPS.a||MPS.w!==W||MPS.h!==H){MPS.a
 function molHole(m){const d=m.dn;if(!d)return;if(Math.max(Math.abs(m.x-d.x),Math.abs(m.y-d.y))<4)return;if(holeAt(m.x,m.y)||holeAt(d.x,d.y))return;if(G.grid[d.y][d.x]!==0)return;
   G.holes=G.holes.filter(h=>h.mole!==m);G.holes.push({a:{x:d.x,y:d.y},b:{x:m.x,y:m.y},mole:m});note(m.x,m.y,'Burrow hole','#d9b36a');}
 function monKill(m,by,flame){if(!m.alive)return;m.alive=false;m.dead=.6;const r=MON[m.k].rw;
-  if(by&&by.cash!==undefined){note(m.x,m.y,MON[m.k].nm+' down','#cfc6be');xpAdd(by,MON[m.k].xp);}else note(m.x,m.y,MON[m.k].nm+' down','#cfc6be');
+  if(by&&by.cash!==undefined){note(m.x,m.y,(m.nm||MON[m.k].nm)+' down','#cfc6be');xpAdd(by,MON[m.k].xp);}else note(m.x,m.y,(m.nm||MON[m.k].nm)+' down','#cfc6be');
   sfx(m.k=='gol'||m.k=='bee'?'boom':'stone',m.x,m.y,true);if(m.k=='rat')csfx('ratdie',m.x,m.y);
   if(m.k=='bee'&&flame)detonate(m.x,m.y,2,40,2,null,false);
   if(m.k=='gol')for(const[dx,dy]of DIRS8){const a=m.x+dx,b=m.y+dy;if(G.grid[b]&&G.grid[b][a]>=2&&G.grid[b][a]!==4)hit(a,b,60,by,0);}}
@@ -2747,8 +2747,8 @@ var NPT=null;
 /* sprite animation state lives here, not on the monster object: on a guest the whole monster list is replaced by every network snapshot, which wiped the walk phase and made the golem animate wrongly online */
 var NMS=[];var NMX={a:null,n:-1,m:new Map()};/* monster -> list index, rebuilt only when the list changes (was an indexOf per enemy per frame: O(n^2)) */
 function monIdx(m){const a=G.mons;if(!a)return -1;if(NMX.a!==a||NMX.n!==a.length){NMX.a=a;NMX.n=a.length;NMX.m.clear();for(let k=0;k<a.length;k++)NMX.m.set(a[k],k);}const i=NMX.m.get(m);return i===undefined?-1:i;}
-function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let st=_i>=0?NMS[_i]:null;if(!st||st.k!=m.k){st={k:m.k};if(_i>=0)NMS[_i]=st;}
-  if(!c.img){const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{c.nw=Math.round(im.width/((window.SCR||0)[c.u]?SCR[c.u][2]:c.S))-1;dcdB(im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}/* kept decoded; released by sheetTrim when no such critter is in the match */
+function npcSpr(m,fl){const c=(m.tn&&costNPS(m))||NPS[m.k];if(!c)return false;let _i=monIdx(m);let st=_i>=0?NMS[_i]:null;if(!st||st.k!=m.k){st={k:m.k};if(_i>=0)NMS[_i]=st;}
+  if(!c.img){const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{c.nw=Math.round(im.width/((window.SCR||0)[c.u]?SCR[c.u][2]:c.S))-1;dcdB(c.tn?tintCv(im,c.tn):im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}/* kept decoded; released by sheetTrim when no such critter is in the match */
   if(!c.ok)return false;
   /* own tracker (slx/sly): the grid-gliding monsters (golem) already use lx/ly for their cell, which made the sprite think it moved backwards, very fast */const dx=m.rx-(st.slx===undefined?m.rx:st.slx),dy=m.ry-(st.sly===undefined?m.ry:st.sly);st.slx=m.rx;st.sly=m.ry;
   const d=Math.hypot(dx,dy);
@@ -2779,9 +2779,9 @@ var SCR={"toad/walk.webp":[33,11,62,106],"toad/attack.webp":[44,26,72,108],"toad
 function shBlit(q,c,f,r,x,y,D){const S=c.S,k=c.u&&(window.SCR||0)[c.u];if(!k){q.drawImage(c.img,f*S,r*S,S,S,x,y,D,D);return;}const s=D/S;q.drawImage(c.img,f*k[2],r*k[3],k[2],k[3],x+k[0]*s,y+k[1]*s,k[2]*s,k[3]*s);}
 function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
 var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6),tod:h3d('toad',86,.86,.6),tsh:h3d('toadshaman',86,.845,.6),tch:Object.assign(h3d('toadchief',110,.86,.6),{mh:.49}),trn:h3d('treant',125,.86,.75),wtc:h3d('witch',115,.83,.6),cat:h3d('catapult',150,.80,1)},GRDS=H3D.grd,GRDT=null;
-function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{dcdB(im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}}
+function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{dcdB(Z.tn?tintCv(im,Z.tn):im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}}
 function grdFree(Z){for(const k of['walk','atk','die']){const c=Z[k];c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
-function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;if(m.k=='trn'&&m.alive&&(m.sleep||m._slz))return false;/* a sleeping treant keeps the plain-tree drawing until it wakes */const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
+function grdSpr(m,fl){const GRDS=(m.tn&&costH3D(m))||(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;if(m.k=='trn'&&m.alive&&(m.sleep||m._slz))return false;/* a sleeping treant keeps the plain-tree drawing until it wakes */const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
   const i=monIdx(m);let st=i>=0?NMS[i]:null;if(!st||st.k!=m.k){st={k:m.k};if(i>=0)NMS[i]=st;}
   const rx=m.rx===undefined?m.x:m.rx,ry=m.ry===undefined?m.y:m.ry,dx=rx-(st.slx===undefined?rx:st.slx),dy=ry-(st.sly===undefined?ry:st.sly);st.slx=rx;st.sly=ry;const d=Math.hypot(dx,dy);
   if(d>.0008&&d<2){st.sfx=dx/d;st.sfy=dy/d;st.dph=(st.dph||0)+d/GRDS.st;st.mvT=performance.now();}
@@ -2891,7 +2891,7 @@ function knight3(b,x,y,lift,sc,al){const Z=KB3,W=Z.walk;if(!W.img)grdLoad(Z);if(
   if(!b.alive){c=Z.die;if(!c.ok)return false;f=Math.max(0,Math.min(7,Math.floor((2.5-b.dead)/.6*8)));}/* falls in 0.6 s, then fades with al */
   else if(b.sw>0&&Z.atk.ok){c=Z.atk;const ph=1-b.sw/.5;f=ph<.6?Math.floor(ph/.6*5.99):Math.min(7,6+Math.floor((ph-.6)/.4*2));}/* wind-up while the red zone shows, then the chop */
   else{const mv=b.drop<=0&&performance.now()-(s.mvT||0)<160;f=mv?Math.floor((((s.ph%1)+1)%1)*8)%8:8;}
-  const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=Z.D*S/128*sc,fb=.5+(Z.fb-.5)*128/S,tn=KB3TN[b.skin||0],fl=b.fl>0;
+  const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=Z.D*S/128*sc*(b.big||1),fb=.5+(Z.fb-.5)*128/S,tn=KB3TN[b.skin||0],fl=b.fl>0;
   g.save();g.globalAlpha=al;{const k=Math.max(.3,1-lift/400);ell(x,y+12,12*Z.D/90*k,4.5*Z.D/90*k,'rgba(0,0,0,.45)');}
   const dx0=x-D/2,dy0=y-lift+12-fb*D;
   if(tn||fl){if(!KB3T)KB3T={};let GT=KB3T[S];if(!GT){GT=KB3T[S]=document.createElement('canvas');GT.width=GT.height=S;GT.q=GT.getContext('2d');}const q=GT.q;
@@ -2943,7 +2943,7 @@ function drawKnight(b){if(!vs(b.x,b.y))return;if(!b.alive&&b.dead<=0)return;if(b
   g.restore();
   if(b.alive&&b.drop<=0){g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-22,y+24,44,6);g.fillStyle='#c1272d';g.fillRect(x-21,y+25,42*b.hp/b.max,4);}}
 var BOSSBAR_DY=78;
-function drawBossHud(hy){const bs=G.bosses||[];if(!bs.length||G.over)return;
+function drawBossHud(hy){const bs=G.bosses||[];if(!G.over){try{thirstDraw();zTeamHud();zWormBar(hy);}catch(e){}}if(!bs.length||G.over)return;if(G.camp>=51&&G.camp<=75)return;/* the Commander has no health bar: he cannot be beaten */
   const nb=bs.find(b=>b.ban>0);
   if(nb){const a=Math.min(1,nb.ban),sh=bs.some(q=>q.drop>0)?Math.sin(performance.now()/40)*3:0,ttl=bs.length>1?'THE KNIGHTS DESCEND!':'THE KNIGHT DESCENDS!';g.save();g.globalAlpha=a;g.textAlign='center';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#000';
     g.font='bold 34px sans-serif';g.fillStyle='#ffd23f';g.strokeText(ttl,VW/2+sh,VH*.18);g.fillText(ttl,VW/2+sh,VH*.18);
@@ -4173,7 +4173,7 @@ const _updC=update;update=function(dt){
   _updC(dt);
   if(!G||!G.camp){if(cmLast){cmEl.style.display='none';cmLast='';}return;}
   const p=G.ps[0],c=G.cp;if(G.over)return;
-  if(!p.alive){campFail();return;}
+  if(!p.alive){if(G.zteam&&p.rt>0)return;campFail();return;}/* 2v2: you come back twice */
   if(p.x!=c.lx||p.y!=c.ly){c.steps++;c.lx=p.x;c.ly=p.y;}
   const dug=c.d0-G.grid.flat().filter(v=>v==2).length;
   if(G.camp==1&&!c.hw&&[5,6,7,8,9].some(y=>G.grid[y][10]===0)){c.hw=1;setTimedHold('speed','Slow down!','Wading through <b style="display:inline;font-size:1.05rem;color:#7dd3ff">WATER</b> <b style="display:inline;font-size:1.05rem;color:#ff8a6b">DECREASES</b> your <b style="display:inline;font-size:1.05rem;color:#7dffa8">RUN SPEED</b>.',3);return;}
@@ -4383,7 +4383,7 @@ var CLOGIC={
    Levels 11-24 (not 15 or 20) are built by cGenLevel from a recipe in CGEN. Each map comes from a fixed seed, so a level is the same
    every time you play it (treasure you claimed stays where it was). Bosses: 15 the Knight, 20 the Goblin King, 25 the Rock Golem finale. */
 /* signed in (online) the campaign stops at 25; offline and on a test copy The Kingdom's first levels (26-KMAX) are open */
-var KMAX=50;Object.defineProperty(window,'CAMP_MAX',{get(){return KMAX;},configurable:true});/* signed in or not, the campaign goes to KMAX (the server's CAMP_ONLINE_MAX must match) */
+var KMAX=75;Object.defineProperty(window,'CAMP_MAX',{get(){return KMAX;},configurable:true});/* signed in or not, the campaign goes to KMAX (the server's CAMP_ONLINE_MAX must match) */
 function cRng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
 const CKIT={main:'pebble_toss',buff:'flesh_mushroom',n:{pebble_toss:10,flesh_mushroom:3}},CKITB={main:'boulder',buff:'flesh_mushroom',n:{boulder:8,flesh_mushroom:3}};
 const CGEN={
@@ -5134,7 +5134,7 @@ function kAllyNew(x,y){const al=cImp(x,y,0,-1,{});Object.assign(al,{i:1,human:fa
 function kAllySet(nm){if(!nm)return cAllySet();const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n;let an=nm;if(an==me)an=me=='Swoop'?'Diggler':'Swoop';const gi=CHARS.findIndex(q=>q.n==an);if(gi<0)return cAllySet();
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),{Swoop:'#3d7a1c',Diggler:'#8a5a2b',Skrrt:'#4f7a36'}[an]||'#555'];}
 /* K: night (fog + dark), amb (darkness 0-1), gates, levers, plates */
-function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![30,35,40,45,50].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
+function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![30,35,40,45,50,55,60,65,70,75].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
   Object.assign(G,{kz:M.z,k1:M.k1,kroad:M.road,kdec:M.dec,kfire:M.fire,kber:M.ber,fog:(K.night||M.z=='i')?1:0,amb:K.amb!==undefined?K.amb:(K.night?.8:.06),night:!!K.night,torches:[],karw:[],kgate:K.gates||[],klev:K.levers||[]});
   if(K.plates){G.plates=K.plates;G.gates=[];G.pillars=[];}
   for(const q of G.kgate)if(!q.open){G.grid[q.y][q.x]=1;G.hp[q.y][q.x]=0;G.mc[q.y][q.x]=1;}
@@ -5323,13 +5323,13 @@ var KDEC={
       g.strokeStyle='#6d757e';g.lineWidth=4;g.beginPath();g.moveTo(X,Y-12);g.lineTo(X+T,Y-12);g.moveTo(X,Y+T-4);g.lineTo(X+T,Y+T-4);g.stroke();}g.restore();},
   chest(d){if(d.taken)return;const X=d.x*T,Y=d.y*T,t=performance.now()/1000;ell(X+20,Y+33,14,5,'rgba(0,0,0,.4)');g.fillStyle='#6b4224';g.fillRect(X+6,Y+14,28,18);g.fillStyle='#8a5a30';g.beginPath();g.moveTo(X+6,Y+16);g.quadraticCurveTo(X+20,Y+4,X+34,Y+16);g.closePath();g.fill();
     g.fillStyle='#d4a017';g.fillRect(X+6,Y+17,28,3);g.fillRect(X+18,Y+15,4,8);g.fillStyle='#ffd23f';const b=Math.sin(t*4)*3;g.beginPath();g.moveTo(X+20,Y+2+b);g.lineTo(X+13,Y-7+b);g.lineTo(X+27,Y-7+b);g.closePath();g.fill();}};
-function kDecor(x0,x1,y0,y1){const tm=performance.now()/1000,ins=(x,y,w,h)=>x+w>=x0-1&&x<=x1&&y+h>=y0-1&&y<=y1+2;
+function kDecor(x0,x1,y0,y1){const tm=performance.now()/1000,ins=(x,y,w,h)=>x+w>=x0-1&&x<=x1&&y+h>=y0-1&&y<=y1+2;if(G.qs)qsDraw(x0,x1,y0,y1);if(G.wells||G.skins)wellsDraw(x0,x1,y0,y1);if(G.zrock)zRockDraw();
   if(G.k1)for(let y=Math.max(0,y0-1);y<Math.min(H,y1+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(W,x1+1);x++){if(G.k1[y][x]!==1||G.grid[y][x]!==1)continue;
     const X=x*T,Y=y*T,f=(a,b)=>G.k1[b]&&G.k1[b][a]===1&&G.grid[b][a]===1,hz=f(x-1,y)||f(x+1,y)||!(f(x,y-1)||f(x,y+1));
     g.fillStyle='rgba(0,0,0,.22)';g.fillRect(X,Y+T-7,T,5);g.fillStyle='#6b4a2a';
     if(hz){g.fillRect(X,Y+12,T,5);g.fillRect(X,Y+24,T,5);g.fillStyle='#8a6238';g.fillRect(X+2,Y+4,7,T-6);g.fillRect(X+T-9,Y+4,7,T-6);}
     else{g.fillRect(X+12,Y,5,T);g.fillRect(X+24,Y,5,T);g.fillStyle='#8a6238';g.fillRect(X+9,Y+3,22,7);g.fillRect(X+9,Y+T-11,22,7);}}
-  if(G.kz=='o')for(let y=Math.max(1,y0-1);y<Math.min(H-1,y1+2);y++)for(let x=Math.max(1,x0-1);x<Math.min(W-1,x1+1);x++){if(G.grid[y][x]!==1||(G.k1&&G.k1[y][x])||G.kgate.some(q=>q.x==x&&q.y==y))continue;const hs=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;if(hs%3)continue;kTree(x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);}
+  if(G.kz=='o')for(let y=Math.max(1,y0-1);y<Math.min(H-1,y1+2);y++)for(let x=Math.max(1,x0-1);x<Math.min(W-1,x1+1);x++){if(G.grid[y][x]!==1||(G.k1&&G.k1[y][x])||G.kgate.some(q=>q.x==x&&q.y==y))continue;const hs=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;if(hs%3)continue;if(G.kzt)kProp(G.kzt,x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);else kTree(x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);}
   for(const q of G.kgate){if(!ins(q.x,q.y,1,1))continue;const X=q.x*T,Y=q.y*T,col=C16[q.c||q.g]||'#cfd3da';
     if(q.open){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(X+2,Y+1,T-4,5);continue;}
     if(G.kz=='o'&&!q.bars){g.fillStyle='#7a5530';g.fillRect(X+1,Y+2,T-2,T-6);g.fillStyle='#5a3b22';for(let k=0;k<4;k++)g.fillRect(X+3+k*9.5,Y+2,2,T-6);g.fillStyle='#3a3f48';g.fillRect(X+1,Y+9,T-2,4);g.fillRect(X+1,Y+T-15,T-2,4);}
@@ -5352,7 +5352,7 @@ function kTick(dt){const p=G.ps[0];kArrows(dt);
 KDEC.crate=function(d){if(d.gone||!vs(d.x,d.y))return;const X=d.x*T,Y=d.y*T;g.save();g.fillStyle='#8a5a30';g.fillRect(X+3,Y+3,T-6,T-6);g.strokeStyle='#4a2c14';g.lineWidth=2.5;g.strokeRect(X+4,Y+4,T-8,T-8);g.strokeStyle='#5e3a1c';g.lineWidth=3;g.beginPath();g.moveTo(X+6,Y+6);g.lineTo(X+T-6,Y+T-6);g.moveTo(X+T-6,Y+6);g.lineTo(X+6,Y+T-6);g.stroke();g.fillStyle='rgba(255,220,160,.18)';g.fillRect(X+4,Y+4,T-8,4);g.restore();};
 /* a dropped key: gold, bobbing, with a glow */
 KDEC.key=function(d){if(d.taken)return;const X=d.x*T+20,Y=d.y*T+20+Math.sin(performance.now()/300)*2.5;g.save();g.shadowColor='#ffd23f';g.shadowBlur=12;g.strokeStyle='#ffd23f';g.fillStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc(X-6,Y,5,0,7);g.stroke();g.fillRect(X-1,Y-1.5,13,3);g.fillRect(X+7,Y,2.5,5);g.fillRect(X+10.5,Y,2.5,4);g.restore();};
-{const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.kz&&!G.over&&!(G.camp&&G.hold)){try{kTick(dt);}catch(e){console.error(e);}}return r;};}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.kz&&!G.over&&!(G.camp&&G.hold)){try{kTick(dt);}catch(e){console.error(e);}try{qsTick(dt);thirstTick(dt);zTeamTick();zRockTick(dt);}catch(e){console.error(e);}}return r;};}
 
 /* ---- speakers, first sightings, the ally's chatter ---- */
 Object.assign(CSPK,{sheriff:['THE SHERIFF','#7a4a20'],skrrt:['SKRRT','#4f7a36'],warden:['THE WARDEN','#4a4f5a'],captain:['KING\'S CAPTAIN','#9b2226']});
@@ -5378,7 +5378,7 @@ function kLogic(p,c){const L=KLV[G.camp];cWake(p,L.wake||6);
   if(!c.h0){c.h0=1;setTimedHold('',L.intro[0],L.intro[1]);return 1;}
   if(G.ps[1]&&G.ps[1].cally&&!G.ps[1].cpass&&allyTick(p,c))return 1;
   S.kseen=S.kseen||{};
-  for(const m of G.mons)if(KMT[m.k]&&!S.kseen[m.k]&&m.alive&&!m.sleep&&!m.calm&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=7){S.kseen[m.k]=1;try{save();}catch(e){}setTimedHold('',KMT[m.k][0],KMT[m.k][1]);return 1;}
+  for(const m of G.mons)if(KMT[m.k]&&!m.tn&&!S.kseen[m.k]&&m.alive&&!m.sleep&&!m.calm&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=7){S.kseen[m.k]=1;try{save();}catch(e){}setTimedHold('',KMT[m.k][0],KMT[m.k][1]);return 1;}
   if(L.logic&&L.logic(p,c))return 1;
   kChat(p,c);}
 function kBuild(lv){KLV[lv].b();}
@@ -6348,7 +6348,7 @@ function cBossBars(hy){if(!G||G.over||!G.camp||G.camp%5)return;const L=[];
   for(const m of G.mons||[])if(m.alive&&m.max>0&&((KHUM[m.k]&&KHUM[m.k].boss)||m.k=='gol'))L.push(m);if(!L.length)return;
   const w=Math.min(300,VW-24,VW*.48),x0=(VW-w)/2;let y0=hy+BOSSBAR_DY+22*(G.bosses||[]).filter(b=>b.alive).length;
   for(const m of L){const f=Math.max(0,Math.min(1,m.hp/m.max));g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x0-2,y0-2,w+4,20);g.fillStyle='#2a1519';g.fillRect(x0,y0,w,16);g.fillStyle='#c1272d';g.fillRect(x0,y0,w*f,16);g.strokeStyle='#d0883a';g.lineWidth=2;g.strokeRect(x0,y0,w,16);
-    g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText(((MON[m.k]||{}).nm||'Boss').toUpperCase()+'  '+Math.ceil(Math.max(0,m.hp))+' / '+m.max,VW/2,y0+12);y0+=22;}}
+    g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText((m.nm||(MON[m.k]||{}).nm||'Boss').toUpperCase()+'  '+Math.ceil(Math.max(0,m.hp))+' / '+m.max,VW/2,y0+12);y0+=22;}}
 {const _bh=drawBossHud;drawBossHud=function(hy){const r=_bh.apply(this,arguments);try{cBossBars(hy);}catch(e){}return r;};}
 /* ======== § CAMPAIGN LOADOUTS (2026-12-15): from level 5 on (the Armoury is unlocked by clearing level 4), a level that does not need its own weapon
    starts you with the loadout picked on the campaign map (Loadout 1 unless you pick another), and an Armoury waits beside you to switch.
@@ -6726,6 +6726,462 @@ Object.assign(KLV,{
       c.q=[['king','My... crown...'],['ally','He dropped his CROWN! Can I keep it? Can I? CAN I?'],['you','Keep it, King Skrrt. We beat the whole Kingdom!'],['ally','King Skrrt... I like the sound of that.'],
         ['tip',['THE KING IS DEFEATED!','You beat The Kingdom!'+(u.length?' You unlocked '+u.join(' and ')+'!':'')+' Take the way out, top right.']]];return cScript(c);}}}});
 for(let lv=46;lv<=50;lv++){const L=KLV[lv];CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=L.name;}
+/* ======== § THE DESERT 51-75: mountains, dunes, oasis, jungle ruins. G.kzt picks the zone look on top of the Kingdom engine (kz 'o') ======== */
+/* ground (g), soft tile (s) and wall (w) textures for each look */
+var KT3=(function(){let s=20261220;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+  const mk=f=>{const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');f(x);return c;};
+  const W9=(px,py,r,fn)=>{for(const ox of[0,320,-320])for(const oy of[0,320,-320]){const a=px+ox,b=py+oy;if(a<-r||b<-r||a>320+r||b>320+r)continue;fn(a,b);}};
+  const blob=(x,n,r0,r1,cols,sq)=>{for(let k=0;k<n;k++){const px=R()*320,py=R()*320,r=r0+R()*(r1-r0),rt=R()*3,c=cols[Math.floor(R()*cols.length)];W9(px,py,r,(a,b)=>{x.fillStyle=c;x.beginPath();x.ellipse(a,b,r,r*(sq||.7),rt,0,7);x.fill();});}};
+  const dots=(x,n,cols,r0,r1)=>{for(let k=0;k<n;k++){const px=R()*320,py=R()*320,r=r0+R()*(r1-r0),c=cols[Math.floor(R()*cols.length)];W9(px,py,r,(a,b)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill();});}};
+  const blades=(x,n,cols,h0,h1,lw)=>{for(let k=0;k<n;k++){const px=R()*320,py=R()*320,h=h0+R()*(h1-h0),c=cols[Math.floor(R()*cols.length)],dx=(R()-.5)*4;W9(px,py,18,(a,b)=>{x.strokeStyle=c;x.lineWidth=lw||1.2;x.beginPath();x.moveTo(a,b);x.lineTo(a+dx,b-h);x.stroke();});}};
+  const ripples=(x,n,col,lw)=>{x.strokeStyle=col;x.lineWidth=lw||1.4;for(let k=0;k<n;k++){const px=R()*320,py=R()*320,w=14+R()*26,c=3+R()*3;W9(px,py,w+4,(a,b)=>{x.beginPath();x.moveTo(a-w,b);x.quadraticCurveTo(a,b-c,a+w,b);x.stroke();});}};
+  const stones=(x,n,cols,r0,r1)=>{for(let k=0;k<n;k++){const px=R()*320,py=R()*320,r=r0+R()*(r1-r0),c=cols[Math.floor(R()*cols.length)],rt=R()*3;W9(px,py,r+2,(a,b)=>{x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(a+1,b+1.5,r,r*.7,rt,0,7);x.fill();x.fillStyle=c;x.beginPath();x.ellipse(a,b,r,r*.7,rt,0,7);x.fill();x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.ellipse(a-r*.3,b-r*.25,r*.4,r*.25,rt,0,7);x.fill();});}};
+  const mtn={g:mk(x=>{x.fillStyle='#6f6a60';x.fillRect(0,0,320,320);blob(x,70,10,40,['rgba(40,36,30,.25)','rgba(150,145,135,.16)','rgba(90,80,60,.2)']);stones(x,70,['#7a756b','#625e56'],1,2.2);dots(x,500,['rgba(40,36,30,.25)','rgba(160,155,145,.2)'],.5,1.1);
+      blob(x,9,10,26,['rgba(235,240,248,.75)'],.55);blades(x,260,['#6b6a3a','#7d7a45'],2,5);}),
+    s:mk(x=>{x.fillStyle='#9c9384';x.fillRect(0,0,320,320);stones(x,700,['#b8ae9c','#8a8272','#cfc6b4','#7a7262'],3,7.5);dots(x,300,['rgba(40,36,30,.35)'],.6,1.4);}),
+    w:mk(x=>{x.fillStyle='#45413c';x.fillRect(0,0,320,320);blob(x,60,16,46,['rgba(20,18,16,.35)','rgba(110,104,96,.22)']);x.strokeStyle='rgba(15,14,12,.5)';x.lineWidth=1.5;for(let k=0;k<70;k++){const px=R()*320,py=R()*320;W9(px,py,30,(a,b)=>{x.beginPath();x.moveTo(a,b);x.lineTo(a+(R()-.5)*30,b+8+R()*18);x.stroke();});}blob(x,14,8,20,['rgba(230,236,244,.6)'],.45);})},
+  des={g:mk(x=>{x.fillStyle='#d9b97c';x.fillRect(0,0,320,320);blob(x,60,16,50,['rgba(200,160,95,.3)','rgba(240,215,160,.28)']);ripples(x,160,'rgba(170,128,70,.35)');dots(x,400,['rgba(150,110,60,.4)','rgba(255,240,200,.5)'],.5,1.2);}),
+    s:mk(x=>{x.fillStyle='#c99a58';x.fillRect(0,0,320,320);blob(x,40,20,60,['rgba(230,190,120,.35)','rgba(160,110,55,.3)']);ripples(x,260,'rgba(130,90,45,.45)',1.8);ripples(x,140,'rgba(250,225,170,.45)',1.2);}),
+    w:mk(x=>{x.fillStyle='#a8743e';x.fillRect(0,0,320,320);for(let y=0;y<320;y+=10){x.fillStyle=y%20?'rgba(120,70,30,.25)':'rgba(220,160,100,.2)';x.fillRect(0,y,320,4+R()*4);}blob(x,40,10,30,['rgba(70,40,20,.2)','rgba(230,180,120,.18)']);})},
+  oas={g:mk(x=>{x.fillStyle='#5f8f3c';x.fillRect(0,0,320,320);blob(x,26,16,44,['rgba(214,186,128,.55)','rgba(40,80,20,.3)']);blades(x,1800,['#4a7a2a','#78a848','#3a6a22','#8ab858'],3,7);}),
+    s:mk(x=>{x.fillStyle='#3d6e26';x.fillRect(0,0,320,320);for(let k=0;k<230;k++){const px=R()*320,py=R()*320,a0=R()*7,c=['#5c9a34','#4a8a2a','#78b048','#2e5a1c'][k%4];W9(px,py,22,(a,b)=>{x.strokeStyle=c;x.lineWidth=2.4;x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+Math.cos(a0)*10,b+Math.sin(a0)*10-6,a+Math.cos(a0)*18,b+Math.sin(a0)*18);x.stroke();});}}),
+    w:null},
+  jun={g:mk(x=>{x.fillStyle='#34421f';x.fillRect(0,0,320,320);blob(x,80,10,34,['rgba(20,30,10,.35)','rgba(80,60,30,.3)','rgba(90,120,40,.2)']);for(let k=0;k<260;k++){const px=R()*320,py=R()*320,c=['#5a7a2a','#7a5a2a','#4a6a22','#8a7a3a'][k%4],rt=R()*3;W9(px,py,6,(a,b)=>{x.fillStyle=c;x.beginPath();x.ellipse(a,b,4,1.8,rt,0,7);x.fill();});}}),
+    s:mk(x=>{x.fillStyle='#24461a';x.fillRect(0,0,320,320);blob(x,90,6,18,['#2f5a20','#1a3612','#3c6a26','#4c7a2a'],.8);x.lineWidth=2;for(let k=0;k<90;k++){const px=R()*320,py=R()*320;W9(px,py,40,(a,b)=>{x.strokeStyle=k%2?'#5a4a22':'#3a5a1e';x.beginPath();x.moveTo(a,b);x.bezierCurveTo(a+12,b+10,a-10,b+20,a+4,b+34);x.stroke();});}}),
+    w:mk(x=>{x.fillStyle='#1d3214';x.fillRect(0,0,320,320);blob(x,120,8,24,['#24401a','#162a10','#2e4e1e'],.85);})};
+  oas.w=jun.w;
+  return{mtn,des,oas,jun};})();
+/* the wall props drawn over outdoor walls (instead of the Kingdom's trees) */
+function kProp(z,x,y,sc,hs){g.save();g.translate(x,y);g.scale(sc,sc);
+  if(z=='des'){if(hs%2){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,12,10,4,0,0,7);g.fill();g.fillStyle='#4c8a3a';g.fillRect(-4,-18,8,30);g.fillRect(-13,-8,5,10);g.fillRect(-13,-3,10,4);g.fillRect(8,-12,5,10);g.fillRect(4,-4,9,4);g.fillStyle='#6aaa4a';g.fillRect(-2,-18,2,30);g.fillStyle='#e0d080';for(let k=-14;k<10;k+=6)g.fillRect(3,k,1.5,1.5);}
+    else{g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,10,14,5,0,0,7);g.fill();g.fillStyle='#9a6a3a';g.beginPath();g.ellipse(0,2,13,10,0,0,7);g.fill();g.fillStyle='#c08a50';g.beginPath();g.ellipse(-3,-1,8,5,0,0,7);g.fill();}}
+  else if(z=='mtn'){if(hs%2){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(2,12,11,4,0,0,7);g.fill();g.fillStyle='#4a3420';g.fillRect(-2,4,4,8);g.fillStyle='#24452c';for(const[w,yy]of[[13,6],[10,-3],[7,-11]]){g.beginPath();g.moveTo(-w,yy);g.lineTo(0,yy-12);g.lineTo(w,yy);g.fill();}g.fillStyle='rgba(240,245,250,.85)';g.beginPath();g.moveTo(-4,-17);g.lineTo(0,-23);g.lineTo(4,-17);g.fill();}
+    else{g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(2,10,15,5,0,0,7);g.fill();g.fillStyle='#6c675e';g.beginPath();g.moveTo(-14,8);g.lineTo(-9,-8);g.lineTo(4,-12);g.lineTo(14,2);g.lineTo(10,9);g.fill();g.fillStyle='#8e887c';g.beginPath();g.moveTo(-9,-8);g.lineTo(4,-12);g.lineTo(2,-2);g.lineTo(-8,0);g.fill();g.fillStyle='rgba(240,245,250,.8)';g.beginPath();g.ellipse(-1,-9,5,2,0,0,7);g.fill();}}
+  else if(z=='oas'){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(6,12,12,4,0,0,7);g.fill();g.strokeStyle='#8a6a3a';g.lineWidth=4;g.beginPath();g.moveTo(0,12);g.quadraticCurveTo(-4,-4,3,-20);g.stroke();g.strokeStyle='#6a4a2a';g.lineWidth=1;for(let k=0;k<6;k++){g.beginPath();g.moveTo(-3+k*.5,8-k*5);g.lineTo(2+k*.5,8-k*5);g.stroke();}
+    g.fillStyle='#3e8a2e';for(let k=0;k<6;k++){const a=k/6*Math.PI*2+hs;g.beginPath();g.moveTo(3,-20);g.quadraticCurveTo(3+Math.cos(a)*10,-24+Math.sin(a)*5,3+Math.cos(a)*17,-18+Math.sin(a)*7+4);g.quadraticCurveTo(3+Math.cos(a)*8,-20+Math.sin(a)*3,3,-19);g.fill();}g.fillStyle='#7a4a1a';g.beginPath();g.arc(2,-18,2,0,7);g.arc(5,-17,2,0,7);g.fill();}
+  else{g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(3,12,14,5,0,0,7);g.fill();g.fillStyle='#4a3520';g.fillRect(-3,0,6,12);g.fillStyle='#1f4a1a';g.beginPath();g.arc(-6,-6,9,0,7);g.arc(6,-7,9,0,7);g.arc(0,-14,10,0,7);g.fill();g.fillStyle='#2e6a24';g.beginPath();g.arc(-3,-12,5,0,7);g.arc(5,-10,4,0,7);g.fill();
+    g.strokeStyle='#3a6a20';g.lineWidth=1.3;g.beginPath();g.moveTo(-10,-4);g.quadraticCurveTo(-12,6,-9,12);g.moveTo(9,-4);g.quadraticCurveTo(11,4,8,10);g.stroke();}
+  g.restore();}
+/* costumes: a stand-in look for an old enemy (tint, size, name). It keeps the old enemy's moves. They become their own 3D models later */
+var TNT={egl:{nm:'Mountain Eagle',c:'#c8a070',sc:1.1},scp:{nm:'Scorpion',c:'#e8b860',sc:1.05},vlt:{nm:'Vulture',c:'#8a7060',sc:1.15},dbn:{nm:'Desert Raider',c:'#f0d098'},snk:{nm:'Sand Snake',c:'#d8c070'},
+  crc:{nm:'Crocodile',c:'#7a9a6a',sc:1.12},oth:{nm:'Oasis Thief',c:'#9aa8e8'},cnb:{nm:'Cannibal',c:'#a8704c',sc:.78},cbp:{nm:'Blowpipe Cannibal',c:'#a8704c',sc:.78},jag:{nm:'Jaguar',c:'#f0c050',sc:1.05},
+  vin:{nm:'Strangler Vine',c:'#8ab070'},idl:{nm:'The Golden Idol',c:'#ffd040',sc:1.6},exe:{nm:'The Executioner',c:'#b05a5a',sc:1.2},sol:{nm:'Black Guard',c:'#6a6e7a'},mrk:{nm:'Mountain Archer',c:'#a8b0a0'},
+  cpr:{nm:'Cannibal Priest',c:'#d09060',sc:.9},rio:{nm:'Rioter',c:'#c8a888'}};
+function tnOpts(tn,o){const t=TNT[tn];return Object.assign({tn,nm:t.nm},o||{});}
+function tintCv(im,col){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,0,0);q.globalCompositeOperation='multiply';q.fillStyle=col;q.fillRect(0,0,c.width,c.height);q.globalCompositeOperation='destination-in';q.drawImage(im,0,0);return c;}
+function costH3D(m){const t=TNT[m.tn],b=H3D[m.k];if(!t||!b)return null;const key=m.k+'.'+m.tn;let z=H3D[key];if(z)return z;
+  const cl=c=>({u:c.u,S:c.S,ND:c.ND});z=H3D[key]=Object.assign({},b,{walk:cl(b.walk),atk:cl(b.atk),die:cl(b.die),D:b.D*(t.sc||1),tn:t.c});return z;}
+function costNPS(m){const t=TNT[m.tn],b=NPS[m.k];if(!t||!b)return null;const key=m.k+'.'+m.tn;let z=NPS[key];if(z)return z;
+  z=NPS[key]=Object.assign({},b,{img:null,ok:0,simg:null,sok:0,gen:0,D:b.D*(t.sc||1),tn:t.c});return z;}
+/* quicksand (G.qs): you sink (slow, then hurt) while you stand in it; creatures know the safe paths */
+function qsAt(x,y){return !!(G.qs&&G.qs[y]&&G.qs[y][x]);}
+function qsTick(dt){if(!G.qs)return;for(const p of G.ps){if(!p.alive||p.ug)continue;if(qsAt(p.x,p.y)){p.qsT=(p.qsT||0)+dt;if(p.qsT>1.2){p.qsH=(p.qsH||0)+dt;if(p.qsH>=.5){p.qsH=0;p.hp-=6;if(p.human)note(p.x,p.y,'Sinking!','#e0b060');if(p.hp<=0)kill(p,null);}}}else{p.qsT=0;p.qsH=0;}}}
+function qsDraw(x0,x1,y0,y1){if(!G.qs)return;const tm=performance.now()/1000;for(let y=Math.max(0,y0);y<Math.min(H,y1+1);y++)for(let x=Math.max(0,x0);x<Math.min(W,x1+1);x++){if(!G.qs[y][x]||G.grid[y][x]!==0)continue;const X=x*T+20,Y=y*T+20;
+  g.fillStyle='rgba(120,82,40,.55)';g.fillRect(x*T,y*T,T,T);g.strokeStyle='rgba(70,45,20,.6)';g.lineWidth=1.6;for(let k=0;k<3;k++){const r=4+((tm*6+k*6+x*3+y*5)%16);g.globalAlpha=1-r/20;g.beginPath();g.ellipse(X,Y,r,r*.55,0,0,7);g.stroke();}g.globalAlpha=1;}}
+/* thirst (G.thirst): the water meter drains in the open desert; drink at wells, oasis water and water skins. Empty = losing health */
+function thirstTick(dt){const t=G.thirst;if(!t||G.over)return;const p=G.ps[0];if(!p||!p.alive)return;
+  const wet=(G.water[p.y]&&G.water[p.y][p.x])||(G.wells||[]).some(w=>Math.abs(w.x-p.x)+Math.abs(w.y-p.y)<=1);
+  if(wet){if(t.v<100&&!t.dr){t.dr=1;note(p.x,p.y,'Water!','#7fd0ff');}t.v=Math.min(100,t.v+dt*45);}else{t.dr=0;t.v=Math.max(0,t.v-dt*t.rate);}
+  const sk=(G.skins||[]).find(s=>!s.got&&s.x==p.x&&s.y==p.y);if(sk){sk.got=1;t.v=Math.min(100,t.v+50);note(p.x,p.y,'Water skin +50','#7fd0ff');try{sfx('pick',p.x,p.y,true);}catch(e){}}
+  if(t.v<=0){t.h=(t.h||0)+dt;if(t.h>=1){t.h=0;p.hp-=4;note(p.x,p.y,'Thirsty!','#ffb15c');if(p.hp<=0)kill(p,null);}}}
+function thirstDraw(){const t=G.thirst;if(!t)return;const w=Math.min(180,VW*.36),x=(VW-w)/2,y=VH-44;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-2,y-2,w+4,14);g.fillStyle=t.v>25?'#4fb0ff':(Math.floor(performance.now()/250)%2?'#ff6b4a':'#4fb0ff');g.fillRect(x,y,w*t.v/100,10);
+  g.fillStyle='#fff';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText('WATER',VW/2,y+9);}
+function wellsDraw(x0,x1,y0,y1){for(const w of G.wells||[]){if(w.x<x0-1||w.x>x1+1||w.y<y0-1||w.y>y1+1)continue;const X=w.x*T+20,Y=w.y*T+20;g.fillStyle='#8a7a68';g.beginPath();g.ellipse(X,Y+4,15,10,0,0,7);g.fill();g.fillStyle='#2a5a8a';g.beginPath();g.ellipse(X,Y+3,10,6,0,0,7);g.fill();g.fillStyle='#5a3a1c';g.fillRect(X-14,Y-16,3,18);g.fillRect(X+11,Y-16,3,18);g.fillRect(X-14,Y-18,28,3);}
+  for(const s of G.skins||[]){if(s.got||s.x<x0-1||s.x>x1+1||s.y<y0-1||s.y>y1+1)continue;const X=s.x*T+20,Y=s.y*T+22+Math.sin(performance.now()/300+s.x)*1.5;g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(X,Y+8,7,3,0,0,7);g.fill();g.fillStyle='#8a5a2a';g.beginPath();g.ellipse(X,Y,7,9,0,0,7);g.fill();g.fillStyle='#4fb0ff';g.beginPath();g.ellipse(X,Y+2,4,4,0,0,7);g.fill();g.fillStyle='#5a3a1c';g.fillRect(X-2,Y-12,4,4);}}
+
+Object.assign(CSPK,{exec:['THE EXECUTIONER','#7a2020'],cmdr:['THE COMMANDER','#3a3550'],glutt:['GLUTT','#b07a10'],galvic:['GALVIC','#b8501e'],sett:['SETT','#6a5acd'],priest:['CANNIBAL PRIEST','#a0602a'],mob:['RIOTER','#8a6a4a'],idol:['THE GOLDEN IDOL','#c9a227']});
+function zMons(M,R,list,u){return kMons(M,R,list.map(([k,x,y,tn,o])=>[k,x,y,tn?tnOpts(tn,o):o]),u);}
+/* a wave of enemies (costumes allowed): [kind,x,y,costume,options] */
+function zWave(list){const n0=G.mons.length;for(const[k,x,y,tn,o]of list){const n=G.mons.length;kSummon([[k,x,y]]);if(G.mons.length>n){const m=G.mons[G.mons.length-1];if(tn)Object.assign(m,tnOpts(tn,o));else if(o)Object.assign(m,o);}}
+  for(let i=n0;i<G.mons.length;i++){const m=G.mons[i];m.wv=1;m.alert=1;m.sleep=0;}}
+function zLeft(){return G.mons.filter(m=>m.alive&&m.wv).length;}
+function zQs(M,r,n,box,rad,avoid){M.qs=M.qs||M.grid.map(q=>q.map(()=>0));kBlobs(M,r,n,box,rad,(x,y)=>{if(M.grid[y][x]===0&&!M.road[y][x])M.qs[y][x]=1;},avoid);}
+/* one builder for the open-air levels: edges, walls (drawn as the zone's props), water, roads, soft tiles, rocks, treasure, enemies, your stations, allies */
+function zField(lv,C){const M=kMap(C.w,C.h,C.kz||'o'),r=cRng(lv*7919+5),sx=C.s[0],sy=C.s[1],ex=C.ex;
+  const av=(x,y)=>Math.abs(x-sx)+Math.abs(y-sy)<5||(ex&&Math.abs(x-ex[0])+Math.abs(y-ex[1])<4)||(C.av?C.av(x,y):false);
+  if(C.kz=='i')kRectK(M,0,0,C.w-1,C.h-1,2);else kEdges(M,r,...(C.edges||[[1,3],[1,3],[1,3],[1,3]]));
+  if(C.pre)C.pre(M,r,av);
+  if(C.trees)kTrees(M,r,C.trees,[3,3,C.w-4,C.h-4],C.tr2||[1,2.2],av);
+  if(C.water)kWater(M,r,C.water,[3,3,C.w-4,C.h-4],C.wr||[1,2.4],av);
+  if(C.road)kRoad(M,C.road,1);
+  if(C.shrubs)kShrubs(M,r,C.shrubs,[2,2,C.w-3,C.h-3],C.sr||[1,2.4],C.ber===undefined?.15:C.ber,av);
+  if(C.rocks)kRocks(M,r,C.rocks,[3,3,C.w-4,C.h-4],2,av);
+  if(C.qs)zQs(M,r,C.qs,[3,3,C.w-4,C.h-4],C.qr||[1,2],av);
+  if(C.post)C.post(M,r,av);
+  kOpen(M,sx-1,sy-1,sx+1,sy+1);if(M.qs)for(let y=sy-2;y<=sy+2;y++)for(let x=sx-2;x<=sx+2;x++)if(M.qs[y]&&M.qs[y][x]!==undefined)M.qs[y][x]=0;
+  if(ex){const dx=ex[0]==0?1:ex[0]==C.w-1?-1:0,dy=ex[1]==0?1:ex[1]==C.h-1?-1:0;for(let k=0;k<4;k++)kOpen(M,ex[0]+dx*k-(dy?1:0),ex[1]+dy*k-(dx?1:0),ex[0]+dx*k+(dy?1:0),ex[1]+dy*k+(dx?1:0));}
+  const R=kFlood(M,sx,sy),u=new Set([sx+','+sy]);
+  const tr=kTr(M,R,C.tr||[],u),mons=zMons(M,R,C.mons||[],u);
+  const p=cImp(sx,sy,(C.f||[0,-1])[0],(C.f||[0,-1])[1],C.kit||KK('disease',8,'lava_trap',4)),ps=[];
+  if(C.ally){const al=kAllyNew(sx+1,sy);ps.push(al);}
+  const dist=[];const pt=(x,y,k,o)=>{if(M.grid[y]&&M.grid[y][x]===0)dist.push({x,y,k,o});};if(C.heal!==0)pt(sx-1,sy+1,'heal',p);pt(sx+1,sy+1,'supply',p);
+  if(C.extra)C.extra(M,R,u,tr,mons,p,ps);
+  kStart(lv,M,p,{tr,bank:1,mons,ps,exit:ex&&C.exitNow?{x:ex[0],y:ex[1]}:null,dist,bgold:C.bgold},{night:C.night,amb:C.amb,ally:C.ally,gates:C.gates,levers:C.levers});
+  G.kzt=C.zt||null;if(M.qs)G.qs=M.qs;if(C.thirst)G.thirst={v:100,rate:C.thirst};if(C.wells)G.wells=C.wells.map(([x,y])=>({x,y}));if(C.skins)G.skins=C.skins.map(([x,y])=>({x,y}));
+  if(C.done)C.done(M,p);return M;}
+/* open the level's exit (a tile on the map edge) */
+function zExit(x,y){const dx=x==0?1:x==W-1?-1:0,dy=y==0?1:y==H-1?-1:0;for(let k=0;k<3;k++){const a=x+dx*k,b=y+dy*k;if(G.grid[b]&&G.grid[b][a]!==undefined&&G.grid[b][a]!==4){G.grid[b][a]=0;G.hp[b][a]=0;}}G.exit={x,y,dx:-dx||0,dy:-dy||0};}
+
+var B='<b style="display:inline;color:',E='</b>';
+Object.assign(KLV,{
+51:{name:'The King Is Dead',
+  intro:['THE KING IS DEAD','The King has fallen, and the whole city has gone mad. '+B+'#ff9a3c">Riots'+E+' fill the streets: houses burn, and every townsperson with a pitchfork blames the imps.<br><br>Run! Grab what loot you can on the way and get out through the '+B+'#7dffa8">east gate'+E+'. Skrrt is with you.'],
+  open:[['ally','They\'re saying WE did it! We only wanted the gold!'],['you','Explain it to them later. RUN now!']],
+  win:'You slipped out of the burning city. But the King\'s new Commander has your names...',
+  steps:[['THE BURNING STREETS','Run east through the riots, grabbing loot on the way.'],['THE EAST GATE','Out through the east gate!']],
+  adv:[p=>p.x>=30],
+  b(){zField(51,{w:46,h:26,s:[2,13],f:[1,0],ex:[45,12],exitNow:1,night:1,amb:.6,ally:'Skrrt',edges:[[1,2],[1,2],[0,1],[0,1]],
+    pre(M,r){kRoad(M,[[0,13],[12,13],[16,8],[28,8],[32,16],[40,16],[45,12]],1);
+      for(const[x,y,w,h,c]of[[5,3,4,3,'#8a3a2a'],[11,3,3,3,'#6a4a2a'],[19,2,5,3,'#7a5a3a'],[28,2,4,3,'#8a3a2a'],[35,3,4,4,'#6a4a2a'],[6,18,4,3,'#7a5a3a'],[14,17,4,4,'#8a3a2a'],[23,18,4,3,'#6a4a2a'],[34,20,5,3,'#7a5a3a'],[41,4,3,3,'#8a3a2a']])kHouse(M,x,y,w,h,c);
+      for(const[x,y]of[[13,9],[22,12],[30,13],[18,15],[37,10],[26,5],[9,16]])kFireAt(M,x,y,'fire',3.2);},
+    shrubs:10,sr:[.6,1.2],ber:.4,rocks:5,
+    tr:[[4,9,50],[9,15,50],[15,11,75],[20,6,75],[24,14,75],[29,11,100],[33,6,75],[38,14,100],[42,9,100]],
+    mons:[['thg',10,11,'rio',{skin:'farm'}],['thg',14,14,'rio',{skin:'farm'}],['thg',19,9,'rio',{skin:'farm'}],['thg',23,11,'rio',{skin:'farm'}],['grd',27,9],['thg',30,15,'rio',{skin:'farm'}],['thg',34,12,'rio',{skin:'farm'}],['arc',37,7],['thg',39,15,'rio',{skin:'farm'}],['grd',42,12],['thg',16,6,'rio',{skin:'farm'}],['thg',31,4,'rio',{skin:'farm'}]]});},
+  logic(p,c){if(!c.m1&&p.x>=20){c.m1=1;cLive('ally','Behind us! A whole MOB!',2.2);zWave([['thg',3,10,'rio',{skin:'farm'}],['thg',3,15,'rio',{skin:'farm'}],['thg',5,12,'rio',{skin:'farm'}],['thg',8,7,'rio',{skin:'farm'}]]);}}},
+52:{name:'Riot Square',
+  intro:['RIOT SQUARE','The city gate is barred, and the only other way out is across the '+B+'#ff9a3c">square'+E+', where the mob has built '+B+'#ffd23f">barricades'+E+' from carts and crates. Blast through them.<br><br>The town guard is trying to stop the riot, and they\'re no friends of yours either. Survive three waves, then break out north.'],
+  open:[['you','A barricade. And a mob. And guards. Lovely.'],['ally','Three things to blow up! I love this city.']],
+  win:'You broke the barricades and fled into the sewers under the old town.',
+  steps:[['THE SQUARE','Cross to the middle of the square.'],['THE MOB','Hold the square against the mob!'],['NORTH!','The way north is open. Go!']],
+  adv:[(p,c)=>c.on,(p,c)=>c.clear],
+  b(){zField(52,{w:36,h:34,s:[18,31],ex:[18,0],night:1,amb:.55,ally:'Skrrt',edges:[[0,1],[1,2],[1,2],[1,2]],
+    pre(M,r){kOpen(M,8,8,28,26,1);for(const[x,y,w,h,c]of[[2,3,5,4,'#8a3a2a'],[29,3,5,4,'#6a4a2a'],[2,13,4,5,'#7a5a3a'],[30,13,4,5,'#8a3a2a'],[2,23,5,4,'#6a4a2a'],[29,23,5,4,'#7a5a3a']])kHouse(M,x,y,w,h,c);
+      for(let x=9;x<=27;x++)if(x<16||x>20){cSet(M,x,7,2);}for(let x=10;x<=26;x+=4)cSet(M,x,15,2);for(let y=10;y<=22;y+=3){cSet(M,12,y,2);cSet(M,24,y,2);}
+      kFireAt(M,18,17,'fire',4);kFireAt(M,9,9,'braz',3.5);kFireAt(M,27,9,'braz',3.5);kFireAt(M,9,25,'braz',3.5);kFireAt(M,27,25,'braz',3.5);M.dec.push({k:'banner',x:18,y:13,c:'#5a5a5a'});},
+    shrubs:8,ber:.5,
+    tr:[[10,10,75],[26,10,75],[10,24,75],[26,24,75],[18,10,100],[4,20,50],[32,20,50],[18,4,100]],
+    mons:[['grd',14,12],['grd',22,12],['thg',18,20,'rio',{skin:'farm'}],['arc',18,9]]});},
+  logic(p,c){if(!c.on&&p.y<=20){c.on=1;c.w=0;c.wt=G.time-1;cLive('ally','Here they come!',1.8);}
+    if(c.on&&!c.clear&&zLeft()==0&&G.time<=c.wt){c.w++;c.wt=G.time-2.5;
+      const R=k=>['thg',k[0],k[1],'rio',{skin:'farm'}];
+      if(c.w==1)zWave([R([3,10]),R([33,10]),R([3,28]),R([33,28]),R([10,30]),R([26,30])]);
+      else if(c.w==2){cLive('mob','GET THE IMPS!',2);zWave([R([3,12]),R([33,12]),['grd',4,20],['grd',32,20],R([12,4]),R([24,4]),['arc',18,5]]);}
+      else if(c.w==3){cLive('ally','Guards AND rioters! Last lot!',2);zWave([['kng',10,5],['kng',26,5],R([3,18]),R([33,18]),R([3,26]),R([33,26]),['grd',18,4],['arc',6,9],['arc',30,9]]);}
+      else{c.clear=1;zExit(18,0);c.q=[['you','North! Before the next lot shows up!']];return cScript(c);}}}},
+53:{name:'The Sewers',
+  intro:['THE SEWERS','Under the old town runs a maze of '+B+'#7fd0ff">sewers'+E+'. Iron grates block the way: each '+B+'#ffd23f">lever'+E+' opens the grates of its colour. Find the '+B+'#ffd23f">key'+E+' to the outflow gate in the north-east, and mind the rats.'],
+  open:[['ally','It smells like... like...'],['you','Don\'t say it. Just find the levers.']],
+  win:'The outflow gate swung open onto the river, and the mountains beyond.',
+  steps:[['THE GRATES','Pull the levers to open the grates.'],['THE KEY','Find the outflow gate key.'],['THE OUTFLOW','Open the gate in the north-east and get out!']],
+  adv:[(p,c)=>G.kgate.some(q=>q.open),(p,c)=>G.cp.kkey],
+  b(){const gates=[{x:12,y:20,g:'A'},{x:12,y:21,g:'A'},{x:24,y:9,g:'B'},{x:25,y:9,g:'B'},{x:33,y:15,g:'C'},{x:33,y:16,g:'C'}],
+      levers=[{x:5,y:8,c:'A',g:['A']},{x:19,y:25,c:'B',g:['B']},{x:29,y:3,c:'C',g:['C']}];
+    zField(53,{kz:'i',w:40,h:30,s:[3,26],ally:'Skrrt',amb:.6,gates,levers,
+    pre(M,r){kOpen(M,1,23,10,28);kOpen(M,2,4,9,22);kOpen(M,10,19,22,22);kOpen(M,13,23,21,27);kOpen(M,16,10,22,18);kOpen(M,14,3,32,8);kOpen(M,23,9,26,13);kOpen(M,26,11,32,20);kOpen(M,28,2,31,3);kOpen(M,34,12,38,27);kOpen(M,34,1,38,11);
+      for(let y=4;y<=22;y++)M.water[y][5]=1;for(let x=10;x<=22;x++)M.water[20][x]=x==12?0:1;for(let x=14;x<=32;x++)M.water[5][x]=1;for(let y=12;y<=27;y++)M.water[y][36]=1;
+      for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);},
+    shrubs:0,ber:0,
+    tr:[[8,6,75],[18,12,75],[20,26,75],[30,18,100],[37,25,100],[16,4,75],[36,4,100],[4,14,50]],
+    mons:[['rat',7,12],['rat',15,21],['rat',19,15],['rat',30,6],['rat',29,17],['rat',35,20],['rat',37,8],['thg',18,25,'rio',{skin:'farm'}],['grd',30,13]],
+    done(M){G.kdec.push({k:'key',x:37,y:24,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The outflow key! The gate was up north-east.',2.4);}});
+      for(let x=35;x<=37;x++){G.grid[0][x]=1;}}});},
+  logic(p,c){if(G.cp.kkey&&!c.open&&p.y<=3&&p.x>=34){c.open=1;zExit(36,0);note(36,1,'The gate opens!','#7dffa8');}}},
+55:{name:'The Executioner',
+  intro:['BOSS: THE EXECUTIONER','The east road out of the city runs through the '+B+'#ff8a6b">gallows yard'+E+', and the '+B+'#ff8a6b">Executioner'+E+' has been waiting for you. He\'s huge, and his axe hits HARD.<br><br>When a '+B+'#ff8a6b">red ring'+E+' grows around him he is about to SLAM: get out of the ring! Bring him down, and the road to the mountains is yours.'],
+  open:[['ally','Is that... an AXE? For US?'],['you','He\'ll have to catch us first.']],
+  win:'The Executioner fell, and the road to the mountains lay open. Far behind you, the Commander swore revenge.',
+  steps:[['PREPARE','Restock and heal, then step into the yard.'],['DEFEAT THE EXECUTIONER','Bring him down. Get out of the red ring before he slams!'],['THE MOUNTAIN ROAD','Take the exit east!']],
+  adv:[(p,c)=>c.kf,(p,c)=>c.dead],
+  b(){zField(55,{w:34,h:28,s:[3,14],f:[1,0],ex:[33,14],night:1,amb:.55,ally:'Skrrt',edges:[[1,2],[1,2],[0,1],[0,1]],
+    pre(M,r){kOpen(M,8,4,29,24,1);for(const[x,y]of[[12,8],[22,8],[12,19],[22,19],[17,13]])cRect(M,x,y,x+1,y+1,3);
+      for(const[x,y]of[[8,4],[29,4],[8,24],[29,24]])kFireAt(M,x,y,'braz',4.4);M.dec.push({k:'banner',x:17,y:4,c:'#5a1a1a'},{k:'banner',x:17,y:24,c:'#5a1a1a'},{k:'rack',x:10,y:4},{k:'rack',x:24,y:4});},
+    shrubs:6,ber:.5,heal:1,
+    tr:[[10,6,100],[27,6,100],[10,22,100],[27,22,100],[18,6,100]],
+    extra(M,R,u,tr,mons,p,ps){const b=cMon('wdn',22,14,tnOpts('exe',{sleep:1,home:[22,14],hp:1300,max:1300}));mons.push(b);window.ZB=b;}});
+    G.kboss=window.ZB;KHUM.wdn.sp=2.3;},
+  logic(p,c){const b=G.kboss;
+    if(b.sleep&&p.x>=8){b.sleep=0;b.alert=1;c.kf=1;c.q=[['exec','The King is dead. Someone must PAY for it.'],['ally','Not us! We were just stealing his gold!'],['exec','Close enough.']];
+      zWave([['grd',10,6],['grd',10,22],['arc',28,5],['arc',28,23]]);}
+    if(cScript(c))return 1;
+    if(!c.kf||c.dead)return;
+    kBossTalk(c,'exec',['Hold STILL.','My axe is hungry.','Run, run, little imp.'],['No...','The axe... falls...']);
+    if(!b.alive&&!c.dead){c.dead=1;zExit(33,14);c.q=[['ally','He\'s down! The road east is clear!'],['you','To the mountains. Go!']];return cScript(c);}}}
+});
+
+/* ---- 2v2 (and the Sett duel): a public-match arena inside the campaign. Your team (you + an imp you have unlocked) against bot imps; 2 revives each, as in public matches. Last team standing wins ---- */
+function zMate(lv){const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n,ok=n=>{const gi=CHARS.findIndex(q=>q.n==n);return gi>=0&&n!==me&&!impLockLv(gi);};
+  for(const n of(lv>70?['Sett','Skrrt','Swoop','Diggler']:['Skrrt','Swoop','Diggler']))if(ok(n))return n;return me=='Diggler'?'Swoop':'Diggler';}
+function zSlot(i,nm){const gi=CHARS.findIndex(q=>q.n==nm);if(gi<0)return;CHR[i]=gi;BODY[i]=CHARS[gi].body;NAMES[i]=nm;cChrSwap=1;try{IMP[i]=mkImpIcon(i);}catch(e){}}
+function zArena(lv,C){const w=C.w||31,h=C.h||25,M=kMap(w,h,'o'),r=cRng(lv*7919+5);
+  kRectK(M,0,0,w-1,h-1,0);kOpen(M,1,1,w-2,h-2);
+  for(let y=2;y<h-2;y+=2)for(let x=2;x<w-2;x+=2)cSet(M,x,y,3);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)if(M.grid[y][x]===0&&r()<(C.soft||.62))cSet(M,x,y,2);
+  if(C.pre)C.pre(M,r);
+  const C4=[[4,4,[1,0]],[4,h-5,[1,0]],[w-5,4,[-1,0]],[w-5,h-5,[-1,0]]],foes=C.foes||['Glutt','Galvic'],L=C.solo?[C4[0],C4[3]]:C4;/* lair i belongs to player i */
+  L.forEach(([x,y,d],i)=>{cLair(M,x,y,i,d);for(let k=4;k<=5;k++)cSet(M,x+d[0]*k,y,0);});
+  if(M.qs)for(const[x,y]of L)for(let b=y-4;b<=y+4;b++)for(let a=x-4;a<=x+4;a++)if(M.qs[b]&&M.qs[b][a]!==undefined)M.qs[b][a]=0;
+  const tr=[];for(let k=0;k<(C.ntr||14);k++){for(let t=0;t<40;t++){const x=6+Math.floor(r()*(w-12)),y=2+Math.floor(r()*(h-4));if(M.grid[y][x]===3||M.grid[y][x]===4||tr.some(q=>q.x==x&&q.y==y))continue;cSet(M,x,y,0);tr.push({x,y,v:[50,75,100][k%3]});break;}}
+  const mk=(i,human,team,kit)=>{const[x,y]=L[i],q=cImp(x,y,1,0,kit);Object.assign(q,{i,human,team,rl:2,rt:0});if(!human)Object.assign(q,{max:2,r:3,sp:.16});return q;};
+  const p=mk(0,true,0,C.kit||KK('disease',8,'lava_trap',4)),ps=[],f0=C.solo?1:2;
+  if(!C.solo)ps.push(mk(1,false,0,KK('lava_trap',4,'pebble_toss',10)));
+  foes.forEach((n,k)=>ps.push(mk(f0+k,false,1,k?KK('pebble_toss',12,'lava_trap',3):KK('lava_trap',5,'pebble_toss',8))));
+  const lairs=L.map(([x,y],i)=>({x,y,i}));
+  kStart(lv,M,p,{tr,bank:1,mons:[],ps,lairs,dist:[]},{amb:C.amb,night:C.night,ally:C.solo?null:zMate(lv)});
+  foes.forEach((n,k)=>zSlot(f0+k,n));
+  G.zteam={foes};G.kzt=C.zt||null;if(M.qs)G.qs=M.qs;return M;}
+function zTeamTick(){const Z=G.zteam;if(!Z||G.over||(G.camp&&G.hold))return;const inn=t=>G.ps.some(q=>q.team===t&&(q.alive||q.rt>0));
+  const p=G.ps[0];if(!inn(1)){if(!Z.won){Z.won=1;Z.t=1.2;}}if(Z.won){Z.t-=1/60;if(Z.t<=0)campWin();return;}
+  if(!p.alive&&!(p.rt>0)){campFail();}}
+function zWormBar(hy){const Z=G.zwb;if(!Z||Z.hp<=0)return;const w=Math.min(300,VW-24,VW*.48),x0=(VW-w)/2,y0=hy+BOSSBAR_DY;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x0-2,y0-2,w+4,20);g.fillStyle='#2a1a0c';g.fillRect(x0,y0,w,16);g.fillStyle='#e9a23a';g.fillRect(x0,y0,w*Z.hp/Z.max,16);g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText('THE GREAT SAND WORM  '+Z.hp+' / '+Z.max,VW/2,y0+12);}
+function zTeamHud(){const Z=G.zteam;if(!Z)return;const fs=G.ps.filter(q=>q.team!==undefined);let x=VW/2-fs.length*62;const y=VH-40;g.font='bold 12px sans-serif';g.textAlign='center';
+  for(const q of fs){const out=!q.alive&&!(q.rt>0),lv=q.rl+(q.alive?1:0);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x,y,118,22);g.fillStyle=out?'#777':(q.team===0?'#7dffa8':'#ff8a6b');g.fillText((NAMES[q.i]||'?').toUpperCase()+(out?'  OUT':'  '+'\u2665'.repeat(Math.max(0,lv))),x+59,y+15);x+=124;}}
+Object.assign(KLV,{
+54:{name:'Rooftop Rivals',
+  intro:['2v2: ROOFTOP RIVALS','The Commander has hired two imps to hunt you down: '+B+'#ffd23f">GLUTT'+E+' and '+B+'#ff8a6b">GALVIC'+E+'. They fight like real players, with bombs and weapons.<br><br>This is a '+B+'#7dffa8">2 versus 2'+E+' match, just like the public matches: you and your teammate against them. Everyone can come back '+B+'#ffd23f">twice'+E+'. Knock both of them out for good to win. If you are knocked out for good, you lose.'],
+  open:[['you','Two imps? Working for the KINGDOM?'],['ally','Traitors! Let\'s show them how real imps fight.']],
+  win:'Glutt and Galvic limped off into the night, swearing they\'d be back.',
+  steps:[['2 VERSUS 2','Knock out Glutt and Galvic for good. Last team standing wins!']],adv:[],
+  b(){zArena(54,{night:0,amb:.35});}},
+});
+
+/* falling rocks: a shadow grows for 1 s, then a rock lands (30 damage) and leaves rubble */
+function zRockTick(dt){const R=G.zrock;if(!R||!R.on||G.over)return;R.t-=dt;const p=G.ps[0];
+  if(R.t<=0){R.t=R.gap*(.6+Math.random()*.8);for(let k=0;k<20;k++){const x=p.x+Math.floor(Math.random()*13)-6,y=p.y+Math.floor(Math.random()*11)-5;if(x<1||y<1||x>=W-1||y>=H-1||G.grid[y][x]!==0)continue;if(R.box&&(x<R.box[0]||y<R.box[1]||x>R.box[2]||y>R.box[3]))continue;R.f.push({x,y,t:1});break;}}
+  for(const f of R.f){f.t-=dt;if(f.t<=0&&!f.done){f.done=1;try{sfx('stone',f.x,f.y,true);}catch(e){}for(const q of G.ps)if(q.alive&&!q.ug&&q.x==f.x&&q.y==f.y){q.hp-=30;note(q.x,q.y,'-30 Rock!','#cfc6be');if(q.hp<=0)kill(q,null);else hurtSfx(q);}
+    for(const m of G.mons)if(m.alive&&m.x==f.x&&m.y==f.y){m.hp-=30;if(m.hp<=0)monKill(m,null,false);}if(G.grid[f.y][f.x]===0&&!G.ps.some(q=>q.alive&&q.x==f.x&&q.y==f.y)&&!G.mons.some(m=>m.alive&&m.x==f.x&&m.y==f.y)){G.grid[f.y][f.x]=2;G.hp[f.y][f.x]=40;}}}
+  R.f=R.f.filter(f=>f.t>-.4);}
+function zRockDraw(){const R=G.zrock;if(!R)return;for(const f of R.f){const X=f.x*T+20,Y=f.y*T+20;if(f.t>0){const k=1-f.t;g.fillStyle='rgba(0,0,0,'+(.15+.35*k).toFixed(2)+')';g.beginPath();g.ellipse(X,Y+4,6+10*k,4+6*k,0,0,7);g.fill();g.fillStyle='#7a756c';g.beginPath();g.arc(X,Y-90*f.t,7+3*k,0,7);g.fill();}}}
+Object.assign(KLV,{
+56:{name:'Mountain Pass',
+  intro:['THE MOUNTAIN PASS','Up into the mountains! But the new '+B+'#ff8a6b">Commander'+E+' is right behind you, and his '+B+'#ff8a6b">riders'+E+' keep coming up the pass. Don\'t stop: climb north to the summit trail.<br><br>Wolves live up here, and eagles dive from the cliffs.'],
+  open:[['ally','Hooves. Lots of hooves. Behind us.'],['you','Then we go UP. Horses hate mountains.']],
+  win:'You lost the riders in the high rocks. But the Commander knows where the pass leads.',
+  steps:[['CLIMB!','Climb the pass north. The riders are coming!'],['THE SUMMIT TRAIL','Take the summit trail north!']],
+  adv:[p=>p.y<=12],
+  b(){zField(56,{zt:'mtn',w:28,h:54,s:[14,51],ex:[14,0],exitNow:1,ally:'Skrrt',amb:.12,edges:[[0,1],[0,1],[2,5],[2,5]],
+    road:[[14,53],[14,44],[9,36],[18,26],[11,16],[14,6],[14,0]],trees:14,tr2:[1,2.4],shrubs:20,sr:[1,2.2],ber:.1,rocks:10,
+    tr:[[6,46,50],[22,44,50],[5,34,75],[22,30,75],[7,22,75],[21,18,100],[6,10,100],[20,6,100]],
+    mons:[['wlf',10,40],['wlf',18,38],['arc',20,33,'mrk'],['bat',8,30,'egl'],['wlf',15,24],['wlf',9,20],['arc',6,15,'mrk'],['bat',20,14,'egl'],['grd',14,9,'sol'],['wlf',18,8]]});},
+  logic(p,c){c.rt=(c.rt===undefined?G.time-6:c.rt);if(G.time<=c.rt&&p.y>6){c.rt=G.time-14;const y=Math.min(H-2,p.y+12);zWave([['rdr',12,y],['rdr',16,y]]);if(!c.r1){c.r1=1;cLive('ally','RIDERS! Keep climbing!',2);}}}},
+57:{name:'Avalanche Ridge',
+  intro:['AVALANCHE RIDGE','The ridge is crumbling: '+B+'#cfc6be">rocks fall'+E+' from the peaks all the time. Watch for their shadows on the ground and step aside!<br><br>The Commander\'s men have closed the ridge with '+B+'#ffd23f">gates'+E+'. Each '+B+'#ffd23f">lever'+E+' opens the gates of its colour.'],
+  open:[['ally','Did that rock just... fall UP? No, down. Definitely down.'],['you','Watch the shadows!']],
+  win:'You crossed the ridge, a little dented.',
+  steps:[['THE RIDGE','Find the levers and open the gates.'],['THE FAR SIDE','Take the exit east!']],
+  adv:[(p,c)=>G.kgate.filter(q=>q.open).length>=4],
+  b(){const gates=[{x:16,y:12,g:'A'},{x:16,y:13,g:'A'},{x:16,y:14,g:'A'},{x:32,y:12,g:'B'},{x:32,y:13,g:'B'},{x:32,y:14,g:'B'}],levers=[{x:8,y:3,c:'A',g:['A']},{x:24,y:22,c:'B',g:['B']}];
+    zField(57,{zt:'mtn',w:46,h:27,s:[3,13],f:[1,0],ex:[45,13],exitNow:1,ally:'Skrrt',amb:.15,gates,levers,edges:[[1,3],[1,3],[0,1],[0,1]],
+    pre(M){for(let y=1;y<26;y++){if(y<12||y>14){k1Set(M,16,y,0);k1Set(M,32,y,0);}}for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);},
+    trees:12,shrubs:22,ber:.1,rocks:8,
+    tr:[[6,5,75],[10,21,75],[21,4,75],[26,20,100],[29,8,75],[37,5,100],[40,21,100],[12,13,50]],
+    mons:[['wlf',10,8],['bat',12,19,'egl'],['arc',22,10,'mrk'],['grd',27,15,'sol'],['wlf',24,5],['arc',38,8,'mrk'],['grd',38,18,'sol'],['wlf',41,13],['bat',35,22,'egl']],
+    done(){G.zrock={on:1,t:2,gap:1.1,f:[]};}});}},
+58:{name:'Wolf Den',
+  intro:['WOLF DEN','Night falls on the mountain, and you have wandered into a '+B+'#ff8a6b">wolf den'+E+'. The pack hunts together, and its leader, a huge '+B+'#ff8a6b">alpha'+E+', is somewhere in the dark.<br><br>Stay close to Skrrt. Defeat the alpha and the pack scatters.'],
+  open:[['ally','Those yellow dots... are those eyes?'],['you','Lots of eyes. Stay close.']],
+  win:'The alpha fell and the pack ran off howling. Dawn came up over the last peaks.',
+  steps:[['THE DEN','Find the pack leader in the dark.'],['THE ALPHA','Defeat the alpha wolf!'],['ONWARD','Take the exit north!']],
+  adv:[(p,c)=>c.seen,(p,c)=>c.dead],
+  b(){zField(58,{zt:'mtn',w:40,h:40,s:[20,37],ex:[20,0],night:1,amb:.8,ally:'Skrrt',trees:16,tr2:[1,2.4],shrubs:24,ber:.25,rocks:8,
+    tr:[[6,30,75],[34,30,75],[8,18,75],[32,17,75],[20,22,100],[12,6,100],[28,6,100],[20,10,100]],
+    mons:[['wlf',12,30],['wlf',28,30],['wlf',10,22],['wlf',30,22],['wlf',16,16],['wlf',24,16],['wlf',14,9],['wlf',26,9]],
+    extra(M,R,u,tr,mons){const[a,b]=kSpot(M,R,20,8,true,u);const al=cMon('wlf',a,b,{sleep:1,home:[a,b],alpha:1,hp:260,max:260,nm:'Alpha Wolf'});mons.push(al);window.ZB=al;},
+    done(){G.za=window.ZB;for(let y=0;y<4;y++)G.torches=G.torches||[];}});},
+  logic(p,c){const a=G.za;if(!c.seen&&a&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)<=9){c.seen=1;a.sleep=0;a.alert=1;cLive('ally','THAT one! The big one!',2);zWave([['wlf',4,20],['wlf',36,20],['wlf',20,3]]);}
+    if(a&&!a.alive&&!c.dead){c.dead=1;for(const m of G.mons)if(m.alive&&m.k=='wlf'){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(20,0);c.q=[['ally','The pack is running!'],['you','North, before it gets dark again.']];return cScript(c);}}},
+59:{name:'The Rope Bridges',
+  intro:['THE ROPE BRIDGES','Deep '+B+'#9fb0c0">chasms'+E+' split the high pass. The rope bridges are pulled up, and each '+B+'#ffd23f">lever'+E+' lowers the bridges of its colour.<br><br>Mountain archers watch the crossings. Find the levers and cross all three chasms.'],
+  open:[['ally','I don\'t like heights.'],['you','You FLY. Sort of.'],['ally','Sort of is the problem!']],
+  win:'Across the last chasm the path ran down towards the Commander\'s great bridge.',
+  steps:[['THE CHASMS','Lower the bridges with the levers.'],['THE FAR PASS','Take the exit north!']],
+  adv:[(p,c)=>G.kgate.filter(q=>q.open).length>=6],
+  b(){const gates=[],levers=[{x:5,y:36,c:'A',g:['A']},{x:31,y:26,c:'B',g:['B']},{x:6,y:15,c:'C',g:['C']}];
+    for(const[y,x0,g]of[[32,18,'A'],[21,9,'B'],[10,24,'C']])for(let x=x0;x<x0+2;x++)gates.push({x,y,g});
+    zField(59,{zt:'mtn',w:36,h:44,s:[18,41],ex:[18,0],exitNow:1,ally:'Skrrt',amb:.15,gates,levers,
+    pre(M){for(const y of[32,21,10])for(let x=1;x<35;x++){k1Set(M,x,y,0);k1Set(M,x,y+1,0);}for(const q of gates){cSet(M,q.x,q.y,0);cSet(M,q.x,q.y+1,0);M.k1[q.y+1][q.x]=0;}for(const l of levers)cSet(M,l.x,l.y,0);},
+    trees:10,shrubs:20,ber:.1,rocks:8,
+    tr:[[8,39,50],[29,38,75],[9,27,75],[27,24,75],[12,16,100],[30,14,100],[10,5,100],[26,5,100]],
+    mons:[['arc',24,35,'mrk',{post:1}],['wlf',8,26],['arc',20,24,'mrk',{post:1}],['bat',28,28,'egl'],['grd',14,16,'sol'],['arc',28,13,'mrk',{post:1}],['bat',8,12,'egl'],['grd',18,5,'sol'],['arc',12,7,'mrk',{post:1}]],
+    done(){for(const q of G.kgate){const y=q.y+1;G.grid[y][q.x]=1;G.hp[y][q.x]=0;G.mc[y][q.x]=1;}}});},
+  logic(p,c){for(const q of G.kgate){const y=q.y+1;const v=q.open?0:1;if(G.grid[y][q.x]!==v&&!(v&&G.ps.some(o=>o.alive&&o.x==q.x&&o.y==y))){G.grid[y][q.x]=v;G.hp[y][q.x]=0;G.mc[y][q.x]=v;}}}},
+60:{name:'The Commander',
+  intro:['BOSS: THE COMMANDER','The great bridge over the gorge. The '+B+'#9a8ad0">Commander'+E+' himself, the Black Knight, blocks the way, and he is far too strong to beat.<br><br>One hit from his greatsword and you are out: when the ground turns '+B+'#ff6b4a">red'+E+', get away! Cut the bridge: hit the '+B+'#ffd23f">three rope posts'+E+' (levers) and the bridge will fall... with all of you on it.'],
+  open:[['cmdr','So. The imps who killed my King.'],['you','We did NOT kill the King!'],['cmdr','Tell it to my sword.']],
+  win:'The bridge fell into the gorge, and the imps with it, down and down to the desert far below. Somehow, they lived.',
+  steps:[['CUT THE ROPES','Hit the three rope posts while you dodge the Commander!']],adv:[],
+  b(){const levers=[{x:4,y:6,c:'A',g:['A']},{x:31,y:6,c:'B',g:['B']},{x:17,y:3,c:'C',g:['C']}];
+    zField(60,{zt:'mtn',w:36,h:26,s:[17,22],ally:'Skrrt',amb:.2,levers,heal:1,
+    pre(M){kOpen(M,3,3,32,23,0);for(let y=8;y<=23;y++){k1Set(M,2,y,0);k1Set(M,33,y,0);}for(let x=12;x<=23;x++)for(let y=9;y<=17;y++)M.road[y][x]=1;for(const l of levers)cSet(M,l.x,l.y,0);
+      for(const[x,y]of[[8,12],[27,12],[8,19],[27,19]])cRect(M,x,y,x,y,3);M.dec.push({k:'banner',x:12,y:3,c:'#2a2240'},{k:'banner',x:23,y:3,c:'#2a2240'});},
+    shrubs:10,ber:.3,tr:[[6,20,75],[29,20,75],[6,10,75],[29,10,75]],
+    done(){G.bosses=[{x:17,y:10,rx:17,ry:10,hp:99999,max:99999,fx:0,fy:1,drop:2.2,alive:true,inv:0,sw:0,sc:0,mv:.6,ban:0,hit:true,chop:false,fl:0,last:null,dead:0,t:0,skin:1,big:1.3}];}});},
+  logic(p,c){for(const l of G.klev)if(!l.cut&&l.t){/* a lever was hit (kLever stamps l.t): that rope is cut */l.cut=1;try{sfx('chop',l.x,l.y,true);}catch(e){}note(l.x,l.y,'Rope cut!','#ffd23f');}
+    const cut=G.klev.filter(l=>l.cut).length;if(cut==1&&!c.c1){c.c1=1;cLive('cmdr','What are you doing?! STOP THEM!',2.2);zWave([['grd',4,20,'sol'],['grd',31,20,'sol']]);}
+    if(cut==2&&!c.c2){c.c2=1;cLive('ally','One more rope! The bridge is shaking!',2.2);zWave([['grd',4,12,'sol'],['grd',31,12,'sol'],['arc',17,22,'mrk']]);}
+    if(cut>=3&&!c.fall){c.fall=1;for(const b of G.bosses){b.sw=0;b.mv=99;}c.q=[['cmdr','NO! The bridge!'],['you','Hold on to something!'],['ally','There\'s NOTHING to hold on tooooo...!']];c.end=1;}
+    if(cScript(c))return 1;if(c.end&&!G.over){campWin();return 1;}}},
+});
+Object.assign(KLV,{
+61:{name:'Lost in the Sand',
+  intro:['THE DESERT','You fell all the way down into the '+B+'#e9c27a">desert'+E+'. It is burning hot, and your '+B+'#4fb0ff">WATER'+E+' meter (at the bottom of the screen) drains all the time. When it runs out you start losing health.<br><br>Drink at '+B+'#4fb0ff">wells'+E+', and grab every '+B+'#4fb0ff">water skin'+E+' you find. Somewhere north there is said to be a way through. Scorpions and vultures live here.'],
+  open:[['ally','We\'re alive! We\'re... very thirsty.'],['you','Find water. Then find the way out.']],
+  win:'You reached the edge of the great dunes, barely alive.',
+  steps:[['WATER','Find water: wells and water skins.'],['NORTH','Find the way north and take the exit!']],
+  adv:[(p,c)=>c.drank],
+  b(){zField(61,{zt:'des',w:44,h:44,s:[22,41],ex:[22,0],exitNow:1,ally:'Skrrt',amb:.04,thirst:2.2,heal:0,
+    trees:10,tr2:[.6,1.4],shrubs:30,sr:[1,2.6],ber:0,rocks:10,
+    wells:[[10,32],[33,22],[14,12]],skins:[[30,38],[6,24],[38,30],[24,18],[8,6],[35,9],[20,28],[28,4]],
+    tr:[[6,38,50],[37,38,50],[4,16,75],[39,14,75],[22,24,100],[12,4,100],[33,4,100],[26,12,75]],
+    mons:[['spi',12,36,'scp'],['spi',30,32,'scp'],['bat',20,30,'vlt'],['rat',8,26,'snk'],['spi',34,24,'scp'],['bat',10,18,'vlt'],['thg',28,16,'dbn'],['thg',16,8,'dbn'],['spi',30,8,'scp'],['rat',36,16,'snk']]});},
+  logic(p,c){if(!c.drank&&G.thirst&&G.thirst.v>=99&&(G.wells||[]).some(w=>Math.abs(w.x-p.x)+Math.abs(w.y-p.y)<=1)){c.drank=1;cLive('ally','WATER! Real water!',2);}}},
+62:{name:'Dune Duel',
+  intro:['2v2: DUNE DUEL','Glutt and Galvic are back, and they followed you into the dunes, hunting the reward on your heads.<br><br>Another '+B+'#7dffa8">2 versus 2'+E+' match: knock them out for good. Watch out for '+B+'#e0b060">quicksand'+E+': standing in it slows you down, and then you start to sink.'],
+  open:[['you','You again?'],['ally','Didn\'t you two learn ANYTHING last time?']],
+  win:'Glutt and Galvic stumbled off into the dunes, empty-handed again.',
+  steps:[['2 VERSUS 2','Knock out Glutt and Galvic for good. Last team standing wins!']],adv:[],
+  b(){zArena(62,{zt:'des',amb:.05,soft:.55,pre(M,r){zQs(M,r,7,[7,3,23,21],[.8,1.6]);}});}},
+63:{name:'Quicksand Flats',
+  intro:['QUICKSAND FLATS','The flats are full of '+B+'#e0b060">quicksand'+E+'. Watch for the swirling patches and find the safe path between them.<br><br>Something huge moves under the sand here: when the ground shakes, the '+B+'#e9c27a">SAND WORM'+E+' is coming. It swallows everything in its path, so get out of the way! Find the '+B+'#ffd23f">key'+E+' to the old gate in the north.'],
+  open:[['ally','The sand is... moving.'],['you','Then don\'t stand on the moving bits.']],
+  win:'The old gate creaked open onto a dry canyon.',
+  steps:[['THE FLATS','Find the key to the old gate.'],['THE OLD GATE','Open the gate in the north and go through!']],
+  adv:[(p,c)=>G.cp.kkey],
+  b(){zField(63,{zt:'des',w:46,h:40,s:[23,37],ex:[23,0],ally:'Skrrt',amb:.04,thirst:1.2,heal:0,trees:8,shrubs:20,ber:0,rocks:8,qs:18,qr:[1,2.4],
+    wells:[[23,30],[8,14],[38,14]],skins:[[12,34],[36,34],[6,24],[40,24],[23,10]],
+    tr:[[5,34,75],[41,34,75],[16,24,75],[30,24,75],[10,6,100],[36,6,100],[23,18,100]],
+    mons:[['spi',14,30,'scp'],['spi',32,30,'scp'],['rat',10,20,'snk'],['rat',36,20,'snk'],['bat',23,22,'vlt'],['thg',12,8,'dbn'],['thg',34,8,'dbn'],['spi',23,6,'scp']],
+    done(){G.kdec.push({k:'key',x:40,y:6,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The gate key! Back to the north gate.',2.4);}});}});},
+  logic(p,c){c.wt=c.wt===undefined?G.time-25:c.wt;if(!G.worm&&G.time<=c.wt){c.wt=G.time-30;wormStart();}
+    if(G.cp.kkey&&!c.open&&p.y<=4&&Math.abs(p.x-23)<=3){c.open=1;zExit(23,0);note(23,1,'The gate opens!','#7dffa8');}}},
+64:{name:'Scorpion Canyon',
+  intro:['SCORPION CANYON','Night in a deep canyon. It is cooler, so your water lasts longer, but this is where the '+B+'#e8b860">giant scorpions'+E+' hunt, and the '+B+'#f0d098">desert raiders'+E+' make camp.<br><br>Follow the canyon floor and get out the far end.'],
+  open:[['ally','At least it\'s not hot anymore.'],['you','No. Now it\'s dark AND full of scorpions.']],
+  win:'At the canyon mouth, the dunes stretched out silver under the moon. Something huge was waiting in them.',
+  steps:[['THE CANYON','Follow the canyon floor east.'],['THE CANYON MOUTH','Take the exit east!']],
+  adv:[p=>p.x>=40],
+  b(){zField(64,{zt:'des',w:54,h:24,s:[2,12],f:[1,0],ex:[53,12],exitNow:1,ally:'Skrrt',night:1,amb:.75,thirst:.8,heal:0,edges:[[2,6],[2,6],[0,1],[0,1]],
+    road:[[0,12],[12,12],[18,7],[28,7],[34,16],[44,16],[53,12]],trees:10,shrubs:22,ber:0,rocks:10,wells:[[20,9],[38,15]],skins:[[10,8],[30,12],[46,10]],
+    pre(M){for(const[x,y]of[[16,10],[32,14],[46,13]])kFireAt(M,x,y,'fire',3.5);kTent(M,30,9,'#8a6a3a');kTent(M,45,9,'#8a6a3a');},
+    tr:[[6,8,75],[12,16,75],[22,5,75],[26,14,100],[33,10,100],[40,18,100],[48,8,100],[50,16,75]],
+    mons:[['spi',10,10,'scp'],['spi',16,15,'scp'],['spi',22,9,'scp'],['thg',29,8,'dbn'],['hnt',31,11,'dbn'],['spi',35,17,'scp'],['spi',40,12,'scp'],['thg',44,8,'dbn'],['hnt',46,11,'dbn'],['spi',49,15,'scp'],['thg',26,16,'dbn']]});}},
+65:{name:'The Great Sand Worm',
+  intro:['BOSS: THE GREAT SAND WORM','The '+B+'#e9c27a">GREAT SAND WORM'+E+' lives under these dunes, and it is hungry. It tunnels across again and again, swallowing everything in its path.<br><br>You can\'t hit it with weapons. But it swallows '+B+'#ff8a6b">BOMBS'+E+' too, and a bomb in its belly HURTS. When the ground shakes, guess where it will go and leave bombs in its path. Feed it six bombs!'],
+  open:[['ally','The ground is shaking again.'],['you','Good. It\'s hungry. Let\'s feed it.']],
+  win:'The Great Sand Worm burst in a shower of sand. Beyond the dunes: palm trees. An OASIS!',
+  steps:[['FEED THE WORM','Leave bombs in the worm\'s path. Six bombs will finish it!'],['THE OASIS','Take the exit north!']],
+  adv:[(p,c)=>c.dead],
+  b(){zField(65,{zt:'des',w:44,h:36,s:[22,33],ex:[22,0],ally:'Skrrt',amb:.05,heal:1,trees:4,shrubs:24,sr:[.8,2],ber:0,rocks:6,
+    tr:[[8,28,75],[36,28,75],[8,10,75],[36,10,75],[22,18,100]],
+    mons:[['spi',10,22,'scp'],['spi',34,22,'scp'],['bat',22,12,'vlt']],
+    done(){G.zwb={hp:6,max:6};}});},
+  logic(p,c){const Z=G.zwb;c.wt=c.wt===undefined?G.time-4:c.wt;if(!c.dead&&!G.worm&&G.time<=c.wt){c.wt=G.time-6;wormStart();}
+    if(Z&&Z.hp<=0&&!c.dead){c.dead=1;G.worm=null;zExit(22,0);c.q=[['ally','It BURST! There\'s sand in my ears!'],['you','And palm trees up north. Go!']];return cScript(c);}}},
+});
+
+Object.assign(KLV,{
+66:{name:'The Oasis',
+  intro:['THE OASIS','Water! Palm trees! Shade! The '+B+'#7dffa8">oasis'+E+' is beautiful, and your water meter is gone for good.<br><br>But the pond is full of '+B+'#9ab88a">crocodiles'+E+' that swim fast, and '+B+'#9aa8e8">oasis thieves'+E+' rob anyone passing through. Palm brush with '+B+'#ff6b8a">red dates'+E+' heals you when you dig it.'],
+  open:[['ally','I\'m going to drink the WHOLE pond.'],['you','Watch for the logs. The logs with teeth.']],
+  win:'Beyond the pond, someone had left fresh footprints. Small ones. Imp-sized.',
+  steps:[['THE POND','Cross the oasis and take back the stolen loot.'],['ONWARD','Take the exit north!']],
+  adv:[p=>p.y<=12],
+  b(){zField(66,{zt:'oas',w:42,h:40,s:[21,37],ex:[21,0],exitNow:1,ally:'Skrrt',amb:.06,trees:14,tr2:[1,2],shrubs:26,ber:.35,rocks:4,
+    pre(M){for(let y=12;y<=26;y++)for(let x=10;x<=32;x++)if(((x-21)/9.5)**2+((y-19)/6.5)**2<=1)M.water[y][x]=1;},
+    tr:[[6,32,75],[36,32,75],[8,20,75],[34,20,75],[21,30,100],[14,8,100],[28,8,100],[21,5,100]],
+    mons:[['tod',16,18,'crc'],['tod',26,20,'crc'],['tod',21,15,'crc'],['thg',8,28,'oth'],['thg',34,28,'oth'],['thg',10,12,'oth'],['thg',32,12,'oth'],['rat',21,9,'snk'],['tod',14,22,'crc']]});}},
+67:{name:'Treasure Thief',
+  intro:['TREASURE THIEF','Somebody is following you through the palms: you keep seeing a small shape slip away with any gold you leave lying around. And the '+B+'#9aa8e8">oasis thieves'+E+' have hidden their whole hoard in these groves.<br><br>Find all the hidden loot before the strange little thief does, and follow the tracks east.'],
+  open:[['ally','Did you see that? Something with ears!'],['you','Probably a rabbit. A rabbit that steals gold.']],
+  win:'The tracks led east, towards an old ring of standing stones.',
+  steps:[['THE GROVES','Gather the hidden loot in the palm groves.'],['THE TRACKS','Follow the tracks east!']],
+  adv:[(p,c)=>G.tr.filter(t=>!t.c&&!t.m).length<=2],
+  b(){zField(67,{zt:'oas',w:48,h:30,s:[2,15],f:[1,0],ex:[47,15],exitNow:1,ally:'Skrrt',amb:.06,trees:22,tr2:[1,2.2],shrubs:30,ber:.3,water:4,wr:[1,2],edges:[[1,3],[1,3],[0,1],[0,1]],
+    tr:[[8,5,75],[9,25,75],[16,12,75],[20,22,75],[26,6,100],[29,18,100],[35,10,100],[37,24,100],[42,6,100],[43,20,75]],
+    mons:[['thg',12,8,'oth'],['thg',14,20,'oth'],['hnt',22,14,'oth'],['tod',24,24,'crc'],['thg',30,8,'oth'],['hnt',33,20,'oth'],['thg',40,12,'oth'],['rat',38,22,'snk'],['rat',20,4,'snk']]});},
+  logic(p,c){if(!c.s1&&p.x>=30){c.s1=1;cLive('sett','Hee hee! Too slow!',2);}}},
+68:{name:'Palm Maze',
+  intro:['PALM MAZE','The palms grow so thick here that they make a '+B+'#7dffa8">maze'+E+'. Old stone gates close some paths: each '+B+'#ffd23f">lever'+E+' opens the gates of its colour, and a '+B+'#ffd23f">key'+E+' opens the last gate to the standing stones.'],
+  open:[['ally','Left? Right? Left again?'],['you','Follow the levers.']],
+  win:'The last gate opened onto the ring of standing stones... and someone was already there.',
+  steps:[['THE MAZE','Open the gates with the levers.'],['THE KEY','Find the key to the last gate.'],['THE STONES','Open the last gate in the north!']],
+  adv:[(p,c)=>G.kgate.some(q=>q.open),(p,c)=>G.cp.kkey],
+  b(){const gates=[{x:10,y:24,g:'A'},{x:11,y:24,g:'A'},{x:30,y:24,g:'B'},{x:31,y:24,g:'B'},{x:20,y:13,g:'C'},{x:21,y:13,g:'C'}],levers=[{x:3,y:33,c:'A',g:['A']},{x:38,y:30,c:'B',g:['B']},{x:6,y:16,c:'C',g:['C']}];
+    zField(68,{zt:'oas',w:42,h:38,s:[20,35],ex:[20,0],ally:'Skrrt',amb:.08,gates,levers,
+    pre(M,r){for(let y=2;y<=34;y+=4)for(let x=2;x<=39;x++)if(r()<.78)k1Set(M,x,y,0);for(let x=2;x<=39;x+=5)for(let y=2;y<=34;y++)if(r()<.55)k1Set(M,x,y,0);
+      for(let x=1;x<41;x++){if(x<10||x>11){if(x<30||x>31)k1Set(M,x,24,0);}if(x<20||x>21)k1Set(M,x,13,0);}for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);
+      kOpen(M,1,26,40,34);kOpen(M,18,25,23,34);for(let y=14;y<=23;y++){if(M.grid[y][3]===1)cSet(M,3,y,0);if(M.grid[y][38]===1)cSet(M,38,y,0);}for(let x=3;x<=38;x++){if(M.grid[18][x]===1)cSet(M,x,18,0);if(M.grid[7][x]===1)cSet(M,x,7,0);}},
+    shrubs:20,ber:.3,
+    tr:[[6,30,75],[34,32,75],[8,20,75],[33,19,100],[14,9,100],[28,9,100],[20,4,100]],
+    mons:[['thg',8,28,'oth'],['tod',34,28,'crc'],['rat',14,20,'snk'],['rat',28,20,'snk'],['thg',20,17,'oth'],['hnt',10,8,'oth'],['thg',32,8,'oth'],['tod',22,5,'crc']],
+    done(){G.kdec.push({k:'key',x:36,y:16,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The stone key! The last gate is north.',2.4);}});}});},
+  logic(p,c){if(G.cp.kkey&&!c.open&&p.y<=3&&Math.abs(p.x-20)<=3){c.open=1;zExit(20,0);note(20,1,'The gate opens!','#7dffa8');}}},
+69:{name:'The Mirage',
+  intro:['THE MIRAGE','Night on the edge of the oasis. Lights dance over the sand: '+B+'#9fe8ff">mirages'+E+' that lure travellers into the '+B+'#e0b060">quicksand'+E+'. Don\'t follow the lights!<br><br>Find the path to the standing stones in the east.'],
+  open:[['ally','Look! Lights! Pretty lights!'],['you','Pretty lights over quicksand. Don\'t.']],
+  win:'At the standing stones, a strange imp sat on a pile of gold, waiting for you.',
+  steps:[['THE MIRAGE','Cross the sands without following the lights.'],['THE STONES','Take the exit east!']],
+  adv:[p=>p.x>=34],
+  b(){zField(69,{zt:'des',w:48,h:30,s:[2,15],f:[1,0],ex:[47,15],exitNow:1,ally:'Skrrt',night:1,amb:.78,trees:10,shrubs:22,ber:.2,rocks:6,qs:22,qr:[1,2.4],edges:[[1,3],[1,3],[0,1],[0,1]],
+    tr:[[8,6,75],[9,24,75],[18,12,75],[22,22,100],[28,6,100],[32,18,100],[40,8,100],[42,22,75]],
+    mons:[['wsp',12,10],['wsp',18,20],['wsp',26,12],['wsp',30,22],['wsp',38,14],['rat',16,8,'snk'],['rat',34,24,'snk'],['spi',24,16,'scp'],['spi',40,20,'scp']]});}},
+70:{name:'Sett',
+  intro:['BOSS: SETT','At the standing stones you meet a strange imp sitting on a heap of gold: '+B+'#b4a8ff">SETT'+E+'. He has been stealing your treasure all the way through the oasis, and now he wants to fight for it.<br><br>An imp '+B+'#7dffa8">duel'+E+', one against one, like a public match: you each come back '+B+'#ffd23f">twice'+E+'. Knock him out for good!'],
+  open:[['sett','Hee! You\'re the imps everyone\'s chasing. Bet you can\'t beat me!'],['you','Give back our gold, and we\'ll see.']],
+  win:'Sett grinned. "Fine, you win. But listen: I can HEAR treasure. And there\'s a mountain of it in the jungle ruins. Want to come?" <b style="display:inline;color:#7dffa8">Sett joins your team!</b>',
+  steps:[['THE DUEL','Knock Sett out for good!']],adv:[],
+  b(){zArena(70,{zt:'oas',amb:.06,solo:1,foes:['Sett'],soft:.5});}},
+71:{name:'Into the Jungle',
+  intro:['THE JUNGLE','Sett leads the way into a steaming '+B+'#7dffa8">jungle'+E+'. He can hear the treasure in the ruins, somewhere ahead. '+B+'#9fe870">Vines'+E+' are the soft tiles here.<br><br>'+B+'#f0c050">Jaguars'+E+' stalk the trees, and you start to find... little skulls on sticks.'],
+  open:[['ally','I can hear it! Gold! That way! Probably!'],['you','Probably?'],['ally','Definitely probably.']],
+  win:'The skulls on sticks got closer together. Drums beat somewhere in the trees.',
+  steps:[['THE JUNGLE','Follow Sett through the jungle.'],['ONWARD','Take the exit north!']],
+  adv:[p=>p.y<=12],
+  b(){zField(71,{zt:'jun',w:40,h:46,s:[20,43],ex:[20,0],exitNow:1,ally:'Sett',amb:.2,trees:22,tr2:[1,2.4],shrubs:34,sr:[1,2.6],ber:.2,water:3,wr:[1,2],
+    tr:[[6,38,75],[34,38,75],[8,26,75],[32,26,100],[20,30,100],[10,12,100],[30,12,100],[20,6,100]],
+    mons:[['wlf',12,36,'jag'],['wlf',28,34,'jag'],['trn',8,28,'vin'],['thg',20,24,'cnb'],['hnt',30,22,'cbp'],['wlf',14,18,'jag'],['thg',26,16,'cnb'],['thg',12,8,'cnb'],['hnt',28,8,'cbp'],['trn',32,30,'vin']]});}},
+72:{name:'Temple Steps',
+  intro:['2v2: TEMPLE STEPS','Glutt and Galvic have followed the smell of gold all the way to the jungle temple. Galvic is drawn to precious metal, and Glutt just wants ALL of it.<br><br>The last '+B+'#7dffa8">2 versus 2'+E+': on the temple steps, last team standing wins. Sett can be your teammate now.'],
+  open:[['you','You two. Again.'],['ally','Three times? These guys never give up!']],
+  win:'Glutt and Galvic fled into the jungle for good. The temple doors stood open.',
+  steps:[['2 VERSUS 2','Knock out Glutt and Galvic for good. Last team standing wins!']],adv:[],
+  b(){zArena(72,{zt:'jun',amb:.18,soft:.6});}},
+73:{name:'Cannibal Village',
+  intro:['CANNIBAL VILLAGE','Night. Drums. Cooking pots bubbling over the fires. This is the '+B+'#d09060">cannibals\''+E+' village, and they cook ANYTHING they catch, imps included.<br><br>Sneak through: sleeping cannibals wake when you get close, and their '+B+'#d09060">priest'+E+' rings the alarm. Grab their stolen gold and get out the north side.'],
+  open:[['ally','What\'s in the pots?'],['you','I really don\'t want to know.']],
+  win:'Past the village, a stone road led up to the ruins of an ancient temple.',
+  steps:[['THE VILLAGE','Sneak through the village and take their gold.'],['ONWARD','Take the exit north!']],
+  adv:[p=>p.y<=10],
+  b(){zField(73,{zt:'jun',w:42,h:40,s:[21,37],ex:[21,0],exitNow:1,ally:'Sett',night:1,amb:.8,trees:16,shrubs:26,ber:.2,
+    pre(M){kOpen(M,10,10,32,28,1);for(const[x,y,c]of[[12,12,'#6a4a2a'],[28,12,'#6a4a2a'],[12,24,'#6a4a2a'],[28,24,'#6a4a2a'],[20,11,'#8a5a2a']])kTent(M,x,y,c);
+      for(const[x,y]of[[16,18],[26,18],[21,22],[21,14]])kFireAt(M,x,y,'fire',3.4);},
+    tr:[[13,15,100],[29,15,100],[13,27,100],[29,27,100],[21,18,100],[6,30,75],[36,30,75],[21,5,75]],
+    mons:[['thg',14,18,'cnb'],['thg',28,18,'cnb'],['thg',18,24,'cnb'],['thg',24,24,'cnb'],['hnt',21,12,'cbp'],['hnt',12,20,'cbp'],['hnt',30,20,'cbp'],['tsh',21,16,'cpr'],['wlf',8,10,'jag'],['wlf',34,10,'jag'],['thg',21,26,'cnb']]});},
+  logic(p,c){const pr=G.mons.find(m=>m.tn=='cpr');if(!c.al&&pr&&!pr.sleep&&pr.alive){c.al=1;cLive('priest','INTRUDERS! Into the pot with them!',2.4);for(const m of G.mons)if(m.alive&&(m.tn=='cnb'||m.tn=='cbp')){m.sleep=0;m.alert=1;}}}},
+74:{name:'The Ruins',
+  intro:['THE RUINS','The ancient temple ruins, full of '+B+'#ff6b4a">traps'+E+'. Steel plates glow red before '+B+'#ff6b4a">spikes'+E+' shoot up out of them. Stone gates block the halls: each '+B+'#ffd23f">lever'+E+' opens the gates of its colour.<br><br>Find the '+B+'#ffd23f">key'+E+' to the inner sanctum, where the Golden Idol waits.'],
+  open:[['ally','The treasure is RIGHT THERE. Behind all the... spiky bits.'],['you','Watch the plates.']],
+  win:'The sanctum door ground open. Inside, gold shone in the torchlight... and the idol\'s eyes began to glow.',
+  steps:[['THE HALLS','Open the gates with the levers.'],['THE KEY','Find the key to the sanctum.'],['THE SANCTUM','Open the sanctum door in the north!']],
+  adv:[(p,c)=>G.kgate.some(q=>q.open),(p,c)=>G.cp.kkey],
+  b(){const gates=[{x:12,y:22,g:'A'},{x:13,y:22,g:'A'},{x:28,y:22,g:'B'},{x:29,y:22,g:'B'},{x:20,y:10,g:'C'},{x:21,y:10,g:'C'}],levers=[{x:4,y:30,c:'A',g:['A']},{x:37,y:16,c:'B',g:['B']},{x:5,y:13,c:'C',g:['C']}];
+    zField(74,{zt:'jun',w:42,h:36,s:[20,33],ex:[20,0],ally:'Sett',amb:.4,gates,levers,
+    pre(M){for(let x=1;x<41;x++){if((x<12||x>13)&&(x<28||x>29))kRectK(M,x,22,x,22,2);if(x<20||x>21)kRectK(M,x,10,x,10,2);}for(let y=11;y<=21;y++){kRectK(M,20,y,21,y,2);}kOpen(M,18,11,23,13);
+      for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);for(const[x,y]of[[8,26],[32,26],[8,16],[32,14],[20,4]])kFireAt(M,x,y,'braz',3.6);},
+    shrubs:24,ber:.15,trees:6,
+    tr:[[6,32,75],[34,32,75],[8,18,100],[34,18,100],[14,6,100],[28,6,100],[20,16,100]],
+    mons:[['rat',10,28,'snk'],['rat',30,28,'snk'],['hnt',8,14,'cbp'],['thg',32,16,'cnb'],['tsh',20,6,'cpr'],['thg',12,5,'cnb'],['thg',30,5,'cnb']],
+    done(){G.kdec.push({k:'key',x:35,y:4,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The sanctum key! The door is north.',2.4);}});
+      kSpikes([[[6,26],[7,26],[9,26],[10,26],[30,26],[31,26],[33,26],[34,26]],[[8,19],[9,19],[10,19],[31,19],[32,19],[33,19]],[[13,15],[14,15],[27,15],[28,15]],[[10,7],[11,7],[12,7],[29,7],[30,7],[31,7]]]);if(G.kspike)G.kspike.on=1;}});},
+  logic(p,c){if(G.cp.kkey&&!c.open&&p.y<=3&&Math.abs(p.x-20)<=3){c.open=1;zExit(20,0);note(20,1,'The sanctum opens!','#7dffa8');}}},
+75:{name:'The Golden Idol',
+  intro:['BOSS: THE GOLDEN IDOL','The inner sanctum. The cannibals\' '+B+'#ffd23f">GOLDEN IDOL'+E+' has come to life, a giant of solid gold, and their priests chant it on.<br><br>It is slow, but it SLAMS the ground hard. Keep moving, use every weapon you have, and bring it down. All that gold is waiting!'],
+  open:[['idol','WHO... DISTURBS... MY TEMPLE?'],['ally','It TALKS! The gold TALKS!'],['you','Then let\'s make it stop talking.']],
+  win:'The Golden Idol crumbled into a mountain of gold coins. Sett was right: the biggest treasure in the world. The Desert is conquered!',
+  steps:[['THE IDOL','Bring down the Golden Idol!'],['THE TREASURE','Take the exit north with your treasure!']],
+  adv:[(p,c)=>c.dead],
+  b(){zField(75,{zt:'jun',w:34,h:30,s:[17,27],ex:[17,0],ally:'Sett',amb:.35,heal:1,
+    pre(M){kOpen(M,3,3,30,25,1);for(const[x,y]of[[8,8],[25,8],[8,19],[25,19]])cRect(M,x,y,x+1,y+1,3);for(const[x,y]of[[4,4],[29,4],[4,24],[29,24],[12,3],[21,3]])kFireAt(M,x,y,'braz',4);M.dec.push({k:'banner',x:14,y:2,c:'#c9a227'},{k:'banner',x:19,y:2,c:'#c9a227'});},
+    shrubs:8,ber:.4,bgold:600,tr:[[5,22,100],[28,22,100],[5,6,100],[28,6,100]],
+    extra(M,R,u,tr,mons){const b=cMon('gol',17,10,tnOpts('idl',{sleep:1,home:[17,10],hp:1600,max:1600}));mons.push(b);window.ZB=b;}});G.kboss=window.ZB;},
+  logic(p,c){const b=G.kboss;
+    if(b.sleep&&p.y<=21){b.sleep=0;b.alert=1;c.kf=1;c.q=[['idol','YOU... WILL... FEED... MY PRIESTS!'],['you','Not today!']];zWave([['tsh',5,5,'cpr'],['tsh',28,5,'cpr'],['thg',5,20,'cnb'],['thg',28,20,'cnb']]);}
+    if(cScript(c))return 1;if(!c.kf||c.dead)return;
+    if(!c.a1&&b.hp<=b.max*.66){c.a1=1;cLive('priest','PROTECT THE IDOL!',2.2);zWave([['thg',4,12,'cnb'],['thg',29,12,'cnb'],['hnt',17,25,'cbp'],['wlf',4,24,'jag']]);}
+    if(!c.a2&&b.hp<=b.max*.33){c.a2=1;cLive('idol','I... AM... ETERNAL!',2.2);zWave([['thg',4,8,'cnb'],['thg',29,8,'cnb'],['tsh',17,4,'cpr'],['wlf',29,24,'jag'],['hnt',4,16,'cbp']]);}
+    if(!b.alive&&!c.dead){c.dead=1;for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(17,0);c.q=[['ally','GOLD! A MOUNTAIN of it!'],['you','Grab what you can carry. North!']];return cScript(c);}}},
+});
+for(let lv=51;lv<=75;lv++){const L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=L.name;}
+
 /* ======== SECRET LEVELS (1000 + the level that hides them) ========
    NPCs: friendly imps who talk in speech bubbles while you stand next to them (walk away and back to hear them again). */
 function sNpcSet(list){G.snpc=list.map((q,i)=>Object.assign({i,t:0,li:0,near:0},q));for(const q of G.snpc)CSPK['sn'+q.i]=[q.nm.toUpperCase(),q.col||'#c084fc'];}
@@ -7839,7 +8295,7 @@ function mapMark(i,x,y,boss){const k=MAPMK[i];if(!k)return '';const r=boss?30:23
   case 'banner':o=sh+'<rect x="'+(x+32)+'" y="'+(y-26)+'" width="3" height="38" fill="#5a3a1c"/><path d="M'+(x+35)+' '+(y-26)+' l16 4 l-16 6z" fill="#c1272d"/>';break;
   case 'castle':o=E(x,y+6,58,34,'#7d7a72','#2a2824');break;}
   return o;}
-(function(){const BR=[[1,25],[26,50],[51,75],[76,100],[101,125]],BOSSL=new Set(BR.flatMap(([a])=>[a+9,a+14,a+19,a+24]).concat([30])),N=125,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['The Kingdom','#1c3317','#2f5a26'],['The Desert','#8a6a3e','#c9a066'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
+(function(){const BR=[[1,25],[26,50],[51,75],[76,100],[101,125]],BOSSL=new Set(BR.flatMap(([a])=>[a+9,a+14,a+19,a+24]).concat([30,55])),N=125,SP=78,W=400,H=N*SP+220,BIO=[['Dirt Caves','#2b1e14','#3a2a1b'],['The Kingdom','#1c3317','#2f5a26'],['The Desert','#8a6a3e','#c9a066'],['Lava Forge','#341412','#5a2118'],['The Abyss','#1c1030','#331a52']];
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const pos=i=>{const q=MAPXY[i];return q?{x:q[0],y:H-110-(i-1)*SP+(q[1]||0)}:{x:200+Math.sin((i-1)*.85)*122,y:H-110-(i-1)*SP};};
 let o='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="cg" cx="40%" cy="35%"><stop offset="0" stop-color="#6b5a4a"/><stop offset="1" stop-color="#2a211b"/></radialGradient><radialGradient id="cgb" cx="40%" cy="35%"><stop offset="0" stop-color="#8a3a2a"/><stop offset="1" stop-color="#2a0f0c"/></radialGradient><filter id="rg"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0"/></filter></defs>';
@@ -7918,7 +8374,7 @@ function freeStep(p,dt){
   else if(ix||iy){const L=Math.hypot(ix,iy);ix/=L;iy/=L;mag=1;}
   if(p.rev>0){ix=-ix;iy=-iy;}
   if(p.stn>0){ix=0;iy=0;mag=0;}
-  const wet=G.water[p.y][p.x],cdm=p.sp*(p.hearts.length?2:1)*(wet?1.667:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1),sp=.8/cdm;
+  const wet=G.water[p.y][p.x],cdm=p.sp*(p.hearts.length?2:1)*(wet?1.667:1)*(qsAt(p.x,p.y)?2:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1),sp=.8/cdm;
   const a=1-Math.exp(-dt*(mag>0?15:20));
   p.vx+=(ix*mag*sp-p.vx)*a;p.vy+=(iy*mag*sp-p.vy)*a;
   const ox=p.px,oy=p.py,n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.12)),sd=dt/n;
@@ -8015,7 +8471,7 @@ setTimeout(accInit,600);
 /* ---- six new weapons: Call to Arms, Armageddon, Drain Life, Meteor, Sight of Evil, Spike Trap ---- */
 function nwInit(){G.arm=G.arm||[];G.met=G.met||[];G.spk=G.spk||[];G.rg2=G.rg2||[];}
 function nwRing(x,y,c,r,t){nwInit();G.rg2.push({x,y,c,r,t,t0:t});}
-function nwHurt(v,d,by){if(!v.alive||v.ug||v.inv>0)return false;if(v.mir>0&&by&&by!==v&&by.alive&&G.ps.includes(by)){v.mir=0;v.inv=.5;note(v.x,v.y,'Reflected!','#cfe8ff');sfx('mirror',v.x,v.y,true);nwHurt(by,d,v);return false;}if(v.frz>0)d*=1.5;if(v.sh>0){v.sh--;v.inv=1;note(v.x,v.y,'Shield!','#7dd3ff');return false;}
+function nwHurt(v,d,by){if(!v.alive||v.ug||v.inv>0)return false;if(by&&by!==v&&by.team!==undefined&&by.team===v.team)return false;if(v.mir>0&&by&&by!==v&&by.alive&&G.ps.includes(by)){v.mir=0;v.inv=.5;note(v.x,v.y,'Reflected!','#cfe8ff');sfx('mirror',v.x,v.y,true);nwHurt(by,d,v);return false;}if(v.frz>0)d*=1.5;if(v.sh>0){v.sh--;v.inv=1;note(v.x,v.y,'Shield!','#7dd3ff');return false;}
   v.hp-=d*(v.prt>0?.5:1);if(v.hp>0){hurtSfx(v);note(v.x,v.y,'-'+Math.round(d),'#ff6b6b');}else kill(v,by);return true;}
 function nwOpen(x,y){return x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===0&&!G.water[y][x];}
 function nwMove(v,x,y){v.x=x;v.y=y;if(v.px!==undefined){v.px=x;v.py=y;}}
@@ -9685,7 +10141,7 @@ function wormKill(w){const set=wormKeys(w),has=(x,y)=>set.has(x+','+y);
   for(const m of G.mons||[])if(m.alive&&has(m.x,m.y))monKill(m,null,false);
   for(const m of G.mimics||[])if(m.alive&&has(m.x,m.y)){m.ind=false;m.hp=0;try{mimicHurt(m,9999,null);}catch(e){m.alive=false;}}
   for(const b of G.gobs||[])if(b.alive&&has(b.x,b.y))gobHurt(b,999,null);
-  for(const b of G.bombs.slice())if(has(b.x,b.y)){G.bombs=G.bombs.filter(q=>q!==b);if(!b.free&&b.o)b.o.bombs=Math.max(0,b.o.bombs-1);}
+  for(const b of G.bombs.slice())if(has(b.x,b.y)){G.bombs=G.bombs.filter(q=>q!==b);if(!b.free&&b.o)b.o.bombs=Math.max(0,b.o.bombs-1);if(G.zwb&&G.zwb.hp>0&&performance.now()-(G.zwb.t||0)>600){G.zwb.t=performance.now();G.zwb.hp--;note(b.x,b.y,'It swallowed a BOMB! BOOM!','#ff8a3a');try{sfx('boom',b.x,b.y,true);}catch(e){}}}
   G.prj=G.prj.filter(r=>!has(r.x,r.y));if(G.minions)G.minions=G.minions.filter(m=>!has(m.x,m.y));}
 function wormStep(w){
   const e=w.e,last=e[e.length-1];let a=last[0],c=last[1];
@@ -10201,7 +10657,7 @@ function dgFree(DG){DG.gen=(DG.gen||0)+1;for(const k of['img','dimg','kimg','tim
 /* when a match starts, release the sheets of imps and enemy kinds that are not in it (they load again by themselves if drawn later) */
 var SHT={g:null,t:0};function sheetTrim(){if(!G||DED)return;try{const ui=new Set();for(const p of G.ps||[]){const d=dgOf(p.i);if(d)ui.add(d);}
   if(ui.size)for(const n in DGS){const d=DGS[n];if(!ui.has(d)&&d.img)dgFree(d);}
-  const uk=new Set();for(const m of G.mons||[]){uk.add(m.k);if(m.alpha)uk.add(m.k+'A');}for(const k in H3D)if(!uk.has(k)&&H3D[k].walk.img)grdFree(H3D[k]);
+  const uk=new Set();for(const m of G.mons||[]){uk.add(m.k);if(m.alpha)uk.add(m.k+'A');if(m.tn)uk.add(m.k+'.'+m.tn);}for(const k in H3D)if(!uk.has(k)&&H3D[k].walk.img)grdFree(H3D[k]);
   for(const k in NPS){const c=NPS[k];if(!uk.has(k)&&c.img&&c.ok){c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
   if(!(G.bosses&&G.bosses.length)&&KB3.walk.img)grdFree(KB3);}catch(e){}}
 /* the server's match engine never draws: skip the 32 big sheets (about 10 MB of AVIF), whose decoding without a GPU froze matches at the start. Game logic only uses the numbers in DGDEF. */

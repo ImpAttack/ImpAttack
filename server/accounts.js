@@ -47,7 +47,7 @@ function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' 
    Levels run on the server (the room's headless game page); this file keeps each account's record: done[lv] = best gold, st[lv] = best stars,
    got[lv] = treasure tiles already claimed, paid1[lv] = the level's other gold was paid once. Every account starts at level 1 and opens one level at a time.
    newc marks accounts made after the campaign went online: only they earn imps and weapons through it (older accounts keep everything). */
-const CAMP_ONLINE_MAX = 50; /* levels playable online (Dirt Caves 1-25, the Kingdom 26-50); must match KMAX in index.html */
+const CAMP_ONLINE_MAX = 75; /* levels playable online (Dirt Caves 1-25, the Kingdom 26-50, the Desert 51-75); must match KMAX in index.html */
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} });
 /* secret levels: found through a hidden exit in their parent level (sf), cleared once for an unlock (sd). Keep in step with SECL in index.html.
    They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
