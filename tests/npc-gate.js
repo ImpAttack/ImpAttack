@@ -39,9 +39,10 @@ function serve() { return new Promise(ok => { const s = http.createServer((q, r)
 
 /* in-page helpers: unpause, god mode, spawn this enemy near the imp */
 const H = `const w=ms=>new Promise(r=>setTimeout(r,ms));const unp=async n=>{for(let i=0;i<(n||3);i++){try{clrHold();}catch(e){}paused=false;if(G.cp)G.cp.q=null;await w(130);}for(let i=0;i<30&&G.hold;i++){try{clrHold();}catch(e){}paused=false;await w(120);}};const p=G.ps[0];`;
-const SPAWN = `const K='${K}';const ZZ=()=>H3D[K]?H3D[K]:{walk:NPS[K],atk:{ok:1},die:{ok:1},crit:1};G.cp&&(G.cp.in=1);p.hp=1e9;p.max=1e9;for(const m of G.mons){m.sleep=1;m.calm=1;}
-  const src=G.mons.find(m=>m.k==K)||(H3D[K]?G.mons.find(m=>KHUM[m.k]):null)||G.mons.find(m=>!KHUM[m.k])||G.mons[0];
-  const mk=(x,y)=>{const m=Object.assign({},src,{k:K,hp:MON[K].hp,max:MON[K].hp,alive:true,dead:0,wu:0,sw2:0,fl:0,sleep:0,calm:1});m.x=m.rx=m.px=x;m.y=m.ry=m.py=y;G.mons.push(m);return m;};`;
+const SPAWN = `const K='${K}';const ZZ=()=>K=='kbs'?KB3:H3D[K]?H3D[K]:{walk:NPS[K],atk:{ok:1},die:{ok:1},crit:1};G.cp&&(G.cp.in=1);p.hp=1e9;p.max=1e9;for(const m of G.mons){m.sleep=1;m.calm=1;}
+  const src=K=='kbs'?null:G.mons.find(m=>m.k==K)||(H3D[K]?G.mons.find(m=>KHUM[m.k]):null)||G.mons.find(m=>!KHUM[m.k])||G.mons[0];
+  const mk=K=='kbs'?(x,y)=>{if(!window.__slay0){window.__slay0=slay;slay=function(q){if(q===G.ps[0])return;return __slay0.apply(this,arguments);};}G.bosses=G.bosses||[];const b={x,y,rx:x,ry:y,hp:500,max:500,fx:0,fy:1,drop:0,alive:true,inv:0,sw:0,sc:0,mv:.6,ban:0,hit:true,chop:false,fl:0,last:null,dead:0,t:0,skin:G.bosses.length%3};G.bosses.push(b);return b;}
+   :(x,y)=>{const m=Object.assign({},src,{k:K,hp:MON[K].hp,max:MON[K].hp,alive:true,dead:0,wu:0,sw2:0,fl:0,sleep:0,calm:1});m.x=m.rx=m.px=x;m.y=m.ry=m.py=y;G.mons.push(m);return m;};`;
 async function page(b, dev, url, route) { const ctx = await b.newContext(DEV[dev]); if (route) await ctx.route(route, r => r.abort()); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); await D.open(pg, url); return { ctx, pg, errs }; }
 const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + code + '})()'));
 
@@ -52,7 +53,7 @@ const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + co
     /* 1 sheets, 3 memory, 4 look, 5 cost: desktop and phone */
     for (const dev of ['desk', 'phone']) {
       const { ctx, pg, errs } = await page(b, dev, URL0);
-      const has = await pg.evaluate(k => !!((window.H3D && H3D[k]) || (window.NPS && NPS[k])), K); if (!has) { res('1 sheets', false, K + ' has no H3D or NPS entry in index.html'); await ctx.close(); break; }
+      const has = await pg.evaluate(k => !!((window.H3D && H3D[k]) || (window.NPS && NPS[k]) || (k == 'kbs' && window.KB3)), K); if (!has) { res('1 sheets', false, K + ' has no H3D or NPS entry in index.html'); await ctx.close(); break; }
       await D.startLevel(pg, LV); REQ.length = 0;
       const sh = await run(pg, `await unp(6);${SPAWN}const px=Math.round(p.x),py=Math.round(p.y);window.__T=[mk(px-2,py-1),mk(px,py-2),mk(px+2,py-1)];window.__T.forEach(m=>{m.lfx=0;m.lfy=1;});
         const Z=ZZ();for(let i=0;i<60&&!(Z.walk.ok&&Z.atk.ok&&Z.die.ok);i++)await w(100);
@@ -62,12 +63,12 @@ const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + co
       res('1 sheets ' + dev, sh.ok === '111', 'walk/attack/death loaded ' + sh.ok + ', files: ' + [...new Set(got)].map(p => path.basename(p)).join(' '));
       res('3 memory ' + dev, sh.mb > 0 && sh.mb <= 32, sh.mb + ' MB decoded (limit 32)');
       await sleep(1500); await pg.screenshot({ path: path.join(OUT, dev + '_1walk.png') });
-      await run(pg, `const T=window.__T;T[0].wu=(KHUM[T[0].k]&&KHUM[T[0].k].wu||1)*.15;T[1].sw2=.2;T[2].fl=.3;if(!KHUM[T[0].k]){T[0].fz=.4;T[1].wu=.1;}await w(40);`); await pg.screenshot({ path: path.join(OUT, dev + '_2attack_hurt.png') });
-      await run(pg, `const T=window.__T;T[0].wu=0;T[0].alive=false;T[0].dead=.3;await w(30);`); await pg.screenshot({ path: path.join(OUT, dev + '_3death.png') });
+      await run(pg, K=='kbs'?`const T=window.__T;bossStep=function(){};T[0].sw=.4;T[0].hit=false;T[1].sw=.08;T[1].hit=false;T[2].fl=.3;await w(40);`:`const T=window.__T;T[0].wu=(KHUM[T[0].k]&&KHUM[T[0].k].wu||1)*.15;T[1].sw2=.2;T[2].fl=.3;if(!KHUM[T[0].k]){T[0].fz=.4;T[1].wu=.1;}await w(40);`); await pg.screenshot({ path: path.join(OUT, dev + '_2attack_hurt.png') });
+      await run(pg, K=='kbs'?`const T=window.__T;T[0].sw=0;T[0].alive=false;T[0].dead=2;await w(30);`:`const T=window.__T;T[0].wu=0;T[0].alive=false;T[0].dead=.3;await w(30);`); await pg.screenshot({ path: path.join(OUT, dev + '_3death.png') });
       res('4 look ' + dev, true, 'screenshots in ' + OUT);
-      const cost = await run(pg, `const src=window.__T[1];for(let i=0;i<30;i++){const m=Object.assign({},src,{alive:true,dead:0,wu:0,sw2:0,fl:0});m.x=m.rx=m.px=p.x-5+(i%10)*1.1;m.y=m.ry=m.py=p.y-3+Math.floor(i/10)*1.2;G.mons.push(m);}
+      const cost = await run(pg, `const src=window.__T[1];const KB='${K}'=='kbs';for(let i=0;i<30;i++){const m=Object.assign({},src,{alive:true,dead:0,wu:0,sw2:0,sw:0,fl:0});m.x=m.rx=m.px=p.x-5+(i%10)*1.1;m.y=m.ry=m.py=p.y-3+Math.floor(i/10)*1.2;(KB?G.bosses:G.mons).push(m);}
         await w(800);let fr=[],last=performance.now(),on=1;const f=()=>{const t=performance.now();fr.push(t-last);last=t;if(on)requestAnimationFrame(f);};requestAnimationFrame(f);
-        let n=0,tt=0;const o=kDrawHums;kDrawHums=function(){const a=performance.now();o.apply(this,arguments);tt+=performance.now()-a;n++;};await w(3000);on=0;kDrawHums=o;fr.sort((a,b)=>a-b);
+        let n=0,tt=0;const FN=KB?'drawBoss':'kDrawHums',o=window[FN];window[FN]=function(){const a=performance.now();o.apply(this,arguments);tt+=performance.now()-a;n++;};await w(3000);on=0;window[FN]=o;fr.sort((a,b)=>a-b);
         return {draw:+(tt/Math.max(1,n)).toFixed(2),p95:+fr[Math.floor(fr.length*.95)].toFixed(1),worst:+fr[fr.length-1].toFixed(0)};`);
       await pg.screenshot({ path: path.join(OUT, dev + '_4crowd.png') });
       res('5 cost ' + dev, cost.draw < 6 && cost.p95 < 40, '33 on screen: draw ' + cost.draw + ' ms/frame, 95% of frames under ' + cost.p95 + ' ms, worst ' + cost.worst + ' ms');
@@ -75,7 +76,7 @@ const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + co
       await ctx.close();
     }
     /* 1b: AVIF blocked -> WebP; 2: the whole folder blocked -> code drawing, no errors */
-    { const dir = await (async () => { const { ctx, pg } = await page(b, 'desk', URL0); const u = await pg.evaluate(k => (H3D[k] && H3D[k].walk.u) || (NPS[k] && NPS[k].u), K); await ctx.close(); return u ? u.split('/')[0] : null; })();
+    { const dir = await (async () => { const { ctx, pg } = await page(b, 'desk', URL0); const u = await pg.evaluate(k => (k == 'kbs' && KB3.walk.u) || (H3D[k] && H3D[k].walk.u) || (NPS[k] && NPS[k].u), K); await ctx.close(); return u ? u.split('/')[0] : null; })();
       if (dir) {
         for (const [stage, route] of [['1 sheets webp fallback', '**/' + dir + '/*.avif'], ['2 fallback (no sheets)', '**/' + dir + '/**']]) {
           const { ctx, pg, errs } = await page(b, 'desk', URL0, route); await D.startLevel(pg, LV);
