@@ -6859,23 +6859,34 @@ Object.assign(KLV,{
       else if(c.w==3){cLive('ally','Guards AND rioters! Last lot!',2);zWave([['kng',10,5],['kng',26,5],R([3,18]),R([33,18]),R([3,26]),R([33,26]),['grd',18,4],['arc',6,9],['arc',30,9]]);}
       else{c.clear=1;zExit(18,0);c.q=[['you','North! Before the next lot shows up!']];return cScript(c);}}}},
 53:{name:'The Sewers',
-  intro:['THE SEWERS','Under the old town runs a maze of '+B+'#7fd0ff">sewers'+E+'. Iron grates block the way: each '+B+'#ffd23f">lever'+E+' opens the grates of its colour. Find the '+B+'#ffd23f">key'+E+' to the outflow gate in the north-east, and mind the rats.'],
-  open:[['ally','It smells like... like...'],['you','Don\'t say it. Just find the levers.']],
+  intro:['THE SEWERS','Under the old town runs a maze of '+B+'#7fd0ff">sewers'+E+'. Iron grates seal off every chamber, and '+B+'#ffd23f">each lever flips TWO sets of grates'+E+': one opens, another may slam shut. Think before you pull!<br><br>Every few seconds a '+B+'#7fd0ff">SURGE'+E+' of sewage roars down the main channel: duck into a doorway. '+B+'#9fe870">Green gas'+E+' poisons you, but fire makes it EXPLODE. And smash the '+B+'#c8925a">rat nests'+E+' with bombs, or the rats never stop coming.<br><br>The outflow key is in the Sewer Brute\'s chamber.'],
+  open:[['ally','It smells like... like...'],['you','Don\'t say it. And listen for the surge.']],
   win:'The outflow gate swung open onto the river, and the mountains beyond.',
-  steps:[['THE GRATES','Pull the levers to open the grates.'],['THE KEY','Find the outflow gate key.'],['THE OUTFLOW','Open the gate in the north-east and get out!']],
-  adv:[(p,c)=>G.kgate.some(q=>q.open),(p,c)=>G.cp.kkey],
-  b(){const gates=[{x:12,y:20,g:'A'},{x:12,y:21,g:'A'},{x:24,y:9,g:'B'},{x:25,y:9,g:'B'},{x:33,y:15,g:'C'},{x:33,y:16,g:'C'}],
-      levers=[{x:5,y:8,c:'A',g:['A']},{x:19,y:25,c:'B',g:['B']},{x:29,y:3,c:'C',g:['C']}];
-    zField(53,{kz:'i',w:40,h:30,s:[3,26],ally:'Skrrt',amb:.6,gates,levers,
-    pre(M,r){kOpen(M,1,23,10,28);kOpen(M,2,4,9,22);kOpen(M,10,19,22,22);kOpen(M,13,23,21,27);kOpen(M,16,10,22,18);kOpen(M,14,3,32,8);kOpen(M,23,9,26,13);kOpen(M,26,11,32,20);kOpen(M,28,2,31,3);kOpen(M,34,12,38,27);kOpen(M,34,1,38,11);
-      for(let y=4;y<=22;y++)M.water[y][5]=1;for(let x=10;x<=22;x++)M.water[20][x]=x==12?0:1;for(let x=14;x<=32;x++)M.water[5][x]=1;for(let y=12;y<=27;y++)M.water[y][36]=1;
-      for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);},
+  steps:[['THE GRATES','Pull the levers. Each one flips two sets of grates!'],['THE KEY','Get the outflow key from the Sewer Brute\'s chamber.'],['THE OUTFLOW','Open the outflow gate in the far north and get out!']],
+  adv:[(p,c)=>G.kgate.some(q=>(q.g=='C'||q.g=='D')&&q.open),(p,c)=>G.cp.kkey],
+  b(){const gates=[{x:18,y:23,g:'A'},{x:17,y:20,g:'B'},{x:36,y:23,g:'C'},{x:34,y:20,g:'D'}],
+      levers=[{x:8,y:25,c:'A',g:['A','B']},{x:21,y:29,c:'B',g:['B','C']},{x:13,y:11,c:'D',g:['A','D']}];
+    zField(53,{kz:'i',w:46,h:32,s:[4,28],f:[0,-1],ally:'Skrrt',amb:.74,gates,levers,heal:0,
+    pre(M){const O=(a,b,c,d)=>kOpen(M,a,b,c,d);
+      O(2,24,9,30);O(5,23,5,23);                       /* start chamber */
+      O(2,21,43,22);for(let x=2;x<=43;x++){M.water[21][x]=1;M.water[22][x]=1;}   /* the main channel */
+      for(const x of[10,26,30,40])O(x,20,x,20);for(const x of[8,24,28,43])O(x,23,x,23); /* doorways to duck into */
+      O(14,24,22,30);O(12,10,22,19);O(30,24,42,30);O(26,3,42,18);O(34,19,34,19);O(35,1,37,2);O(2,4,9,19);O(5,20,5,20);
+      for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);
+      for(const[x,y]of[[16,13],[20,13],[16,16],[20,16],[30,8],[38,8],[30,14],[38,14],[34,24],[34,28]])cRect(M,x,y,x,y,2);  /* pillars */
+      for(let x=35;x<=37;x++)cSet(M,x,1,1);},
     shrubs:0,ber:0,
-    tr:[[8,6,75],[18,12,75],[20,26,75],[30,18,100],[37,25,100],[16,4,75],[36,4,100],[4,14,50]],
-    mons:[['rat',7,12],['rat',15,21],['rat',19,15],['rat',30,6],['rat',29,17],['rat',35,20],['rat',37,8],['thg',18,25,'rio',{skin:'farm'}],['grd',30,13]],
-    done(M){G.kdec.push({k:'key',x:37,y:24,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The outflow key! The gate was up north-east.',2.4);}});
-      for(let x=35;x<=37;x++){G.grid[0][x]=1;}}});},
-  logic(p,c){if(G.cp.kkey&&!c.open&&p.y<=3&&p.x>=34){c.open=1;zExit(36,0);note(36,1,'The gate opens!','#7dffa8');}}},
+    tr:[[7,28,50],[20,26,75],[14,18,75],[21,11,100],[4,8,100],[8,16,75],[40,27,100],[28,16,75],[41,5,100],[32,11,75]],
+    mons:[['rat',16,28],['rat',19,25],['rat',14,12],['rat',21,17],['rat',6,10],['rat',33,26],['rat',39,25],['rat',28,5],['rat',40,12],['rat',33,16],['rat',30,21],
+      ['thg',17,14,'rio',{skin:'farm'}],['thg',36,10,'rio',{skin:'farm'}],['grd',30,4],['grd',41,17]],
+    extra(M,R,u,tr,mons){const b=cMon('thg',38,27,tnOpts('rio',{nm:'Sewer Brute',hp:460,max:460,sc:1.3,skin:'farm',sleep:1}));mons.push(b);window.ZB=b;},
+    done(M){G.z53={br:window.ZB,sg:{t:4,x:-9,on:0},gas:[],nest:[],rt:8};
+      for(const[x,y]of[[13,15],[14,15],[13,16],[19,10],[20,10],[21,10],[22,18],[27,10],[28,10],[27,11],[39,4],[40,4],[33,17],[34,17],[3,12],[3,13],[4,12]])if(G.grid[y][x]===0)G.z53.gas.push({x,y,hx:x,hy:y,on:1,t:0});
+      for(const[x,y]of[[16,26],[40,29],[28,6],[4,5],[21,15]])G.z53.nest.push({x,y,hp:2,t:3+Math.random()*4,hit:0});
+      G.kdec.push({k:'key',x:41,y:25,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The outflow key! The gate is at the far north end.',2.4);}});}});},
+  logic(p,c){z53Tick(p,c);const b=G.z53&&G.z53.br;
+    if(b&&b.sleep&&p.x>=30&&p.y>=24){b.sleep=0;b.alert=1;cLive('mob','WHO\'S IN MY SEWER?!',2.2);}
+    if(G.cp.kkey&&!c.open&&p.y<=4&&p.x>=34&&p.x<=38){c.open=1;zExit(36,0);note(36,1,'The outflow opens!','#7dffa8');}}},
 55:{name:'The Executioner',
   intro:['BOSS: THE EXECUTIONER','The east road out of the city runs through the '+B+'#ff8a6b">gallows yard'+E+', and the '+B+'#ff8a6b">Executioner'+E+' has been waiting for you. He\'s huge, and his axe hits HARD.<br><br>When a '+B+'#ff8a6b">red ring'+E+' grows around him he is about to SLAM: get out of the ring! Bring him down, and the road to the mountains is yours.'],
   open:[['ally','Is that... an AXE? For US?'],['you','He\'ll have to catch us first.']],
@@ -7181,6 +7192,36 @@ Object.assign(KLV,{
     if(!b.alive&&!c.dead){c.dead=1;for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(17,0);c.q=[['ally','GOLD! A MOUNTAIN of it!'],['you','Grab what you can carry. North!']];return cScript(c);}}},
 });
 for(let lv=51;lv<=75;lv++){const L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=L.name;}
+/* ---- 53 The Sewers: the surge in the main channel, sewer gas (poison; fire makes it explode), rat nests (bomb them) ---- */
+function z53Tick(p,c){const Z=G.z53;if(!Z||G.over)return;const dt=1/60,S=Z.sg;
+  S.t-=dt;if(!S.on&&S.t<=1.6&&!S.warn){S.warn=1;try{sfx('dirt',p.x,p.y,true);}catch(e){}if(p.y>=20&&p.y<=23)note(p.x,p.y-1,'Gurgle... a SURGE is coming!','#7fd0ff');}
+  if(!S.on&&S.t<=0){S.on=1;S.x=44;S.warn=0;}
+  if(S.on){S.x-=dt*13;const f=Math.round(S.x);for(const q of G.ps)if(q.alive&&!q.ug&&(q.y==21||q.y==22)&&q.x>=f&&q.x<=f+2&&!(q.zsg>0)){q.zsg=1.2;q.inv=0;kHit(q,18,'Surge');}
+    for(const m of G.mons)if(m.alive&&(m.y==21||m.y==22)&&m.x>=f&&m.x<=f+2&&!(m.zsg>0)){m.zsg=1.2;monHurt(m,30,null,0);}
+    if(S.x<0){S.on=0;S.t=6.5;}}
+  for(const q of G.ps)if(q.zsg>0)q.zsg-=dt;for(const m of G.mons)if(m.zsg>0)m.zsg-=dt;
+  /* gas */
+  for(const g0 of Z.gas){if(!g0.on){g0.t-=dt;if(g0.t<=0&&G.grid[g0.y][g0.x]===0&&!G.ps.some(q=>q.alive&&q.x==g0.x&&q.y==g0.y)){g0.on=1;}continue;}
+    if(g0.boom>0){g0.boom-=dt;if(g0.boom<=0)z53Boom(g0);continue;}
+    if(G.fl.some(f=>f.x==g0.x&&f.y==g0.y&&f.t>0))g0.boom=.08;
+    for(const q of G.ps)if(q.alive&&!q.ug&&q.x==g0.x&&q.y==g0.y){q.zgs=(q.zgs||0)+dt;if(q.zgs>=.5){q.zgs=0;kHit(q,4,'Gas');q.inv=0;}}}
+  /* nests */
+  for(const n of Z.nest){if(n.hp<=0)continue;if(n.hit>0)n.hit-=dt;
+    if(!(n.hit>0)&&G.fl.some(f=>Math.abs(f.x-n.x)+Math.abs(f.y-n.y)<=0&&f.t>0)){n.hit=.7;n.hp--;try{sfx('boom',n.x,n.y,true);}catch(e){}note(n.x,n.y-1,n.hp>0?'The nest is burning!':'NEST DESTROYED!','#ffb03a');if(n.hp<=0)continue;}
+    n.t-=dt;if(n.t<=0){n.t=7.5;const near=Math.max(Math.abs(p.x-n.x),Math.abs(p.y-n.y))<=15,cnt=G.mons.filter(m=>m.alive&&m.k=='rat').length;
+      if(near&&cnt<14)for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=n.x+dx,y=n.y+dy;if(G.grid[y][x]===0&&!G.water[y][x]&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)){const m=cMon('rat',x,y);m.alert=1;G.mons.push(m);note(n.x,n.y-1,'Squeak!','#c8925a');break;}}}}}
+function z53Boom(g0){g0.on=0;g0.t=22;const x=g0.x,y=g0.y;try{sfx('boom',x,y,true);smokePuff(x,y,.9);}catch(e){}G.shake=Math.max(G.shake||0,.25);
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=x+dx,b=y+dy;if(G.grid[b]&&G.grid[b][a]===0)G.fl.push({x:a,y:b,t:.5,o:null,d:45,c:'rgba(160,255,90,.75)'});}
+  for(const q of G.z53.gas)if(q.on&&!(q.boom>0)&&Math.abs(q.x-x)<=1&&Math.abs(q.y-y)<=1)q.boom=.12;}
+function drawZ53(){const Z=G.z53;if(!Z)return;const t=performance.now()/1000,S=Z.sg;
+  if(S.on){const f=Math.round(S.x);for(let k=0;k<3;k++)for(const y of[21,22]){const x=f+k;if(x<1||x>44||!vs(x,y))continue;g.save();g.fillStyle='rgba(120,150,70,'+(.85-k*.22).toFixed(2)+')';g.fillRect(x*T,y*T,T,T);g.fillStyle='rgba(220,240,180,'+(.6-k*.18).toFixed(2)+')';g.beginPath();g.arc(x*T+20+Math.sin(t*12+y)*6,y*T+14,7,0,7);g.fill();g.restore();}}
+  else if(S.t<1.6){for(const y of[21,22])if(vs(43,y)){g.save();g.fillStyle='rgba(140,170,80,'+(.2+.4*(1-S.t/1.6)).toFixed(2)+')';g.fillRect(43*T,y*T,T,T);g.restore();}}
+  for(const g0 of Z.gas)if(g0.on&&vs(g0.x,g0.y)){const X=g0.x*T+20,Y=g0.y*T+20;g.save();for(let k=0;k<3;k++){const a=t*.8+k*2.1+g0.x;g.fillStyle='rgba(150,230,80,'+(.22+.08*Math.sin(t*2+k)).toFixed(2)+')';g.beginPath();g.arc(X+Math.cos(a)*7,Y+Math.sin(a)*5-3,11+k*2,0,7);g.fill();}g.restore();}
+  for(const n of Z.nest){if(!vs(n.x,n.y))continue;const X=n.x*T+20,Y=n.y*T+24;g.save();if(n.hp<=0){g.fillStyle='rgba(30,25,20,.7)';g.beginPath();g.ellipse(X,Y,15,7,0,0,7);g.fill();g.restore();continue;}
+    g.fillStyle='#5a4326';g.beginPath();g.ellipse(X,Y,16,9,0,0,7);g.fill();g.strokeStyle='#a08050';g.lineWidth=1.5;for(let k=0;k<7;k++){const a=k*.9+n.x;g.beginPath();g.moveTo(X+Math.cos(a)*14,Y+Math.sin(a)*6);g.lineTo(X+Math.cos(a+2)*8,Y+Math.sin(a+2)*4-4);g.stroke();}
+    g.fillStyle='#e8e0d0';g.fillRect(X-6,Y-4,6,2);g.fillRect(X+3,Y-1,5,2);if(n.hit>0){g.fillStyle='rgba(255,140,40,.45)';g.beginPath();g.arc(X,Y-4,18,0,7);g.fill();}
+    g.fillStyle='#ff3b3b';const bl=Math.sin(t*3+n.x)>.2;if(bl){g.fillRect(X-3,Y-3,2,2);g.fillRect(X+1,Y-3,2,2);}g.restore();}}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==53)drawZ53();}catch(e){}};}
 
 /* ======== SECRET LEVELS (1000 + the level that hides them) ========
    NPCs: friendly imps who talk in speech bubbles while you stand next to them (walk away and back to hear them again). */
