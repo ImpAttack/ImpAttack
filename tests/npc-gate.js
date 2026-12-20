@@ -80,8 +80,8 @@ const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + co
       if (dir) {
         for (const [stage, route] of [['1 sheets webp fallback', '**/' + dir + '/*.avif'], ['2 fallback (no sheets)', '**/' + dir + '/**']]) {
           const { ctx, pg, errs } = await page(b, 'desk', URL0, route); await D.startLevel(pg, LV);
-          const r = await run(pg, `await unp(6);${SPAWN}const px=Math.round(p.x),py=Math.round(p.y);const a=mk(px-1,py-1),c=mk(px+1,py-1);const Z=ZZ();for(let i=0;i<50&&!Z.walk.ok;i++)await w(100);
-            let fr=0,on=1;const f=()=>{fr++;if(on)requestAnimationFrame(f);};requestAnimationFrame(f);await w(1500);on=0;return {ok:Z.walk.ok?1:0,frames:fr};`);
+          const r = await run(pg, `await unp(6);${SPAWN}const px=Math.round(p.x),py=Math.round(p.y);const a=mk(px-1,py-1),c=mk(px+1,py-1);const Z=ZZ();for(let i=0;i<50&&!Z.walk.ok;i++)await w(100);const ok0=Z.walk.ok?1:0;/* read now: a sheet no creature on the map uses is released a moment later (sheetTrim) */
+            let fr=0,on=1;const f=()=>{fr++;if(on)requestAnimationFrame(f);};requestAnimationFrame(f);await w(1500);on=0;return {ok:ok0,frames:fr};`);
           await pg.screenshot({ path: path.join(OUT, 'desk_' + (stage[0] == '1' ? '5webp' : '6nosheets') + '.png') });
           if (stage[0] == '1') res(stage, r.ok === 1 && !errs.length, 'loaded from WebP: ' + (r.ok ? 'yes' : 'no') + (errs.length ? ', errors: ' + errs[0] : ''));
           else res(stage, r.frames > 30 && !errs.length, 'game kept drawing (' + r.frames + ' frames in 1.5 s)' + (errs.length ? ', errors: ' + errs[0] : ''));
