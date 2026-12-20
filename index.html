@@ -2748,7 +2748,7 @@ var NPT=null;
 var NMS=[];var NMX={a:null,n:-1,m:new Map()};/* monster -> list index, rebuilt only when the list changes (was an indexOf per enemy per frame: O(n^2)) */
 function monIdx(m){const a=G.mons;if(!a)return -1;if(NMX.a!==a||NMX.n!==a.length){NMX.a=a;NMX.n=a.length;NMX.m.clear();for(let k=0;k<a.length;k++)NMX.m.set(a[k],k);}const i=NMX.m.get(m);return i===undefined?-1:i;}
 function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let st=_i>=0?NMS[_i]:null;if(!st||st.k!=m.k){st={k:m.k};if(_i>=0)NMS[_i]=st;}
-  if(!c.img){c.img=new Image();c.img.onload=()=>{c.nw=Math.round(c.img.width/c.S)-1;dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,c.u);}
+  if(!c.img){const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{c.nw=Math.round(im.width/((window.SCR||0)[c.u]?SCR[c.u][2]:c.S))-1;dcdB(im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}/* kept decoded; released by sheetTrim when no such critter is in the match */
   if(!c.ok)return false;
   /* own tracker (slx/sly): the grid-gliding monsters (golem) already use lx/ly for their cell, which made the sprite think it moved backwards, very fast */const dx=m.rx-(st.slx===undefined?m.rx:st.slx),dy=m.ry-(st.sly===undefined?m.ry:st.sly);st.slx=m.rx;st.sly=m.ry;
   const d=Math.hypot(dx,dy);
@@ -2768,13 +2768,15 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let s
       else g.drawImage(c.simg,sf*S,sr*S,S,S,x,y,D,D);
       return true;}}
   if(fl){if(!NPT){NPT=document.createElement('canvas');}if(NPT.width!=S||NPT.height!=S){NPT.width=S;NPT.height=S;}
-    const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,col*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;
+    const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);shBlit(q,c,col,row,0,0,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;
     g.drawImage(NPT,0,0,S,S,x,y,D,D);}
-  else g.drawImage(c.img,col*S,row*S,S,S,x,y,D,D);
+  else shBlit(g,c,col,row,x,y,D);
   return true;}
 /* the guard: baked 3D sheets made from a Meshy model (guard/walk: 16 facings x 8 steps + standing frame at 128 px; attack: 8 facings x 8 frames at 160 px;
    death: 8 x 8 at 192 px; the same pixels per model unit in all three, so only the cell grows). Drawn instead of the code-drawn guard once decoded. */
 /* every converted kingdom enemy: kind -> its folder and size (D = drawn size of a 128 px cell, fb = feet line, st = ground per step cycle) */
+var SCR={"toad/walk.webp":[33,11,62,106],"toad/attack.webp":[44,26,72,108],"toad/death.webp":[10,26,172,142],"toadshaman/walk.webp":[39,14,50,99],"toadshaman/attack.webp":[37,4,85,125],"toadshaman/death.webp":[14,30,164,142],"toadchief/walk.webp":[29,10,70,109],"toadchief/attack.webp":[43,24,74,111],"toadchief/death.webp":[6,29,180,151],"treant/walk.webp":[28,22,72,96],"treant/attack.webp":[42,28,76,107],"treant/death.webp":[37,56,118,105],"witch/walk.webp":[47,18,34,92],"witch/attack.webp":[44,24,71,103],"witch/death.webp":[37,51,118,113],"catapult/walk.webp":[27,23,74,84],"catapult/attack.webp":[38,35,84,89],"catapult/death.webp":[43,53,106,93],"knightboss/walk.webp":[37,3,54,110],"knightboss/attack.webp":[12,11,136,119],"knightboss/death.webp":[19,27,154,130],"beetle/walk.webp":[6,34,116,94],"gasbat/walk.webp":[7,32,114,89]};/* cropped sheets: each cell cut to the opaque area [x,y,w,h] within the S x S cell (about half the decoded memory) */
+function shBlit(q,c,f,r,x,y,D){const S=c.S,k=c.u&&(window.SCR||0)[c.u];if(!k){q.drawImage(c.img,f*S,r*S,S,S,x,y,D,D);return;}const s=D/S;q.drawImage(c.img,f*k[2],r*k[3],k[2],k[3],x+k[0]*s,y+k[1]*s,k[2]*s,k[3]*s);}
 function h3d(dir,D,fb,st){return{walk:{u:dir+'/walk.webp',S:128,ND:16},atk:{u:dir+'/attack.webp',S:160,ND:8},die:{u:dir+'/death.webp',S:192,ND:8},D:D,fb:fb,st:st};}
 var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandit',90,.845,.6),hnt:h3d('hunter',90,.845,.6),kng:h3d('knight',92,.845,.6),cpt:h3d('captain',100,.845,.6),shf:h3d('sheriff',90,.845,.6),wdn:h3d('warden',90,.845,.6),msh:h3d('marshal',135,.845,.6),kin:h3d('king',288,.845,.6),wlf:h3d('wolf',90,.845,.6),wlfA:h3d('wolfalpha',117,.845,.6),plt:h3d('boarlet',62,.845,.6),brb:h3d('giantboar',189,.845,.6),rdr:h3d('rider',175,.845,.6),tod:h3d('toad',86,.86,.6),tsh:h3d('toadshaman',86,.845,.6),tch:Object.assign(h3d('toadchief',110,.86,.6),{mh:.49}),trn:h3d('treant',125,.86,.75),wtc:h3d('witch',115,.83,.6),cat:h3d('catapult',150,.80,1)},GRDS=H3D.grd,GRDT=null;
 function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{dcdB(im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}}
@@ -2804,8 +2806,8 @@ function grdSpr(m,fl){const GRDS=(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack a
   const KH=KHUM[m.k],wet3=m.alive&&KH&&KH.swim&&G.water&&G.water[m.y]&&G.water[m.y][m.x],tg=m.alive&&m.sw2>0&&KH&&KH.verb=='Tongue';
   if(tg&&fy<-.3)tongue3(m,GRDS.D,fx,fy,KH,GRDS.mh);/* facing away: the tongue goes behind the body */
   if(wet3){g.save();g.beginPath();g.rect(x-4,y-4,D+8,12-GRDS.D*.13-y+4);g.clip();}/* swimming: legs hidden under the murky water */
-  if(fl){if(!GRDT)GRDT={};let GT=GRDT[S];if(!GT){GT=GRDT[S]=document.createElement('canvas');GT.width=GT.height=S;GT.q=GT.getContext('2d');}const q=GT.q;q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(GT,0,0,S,S,x,y,D,D);}
-  else g.drawImage(c.img,f*S,row*S,S,S,x,y,D,D);
+  if(fl){if(!GRDT)GRDT={};let GT=GRDT[S];if(!GT){GT=GRDT[S]=document.createElement('canvas');GT.width=GT.height=S;GT.q=GT.getContext('2d');}const q=GT.q;q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);shBlit(q,c,f,row,0,0,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(GT,0,0,S,S,x,y,D,D);}
+  else shBlit(g,c,f,row,x,y,D);
   if(wet3){g.restore();const wl=12-GRDS.D*.13,t=performance.now()/400;g.strokeStyle='rgba(200,230,210,.55)';g.lineWidth=1.5;g.beginPath();g.ellipse(0,wl,GRDS.D*.2+Math.sin(t)*1.5,GRDS.D*.06,0,0,7);g.stroke();}
   if(tg&&fy>=-.3)tongue3(m,GRDS.D,fx,fy,KH,GRDS.mh);
   if(m.stn>0&&m.alive){g.globalAlpha=1;const tm=performance.now()/1000,hy=12-GRDS.D*.64,r=GRDS.D/10;for(let k=0;k<3;k++){const q=tm*4+k*2.1;g.fillStyle='#ffd23f';g.beginPath();g.arc(Math.cos(q)*r,hy+Math.sin(q)*r*.28,Math.max(1.8,GRDS.D/50),0,7);g.fill();}}/* stunned: stars over the head */
@@ -2893,15 +2895,15 @@ function knight3(b,x,y,lift,sc,al){const Z=KB3,W=Z.walk;if(!W.img)grdLoad(Z);if(
   g.save();g.globalAlpha=al;{const k=Math.max(.3,1-lift/400);ell(x,y+12,12*Z.D/90*k,4.5*Z.D/90*k,'rgba(0,0,0,.45)');}
   const dx0=x-D/2,dy0=y-lift+12-fb*D;
   if(tn||fl){if(!KB3T)KB3T={};let GT=KB3T[S];if(!GT){GT=KB3T[S]=document.createElement('canvas');GT.width=GT.height=S;GT.q=GT.getContext('2d');}const q=GT.q;
-    q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);
-    if(tn){q.globalCompositeOperation='multiply';q.fillStyle=tn;q.fillRect(0,0,S,S);q.globalCompositeOperation='destination-in';q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);}
+    q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,S,S);shBlit(q,c,f,row,0,0,S);
+    if(tn){q.globalCompositeOperation='multiply';q.fillStyle=tn;q.fillRect(0,0,S,S);q.globalCompositeOperation='destination-in';shBlit(q,c,f,row,0,0,S);}
     if(fl){q.globalCompositeOperation='source-atop';q.globalAlpha=.55;q.fillStyle='#fff';q.fillRect(0,0,S,S);}
     g.drawImage(GT,0,0,S,S,dx0,dy0,D,D);}
-  else g.drawImage(c.img,f*S,row*S,S,S,dx0,dy0,D,D);
+  else shBlit(g,c,f,row,dx0,dy0,D);
   g.restore();
   if(b.alive&&b.drop<=0){g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-22,y+24,44,6);g.fillStyle='#c1272d';g.fillRect(x-21,y+25,42*b.hp/b.max,4);}
   return true;}
-function drawBoss(){for(const b of G.bosses||[])drawKnight(b);}
+function drawBoss(){const bs=G.bosses||[];if(bs.length&&!KB3.walk.img)grdLoad(KB3);for(const b of bs)drawKnight(b);}
 function drawKnight(b){if(!vs(b.x,b.y))return;if(!b.alive&&b.dead<=0)return;if(b.drop>.7)return;
   const K=SKINS[b.skin||0],x=(b.rx===undefined?b.x:b.rx)*T+20,y=(b.ry===undefined?b.y:b.ry)*T+20,t=b.t;let al=1,sc=1,lift=0;
   if(b.drop>0){const k=b.drop/.7;lift=k*k*150;al=1-k*.5;sc=1+k*.45;}
@@ -10199,7 +10201,9 @@ function dgFree(DG){DG.gen=(DG.gen||0)+1;for(const k of['img','dimg','kimg','tim
 /* when a match starts, release the sheets of imps and enemy kinds that are not in it (they load again by themselves if drawn later) */
 var SHT={g:null,t:0};function sheetTrim(){if(!G||DED)return;try{const ui=new Set();for(const p of G.ps||[]){const d=dgOf(p.i);if(d)ui.add(d);}
   if(ui.size)for(const n in DGS){const d=DGS[n];if(!ui.has(d)&&d.img)dgFree(d);}
-  const uk=new Set();for(const m of G.mons||[]){uk.add(m.k);if(m.alpha)uk.add(m.k+'A');}for(const k in H3D)if(!uk.has(k)&&H3D[k].walk.img)grdFree(H3D[k]);}catch(e){}}
+  const uk=new Set();for(const m of G.mons||[]){uk.add(m.k);if(m.alpha)uk.add(m.k+'A');}for(const k in H3D)if(!uk.has(k)&&H3D[k].walk.img)grdFree(H3D[k]);
+  for(const k in NPS){const c=NPS[k];if(!uk.has(k)&&c.img&&c.ok){c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
+  if(!(G.bosses&&G.bosses.length)&&KB3.walk.img)grdFree(KB3);}catch(e){}}
 /* the server's match engine never draws: skip the 32 big sheets (about 10 MB of AVIF), whose decoding without a GPU froze matches at the start. Game logic only uses the numbers in DGDEF. */
 if(!DED){const u=new Set();try{for(let i=0;i<8;i++){const d=dgOf(i);if(d&&!u.has(d)){u.add(d);dgLoad(d);}}}catch(e){}if(!u.size)for(const n in DGDEF)dgLoad(dgOfName(n));}/* only the imps picked in the player slots; the others load when first drawn */
 function dgFrame(DG,c,dir,fr,dx,dy,w,h){dir=((dir%DG.ND)+DG.ND)%DG.ND;c.drawImage(DG.img,fr*DG.S,dir*DG.S,DG.S,DG.S,dx,dy,w,h);}
