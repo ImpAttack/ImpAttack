@@ -51,7 +51,7 @@ const CAMP_ONLINE_MAX = 75; /* levels playable online (Dirt Caves 1-25, the King
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} });
 /* secret levels: found through a hidden exit in their parent level (sf), cleared once for an unlock (sd). Keep in step with SECL in index.html.
    They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
-const SEC_P = { 3: 'fp', 8: 'iron_hide', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles', 28: 'ring_mending', 33: 'stone_shell', 38: 'storm_cloak', 43: 'toxin_mail', 48: 'ember_plate' }, SEC_GEAR = { iron_hide: 8, ring_mending: 28, mole_boots: 13, spiked_knuckles: 23, ember_plate: 48, toxin_mail: 43, storm_cloak: 38, stone_shell: 33 }, SEC_W = { dragon_breath: 18 };
+const SEC_P = { 3: 'fp', 8: 'iron_hide', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles', 28: 'ring_mending', 33: 'stone_shell', 38: 'storm_cloak', 43: 'toxin_mail', 48: 'ember_plate', 53: 'ring_miser', 58: 'spike_treads', 63: 'sand_striders', 68: 'water_walkers', 73: 'ring_vampire' }, SEC_GEAR = { ring_miser: 53, spike_treads: 58, sand_striders: 63, water_walkers: 68, ring_vampire: 73, iron_hide: 8, ring_mending: 28, mole_boots: 13, spiked_knuckles: 23, ember_plate: 48, toxin_mail: 43, storm_cloak: 38, stone_shell: 33 }, SEC_W = { dragon_breath: 18 };
 /* secret gear is yours once its secret level is cleared (or unlocked before). Iron Hide was free before 2026-12-19: older accounts, and anyone with points in it, keep it */
 const secGearOwn = (p, k) => !!((p.sunl && p.sunl[k]) || (SEC_P[SEC_GEAR[k]] === k && p.camp && p.camp.sd && p.camp.sd[SEC_GEAR[k]]) || (PRELOCK.has(k) && (!p.newc || (p.inv && p.inv[k] > 0))));
 const PRELOCK = new Set(['iron_hide', 'ember_plate', 'toxin_mail', 'storm_cloak', 'stone_shell']); /* armour that was free before it was locked (2026-12-19) */
@@ -226,7 +226,7 @@ function alloc(id, ty, k, d) {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
     if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
-    if (d > 0 && FUTURE_GEAR.has(k)) return { err: (t.n || k) + ' is locked: a future level unlocks it.' };
+    if (d > 0 && FUTURE_GEAR.has(k) && !SEC_GEAR[k]) return { err: (t.n || k) + ' is locked: a future level unlocks it.' };
     if (d > 0) { if (avail < (FREE1.has(k) && !cur ? 0 : pcost(k))) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if (cur == 1) delete p.inv[k]; else p.inv[k] = cur - 1; }
