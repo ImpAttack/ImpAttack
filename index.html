@@ -2742,7 +2742,7 @@ function drawNpcBars(){
   for(const m of G.mons||[]){if(!m.alive||!vs(m.x,m.y)||(m.k=='mol'&&m.st!='up'))continue;const big=m.k=='gol';if(big&&G.camp&&G.camp%5==0)continue;/* boss levels: the Golem's bar is at the top of the screen */npcBar(m.rx*T+20,m.ry*T+(big?(G.camp==25?-114:-46):m.k=='mol'?-14:2),m.hp,m.max,big?(G.camp==25?60:38):28,big?'#d0883a':m.k=='mol'?'#c9a26a':'#d9534f');}
   for(const m of G.mimics||[]){if(!m.alive||!vs(m.x,m.y))continue;npcBar(m.rx*T+20,m.ry*T+2,m.hp,m.max,28,'#e3b341');}
 }
-var NPS={spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},bee:{u:'beetle/walk.webp',S:128,D:56,fb:.92,st:.35,sh:[11,3.5],nf:1},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]},gol:{u:'golem/walk.webp',S:160,D:100,fb:.89,st:1.5,sh:[23,7],ND:24,su:'golem/slam.webp'}};
+var NPS={spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},bee:{u:'beetle/walk.webp',S:128,D:56,fb:.92,st:.35,sh:[11,3.5],nf:1},bat:{u:'gasbat/walk.webp',S:128,D:72,fb:.94,st:.5,sh:[8,3],nf:1,fly:1},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]},gol:{u:'golem/walk.webp',S:160,D:100,fb:.89,st:1.5,sh:[23,7],ND:24,su:'golem/slam.webp'}};
 var NPT=null;
 /* sprite animation state lives here, not on the monster object: on a guest the whole monster list is replaced by every network snapshot, which wiped the walk phase and made the golem animate wrongly online */
 var NMS=[];var NMX={a:null,n:-1,m:new Map()};/* monster -> list index, rebuilt only when the list changes (was an indexOf per enemy per frame: O(n^2)) */
@@ -2758,7 +2758,8 @@ function npcSpr(m,fl){const c=NPS[m.k];if(!c)return false;let _i=monIdx(m);let s
   const moving=performance.now()-(st.mvT||0)<(m.k=='gol'?420:160);/* golems pause briefly on each tile between steps: keep the walk going through it */
   const ND=c.ND||16,row=((Math.round(Math.atan2(st.sfx,st.sfy)/(2*Math.PI)*ND)%ND)+ND)%ND;
   let col=moving?Math.floor(((st.dph%1)+1)%1*c.nw)%c.nw:c.nw;const S=c.S,D=c.D;
-  ell(0,12,c.sh[0],c.sh[1],'rgba(0,0,0,.42)');
+  if(c.fly){col=Math.floor(performance.now()*.028+(_i>0?_i*3:0))%c.nw;}/* a flyer beats its wings all the time, each one out of step with the next */
+  ell(0,c.fly?16:12,c.sh[0],c.sh[1],c.fly?'rgba(0,0,0,.25)':'rgba(0,0,0,.42)');if(c.fly)g.translate(0,Math.sin(performance.now()/333+(_i||0))*2);/* flying: a faint shadow below, and it bobs */
   const x=-D/2,y=12-c.fb*D;
   if(c.su&&m.sw>0){/* golem slam: 8 facings x 8 frames, raise then smash over the 0.7 s wind-up */
     if(!c.simg){c.simg=new Image();c.simg.onload=()=>{dcd(c.simg,()=>{c.sok=1;});};avifSrc(c.simg,c.su);}
