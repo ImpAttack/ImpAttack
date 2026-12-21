@@ -280,6 +280,8 @@ body:has(#menu:not(.hide)) #musb{display:flex}
 
 .orgrng{margin-top:6px;padding:6px;border:1px solid #6a55c8;border-radius:8px;background:rgba(40,28,80,.45);font-size:12px;color:#cbbcff;display:flex;flex-direction:column;align-items:center;gap:4px}.orgrng b{color:#e3dbff}.orgrng small{color:#a99fd6}.orgrng em{color:#ffd27a;font-style:normal;font-weight:bold}
 .orgup{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border:1px solid #6a55c8;border-radius:10px;background:rgba(40,28,80,.45)}.orgup img{width:44px;height:44px}.orgup span{flex:1}.orgup b{display:block;color:#cbbcff}.orgup small{color:#b9b0d6}.orgup em{color:#9fe870;font-style:normal}
+/* no blinking text cursor on buttons, cards and menus (with the browser's caret browsing on, F7, a click left one blinking in the text): only real text boxes show it */
+body{caret-color:transparent}button,.card,.row,#cw,#pz{user-select:none;-webkit-user-select:none}input,textarea,[contenteditable]{caret-color:auto;user-select:text;-webkit-user-select:text}
 </style></head><body>
 <div id="loadp" class="on">LOADING<i>.</i><i>.</i><i>.</i></div>
 <div id="bgfx"></div>
@@ -391,6 +393,7 @@ const SP=[[1,1],[39,33],[39,1],[1,33],[20,1],[20,33],[1,17],[39,17]];
 const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const KEYS=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',b:'Space',f:'KeyE',c:'KeyQ',z:'ShiftLeft',w:'Digit2'},{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',b:'Enter',f:'Slash',c:'Period',z:'ShiftRight',w:''}];
 const UPG=[{k:'backspin',n:'Backspin',c:200,d:'Permanent: after you kick a bomb, press the kick button again to stop it right where it is. Once you own it you can equip or unequip it, and then place a new bomb.'},{k:'bomb',n:'Extra Small Bomb',c:100,d:'Permanent: you always carry one more Small Bomb.'},{k:'shield',n:'Shield',c:250,d:'Permanent: every match starts with a shield that absorbs one hit.'},{k:'fat_leg',n:'Fat Leg',c:150,d:'Permanent: your kicks always send bombs 1 tile farther for each one you own (up to 10). Once you own some, you can choose which level to use.'},{k:'lava_boots',n:'Lava Boots',c:0,d:'When you step onto lava you become immune for 5 seconds and can walk on it. Then 5 seconds of cooldown.'},{k:'iron_hide',n:'Iron Hide',c:0,d:'Armour (secret unlock: 8-Secret). You take 5% less damage for each point (up to 20%).'},{k:'ember_plate',n:'Ember Plate',c:0,d:'Armour. Fire damage (lava, flames, bomb blasts, steam) is cut by 25% for each point (up to 50%).'},{k:'toxin_mail',n:'Toxin Mail',c:0,d:'Armour. Poison damage (gas, spit, hexes) is cut by 25% for each point (up to 50%).'},{k:'frost_guard',n:'Frost Guard',c:0,d:'Armour. Ice damage is cut by 25% for each point (up to 50%).'},{k:'storm_cloak',n:'Storm Cloak',c:0,d:'Armour. Lightning damage (wisps, bolts, shocked water) is cut by 25% for each point (up to 50%).'},{k:'stone_shell',n:'Stone Shell',c:0,d:'Armour. Rock damage (boulders, slams, tremors) is cut by 25% for each point (up to 50%).'},{k:'ring_mending',n:'Ring of Mending',c:0,d:'Ring (secret unlock: a secret level coming soon). After 4 seconds without being hurt, you heal 1 HP every 2 seconds.'},{k:'ring_blast',n:"Blast Ring",c:0,d:"Ring. You carry 2 more bombs. Locked: a future level unlocks it."},{k:'ring_vampire',n:"Vampire Ring",c:0,d:"Ring. Heal 4 HP each time you kill a creature or an imp. Locked: a future level unlocks it."},{k:'ring_echoes',n:"Ring of Echoes",c:0,d:"Ring. See enemy imps through the fog of war within 6 tiles. Locked: a future level unlocks it."},{k:'ring_miser',n:"Miser's Ring",c:0,d:"Ring. See treasure through the fog of war within 6 tiles. Locked: a future level unlocks it."},{k:'ring_lair',n:"Ring of the Lair",c:0,d:"Ring. Traps in your lair recharge twice as fast. Locked: a future level unlocks it."},{k:'miners_mitts',n:"Miner's Mitts",c:0,d:"Gloves. You dig 5% faster for each point (up to 25%). Locked: a future level unlocks it."},{k:'bombers_gloves',n:"Bomber's Gloves",c:0,d:"Gloves. You carry 2 more bombs. Locked: a future level unlocks it."},{k:'stone_fists',n:"Stone Fists",c:0,d:"Gloves. Your slap knocks creatures and imps 3 tiles back. Locked: a future level unlocks it."},{k:'fire_gauntlets',n:"Fire Gauntlets",c:0,d:"Gloves. Your slaps set a 5-second burn: 1 damage a second. Locked: a future level unlocks it."},{k:'water_walkers',n:"Water Walkers",c:0,d:"Boots. No slowdown in water, and electrified water does not hurt you. Locked: a future level unlocks it."},{k:'sand_striders',n:"Sand Striders",c:0,d:"Boots. Quicksand does not pull you down. Locked: a future level unlocks it."},{k:'spring_boots',n:"Spring Boots",c:0,d:"Boots. Hop over 1 tile, once every 6 seconds. Locked: a future level unlocks it."},{k:'spike_treads',n:"Spike Treads",c:0,d:"Boots. You do not set off spike traps. Locked: a future level unlocks it."},{k:'sprint_boots',n:"Sprint Boots",c:0,d:"Boots. 30% faster for 2 seconds after you take damage. Locked: a future level unlocks it."},{k:'mole_boots',n:'Mole Boots',c:0,d:'Boots (secret unlock: 13-Secret). You dig 5% faster for each point (up to 25%).'},{k:'spiked_knuckles',n:'Spiked Knuckles',c:0,d:'Gloves (secret unlock: 23-Secret). Unlocking them is free and makes your slaps hit 5% harder. Points raise that to 10%, 15% and 20%.'}];
+{const i=UPG.findIndex(u=>u.k=='backspin');const ck={k:'cooked_bombs',n:'Cooked Bombs',c:200,d:'Permanent: your bombs go off 0.5 seconds sooner for each one you own (up to 4: 2 seconds sooner, so a bomb blows after 0.4 s instead of 2.4 s).'};if(i>=0)UPG.splice(i,1,ck);else UPG.unshift(ck);}/* Backspin removed; Cooked Bombs takes its place */
 const WEAPONS=[
  {k:'cave_in',t:'main',n:'Cave In',c:150,d:'The ceiling collapses: 3 to 5 random dirt or stone blocks drop in front of you, never right next to you. A rock that lands on an imp shatters for 50 damage. A rock that drops into water or lava fills it in as floor. 1 second cooldown.'},
  {k:'word_of_power',t:'sec',n:'Word of Power',c:200,d:'Five delayed bursts in a cross pattern. 5 second cooldown.'},
@@ -469,7 +472,7 @@ const WNEW=new Set(['thunder_hammer','plague_cloud','wrecking_ball','echo_bomb',
 const ITEMS=UPG.concat(WEAPONS);
 const BUFF={haste:p=>p.spd>0,stoneskin:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,flesh_mushroom:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,silent_creeper:p=>p.cr>0},BUFFCD=4;
 WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{silent_creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
-const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:60,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,ring_blast:1,ring_vampire:1,ring_echoes:1,ring_miser:1,ring_lair:1,miners_mitts:5,bombers_gloves:1,stone_fists:1,fire_gauntlets:1,water_walkers:1,sand_striders:1,spring_boots:1,spike_treads:1,sprint_boots:1,lava_boots:1,iron_hide:4,ember_plate:2,toxin_mail:2,frost_guard:2,storm_cloak:2,stone_shell:2,ring_mending:1,mole_boots:5,spiked_knuckles:4,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
+const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:60,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,cooked_bombs:4,ring_blast:1,ring_vampire:1,ring_echoes:1,ring_miser:1,ring_lair:1,miners_mitts:5,bombers_gloves:1,stone_fists:1,fire_gauntlets:1,water_walkers:1,sand_striders:1,spring_boots:1,spike_treads:1,sprint_boots:1,lava_boots:1,iron_hide:4,ember_plate:2,toxin_mail:2,frost_guard:2,storm_cloak:2,stone_shell:2,ring_mending:1,mole_boots:5,spiked_knuckles:4,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
 /* ---- XP, level points, weapon capacity ---- */
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
@@ -958,6 +961,7 @@ ICD.wwat=c=>{Ec(c,24,43,19,3.5,'rgba(0,0,0,.35)');c.fillStyle='#2b5d9c';c.beginP
   c.strokeStyle='#bfe6ff';c.lineWidth=1.5;c.beginPath();c.arc(24,27,15,.2,1.2);c.stroke();c.beginPath();c.arc(24,27,15,3.4,4.4);c.stroke();};
 ICD.wlav=c=>{Ec(c,24,43,19,3.5,'rgba(0,0,0,.35)');Ec(c,24,28,20,12,'#6b5a45');Ec(c,24,28,17,9.5,'#2a1f14');const gr=c.createRadialGradient(24,29,1,24,29,14);gr.addColorStop(0,'#000');gr.addColorStop(1,'#1a1410');c.fillStyle=gr;c.beginPath();c.ellipse(24,29,14,7.5,0,0,7);c.fill();
   c.strokeStyle='#8f7a5c';c.lineWidth=2;c.beginPath();c.ellipse(24,28,18,10.5,0,3.3,6.1);c.stroke();c.fillStyle='rgba(255,140,50,.5)';c.fillRect(21,18,6,3);};
+ICD.cooked_bombs=c=>{Ec(c,24,43,15,3.5,'rgba(0,0,0,.35)');Pc(c,[17,30,13,20,19,24,21,12,26,22,31,14,32,24,37,19,33,31],'#ff7a1a');Pc(c,[20,30,18,23,22,26,24,18,27,25,30,21,29,30],'#ffd23f');Ec(c,24,33,11,10,'#1b1d24');Ec(c,20,29,3.5,2.5,'rgba(255,255,255,.25)');};
 ICD.fat_leg=c=>{Ec(c,24,43,18,3.5,'rgba(0,0,0,.35)');Pc(c,[14,6,26,6,27,26,38,32,40,40,12,40,12,30],'#8a5a2b');Pc(c,[14,6,26,6,26,14,14,14],'#a8743a');
   c.fillStyle='#3a2410';c.fillRect(12,38,29,4);c.fillStyle='#d9b36a';c.fillRect(14,15,12,2);c.fillRect(14,19,12,2);
   c.strokeStyle='#ffd23f';c.lineWidth=2.5;c.beginPath();c.moveTo(30,14);c.lineTo(42,14);c.stroke();Pc(c,[46,14,39,9,39,19],'#ffd23f');};
@@ -1693,10 +1697,17 @@ function bldFill(r,x,y){G.prj=G.prj.filter(q=>q!==r);const lv=G.lava&&G.lava[y][
   note(x,y,lv?'Lava filled!':'Water filled!','#c9b79a');sfx('stone',x,y,true);try{for(let i=0;i<8;i++)if(DUST.length<150)DUST.push({x:x+.5+(Math.random()-.5)*.8,y:y+.5+(Math.random()-.5)*.8,t:performance.now(),life:600,r:6,a:.5,c:lv?'255,120,50':'150,190,230'});}catch(e){}}
 function stopBoulder(r){G.prj=G.prj.filter(q=>q!==r);
   if(G.grid[r.y][r.x]===0){G.grid[r.y][r.x]=5;G.hp[r.y][r.x]=240;sfx('stone',r.x,r.y,true);}}
-function blast(x,y,r,pi,o){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y*W+x,0]]);let front=[[x,y,0]];
+/* sq (or BLSQ while a diagonal-kicked bomb goes off) is the kick direction [dx,dy]: the blast is the same diamond turned 45 degrees, with exactly as many
+   tiles as the normal one (2r^2+2r+1; 13 for radius 2: a 3x3 block plus the four diagonal tips). Built ring by ring outwards, corners first, and in a
+   part-filled ring the tiles along the kick line first (both ends, so it stays even). It still spreads step by step, so walls, water and lair walls stop it as before. */
+var BLSQ=0;const BDIR8=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]],BLROT={};
+function blastRot(r,d){const k=r+':'+d[0]+','+d[1];if(BLROT[k])return BLROT[k];const N=2*r*r+2*r+1,L=[];
+  for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const ch=Math.max(Math.abs(x),Math.abs(y));L.push([x,y,ch,ch-Math.min(Math.abs(x),Math.abs(y)),-Math.abs(x*d[0]+y*d[1])]);}
+  L.sort((a,b)=>a[2]-b[2]||a[3]-b[3]||a[4]-b[4]||a[1]-b[1]||a[0]-b[0]);return BLROT[k]=new Set(L.slice(0,N).map(q=>q[0]+','+q[1]));}
+function blast(x,y,r,pi,o,sq){pi=Math.min(3,pi||3);sq=sq||BLSQ;const c=[[x,y]],seen=new Map([[y*W+x,0]]),RS=sq?blastRot(r,Array.isArray(sq)?sq:[1,1]):null,DD=RS?BDIR8:DIRS;let front=[[x,y,0]];
   /* diamond: every tile within r steps (manhattan) of the centre; blocked by water, lair walls and the border; a blast pierces at most pi wall tiles on its way */
   for(let st=1;st<=r;st++){const nx=[];for(const[cx,cy,w]of front){if(w>=pi)continue;
-    for(const[dx,dy]of DIRS){const a=cx+dx,b=cy+dy;if(!G.grid[b]||G.grid[b][a]===undefined||G.grid[b][a]==1||G.grid[b][a]==4||G.water[b][a])continue;
+    for(const[dx,dy]of DD){const a=cx+dx,b=cy+dy;if(RS&&!RS.has((a-x)+','+(b-y)))continue;if(!G.grid[b]||G.grid[b][a]===undefined||G.grid[b][a]==1||G.grid[b][a]==4||G.water[b][a])continue;
       const nw=w+(G.grid[b][a]>=2?1:0),k=b*W+a,pv=seen.get(k);if(pv!==undefined&&pv<=nw)continue;seen.set(k,nw);if(pv===undefined)c.push([a,b]);nx.push([a,b,nw]);}}
     front=nx;}
   return c;}
@@ -1709,7 +1720,10 @@ function armCycle(p){p.lc=((p.lc|0)+1)%3;const s=p.lo[p.lc];p.sel=s;const v=(S.i
 function cycleBase(p){if(!p)return;if(armOn(p)){armCycle(p);return;}p.base=p.base=='slap'?'bomb':'slap';note(p.x,p.y,p.base=='slap'?'Base: Slap':'Base: Bomb','#ffd23f');}
 function hasLB(p){return p&&p.human&&((S.inv[p.i]||{}).lava_boots>0);}
 function lbTry(p){if(!hasLB(p))return false;if(p.lbT>0)return true;if(p.lbCd>0)return false;p.lbT=5;note(p.x,p.y,'Lava Boots!','#ff9a3c');sfx('rage',p.x,p.y,true);return true;}
-function hasBack(p){return p&&p.human&&((S.inv[p.i]||{}).backspin>0)&&!(S.bsOff&&S.bsOff[p.i]);}
+/* Backspin is gone: no stopping a kicked bomb, and it is no longer offered (removed from UPG just below its list) */
+function hasBack(p){return false;}
+/* Cooked Bombs: each level makes your bombs go off 0.5 s sooner (4 levels at most: 2 s) */
+function ckLvl(p){return p&&p.human?Math.max(0,Math.min(CAP.cooked_bombs||4,((S.inv&&S.inv[p.i]||{}).cooked_bombs)|0)):0;}
 function flLvl(i){const o=Math.min(CAP.fat_leg,(S.inv[i]||{}).fat_leg||0),c=S.flSel&&S.flSel[i];return c==null?o:Math.max(0,Math.min(o,c));}
 function bsBtn(i,t){if(t.k=='fat_leg'&&((S.inv[i]||{}).fat_leg>0)){const o=S.inv[i].fat_leg;return '<span class="flsel">Active level: <button data-fl="-1:'+i+'">-</button> <b>'+flLvl(i)+'</b> / '+o+' <button data-fl="1:'+i+'">+</button></span>';}return t.k=='backspin'&&((S.inv[i]||{}).backspin>0)?'<button data-bs="'+i+'">'+((S.bsOff&&S.bsOff[i])?'Equip':'Equipped - click to unequip')+'</button>':'';}
 document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('[data-fl]');if(f){const[d,pi]=f.dataset.fl.split(':').map(Number);S.flSel=S.flSel||[null,null];S.flSel[pi]=Math.max(0,Math.min(S.inv[pi].fat_leg||0,flLvl(pi)+d));try{save();}catch(x){}try{shop();renderLair();}catch(x){}return;}const b=e.target.closest&&e.target.closest('[data-bs]');if(!b)return;const i=+b.dataset.bs;S.bsOff=S.bsOff||[0,0];S.bsOff[i]=S.bsOff[i]?0:1;try{save();}catch(x){}try{shop();renderLair();}catch(x){}});
@@ -1718,13 +1732,13 @@ function baseUse(p){if(hasBack(p)){const sb=G.bombs.find(b=>b.sl&&(b.sl.kb===p||
 const bcap=p=>Math.min(5,p.max),bleft=p=>p.bsup!==undefined?p.bsup:Math.max(0,p.max-p.bombs);
 function bombOut(p){if(p.human&&p.base=='bomb'&&!G.camp&&!G.hold){p.base='slap';note(p.x,p.y,'Out of bombs: Slap','#ffd23f');}}
 function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&(p.bombs>=Math.min(5,p.max)||(p.bsup!==undefined&&p.bsup<=0))){bombOut(p);return false;}if(!p.alive||p.ug||p.chk>0||bombAt(p.x,p.y)||G.water[p.y][p.x])return false;
-  const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4,r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p};G.bombs.push(nb);p.lb=nb;nb.pt=performance.now();p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=Math.min(5,p.max)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
+  const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4-.5*ckLvl(p),r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p};G.bombs.push(nb);p.lb=nb;nb.pt=performance.now();p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=Math.min(5,p.max)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
 const PURSE_MAX=1250,purseSlow=p=>Math.min(.3,.03*Math.floor((p.bag||0)/100));
 function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=t;note(p.x,p.y,'Purse full! $'+PURSE_MAX,'#ff9a3c');}}
 function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else sfx(c==2?(G.kz=='o'?'chop':'dirt'):'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
   }
 function explode(b){
-  G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);if(b.slug>0)slugHop(b);}
+  G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;BLSQ=b.sq||0;try{detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);}finally{BLSQ=0;}if(b.slug>0)slugHop(b);}
 function nearLair(x,y){return G.lairs.some(l=>Math.abs(x-l.x)<=3&&Math.abs(y-l.y)<=3);}
 function holeAt(x,y){for(const h of G.holes||[]){if(!h||!h.a||!h.b)continue;if(h.a.x==x&&h.a.y==y)return{o:h.b};if(h.b.x==x&&h.b.y==y)return{o:h.a};}return null;}
 function startBurrow(p){if(p.hearts.length){note(p.x,p.y,"Can't burrow with a heart",'#ff6b6b');return false;}
@@ -1862,7 +1876,7 @@ function fqStep(dt){const q=G.fq;if(!q||!q.length)return;const keep=[];for(const
 function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p.w],inv=p.ammo;if(!(inv[w.k]>0)||(p.cdw&&p.cdw[w.k]>0)||(CH[w.k]&&(p.chg&&p.chg[w.k]!==undefined?p.chg[w.k]:CH[w.k])<=0))return;let ok=false;
   if(w.k=='cave_in'){ok=caveIn(p);}
   else if(w.k=='word_of_power'){for(const[ox,oy]of[[0,0],[2,0],[-2,0],[0,2],[0,-2]]){const x=p.x+ox,y=p.y+oy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!bombAt(x,y)){G.bombs.push({x,y,ox:(Math.random()-.5)*.6,oy:(Math.random()-.5)*.6,t:1.8+Math.random()*.8,r:p.r,free:1,o:p});ok=true;}}}
-  else if(w.k=='boulder'){const a=p.x+p.fx,b=p.y+p.fy;if(G.grid[b][a]===0&&!bombAt(a,b)&&!(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy))&&!G.prj.some(r=>r.x==a&&r.y==b)){G.prj.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,life:20});sfx('stone',p.x,p.y,true);ok=true;}}
+  else if(w.k=='boulder'){const a=p.x+p.fx,b=p.y+p.fy;if(G.grid[b][a]===0&&!bombAt(a,b)&&!(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy))&&!G.prj.some(r=>r.x==a&&r.y==b)){G.prj.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,life:20,pt:performance.now()+Math.random()});sfx('stone',p.x,p.y,true);ok=true;}}
   else if(w.k=='frenzy'){const a=p.x+p.fx,b=p.y+p.fy;if(!p.dash&&!p.ug&&(p.fx||p.fy)&&G.grid[b][a]!==1&&!(G.grid[b][a]==4&&!ownOK(p,a,b))){p.dash={dx:p.fx,dy:p.fy,n:3,cd:0};sfx('frenzy',p.x,p.y,true);ok=true;}}
   else if(w.k=='burrow'){if(startBurrow(p))ok=true;}
   else if(w.k=='cluster_slug'){if(!bombAt(p.x,p.y)&&!G.water[p.y][p.x]){G.bombs.push({x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2,r:p.r,o:p,free:1,sg:1,slug:4+Math.floor(Math.random()*2)});sfx('slug',p.x,p.y);ok=true;}}
@@ -1920,17 +1934,17 @@ function caveIn(p){const c=[];
 function kickReach(p){if(!p||!(p.fx||p.fy))return null;const L=Math.hypot(p.fx,p.fy),ux=p.fx/L,uy=p.fy/L,px=p.px!==undefined?p.px:p.x,py=p.py!==undefined?p.py:p.y;let best=null,bd=1e9;
   const open=(x,y)=>G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x];
   for(const b of G.bombs){if(b.sl)continue;const ex=b.x-px,ey=b.y-py,al=ex*ux+ey*uy,pe=Math.abs(ex*uy-ey*ux);if(pe>.6)continue;
-    if(!(al>=-2.5&&al<0&&b.o===p)&&!(al>0&&al<=2))continue;
+    if(!(al>=-2.5&&al<0&&b.o===p&&!b.kk)&&!(al>0&&al<=2))continue;/* once kicked (kk) a bomb is no longer yours to kick from behind: walk up to it */
     /* nothing solid between the imp's tile and the bomb */
     let ok=true;const n=Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y));for(let i=1;i<n;i++){const tx=Math.round(p.x+(b.x-p.x)*i/n),ty=Math.round(p.y+(b.y-p.y)*i/n);if(!open(tx,ty)||bombAt(tx,ty)){ok=false;break;}}
     if(!ok)continue;const d=Math.abs(al);if(d<bd){bd=d;best=b;}}
   return best;}
-/* press again within 1 s of dropping a bomb: it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
-function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<1000))return null;
+/* press again within 0.33 s of dropping a bomb (was 1 s): it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
+function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.kk||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<330))return null;
   if(b.x!==p.x||b.y!==p.y){if(G.water[p.y][p.x]||G.grid[p.y][p.x]!==0||G.bombs.some(o=>o!==b&&o.x==p.x&&o.y==p.y))return null;b.x=p.x;b.y=p.y;b.ox=p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0;b.oy=p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0;}
   return b;}
-function kick(p){const b=kickQuick(p)||bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})()||kickReach(p);if(!b||!p.alive||p.ug||G.over)return false;
-  if(!b.sl){b.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0),cd:0,kb:p};sfx('stone',b.x,b.y,false);}return true;}
+function kick(p){const b=kickQuick(p)||bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p&&!u.kk?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&!u.kk&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})()||kickReach(p);if(!b||!p.alive||p.ug||G.over)return false;
+  if(!b.sl){b.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0),cd:0,kb:p};b.kk=1;sfx('stone',b.x,b.y,false);}return true;}
 function slot(p,cat){if(!p.sel||G.over)return;if(p.dash)return;if(p.ug){if(cat=='buff')surface(p);return;}const k=p.sel[cat];if(!k)return;p.w=WEAPONS.findIndex(w=>w.k==k);fire(p);}
 /* the lava part of the danger map only changes when lava spreads: build it once per change instead of once per bot per tick */
 function lavaDz(){const n=G.lv.length,gl=G.gl;if(G._lz&&G._lzg===gl&&G._lzv===G.lv&&n>G._lzn){const z=G._lz;for(let i=G._lzn;i<n;i++){const l=G.lv[i];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)z.add((l[0]+dx)+','+(l[1]+dy));}G._lzn=n;}
@@ -1938,7 +1952,7 @@ function lavaDz(){const n=G.lv.length,gl=G.gl;if(G._lz&&G._lzg===gl&&G._lzv===G.
 /* the lava part is a shared cached set: each call layers its own small set on top instead of copying thousands of lava tiles (bots call this ~16 times a second each) */
 function DSet(b){this.s=new Set();this.b=b;}DSet.prototype.add=function(k){this.s.add(k);return this;};DSet.prototype.has=function(k){return this.s.has(k)||(this.b!==null&&this.b.has(k));};
 function danger(extra){const s=new DSet((G.lv&&G.lv.length)||(G.gl&&G.gl.size)?lavaDz():null);
-  for(const b of G.bombs.concat(extra||[]))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o))s.add(x+','+y);
+  for(const b of G.bombs.concat(extra||[]))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o,b.sq))s.add(x+','+y);
   if(G.fq)for(const e of G.fq)s.add(e.x+','+e.y);
   for(const r of G.prj)for(let k=0;k<=4;k++)s.add((r.x+r.dx*k)+','+(r.y+r.dy*k));
   for(const f of G.fl)s.add(f.x+','+f.y);for(const m of G.mines.concat(G.traps))s.add(m.x+','+m.y);
@@ -1958,7 +1972,10 @@ let CB=null;const brk=(p,x,y)=>{const c=G.grid[y][x];return c==2||c==3||c==5||c=
 const crateNear=(x,y)=>DIRS.some(([dx,dy])=>{const c=G.grid[y+dy][x+dx];return c==2||c==3||c==5||c==6;});
 const foes=p=>G.ps.filter(q=>q.alive&&!q.ug&&q!==p&&!(p.team!==undefined&&q.team===p.team)&&!(q.cn>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>2)).concat(G.zw?G.zw.decoy.filter(d=>d.o!==p):[]);
 const enemyNear=(p,x,y)=>foes(p).some(q=>(q.x==x&&Math.abs(q.y-y)<=2)||(q.y==y&&Math.abs(q.x-x)<=2));
-function move(p,dx,dy){if(p.rev>0){dx=-dx;dy=-dy;}if(p.gl>0&&!p.human&&Math.random()<.5){const d=DIRS[Math.floor(Math.random()*4)];dx=d[0];dy=d[1];}if(!p.human&&p.ph&&p.ph.some(h=>h.x==p.x+dx&&h.y==p.y+dy&&performance.now()-h.t<500)&&!G.bombs.some(b=>b.t<2.2&&Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=5)&&!G.fl.some(f=>f.x==p.x&&f.y==p.y))return;const dg=dx&&dy;if(dg){if(!diagOK(p.x,p.y,dx,dy))return;p.fx=dx;p.fy=dy;p.dv=null;}else{p.fx=dx;p.fy=dy;p.dv=null;}const a=p.x+dx,b=p.y+dy;if(free(a,b)&&!(!p.human&&G.lava&&G.lava[b][a])){const wet=G.water[p.y][p.x]||G.water[b][a];creep(p);if(!p.human){const nw=performance.now();p.ph=(p.ph||[]).filter(h=>nw-h.t<500);p.ph.push({x:p.x,y:p.y,t:nw});}p.x=a;p.y=b;p.mt=performance.now()/1000;p.cd=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(a,b)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.chk>0?.909:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.human?1:1.25)*(dg?1.414:1)*(p.tar>0?2:1)*(G.tdm?1.333:1)/(1-purseSlow(p));stepSfx(p,wet);}}
+/* imp walking pace: Team Deathmatch 25% slower, campaign and free-for-all 20% slower (step time x1.333 / x1.25). Used by tile steps (bots) and by
+   free movement (players), which before ignored the Team Deathmatch slowdown */
+function impSlow(){return G&&G.tdm?1.333:1.25;}
+function move(p,dx,dy){if(p.rev>0){dx=-dx;dy=-dy;}if(p.gl>0&&!p.human&&Math.random()<.5){const d=DIRS[Math.floor(Math.random()*4)];dx=d[0];dy=d[1];}if(!p.human&&p.ph&&p.ph.some(h=>h.x==p.x+dx&&h.y==p.y+dy&&performance.now()-h.t<500)&&!G.bombs.some(b=>b.t<2.2&&Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=5)&&!G.fl.some(f=>f.x==p.x&&f.y==p.y))return;const dg=dx&&dy;if(dg){if(!diagOK(p.x,p.y,dx,dy))return;p.fx=dx;p.fy=dy;p.dv=null;}else{p.fx=dx;p.fy=dy;p.dv=null;}const a=p.x+dx,b=p.y+dy;if(free(a,b)&&!(!p.human&&G.lava&&G.lava[b][a])){const wet=G.water[p.y][p.x]||G.water[b][a];creep(p);if(!p.human){const nw=performance.now();p.ph=(p.ph||[]).filter(h=>nw-h.t<500);p.ph.push({x:p.x,y:p.y,t:nw});}p.x=a;p.y=b;p.mt=performance.now()/1000;p.cd=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(a,b)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.chk>0?.909:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.human?1:1.25)*(dg?1.414:1)*(p.tar>0?2:1)*impSlow()/(1-purseSlow(p));stepSfx(p,wet);}}
 /* players dig their own lair walls by walking into them (the default), or only with Slap if they switch it off in Options */
 const lwWalk=()=>DED?true:!!(typeof S!='undefined'&&!(S.view&&S.view.lwwalk===0));/* on unless switched off in Options (2026-12-20); the online engine always lets you walk-dig */
 {const _hl=hit;hit=function(x,y,d,o,dig){if(dig===1&&o&&o.human&&!o._slapDig&&!lwWalk()&&G.grid[y]&&G.grid[y][x]===4&&G.own&&ownOK(o,x,y))return;return _hl.apply(this,arguments);};}
@@ -2128,7 +2145,7 @@ function fogLayer(x0,x1,y0,y1){
   const L=lqPath('fog',hid,x0,x1,y0,y1);
   if(L&&L.path){g.save();g.fillStyle='#000';if(!QL){g.shadowColor='#000';g.shadowBlur=14;}g.fill(L.path);g.restore();}
   if(S.los&&G.losAny){const L2=lqPath('los',(x,y)=>x>=0&&y>=0&&x<W&&y<H&&G.vis[y][x]===2,x0,x1,y0,y1);
-    if(L2&&L2.path){g.save();g.fillStyle='rgba(0,0,0,.62)';if(!QL){g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=10;}g.fill(L2.path);g.restore();}}
+    if(L2&&L2.path){g.save();g.fillStyle='rgba(0,0,0,.4)';/* lighter shade (was .62) */if(!QL){g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=10;}g.fill(L2.path);g.restore();}}
   if(G.soeT){const S2=lqPath('soe',(x,y)=>x>=0&&y>=0&&x<W&&y<H&&G.vis[y][x]&&G.soeT[y][x],x0,x1,y0,y1);
     if(S2&&S2.path){g.save();g.fillStyle='rgba(0,0,0,.45)';g.fill(S2.path);g.restore();}}}
 /* ======== § MAIN UPDATE ======== */
@@ -2159,12 +2176,12 @@ function bombGlide(b){const now=performance.now(),key=b.pt!==undefined?'p'+b.pt:
   const vis=()=>{const k=s.t?Math.min(1,(now-s.t)/s.d):1;return[s.fx+(s.x-s.fx)*k,s.fy+(s.y-s.fy)*k];};
   if(b.x!==s.x||b.y!==s.y){const j=Math.max(Math.abs(b.x-s.x),Math.abs(b.y-s.y));
     if(j>4){s.x=s.fx=b.x;s.y=s.fy=b.y;s.t=0;return null;}
-    const[vx,vy]=vis();const gap=s.t?now-s.lt:60;s.fx=vx;s.fy=vy;s.x=b.x;s.y=b.y;s.d=Math.max(45,Math.min(130,gap));s.lt=now;s.t=now;}
+    const[vx,vy]=vis();const gap=s.lt?now-s.lt:(b.life!==undefined?150:60);/* first step: a boulder steps every 0.15 s, a kicked bomb every 0.06 s */s.fx=vx;s.fy=vy;s.x=b.x;s.y=b.y;s.d=Math.max(45,Math.min(170,gap));s.lt=now;s.t=now;}
   if(!s.t)return null;const[vx,vy]=vis();if(vx===b.x&&vy===b.y){s.t=0;return null;}return[vx-b.x,vy-b.y];}
 function update(dt){
   if(!G)return;
   for(const b of G.bombs)if(b.hp>0)b.hp=Math.max(0,b.hp-dt/.4);
-  for(const b of G.bombs){if(!b.sl)continue;b.sl.cd-=dt;if(b.sl.cd>0)continue;b.sl.cd=.06;
+  for(const b of G.bombs){if(!b.sl)continue;if(b.sl.dx&&b.sl.dy)b.sq=[b.sl.dx,b.sl.dy];/* kicked on a diagonal: it blows up as a diamond turned 45 degrees */b.sl.cd-=dt;if(b.sl.cd>0)continue;b.sl.cd=.06;
     const nx=b.x+b.sl.dx,ny=b.y+b.sl.dy;
     if(G.grid[ny][nx]===0&&!G.water[ny][nx]&&bombStrike(b,nx,ny)){b.sl=null;continue;}
     if(G.grid[ny][nx]===0&&G.water[ny][nx]){G.bombs=G.bombs.filter(q=>q!==b);if(!b.free&&b.o)b.o.bombs--;try{note(nx,ny,'Splash!','#7fc8ff');sfx('stone',nx,ny,false);}catch(e){}continue;}
@@ -2429,7 +2446,7 @@ function draw(){
     g.strokeStyle='#b08a4a';g.lineWidth=2.5;g.beginPath();g.moveTo(fx0,fy0+2);g.quadraticCurveTo(fx0+2,fy0-5,sx,sy);g.stroke();
     const gl=g.createRadialGradient(sx,sy,0,sx,sy,10+fk*5);gl.addColorStop(0,'rgba(255,240,170,.95)');gl.addColorStop(.4,'rgba(255,150,30,.6)');gl.addColorStop(1,'rgba(255,100,0,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,10+fk*5,0,7);g.fill();ell(sx,sy,2.2+fk,2.2+fk,'#fff6cf');g.restore();}
   for(const d of G.drops){if(!vs(d.x,d.y))continue;const k=Math.min(1,d.t/.9);ell(d.x*T+20,d.y*T+24,18-8*k,12-5*k,'rgba(0,0,0,.45)');const ry=d.y*T+20-k*90;ell(d.x*T+20,ry,13,13,'#7a756e');ell(d.x*T+16,ry-4,5,4,'#a39d95');}
-  for(const r of G.prj){if(!vs(r.x,r.y))continue;ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();}
+  for(const r of G.prj){if(!vs(r.x,r.y))continue;/* rolls smoothly between tiles (it steps a tile every 0.15 s), turning as it goes */const gl=bombGlide(r);g.save();if(gl)g.translate(gl[0]*T,gl[1]*T);{const cx=r.x*T+20,cy=r.y*T+20,vx=r.x+(gl?gl[0]:0),vy=r.y+(gl?gl[1]:0);g.translate(cx,cy);g.rotate(((r.dx||0)*vx+(r.dy||0)*vy)*1.6);g.translate(-cx,-cy);}ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();g.restore();}
   let BL=null;for(const f of G.fl){if(!vs(f.x,f.y)||f.nv)continue;if(f.c==='rgba(110,210,80,.6)'){drawGas(f,performance.now()/1000);continue;}if(f.c==='#ff6a1f'){drawFire(f);continue;}if(!f.c){(BL=BL||[]).push(f);continue;}g.fillStyle=f.c;g.fillRect(f.x*T+3,f.y*T+3,T-6,T-6);g.fillStyle='#fff3c4';g.fillRect(f.x*T+12,f.y*T+12,T-24,T-24);}
   if(BL){try{drawBlastFx(BL);}catch(e){}}
   for(const b of G.bolts){if(!vs(b.sx,b.sy)&&!vs(b.tx,b.ty))continue;
@@ -2838,12 +2855,12 @@ function grdSpr(m,fl){const GRDS=(m.tn&&costH3D(m))||(m.alpha&&H3D[m.k+'A'])||H3
 function tongue3(m,DD,fx,fy,KH,mh){const k=Math.min(1,m.sw2/.3),len=k*(KH.reach>=2?T*1.6:T*.8),mx=fx*DD*.08,my=12-DD*(mh||.54)+fy*DD*.04,ex=mx+fx*len,ey=my+fy*len;
   g.save();g.globalAlpha=1;g.strokeStyle='#e86a8a';g.lineWidth=Math.max(3,DD/30);g.lineCap='round';g.beginPath();g.moveTo(mx,my);g.lineTo(ex,ey);g.stroke();
   g.fillStyle='#f08aa4';g.beginPath();g.arc(ex,ey,Math.max(3,DD/28),0,7);g.fill();g.restore();}
-var MOLS={S:160,D:86,fb:.94};
+var MOLS={S:160,D:43,fb:.94};/* drawn at half size (was 86) */
 /* popped-up mole: 3D sprite (mound + mole), 12-frame idle loop; bite row right after an attack. Underground movement keeps the old dirt-mound drawing. */
 function molSpr(m,fl){const c=MOLS;if(!c.img){c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,'mole/up.webp');}
   if(!c.ok)return false;const S=c.S,D=c.D;if(m.fx<0)g.scale(-1,1);
   const bite=m.at>1&&m.at<=1.4,row=bite?1:0,f=bite?Math.min(11,Math.floor((1.4-m.at)/.4*12)):Math.floor(((performance.now()/1000+(m.t||0))/2.2%1)*12)%12;
-  const x=-D/2,y=12-c.fb*D;ell(0,12,22,7,'rgba(0,0,0,.35)');
+  const x=-D/2,y=12-c.fb*D;ell(0,12,11,4,'rgba(0,0,0,.35)');
   if(fl){if(!NPT)NPT=document.createElement('canvas');if(NPT.width!=S||NPT.height!=S){NPT.width=S;NPT.height=S;}const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(NPT,0,0,S,S,x,y,D,D);}
   else g.drawImage(c.img,f*S,row*S,S,S,x,y,D,D);
   return true;}
@@ -3502,7 +3519,8 @@ function evInit(){G.g0=G.grid.map(r=>r.slice());G.wards=null;G.lava=G.grid.map(r
   if(cnt==1)G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.5)});
   else if(cnt==2){G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.25)});G.evPlan.push({k:pool[1],at:L*(.5+Math.random()*.25)});}}
 const inLair=(x,y)=>G.lairs.some(l=>Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2);
-function evBanner(t,sub,c){G.evb={t:4.5,ttl:t,sub,c};}
+/* event warnings (CAVE-IN!, THE FOUNDRY WAKES! ...): 2.5 s, was 4.5 s, which stayed up too long */
+function evBanner(t,sub,c){G.evb={t:2.5,ttl:t,sub,c};}
 function evStart(k){
   if(k=='trem'){G.tremN=(G.tremN||0)+1;const low=G.tremN==2;G.trem={t:4,fired:false,after:0,low,pre:tremorPick(low)};}
   else if(k=='kn')spawnBoss();
@@ -4097,19 +4115,22 @@ function pnavRoot(){const h=document.elementFromPoint(innerWidth/2,innerHeight/2
 function pnavSeen(el,b){/* not hidden under another screen: the element (or its child) is what sits on top at its middle */
   const pts=[[(b.left+b.right)/2,(b.top+b.bottom)/2],[b.left+Math.min(6,b.width/3),b.top+Math.min(6,b.height/3)],[b.right-Math.min(6,b.width/3),b.bottom-Math.min(6,b.height/3)]];
   for(const [x,y] of pts){if(x<0||y<0||x>=innerWidth||y>=innerHeight)continue;const h=document.elementFromPoint(x,y);if(h&&(h===el||el.contains(h)||(h.contains(el)&&getComputedStyle(el).pointerEvents==='none')))return true;}return false;}
+/* the part of an element the ring goes round and the stick aims at. A map group such as a secret level (its circle plus the long dashed path that leads to it)
+   uses its biggest circle: the middle of the whole group is empty path, so it failed the "is it on top" check and could not be picked */
+function pnavRect(el){const b=el.getBoundingClientRect();if(el instanceof SVGElement&&el.tagName==='g'){let best=null,ba=0;for(const c of el.querySelectorAll('circle')){const r=c.getBoundingClientRect(),a=r.width*r.height;if(a>ba){ba=a;best=r;}}if(best&&best.width>=8&&ba<b.width*b.height*.6)return best;}return b;}
 function pnavCands(){const root=pnavRoot(),out=[];
   for(const el of document.querySelectorAll('body *')){
     if(el===PNAV.ring)continue;const tg=el.tagName;if(tg==='SCRIPT'||tg==='STYLE'||tg==='OPTION'||tg==='BR')continue;
     let ok=el.matches(PNAV_SEL);
     if(!ok){if(el instanceof SVGElement&&tg!=='g')continue;const cs=getComputedStyle(el);if(cs.cursor!=='pointer')continue;const pe=el.parentElement;if(pe&&getComputedStyle(pe).cursor==='pointer'&&!(pe instanceof SVGElement&&pe.tagName==='svg'))continue;ok=true;}
     if(el.disabled||el.closest('[inert]'))continue;if(el.parentElement&&el.parentElement.closest('button,a[href],select'))continue;
-    const b=el.getBoundingClientRect();if(b.width<4||b.height<4)continue;
+    const b=pnavRect(el);if(b.width<4||b.height<4)continue;
     const cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.pointerEvents==='none'||+cs.opacity<.05)continue;
     const onS=b.right>0&&b.bottom>0&&b.left<innerWidth&&b.top<innerHeight;
     if(onS){if(!pnavSeen(el,b))continue;}else if(!root.contains(el)||root===document.body&&!document.getElementById('menu').contains(el))continue;
     out.push({el,b});}
   return out;}
-function pnavPlace(){const r=pnavRing(),el=PNAV.el;if(!el||!el.isConnected){r.style.display='none';return;}const b=el.getBoundingClientRect();PNAV.x=(b.left+b.right)/2;PNAV.y=(b.top+b.bottom)/2;
+function pnavPlace(){const r=pnavRing(),el=PNAV.el;if(!el||!el.isConnected){r.style.display='none';return;}const b=pnavRect(el);PNAV.x=(b.left+b.right)/2;PNAV.y=(b.top+b.bottom)/2;
   if(b.width<1){r.style.display='none';return;}r.style.display='block';r.style.left=(b.left-4)+'px';r.style.top=(b.top-4)+'px';r.style.width=(b.width+8)+'px';r.style.height=(b.height+8)+'px';}
 function pnavSet(el){PNAV.el=el;if(el)PNAV.on=true;PNAV.key=el?pnavKey(el):'';if(el){try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}pnavPlace();}
 function pnavFind(cs){/* the element we had, or the same one after the screen re-drew, or the nearest one */
@@ -4120,19 +4141,19 @@ function pnavFind(cs){/* the element we had, or the same one after the screen re
     const on=cs.filter(c=>c.b.top>=0&&c.b.bottom<=innerHeight);const L=on.length?on:cs;return L.slice().sort((a,b)=>(a.b.top-b.b.top)||(a.b.left-b.b.left))[0].el;}
   return cs.slice().sort((a,b)=>pnavD(a)-pnavD(b))[0].el;}
 function pnavD(c){return Math.hypot((c.b.left+c.b.right)/2-PNAV.x,(c.b.top+c.b.bottom)/2-PNAV.y);}
-function pnavScrollBox(el){for(let e=el;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2)return e;}return document.scrollingElement||document.documentElement;}
+function pnavScrollBox(el){const top=e=>{if(!(G&&!G.over))return true;const r=e.getBoundingClientRect(),h=document.elementFromPoint(Math.max(0,Math.min(innerWidth-1,(r.left+r.right)/2)),Math.max(0,Math.min(innerHeight-1,(r.top+r.bottom)/2)));return !!h&&e.contains(h);};for(let e=el;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2)return top(e)?e:null;}/* during a level or match (pause menu, popups) only a scroll box inside the open panel may scroll: never the page, which slid the main menu behind the game into view */if(G&&!G.over)return null;return document.scrollingElement||document.documentElement;}
 function pnavMove(d){const cs=pnavCands(),cur=pnavFind(cs);if(!cur){return;}if(cur!==PNAV.el||!PNAV.on){PNAV.on=true;pnavSet(cur);return;}
-  const a=cur.getBoundingClientRect(),ax=(a.left+a.right)/2,ay=(a.top+a.bottom)/2;let best=null,bs=1e9;
+  const a=pnavRect(cur),ax=(a.left+a.right)/2,ay=(a.top+a.bottom)/2;let best=null,bs=1e9;
   for(const c of cs){if(c.el===cur||c.el.contains(cur)||cur.contains(c.el))continue;const b=c.b,bx=(b.left+b.right)/2,by=(b.top+b.bottom)/2;
     const h=d==='l'||d==='r',sg=d==='r'||d==='d'?1:-1,along=(h?bx-ax:by-ay)*sg;if(along<=2)continue;
     const gap=h?(sg>0?b.left-a.right:a.left-b.right):(sg>0?b.top-a.bottom:a.top-b.bottom);if(gap<-Math.min(h?a.width:a.height,h?b.width:b.height)*.5)continue;
     const ov=h?Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top):Math.min(a.right,b.right)-Math.max(a.left,b.left),perp=ov>0?0:Math.abs(h?by-ay:bx-ax);
     const s=Math.max(gap,0)+along*.25+perp*2.2;if(s<bs){bs=s;best=c.el;}}
   if(best){pnavSet(best);padRumble(0,.15,25);}
-  else if(d==='u'||d==='d'){const box=pnavScrollBox(cur);box.scrollBy({top:(d==='d'?1:-1)*innerHeight*.45,behavior:'smooth'});}}
-function pnavDown(el){const b=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:1,pointerId:9,pointerType:'mouse',isPrimary:true};
+  else if(d==='u'||d==='d'){const box=pnavScrollBox(cur);if(box)box.scrollBy({top:(d==='d'?1:-1)*innerHeight*.45,behavior:'smooth'});}}
+function pnavDown(el){const b=pnavRect(el),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:1,pointerId:9,pointerType:'mouse',isPrimary:true};
   try{el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new MouseEvent('mousedown',o));}catch(e){}}
-function pnavUp(el,click){const b=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:0,pointerId:9,pointerType:'mouse',isPrimary:true};
+function pnavUp(el,click){const b=pnavRect(el),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:0,pointerId:9,pointerType:'mouse',isPrimary:true};
   try{el.dispatchEvent(new PointerEvent('pointerup',o));el.dispatchEvent(new MouseEvent('mouseup',o));if(click&&el.isConnected){if(typeof el.click==='function')el.click();else el.dispatchEvent(new MouseEvent('click',o));}}catch(e){}}
 function pnavStep(el,n){/* LB/RB: change a drop-down or slider */
   if(el.tagName==='SELECT'){const k=el.options.length;if(!k)return;let i=el.selectedIndex;for(let t=0;t<k;t++){i=(i+n+k)%k;if(!el.options[i].disabled)break;}el.selectedIndex=i;}
@@ -4164,7 +4185,7 @@ function padNav(g,bt,edge,playing){
   if(!bt[0]&&PNAV.aEl){const el=PNAV.aEl;PNAV.aEl=null;pnavUp(el,true);}
   if(edge(1)){pnavBack();}
   if((edge(4)||edge(5))&&PNAV.on&&PNAV.el)pnavStep(PNAV.el,edge(5)?1:-1);
-  const ry=ax[3]||0,rx=ax[2]||0;if(Math.abs(ry)>.25||Math.abs(rx)>.25){const box=pnavScrollBox(PNAV.el||pnavRoot());box.scrollBy(Math.abs(rx)>.25?rx*22:0,Math.abs(ry)>.25?ry*22:0);}
+  const ry=ax[3]||0,rx=ax[2]||0;if(Math.abs(ry)>.25||Math.abs(rx)>.25){const box=pnavScrollBox(PNAV.el||pnavRoot());if(box)box.scrollBy(Math.abs(rx)>.25?rx*22:0,Math.abs(ry)>.25?ry*22:0);}
   if(PNAV.on)pnavPlace();}
 addEventListener('mousemove',e=>{if(PNAV.on&&PNAV.mx&&Math.abs(e.screenX-PNAV.mx)+Math.abs(e.screenY-PNAV.my)>6)pnavOff();PNAV.mx=e.screenX;PNAV.my=e.screenY;},true);
 addEventListener('pointerdown',e=>{if(e.isTrusted&&PNAV.on)pnavOff();},true);
@@ -4696,7 +4717,7 @@ function cSay(who,txt){if(who=='tip'){setTimedHold('',txt[0],txt[1]);return;}
 {const _ch=clrHold;clrHold=function(){if(G)G.bub=null;return _ch.apply(this,arguments);};}
 function bubWrap(c,txt,maxW){const words=txt.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}
 /* live bubbles: short see-through lines that pop up without pausing the game (the caged imp cheering), gone after b.dur seconds */
-function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[G&&G.cp&&G.cp.swoop?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:dur||1.8,live:1});}
+function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[G&&G.cp&&G.cp.swoop?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:(dur||1.8)+2,live:1});}/* every live speech bubble stays 2 s longer than its line asks for: they went by too quickly to read */
 function bubDraw(){if(!G)return;const now=performance.now();
   if(G.lbub){G.lbub=G.lbub.filter(b=>(now-b.t0)/1000<b.dur);for(const b of G.lbub){const age=(now-b.t0)/1000;bubPaint(b,Math.min(.72,age/.15*.72,(b.dur-age)/.3*.72));}}
   if(G.bub)bubPaint(G.bub,1);}
@@ -6301,7 +6322,7 @@ function trnRootBurst(rp,age){const[rx,ry]=rp,X=rx*T+20,Y=ry*T+20,rnd=trnRnd(rx+
     if(ht>2)trnRoot(bx,by,bx+lean*.2+curl,by-ht*.6,bx+lean,by-ht,12,2,rnd);}
   g.restore();}
 function kDanger(){if(G.kdgT===G.time&&G.kdg)return G.kdg;G.kdgT=G.time;const s=new Set();
-  for(const b of G.bombs){if(b.kcx!==b.x||b.kcy!==b.y){b.kcx=b.x;b.kcy=b.y;b.kc=blast(b.x,b.y,b.r||2,3,b.o).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
+  for(const b of G.bombs){if(b.kcx!==b.x||b.kcy!==b.y||b.kcs!==String(b.sq)){b.kcx=b.x;b.kcy=b.y;b.kcs=String(b.sq);b.kc=blast(b.x,b.y,b.r||2,3,b.o,b.sq).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
     if(b.o===G.knpc||b.kt0-b.t>.35)for(const k of b.kc)s.add(k);}/* a short reaction time for the player's bombs */
   G.kdg=s;return s;}
 function kSafeStep(m,D){const sw=KHUM[m.k]&&KHUM[m.k].swim,q=[[m.x,m.y,null]],seen=new Set([m.x+','+m.y]);
@@ -7371,7 +7392,7 @@ function drawZ53(){const Z=G.z53;if(!Z)return;const t=performance.now()/1000,S=Z
 function sNpcSet(list){G.snpc=list.map((q,i)=>Object.assign({i,t:0,li:0,near:0},q));for(const q of G.snpc)CSPK['sn'+q.i]=[q.nm.toUpperCase(),q.col||'#c084fc'];}
 {const _sa=cSpeakerAt;cSpeakerAt=function(who){if(typeof who=='string'&&/^sn\d+$/.test(who)&&G&&G.snpc){const q=G.snpc[+who.slice(2)];if(q)return{x:q.x,y:q.y};}return _sa.apply(this,arguments);};}
 function sNpcTick(p,c){const dt=1/60;for(const q of G.snpc||[]){const d=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));
-  if(d<=1){if(!q.near){q.near=1;q.li=0;q.t=0;q.seen=1;}q.t-=dt;if(q.t<=0&&q.li<q.lines.length){const last=q.li==q.lines.length-1;cLive('sn'+q.i,q.lines[q.li],q.stayLast&&last?1e6:3.3);if(q.stayLast&&last)q.stuck=1;q.li++;q.t=3.5;if(q.li==q.lines.length&&q.on){const f=q.on;q.on=null;f(q,c);}}}
+  if(d<=1){if(!q.near){q.near=1;q.li=0;q.t=0;q.seen=1;}q.t-=dt;if(q.t<=0&&q.li<q.lines.length){const last=q.li==q.lines.length-1;cLive('sn'+q.i,q.lines[q.li],q.stayLast&&last?1e6:3.3);if(q.stayLast&&last)q.stuck=1;q.li++;q.t=5.5;if(q.li==q.lines.length&&q.on){const f=q.on;q.on=null;f(q,c);}}}
   else if(d>=3){q.near=0;if(q.stuck){q.stuck=0;G.lbub=(G.lbub||[]).filter(b=>b.who!=='sn'+q.i);}}}}
 /* a clue line (stayLast) keeps its bubble up while you stay near; it goes when you walk away */
 function sNpcSay(q,lines){q.lines=lines;q.li=0;q.t=0;q.near=0;q.seen=0;}
@@ -8939,7 +8960,7 @@ function freeStep(p,dt){
   else if(ix||iy){const L=Math.hypot(ix,iy);ix/=L;iy/=L;mag=1;}
   if(p.rev>0){ix=-ix;iy=-iy;}
   if(p.stn>0){ix=0;iy=0;mag=0;}
-  const wet=G.water[p.y][p.x],cdm=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(p.x,p.y)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1),sp=.8/cdm;
+  const wet=G.water[p.y][p.x],cdm=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(p.x,p.y)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1)*impSlow(),sp=.8/cdm;
   const a=1-Math.exp(-dt*(mag>0?15:20));
   p.vx+=(ix*mag*sp-p.vx)*a;p.vy+=(iy*mag*sp-p.vy)*a;
   const ox=p.px,oy=p.py,n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.12)),sd=dt/n;
@@ -9016,7 +9037,7 @@ function mWander(m,dt,spd){m.wt=(m.wt||0)-dt;const stuck=m.mvd!==undefined&&m.wa
 
 /* ======== § ACCOUNT-BOUND UPGRADES ======== */
 var ACC=null,ACCST='local',ACCLAST='';
-var PERMK=['bomb','range','shield','fat_leg','backspin','lava_boots','iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell','ring_mending','mole_boots','spiked_knuckles','ring_blast','ring_vampire','ring_echoes','ring_miser','ring_lair','miners_mitts','bombers_gloves','stone_fists','fire_gauntlets','water_walkers','sand_striders','spring_boots','spike_treads','sprint_boots'];
+var PERMK=['bomb','range','shield','fat_leg','backspin','cooked_bombs','lava_boots','iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell','ring_mending','mole_boots','spiked_knuckles','ring_blast','ring_vampire','ring_echoes','ring_miser','ring_lair','miners_mitts','bombers_gloves','stone_fists','fire_gauntlets','water_walkers','sand_striders','spring_boots','spike_treads','sprint_boots'];
 function permObj(){const v=S.inv[0]||{},o={};for(const k of PERMK)o[k]=v[k]||0;return o;}
 function accText(){return ACCST=='bound'?'✔ Saved to your Claude account. Your upgrades follow you on any device.':ACCST=='syncing'?'Connecting to your Claude account...':'Saved on this device only. Open the game signed in to Claude to bind upgrades to your account.';}
 function accShow(){const el=document.getElementById('accnote');if(el)el.textContent=accText();}
@@ -10174,7 +10195,7 @@ function onpCan(p){return !!(p&&G&&p.alive&&p.free&&!p.ug&&!p.dash&&!(p.chk>0)&&
 function onpStep(st,p,v,dt,tt){let ix=0,iy=0,mag=0;if(v&&v.m>0){const L=Math.hypot(v.x,v.y)||1;ix=v.x/L;iy=v.y/L;mag=v.m;}
   if(p.rev>0){ix=-ix;iy=-iy;}if(p.stn>0){ix=0;iy=0;mag=0;}
   const tx=Math.round(st.px),ty=Math.round(st.py),wet=G.water[ty]&&G.water[ty][tx];
-  const cdm=(p.sp||.25)*(p.hearts&&p.hearts.length?2:1)*(wet?1.667:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1),sp=.8/cdm;
+  const cdm=(p.sp||.25)*(p.hearts&&p.hearts.length?2:1)*(wet?1.667:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1)*impSlow(),sp=.8/cdm;
   const a=1-Math.exp(-dt*(mag>0?15:20));st.vx+=(ix*mag*sp-st.vx)*a;st.vy+=(iy*mag*sp-st.vy)*a;
   const q={px:st.px,py:st.py},n=Math.max(1,Math.ceil(Math.hypot(st.vx,st.vy)*dt/.12)),sd=dt/n,pat=onpOpen(tt===undefined?performance.now():tt);
   try{for(let i=0;i<n;i++){const r=fResolve(q,q.px+st.vx*sd,q.py+st.vy*sd),ax=(r[0]-q.px)/sd,ay=(r[1]-q.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(st.vx,st.vy)){st.vx=ax;st.vy=ay;}q.px=r[0];q.py=r[1];}}finally{for(const[x,y,c]of pat)G.grid[y][x]=c;}
