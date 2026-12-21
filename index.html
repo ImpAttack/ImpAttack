@@ -11496,7 +11496,7 @@ function tdmHud(hy){if(!G||!G.tdm)return;const me=G.ps[ONM.guest?ONM.me:0]||G.ps
     g.fillStyle=c;g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.moveTo(x-6,y-7);g.lineTo(x+6,y-7);g.lineTo(x,y);g.closePath();g.fill();g.stroke();}}}catch(e){}};}
 /* every imp on a team wears the team colour (rings, tails, marks) while a Team Deathmatch match runs; the normal colours come back after */
 var TDM_COL0=null;
-function tdmColSync(){const on=!!(typeof G!='undefined'&&G&&G.tdm&&G.ps);let ch=0;if(on){if(!TDM_COL0)TDM_COL0=COL.slice();for(const q of G.ps)if(q.team!==undefined&&q.i<COL.length&&COL[q.i]!==TDM_T[q.team].c){COL[q.i]=TDM_T[q.team].c;ch=1;}}else if(TDM_COL0){for(let i=0;i<TDM_COL0.length;i++)COL[i]=TDM_COL0[i];TDM_COL0=null;ch=1;}
+function tdmColSync(){const mn=document.getElementById('menu'),on=!!(typeof G!='undefined'&&G&&G.tdm&&G.ps&&!(mn&&!mn.classList.contains('hide')));/* back at the menu: the normal colours */let ch=0;if(on){if(!TDM_COL0)TDM_COL0=COL.slice();for(const q of G.ps)if(q.team!==undefined&&q.i<COL.length&&COL[q.i]!==TDM_T[q.team].c){COL[q.i]=TDM_T[q.team].c;ch=1;}}else if(TDM_COL0){for(let i=0;i<TDM_COL0.length;i++)COL[i]=TDM_COL0[i];TDM_COL0=null;ch=1;}
   if(ch&&typeof TCACHE!='undefined')TCACHE.g=null;/* the lair walls are drawn into cached tiles in the owner's colour */}
 setInterval(()=>{try{tdmColSync();}catch(e){}},200);
 {const _dn=drawNpcs;drawNpcs=function(){try{tdmColSync();}catch(e){}return _dn.apply(this,arguments);};}
