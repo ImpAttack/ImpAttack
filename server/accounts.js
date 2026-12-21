@@ -214,7 +214,7 @@ const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard'
 /* gear shown in Equipment that a future level unlocks: no points can go into it yet */
 const FUTURE_GEAR = new Set(['ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots']);
 /* Bomb Leash unlock window: keep in step with LEASH_END/LEASH_C in index.html */
-const LEASH_END = 1797906520549, LEASH_C = 5000;
+const LEASH_END = 1797906714421, LEASH_C = 5000;
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
   const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) - spentOf(p);
