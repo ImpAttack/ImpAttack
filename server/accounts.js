@@ -35,7 +35,7 @@ const LVMAX = 100, xpCum = L => 100 * (L - 1) + 25 * (L - 1) * (L - 2);
 const levelOf = xp => { let L = 1; while (L < LVMAX && xp >= xpCum(L + 1)) L++; return L; };
 const isWeapon = t => t && (t.t == 'main' || t.t == 'sec' || t.t == 'buff');
 const UNLOCK_COST = 500, UNLOCK_K = { lightning_strike: 10000, bone_spear: 25000, blood_pact: 25000 }, unlockCost = k => UNLOCK_K[k] || UNLOCK_COST; /* keep in step with UNLOCKK in index.html */
-const PCOST = { backspin: 2, lava_boots: 2 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
+const PCOST = { backspin: 2, lava_boots: 2, bomb_leash: 3 }, pcost = k => PCOST[k] || 1; /* backspin is one very strong upgrade: it costs 2 points */
 const isPtUp = t => t && t.t == 'up' && t.k != 'shield';
 const spentOf = p => { let n = 0; for (const [k, t] of ITEM) { if (isWeapon(t)) n += Math.max(0, (p.cap && p.cap[k]) || 0) + ((p.bp && p.bp[k]) ? 1 : 0); else if (isPtUp(t)) n += Math.max(0, ((p.inv && p.inv[k]) || 0) - (FREE1.has(k) ? 1 : 0)) * pcost(k); } return n; };
 /* equipment is free to wear once owned: its first level costs no points. Keep in step with FREE1 in index.html (every Equipment slot item) */
@@ -123,7 +123,8 @@ function clean(p) {
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
   o.og = int(p.og, 0, 3, 0); /* Haunting Organ range upgrades */
-  o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W)]) if (p.sunl && p.sunl[k]) o.sunl[k] = 1; /* gear unlocked by clearing a secret level */
+  o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) if (p.sunl && p.sunl[k]) o.sunl[k] = 1;
+  if (o.inv.bomb_leash && !o.sunl.bomb_leash) delete o.inv.bomb_leash; /* Bomb Leash needs its gold unlock */ /* gear unlocked by clearing a secret level */
   o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
   return o;
 }
@@ -212,6 +213,8 @@ function setLook(id, m) {
 const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['spiked_knuckles', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets'], boots: ['lava_boots', 'mole_boots', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots'], rings: ['ring_mending', 'ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair'] };
 /* gear shown in Equipment that a future level unlocks: no points can go into it yet */
 const FUTURE_GEAR = new Set(['ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots']);
+/* Bomb Leash unlock window: keep in step with LEASH_END/LEASH_C in index.html */
+const LEASH_END = 1797906520549, LEASH_C = 5000;
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
   const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) - spentOf(p);
@@ -226,6 +229,11 @@ function alloc(id, ty, k, d) {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
     if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
+    if (d > 0 && k == 'bomb_leash' && !(p.sunl && p.sunl.bomb_leash)) { /* $5000 unlock, only until LEASH_END; then locked until further notice */
+      if (Date.now() >= LEASH_END) return { err: 'Bomb Leash is locked until further notice.' };
+      if (avail < pcost(k)) return { err: 'Bomb Leash needs ' + pcost(k) + ' level points.' };
+      if (p.w < LEASH_C) return { err: 'Unlocking Bomb Leash costs $' + LEASH_C + '.' };
+      p.w -= LEASH_C; p.sunl = p.sunl || {}; p.sunl.bomb_leash = 1; }
     if (d > 0 && FUTURE_GEAR.has(k) && !SEC_GEAR[k]) return { err: (t.n || k) + ' is locked: a future level unlocks it.' };
     if (d > 0) { if (avail < (FREE1.has(k) && !cur ? 0 : pcost(k))) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
