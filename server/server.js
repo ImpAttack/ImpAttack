@@ -66,7 +66,7 @@ async function launchHostPage(room) {
   } catch (e) { LOG('launch failed', e.message); closeRoom(room, 'The server could not start the match engine.'); }
 }
 function closeRoom(room, why) {
-  if (room.closed) return; room.closed = true; rooms.delete(room.code); clearTimeout(room.idle);
+  if (room.closed) return; wagerSettle(room, null); room.closed = true; rooms.delete(room.code); clearTimeout(room.idle);
   for (const ws of room.clients.values()) { ws.room = null; ctl(ws, why ? { ctl: 'err', msg: why, left: 1 } : { ctl: 'left' }); }
   try { if (room.host) room.host.close(); } catch (e) {}
   (async () => { try { if (room.ctx) await room.ctx.close(); } catch (e) {} })();
@@ -81,7 +81,7 @@ function addClient(room, ws) {
   if (room.pub) ctl(ws, W.view());
 }
 function leaveRoom(ws) {
-  const room = ws.room; if (!room) return; ws.room = null;
+  const room = ws.room; if (!room) return; ws.room = null; ws.wager = 0;
   if (room.closed) return;
   room.clients.delete(ws.cid); toHost(room, ws.cid, 2, JSON.stringify({ leave: ws.cid }));
   LOG('room', room.code, 'player', ws.cid, 'left', room.clients.size);
@@ -92,6 +92,27 @@ function makeRoom(ws, o) {
   const code = newCode(); if (!code) return null;
   const room = { code, clients: new Map(), accts: new Map(), next: 1, host: null, queue: [], busy: false, closed: false, created: Date.now(), pub: !!o.pub, solo: !!o.solo, camp: o.camp || 0 };
   rooms.set(code, room); addClient(room, ws); launchHostPage(room); LOG('room', code, 'created', room.pub ? 'public' : room.solo ? 'solo' : 'private'); return room;
+}
+/* ---------- Team Deathmatch wagers ----------
+   The engine sends {tdm:{cid:team}} when a Team Deathmatch starts: each signed-in player's wager is taken from their gold then and held.
+   {tdmwin:team} pays the winning team 2x their wager; the losing team's wagers are gone. A draw (-1), a match that stops without a result,
+   or a closed room gives every held wager back. Held wagers are also written to disk, so a server crash refunds them at the next start. */
+const WFILE = path.join(A.DATA_DIR, 'wagers.json');
+const wagerSave = () => { try { const o = []; for (const r of rooms.values()) if (r.wag) for (const w of r.wag.values()) o.push({ id: w.id, a: w.a }); fs.writeFileSync(WFILE, JSON.stringify(o)); } catch (e) { LOG('wager save error', e.message); } };
+try { const o = JSON.parse(fs.readFileSync(WFILE, 'utf8')); if (Array.isArray(o)) for (const w of o) { A.wagerGive(w.id, w.a); LOG('wager refunded after restart: account', w.id, w.a); } fs.writeFileSync(WFILE, '[]'); } catch (e) {}
+function wagerHold(room, teams) {
+  wagerSettle(room, null); room.wag = new Map();
+  for (const [cid, ws] of room.clients) { const t = teams[cid]; if (t !== 0 && t !== 1 || !ws.acct || !(ws.wager > 0)) continue;
+    const r = A.wagerTake(ws.acct.id, ws.wager); ws.wager = 0; if (!r.a) continue;
+    room.wag.set(cid, { id: ws.acct.id, a: r.a, t }); LOG('room', room.code, 'wager held: account', ws.acct.id, r.a, 'team', t); ctl(ws, { ctl: 'prof', prof: r.p }); ctl(ws, { ctl: 'wager', v: 0, held: r.a }); }
+  wagerSave();
+}
+function wagerSettle(room, win) {
+  if (!room.wag || !room.wag.size) { room.wag = null; return; }
+  for (const [cid, w] of room.wag) { const pay = win === null || win === -1 ? w.a : w.t === win ? 2 * w.a : 0;
+    let p = null; if (pay) p = A.wagerGive(w.id, pay); LOG('room', room.code, 'wager', win === null ? 'refunded' : win === -1 ? 'draw, refunded' : w.t === win ? 'won' : 'lost', ': account', w.id, 'paid', pay);
+    const ws = online.get(w.id); if (ws) { if (p) ctl(ws, { ctl: 'prof', prof: p }); ctl(ws, { ctl: 'wagres', a: w.a, pay, won: win !== null && win !== -1 && w.t === win, back: win === null || win === -1 }); } }
+  room.wag = null; wagerSave();
 }
 /* players in a room, in the order they joined (the first is the leader): name and level */
 const roomPlayers = r => { const o = []; for (const w of r.clients.values()) { let lv = 0; if (w.acct) try { lv = A.levelOf(A.profile(w.acct.id).xp | 0); } catch (e) {} o.push({ n: w.acct ? w.acct.name : 'Guest', lv }); } return o; };
@@ -188,6 +209,9 @@ function onHost(ws, code) {
     if (kind === 3) {
       try {
         const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
+        if (c.tdm && typeof c.tdm == 'object') wagerHold(room, c.tdm);
+        if (c.tdmwin !== undefined) wagerSettle(room, c.tdmwin);
+        if (c.busy === false) wagerSettle(room, null);
         if (c.lag) LOG('room', room.code, 'SLOW engine: frames average', c.lag.avg, 'ms, worst', c.lag.max, 'ms');
         if (c.err) LOG('room', room.code, 'ENGINE ERROR', String(c.err).slice(0, 400));
         if (c.diag) LOG('room', room.code, 'ENGINE STATE', JSON.stringify(c.diag).slice(0, 400));
@@ -220,6 +244,8 @@ function onClient(ws) {
       if (!m || typeof m.ctl !== 'string') return;
       if (m.ctl === 'cerr') { if ((ws.cerrN = (ws.cerrN || 0) + 1) <= 12) { const r = ws.room; LOG(r ? 'room ' + r.code : 'lobby', 'player', ws.acct ? ws.acct.id : '-', 'CLIENT ERROR', String(m.b || '').slice(0, 20), String(m.m || '').slice(0, 300), r ? '| engine last sent ' + (r.hostT ? Date.now() - r.hostT : '?') + ' ms ago, waiting to send to this player ' + (ws.bufferedAmount | 0) + ' bytes' : '');
         if (r && /^stall/.test(String(m.m || ''))) toHost(r, 0, 2, JSON.stringify({ diag: 1 })); } return; }
+      if (ws.room && m.ctl === 'wager') { const r = ws.room; if (!ws.acct || r.solo || r.camp) return; if (r.busy) { ctl(ws, { ctl: 'wager', v: ws.wager | 0 }); return; }
+        let gold = 0; try { gold = Math.floor(A.profile(ws.acct.id).w); } catch (e) {} ws.wager = Math.max(0, Math.min(A.WAGER_MAX, gold, Math.floor(+m.v) || 0)); ctl(ws, { ctl: 'wager', v: ws.wager }); toHost(r, ws.cid, 2, JSON.stringify({ wager: ws.cid, v: ws.wager })); return; }
       if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); else if (ws.acct && /^(buy|sell|buylw|look|lair|alloc|orgup)$/.test(m.ctl)) { if (ws.room.busy) ctl(ws, { ctl: 'shoperr', msg: 'A match is running. You can shop and change your loadout when it ends.', prof: A.profile(ws.acct.id) }); else try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } } return; }
       if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
       try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;
