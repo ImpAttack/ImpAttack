@@ -1695,12 +1695,17 @@ function bldFill(r,x,y){G.prj=G.prj.filter(q=>q!==r);const lv=G.lava&&G.lava[y][
   note(x,y,lv?'Lava filled!':'Water filled!','#c9b79a');sfx('stone',x,y,true);try{for(let i=0;i<8;i++)if(DUST.length<150)DUST.push({x:x+.5+(Math.random()-.5)*.8,y:y+.5+(Math.random()-.5)*.8,t:performance.now(),life:600,r:6,a:.5,c:lv?'255,120,50':'150,190,230'});}catch(e){}}
 function stopBoulder(r){G.prj=G.prj.filter(q=>q!==r);
   if(G.grid[r.y][r.x]===0){G.grid[r.y][r.x]=5;G.hp[r.y][r.x]=240;sfx('stone',r.x,r.y,true);}}
-/* sq (or BLSQ while a diagonal-kicked bomb goes off): a square blast, every tile within r steps counting diagonals, instead of the diamond */
-var BLSQ=0;const BDIR8=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
-function blast(x,y,r,pi,o,sq){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y*W+x,0]]),DD=(sq||BLSQ)?BDIR8:DIRS;let front=[[x,y,0]];
+/* sq (or BLSQ while a diagonal-kicked bomb goes off) is the kick direction [dx,dy]: the blast is the same diamond turned 45 degrees, with exactly as many
+   tiles as the normal one (2r^2+2r+1; 13 for radius 2: a 3x3 block plus the four diagonal tips). Built ring by ring outwards, corners first, and in a
+   part-filled ring the tiles along the kick line first (both ends, so it stays even). It still spreads step by step, so walls, water and lair walls stop it as before. */
+var BLSQ=0;const BDIR8=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]],BLROT={};
+function blastRot(r,d){const k=r+':'+d[0]+','+d[1];if(BLROT[k])return BLROT[k];const N=2*r*r+2*r+1,L=[];
+  for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const ch=Math.max(Math.abs(x),Math.abs(y));L.push([x,y,ch,ch-Math.min(Math.abs(x),Math.abs(y)),-Math.abs(x*d[0]+y*d[1])]);}
+  L.sort((a,b)=>a[2]-b[2]||a[3]-b[3]||a[4]-b[4]||a[1]-b[1]||a[0]-b[0]);return BLROT[k]=new Set(L.slice(0,N).map(q=>q[0]+','+q[1]));}
+function blast(x,y,r,pi,o,sq){pi=Math.min(3,pi||3);sq=sq||BLSQ;const c=[[x,y]],seen=new Map([[y*W+x,0]]),RS=sq?blastRot(r,Array.isArray(sq)?sq:[1,1]):null,DD=RS?BDIR8:DIRS;let front=[[x,y,0]];
   /* diamond: every tile within r steps (manhattan) of the centre; blocked by water, lair walls and the border; a blast pierces at most pi wall tiles on its way */
   for(let st=1;st<=r;st++){const nx=[];for(const[cx,cy,w]of front){if(w>=pi)continue;
-    for(const[dx,dy]of DD){const a=cx+dx,b=cy+dy;if(!G.grid[b]||G.grid[b][a]===undefined||G.grid[b][a]==1||G.grid[b][a]==4||G.water[b][a])continue;
+    for(const[dx,dy]of DD){const a=cx+dx,b=cy+dy;if(RS&&!RS.has((a-x)+','+(b-y)))continue;if(!G.grid[b]||G.grid[b][a]===undefined||G.grid[b][a]==1||G.grid[b][a]==4||G.water[b][a])continue;
       const nw=w+(G.grid[b][a]>=2?1:0),k=b*W+a,pv=seen.get(k);if(pv!==undefined&&pv<=nw)continue;seen.set(k,nw);if(pv===undefined)c.push([a,b]);nx.push([a,b,nw]);}}
     front=nx;}
   return c;}
@@ -1728,7 +1733,7 @@ function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=
 function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else sfx(c==2?(G.kz=='o'?'chop':'dirt'):'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
   }
 function explode(b){
-  G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;BLSQ=b.sq?1:0;try{detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);}finally{BLSQ=0;}if(b.slug>0)slugHop(b);}
+  G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;BLSQ=b.sq||0;try{detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);}finally{BLSQ=0;}if(b.slug>0)slugHop(b);}
 function nearLair(x,y){return G.lairs.some(l=>Math.abs(x-l.x)<=3&&Math.abs(y-l.y)<=3);}
 function holeAt(x,y){for(const h of G.holes||[]){if(!h||!h.a||!h.b)continue;if(h.a.x==x&&h.a.y==y)return{o:h.b};if(h.b.x==x&&h.b.y==y)return{o:h.a};}return null;}
 function startBurrow(p){if(p.hearts.length){note(p.x,p.y,"Can't burrow with a heart",'#ff6b6b');return false;}
@@ -1962,7 +1967,10 @@ let CB=null;const brk=(p,x,y)=>{const c=G.grid[y][x];return c==2||c==3||c==5||c=
 const crateNear=(x,y)=>DIRS.some(([dx,dy])=>{const c=G.grid[y+dy][x+dx];return c==2||c==3||c==5||c==6;});
 const foes=p=>G.ps.filter(q=>q.alive&&!q.ug&&q!==p&&!(p.team!==undefined&&q.team===p.team)&&!(q.cn>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>2)).concat(G.zw?G.zw.decoy.filter(d=>d.o!==p):[]);
 const enemyNear=(p,x,y)=>foes(p).some(q=>(q.x==x&&Math.abs(q.y-y)<=2)||(q.y==y&&Math.abs(q.x-x)<=2));
-function move(p,dx,dy){if(p.rev>0){dx=-dx;dy=-dy;}if(p.gl>0&&!p.human&&Math.random()<.5){const d=DIRS[Math.floor(Math.random()*4)];dx=d[0];dy=d[1];}if(!p.human&&p.ph&&p.ph.some(h=>h.x==p.x+dx&&h.y==p.y+dy&&performance.now()-h.t<500)&&!G.bombs.some(b=>b.t<2.2&&Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=5)&&!G.fl.some(f=>f.x==p.x&&f.y==p.y))return;const dg=dx&&dy;if(dg){if(!diagOK(p.x,p.y,dx,dy))return;p.fx=dx;p.fy=dy;p.dv=null;}else{p.fx=dx;p.fy=dy;p.dv=null;}const a=p.x+dx,b=p.y+dy;if(free(a,b)&&!(!p.human&&G.lava&&G.lava[b][a])){const wet=G.water[p.y][p.x]||G.water[b][a];creep(p);if(!p.human){const nw=performance.now();p.ph=(p.ph||[]).filter(h=>nw-h.t<500);p.ph.push({x:p.x,y:p.y,t:nw});}p.x=a;p.y=b;p.mt=performance.now()/1000;p.cd=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(a,b)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.chk>0?.909:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.human?1:1.25)*(dg?1.414:1)*(p.tar>0?2:1)*(G.tdm?1.333:1)/(1-purseSlow(p));stepSfx(p,wet);}}
+/* imp walking pace: Team Deathmatch 25% slower, campaign and free-for-all 20% slower (step time x1.333 / x1.25). Used by tile steps (bots) and by
+   free movement (players), which before ignored the Team Deathmatch slowdown */
+function impSlow(){return G&&G.tdm?1.333:1.25;}
+function move(p,dx,dy){if(p.rev>0){dx=-dx;dy=-dy;}if(p.gl>0&&!p.human&&Math.random()<.5){const d=DIRS[Math.floor(Math.random()*4)];dx=d[0];dy=d[1];}if(!p.human&&p.ph&&p.ph.some(h=>h.x==p.x+dx&&h.y==p.y+dy&&performance.now()-h.t<500)&&!G.bombs.some(b=>b.t<2.2&&Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=5)&&!G.fl.some(f=>f.x==p.x&&f.y==p.y))return;const dg=dx&&dy;if(dg){if(!diagOK(p.x,p.y,dx,dy))return;p.fx=dx;p.fy=dy;p.dv=null;}else{p.fx=dx;p.fy=dy;p.dv=null;}const a=p.x+dx,b=p.y+dy;if(free(a,b)&&!(!p.human&&G.lava&&G.lava[b][a])){const wet=G.water[p.y][p.x]||G.water[b][a];creep(p);if(!p.human){const nw=performance.now();p.ph=(p.ph||[]).filter(h=>nw-h.t<500);p.ph.push({x:p.x,y:p.y,t:nw});}p.x=a;p.y=b;p.mt=performance.now()/1000;p.cd=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(a,b)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.chk>0?.909:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.human?1:1.25)*(dg?1.414:1)*(p.tar>0?2:1)*impSlow()/(1-purseSlow(p));stepSfx(p,wet);}}
 /* players dig their own lair walls by walking into them (the default), or only with Slap if they switch it off in Options */
 const lwWalk=()=>DED?true:!!(typeof S!='undefined'&&!(S.view&&S.view.lwwalk===0));/* on unless switched off in Options (2026-12-20); the online engine always lets you walk-dig */
 {const _hl=hit;hit=function(x,y,d,o,dig){if(dig===1&&o&&o.human&&!o._slapDig&&!lwWalk()&&G.grid[y]&&G.grid[y][x]===4&&G.own&&ownOK(o,x,y))return;return _hl.apply(this,arguments);};}
@@ -2168,7 +2176,7 @@ function bombGlide(b){const now=performance.now(),key=b.pt!==undefined?'p'+b.pt:
 function update(dt){
   if(!G)return;
   for(const b of G.bombs)if(b.hp>0)b.hp=Math.max(0,b.hp-dt/.4);
-  for(const b of G.bombs){if(!b.sl)continue;if(b.sl.dx&&b.sl.dy)b.sq=1;/* kicked on a diagonal: it will blow up as a square */b.sl.cd-=dt;if(b.sl.cd>0)continue;b.sl.cd=.06;
+  for(const b of G.bombs){if(!b.sl)continue;if(b.sl.dx&&b.sl.dy)b.sq=[b.sl.dx,b.sl.dy];/* kicked on a diagonal: it blows up as a diamond turned 45 degrees */b.sl.cd-=dt;if(b.sl.cd>0)continue;b.sl.cd=.06;
     const nx=b.x+b.sl.dx,ny=b.y+b.sl.dy;
     if(G.grid[ny][nx]===0&&!G.water[ny][nx]&&bombStrike(b,nx,ny)){b.sl=null;continue;}
     if(G.grid[ny][nx]===0&&G.water[ny][nx]){G.bombs=G.bombs.filter(q=>q!==b);if(!b.free&&b.o)b.o.bombs--;try{note(nx,ny,'Splash!','#7fc8ff');sfx('stone',nx,ny,false);}catch(e){}continue;}
@@ -6309,7 +6317,7 @@ function trnRootBurst(rp,age){const[rx,ry]=rp,X=rx*T+20,Y=ry*T+20,rnd=trnRnd(rx+
     if(ht>2)trnRoot(bx,by,bx+lean*.2+curl,by-ht*.6,bx+lean,by-ht,12,2,rnd);}
   g.restore();}
 function kDanger(){if(G.kdgT===G.time&&G.kdg)return G.kdg;G.kdgT=G.time;const s=new Set();
-  for(const b of G.bombs){if(b.kcx!==b.x||b.kcy!==b.y||b.kcs!==b.sq){b.kcx=b.x;b.kcy=b.y;b.kcs=b.sq;b.kc=blast(b.x,b.y,b.r||2,3,b.o,b.sq).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
+  for(const b of G.bombs){if(b.kcx!==b.x||b.kcy!==b.y||b.kcs!==String(b.sq)){b.kcx=b.x;b.kcy=b.y;b.kcs=String(b.sq);b.kc=blast(b.x,b.y,b.r||2,3,b.o,b.sq).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
     if(b.o===G.knpc||b.kt0-b.t>.35)for(const k of b.kc)s.add(k);}/* a short reaction time for the player's bombs */
   G.kdg=s;return s;}
 function kSafeStep(m,D){const sw=KHUM[m.k]&&KHUM[m.k].swim,q=[[m.x,m.y,null]],seen=new Set([m.x+','+m.y]);
@@ -8947,7 +8955,7 @@ function freeStep(p,dt){
   else if(ix||iy){const L=Math.hypot(ix,iy);ix/=L;iy/=L;mag=1;}
   if(p.rev>0){ix=-ix;iy=-iy;}
   if(p.stn>0){ix=0;iy=0;mag=0;}
-  const wet=G.water[p.y][p.x],cdm=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(p.x,p.y)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1),sp=.8/cdm;
+  const wet=G.water[p.y][p.x],cdm=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(p.x,p.y)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1)*impSlow(),sp=.8/cdm;
   const a=1-Math.exp(-dt*(mag>0?15:20));
   p.vx+=(ix*mag*sp-p.vx)*a;p.vy+=(iy*mag*sp-p.vy)*a;
   const ox=p.px,oy=p.py,n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.12)),sd=dt/n;
@@ -10182,7 +10190,7 @@ function onpCan(p){return !!(p&&G&&p.alive&&p.free&&!p.ug&&!p.dash&&!(p.chk>0)&&
 function onpStep(st,p,v,dt,tt){let ix=0,iy=0,mag=0;if(v&&v.m>0){const L=Math.hypot(v.x,v.y)||1;ix=v.x/L;iy=v.y/L;mag=v.m;}
   if(p.rev>0){ix=-ix;iy=-iy;}if(p.stn>0){ix=0;iy=0;mag=0;}
   const tx=Math.round(st.px),ty=Math.round(st.py),wet=G.water[ty]&&G.water[ty][tx];
-  const cdm=(p.sp||.25)*(p.hearts&&p.hearts.length?2:1)*(wet?1.667:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1),sp=.8/cdm;
+  const cdm=(p.sp||.25)*(p.hearts&&p.hearts.length?2:1)*(wet?1.667:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.tar>0?2:1)/(1-purseSlow(p))*(p.stk>0?3:1)*impSlow(),sp=.8/cdm;
   const a=1-Math.exp(-dt*(mag>0?15:20));st.vx+=(ix*mag*sp-st.vx)*a;st.vy+=(iy*mag*sp-st.vy)*a;
   const q={px:st.px,py:st.py},n=Math.max(1,Math.ceil(Math.hypot(st.vx,st.vy)*dt/.12)),sd=dt/n,pat=onpOpen(tt===undefined?performance.now():tt);
   try{for(let i=0;i<n;i++){const r=fResolve(q,q.px+st.vx*sd,q.py+st.vy*sd),ax=(r[0]-q.px)/sd,ay=(r[1]-q.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(st.vx,st.vy)){st.vx=ax;st.vy=ay;}q.px=r[0];q.py=r[1];}}finally{for(const[x,y,c]of pat)G.grid[y][x]=c;}
