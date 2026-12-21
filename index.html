@@ -1472,7 +1472,9 @@ function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.leng
       {const nb=Math.min(CAP.bomb,v.bomb||0),nr=0,nf=flLvl(i);if(nb>0){p.max=Math.min(5,p.max+nb);p.gb=nb;}if(nr>0){p.r+=nr;p.gr=nr;}if(nf>0)p.fl=nf;if(v.shield>0)p.sh=1;}p.bsup=Math.min(5,p.max);}
     if(!p.human){const pick=t=>{const l=WEAPONS.filter(w=>w.t==t&&w.k!='burrow'&&!WNEW.has(w.k));return l[Math.floor(Math.random()*l.length)];};
       const ch=[pick('main'),pick('sec'),WEAPONS.find(w=>w.k==CHARS[CHR[i]].buff)];p.sel={main:ch[0].k,sec:ch[1].k,buff:ch[2].k};let m=1000,g2=0;
-      while(g2++<200){const ok=ch.filter(w=>w.c<=m&&(p.ammo[w.k]||0)<capOf(w.k));if(!ok.length)break;const w=ok[Math.floor(Math.random()*ok.length)];m-=w.c;p.ammo[w.k]=(p.ammo[w.k]||0)+1;p.load[w.k]=p.ammo[w.k];}}
+      while(g2++<200){const ok=ch.filter(w=>w.c<=m&&(p.ammo[w.k]||0)<capOf(w.k));if(!ok.length)break;const w=ok[Math.floor(Math.random()*ok.length)];m-=w.c;p.ammo[w.k]=(p.ammo[w.k]||0)+1;p.load[w.k]=p.ammo[w.k];}
+      /* bots carry a bomb supply like players do: it runs out and they walk home to their Workshop to refill it (before, their bombs never ran out) */
+      p.bsup=Math.min(5,p.max);}
     ps.push(p);}
   G={grid,hp,ps,bombs:[],fl:[],pu:[],tr:[],prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:270+30*(n-4),tmax:270+30*(n-4),water:WT,notes:[],steals:[],lairs:LR.L.map((l,i)=>({x:l.x,y:l.y,i})),own:LR.own,over:false,cam:{x:0,y:0},fog:S.fog?1:0,fogOn:false,vis:grid.map(r=>r.map(()=>0)),exp:grid.map(r=>r.map(()=>0)),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice())};
   const seen=new Set(),add=(x,y,v)=>{const k=x+','+y;if(seen.has(k)||grid[y][x]!=0||LR.L.some(l=>Math.abs(x-l.x)<=3&&Math.abs(y-l.y)<=3))return;seen.add(k);G.tr.push({x,y,v});};
@@ -2061,7 +2063,7 @@ function ai(p){CB=p;
   if(botWeapon(p))return;
   {const ck=p.chk>0?null:G.ps.find(q=>q.alive&&!q.ug&&q!==p&&q.chk>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<=12);if(ck){const gs=bfs(p,(x,y)=>x==ck.x&&y==ck.y,30,d);if(gs){move(p,...gs);return;}}}
   {const myd=p.hearts.length?[]:G.dist.filter(q=>q.o===p),hd=myd.find(q=>q.k=='heal'),sd=myd.find(q=>q.k=='supply');
-    const wantH=hd&&(hd.ch===undefined||hd.ch>=1)&&(p.hp<60||(p.hp<100&&p.x==hd.x&&p.y==hd.y)),wantS=sd&&WEAPONS.some(w=>(p.load[w.k]||0)>0&&(p.ammo[w.k]||0)<=0),tgt=wantH?hd:wantS?sd:null;
+    const wantH=hd&&(hd.ch===undefined||hd.ch>=1)&&(p.hp<60||(p.hp<100&&p.x==hd.x&&p.y==hd.y)),wantS=sd&&(WEAPONS.some(w=>(p.load[w.k]||0)>0&&(p.ammo[w.k]||0)<=0)||(p.bsup!==undefined&&p.bsup<=0)),tgt=wantH?hd:wantS?sd:null;
     if(tgt&&!d.has(tgt.x+','+tgt.y)){if(p.x==tgt.x&&p.y==tgt.y){if(wantH)return;}else{const gs=bfs(p,(x,y)=>x==tgt.x&&y==tgt.y,60,d);if(gs){move(p,...gs);return;}if(digTo(p,tgt,d))return;}}}
   const adj=DIRS.filter(([dx,dy])=>brk(p,p.x+dx,p.y+dy));
   if((p.ammo.frenzy||0)>0&&!p.dash&&adj.some(([dx,dy])=>dx==p.fx&&dy==p.fy)&&Math.random()<.2){p.w=WEAPONS.findIndex(w=>w.k=='frenzy');fire(p);return;}
@@ -2148,6 +2150,17 @@ function follow(snap){
   const ob=OOB+(G&&G.camp?6:0);
   const vw=VW/Z,vh=VH/(Z*TYS),ex=ob-OOB,cl=(v,m,vs)=>m+2*ex*T<=vs?(m-vs)/2:Math.max(-ob*T,Math.min(m-vs+ob*T,v)),fx0=(f.rx===undefined?f.x:f.rx)+(snap?0:(f.fx||0)*.8),fy0=(f.ry===undefined?f.y:f.ry)+(snap?0:(f.fy||0)*.8),tx=cl(fx0*T+20-vw/2,W*T,vw),ty=cl(fy0*T+20-vh/2,H*T,vh),k=snap?1:.15;
   G.cam.x+=(tx-G.cam.x)*k;G.cam.y+=(ty-G.cam.y)*k;}
+/* a kicked bomb steps a whole tile every 0.06 s; drawn as it was, it jumped tile to tile. The drawing now glides from where it was shown to its new tile
+   over that time, every frame, so it moves smoothly at any frame rate. Works for online players too: their bombs arrive in snapshots as new objects,
+   so a bomb is recognised by the moment it was placed (pt) when it has one. Returns the offset in tiles from the bomb's tile, or null. */
+var BGL=new Map(),BGLW=new WeakMap();
+function bombGlide(b){const now=performance.now(),key=b.pt!==undefined?'p'+b.pt:null;let s=key?BGL.get(key):BGLW.get(b);
+  if(!s){s={x:b.x,y:b.y,fx:b.x,fy:b.y,t:0,d:60};if(key){if(BGL.size>80){const keep=new Set(G.bombs.map(q=>'p'+q.pt));for(const k of BGL.keys())if(!keep.has(k))BGL.delete(k);}BGL.set(key,s);}else BGLW.set(b,s);return null;}
+  const vis=()=>{const k=s.t?Math.min(1,(now-s.t)/s.d):1;return[s.fx+(s.x-s.fx)*k,s.fy+(s.y-s.fy)*k];};
+  if(b.x!==s.x||b.y!==s.y){const j=Math.max(Math.abs(b.x-s.x),Math.abs(b.y-s.y));
+    if(j>4){s.x=s.fx=b.x;s.y=s.fy=b.y;s.t=0;return null;}
+    const[vx,vy]=vis();const gap=s.t?now-s.lt:60;s.fx=vx;s.fy=vy;s.x=b.x;s.y=b.y;s.d=Math.max(45,Math.min(130,gap));s.lt=now;s.t=now;}
+  if(!s.t)return null;const[vx,vy]=vis();if(vx===b.x&&vy===b.y){s.t=0;return null;}return[vx-b.x,vy-b.y];}
 function update(dt){
   if(!G)return;
   for(const b of G.bombs)if(b.hp>0)b.hp=Math.max(0,b.hp-dt/.4);
@@ -2179,7 +2192,8 @@ function update(dt){
     const hv=G.ps.filter(q=>q.alive&&!q.ug&&q.x==d.x&&q.y==d.y);
     if(hv.length||hitM){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{v.hp-=50;v.inv=.8;if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}
     if(wet){fillW();continue;}
-    const st=Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?240:120;sfx(st?'stone':'dirt',d.x,d.y,true);}
+    /* themed levels where dirt is drawn as wooden crates (the foundry and other crate puzzles): a fallen rock lands as plain stone, so it never looks like a pushable crate */
+    const crD=G.kz&&!(G.kzt&&window.KT3&&KT3[G.kzt])&&G.kz!='o',st=crD||Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?(crD?160:240):120;sfx(st?'stone':'dirt',d.x,d.y,true);}
   for(const r of G.prj.slice()){
     /* campaign: crush a creature that walks into the boulder's own tile between its steps (otherwise the two can swap tiles and pass through each other) */
     if(G.camp&&G.mons&&bldCrush(r,r.x,r.y))continue;
@@ -2409,7 +2423,7 @@ function draw(){
     const e=1-Math.pow(1-pr,3),head=-1.15+2.3*e,al=Math.max(0,1-pr*pr);g.save();g.translate(ox,oy);g.rotate(q.an);g.lineCap='round';
     for(const[rad,lw,col,a2]of[[T*1.4,14,'255,200,80',.4],[T*1.4,8,'255,240,170',.75],[T*1.4,3.2,'255,255,255',.95]]){g.strokeStyle='rgba('+col+','+(a2*al).toFixed(3)+')';g.lineWidth=lw*(1-pr*.4);g.beginPath();g.arc(0,0,rad,head-1.1,head);g.stroke();}
     if(q.hit&&pr>.25){const k=(pr-.25)/.75;g.strokeStyle='rgba(255,230,120,'+(.9*(1-k)).toFixed(3)+')';g.lineWidth=2.5;for(let i=0;i<6;i++){const an=i*1.047+.3,r0=8+k*6,r1=14+k*16;g.beginPath();g.moveTo(T*1.15+Math.cos(an)*r0,Math.sin(an)*r0);g.lineTo(T*1.15+Math.cos(an)*r1,Math.sin(an)*r1);g.stroke();}}
-    g.restore();}}drawVials();for(const b of G.bombs){if(!vs(b.x,b.y))continue;g.save();if(b.ox||b.oy)g.translate((b.ox||0)*T,(b.oy||0)*T);if(b.hp>0)g.translate(b.hx*b.hp*T,b.hy*b.hp*T-Math.sin((1-b.hp)*3.14159)*20);const s=1+Math.sin(b.t*14)*.08,R=(b.big?18:13)*s;ell(b.x*T+21,b.y*T+31,R*.9,R*.45,'rgba(0,0,0,.4)');ell(b.x*T+20,b.y*T+22,R,R,b.sg?'#4f9f26':b.big?'#4a0e0e':b.free?'#2a1050':'#0b0d11');ell(b.x*T+15,b.y*T+16,R*.28,R*.2,'rgba(255,255,255,.22)');
+    g.restore();}}drawVials();for(const b of G.bombs){if(!vs(b.x,b.y))continue;g.save();{const gl=bombGlide(b);if(gl)g.translate(gl[0]*T,gl[1]*T);}if(b.ox||b.oy)g.translate((b.ox||0)*T,(b.oy||0)*T);if(b.hp>0)g.translate(b.hx*b.hp*T,b.hy*b.hp*T-Math.sin((1-b.hp)*3.14159)*20);const s=1+Math.sin(b.t*14)*.08,R=(b.big?18:13)*s;ell(b.x*T+21,b.y*T+31,R*.9,R*.45,'rgba(0,0,0,.4)');ell(b.x*T+20,b.y*T+22,R,R,b.sg?'#4f9f26':b.big?'#4a0e0e':b.free?'#2a1050':'#0b0d11');ell(b.x*T+15,b.y*T+16,R*.28,R*.2,'rgba(255,255,255,.22)');
     if(b.sg){const cx=b.x*T+20,cy=b.y*T+22;ell(cx-3,cy+1,R*.6,R*.42,'#7fd03d');ell(cx+6,cy+7,3,2.2,'#3a7a1a');ell(cx-7,cy+8,2.4,1.8,'#3a7a1a');g.strokeStyle='#3a7a1a';g.lineWidth=2;g.beginPath();g.moveTo(cx-5,cy-6);g.lineTo(cx-8,cy-14);g.moveTo(cx+4,cy-7);g.lineTo(cx+6,cy-15);g.stroke();ell(cx-8,cy-15,3,3,'#fff');ell(cx+6,cy-16,3,3,'#fff');ell(cx-8,cy-15,1.2,1.2,'#111');ell(cx+6,cy-16,1.2,1.2,'#111');}
     const fx0=b.x*T+20,fy0=b.y*T+22-R,fk=.5+.5*Math.sin(performance.now()/55+b.x*3),sx=fx0+7,sy=fy0-8;
     g.strokeStyle='#b08a4a';g.lineWidth=2.5;g.beginPath();g.moveTo(fx0,fy0+2);g.quadraticCurveTo(fx0+2,fy0-5,sx,sy);g.stroke();
@@ -7508,11 +7522,14 @@ KLV[1023]={name:'The Rusty Forge',wake:5,
     sStuckCheck(c,sk,c.gS);if(sStuckTick(c))return 1;
     G.sjT=(G.sjT||0)+dt;for(const j of G.sjets){const ph=(G.sjT+j.ph)%j.per;if(ph<j.on){j.f=j.f||[];for(let y=j.y0;y<=j.y1;y++){let f=j.f[y-j.y0];if(!f||f.t<=0||!G.fl.includes(f)){f=j.f[y-j.y0]={x:j.x,y,t:.12,o:null,d:25,c:'#ff6a1f'};G.fl.push(f);}else f.t=.12;}}}
     if(!c.wake&&p.x>=33){c.wake=1;for(const m of G.sgl.concat([G.sfm]))m.sleep=0;evBanner('THE FOUNDRY WAKES!','Smash all three golems, then the Foreman, before they rebuild!','#ff5a4a');}
-    if(c.wake&&G.sfm.alive){for(let i=0;i<G.sgl.length;i++){const m=G.sgl[i];if(m.alive)continue;let r=G.srb[i];if(!r){r=G.srb[i]={t:14,x:G.sglHome[i][0],y:G.sglHome[i][1]};if(!c.rbTold){c.rbTold=1;cLive('sn0','They\'re REBUILDING! Get them all, then the Foreman!',2.6);}}
+    if(c.wake&&G.sfm.alive){for(let i=0;i<G.sgl.length;i++){const m=G.sgl[i];if(m.alive)continue;let r=G.srb[i];if(!r){r=G.srb[i]={t:18,x:G.sglHome[i][0],y:G.sglHome[i][1]};if(!c.rbTold){c.rbTold=1;cLive('sn0','They\'re REBUILDING! Get them all, then the Foreman!',2.6);}}
         r.t-=dt;if(r.t<=0){const n=cMon('gol',r.x,r.y,{});G.mons.push(n);G.sgl[i]=n;G.srb[i]=null;note(r.x,r.y,'REBUILT!','#c9b08a');try{smokePuff(r.x,r.y,.8);}catch(e){}}}
-      if(G.sgl.some(m=>m.alive)){if(G.sfm.hp<G.sfm.max){G.sfm.hp=G.sfm.max;const now=performance.now();if(now-(c.shT||0)>1500){c.shT=now;note(Math.round(G.sfm.x),Math.round(G.sfm.y)-1,'SHIELDED!','#7ac8ff');}}}}
+      /* while a golem stands the Foreman is shielded: hits do nothing (see the monHurt wrapper below), but he no longer heals, so damage done in each gap is kept */
+      G.sfmSh=G.sgl.some(m=>m.alive);}
     if(!c.gG&&c.wake&&!G.sfm.alive){c.gG=1;for(const m of G.sgl)if(m.alive){m.alive=false;try{smokePuff(Math.round(m.x),Math.round(m.y),.8);}catch(e){}}G.srb=[];kOpenGates('G');if(cg)cg.free=1;const rv=G.snpc[2];rv.y=6;sNpcSay(rv,['You did it! The Foreman is scrap!','Master Anvil left your prize on the anvil. Go on, open the chest!']);evBanner('THE FOREMAN IS SCRAP!','The golems fall apart. The anvil room is open.','#ffd23f');return 0;}
     if(c.sdone&&!G.over){campWin();return 1;}}};
+/* 23-Secret: hits on the shielded Foreman bounce off (he used to heal to full whenever any golem was standing, which made him nearly unbeatable) */
+{const _mh=monHurt;monHurt=function(m){if(G&&m&&m===G.sfm&&G.sfmSh&&m.alive){const now=performance.now();if(now-(G._shT||0)>900){G._shT=now;note(Math.round(m.x),Math.round(m.y)-1,'SHIELDED!','#7ac8ff');}return;}return _mh.apply(this,arguments);};}
 const SKIT=KK('pebble_toss',10);
 
 KLV[1003]={name:'The Glow-Worm Grotto',wake:5,
