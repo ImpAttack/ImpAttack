@@ -1954,7 +1954,7 @@ let CB=null;const brk=(p,x,y)=>{const c=G.grid[y][x];return c==2||c==3||c==5||c=
 const crateNear=(x,y)=>DIRS.some(([dx,dy])=>{const c=G.grid[y+dy][x+dx];return c==2||c==3||c==5||c==6;});
 const foes=p=>G.ps.filter(q=>q.alive&&!q.ug&&q!==p&&!(p.team!==undefined&&q.team===p.team)&&!(q.cn>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>2)).concat(G.zw?G.zw.decoy.filter(d=>d.o!==p):[]);
 const enemyNear=(p,x,y)=>foes(p).some(q=>(q.x==x&&Math.abs(q.y-y)<=2)||(q.y==y&&Math.abs(q.x-x)<=2));
-function move(p,dx,dy){if(p.rev>0){dx=-dx;dy=-dy;}if(p.gl>0&&!p.human&&Math.random()<.5){const d=DIRS[Math.floor(Math.random()*4)];dx=d[0];dy=d[1];}if(!p.human&&p.ph&&p.ph.some(h=>h.x==p.x+dx&&h.y==p.y+dy&&performance.now()-h.t<500)&&!G.bombs.some(b=>b.t<2.2&&Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=5)&&!G.fl.some(f=>f.x==p.x&&f.y==p.y))return;const dg=dx&&dy;if(dg){if(!diagOK(p.x,p.y,dx,dy))return;p.fx=dx;p.fy=dy;p.dv=null;}else{p.fx=dx;p.fy=dy;p.dv=null;}const a=p.x+dx,b=p.y+dy;if(free(a,b)&&!(!p.human&&G.lava&&G.lava[b][a])){const wet=G.water[p.y][p.x]||G.water[b][a];creep(p);if(!p.human){const nw=performance.now();p.ph=(p.ph||[]).filter(h=>nw-h.t<500);p.ph.push({x:p.x,y:p.y,t:nw});}p.x=a;p.y=b;p.mt=performance.now()/1000;p.cd=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(a,b)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.chk>0?.909:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.human?1:1.25)*(dg?1.414:1)*(p.tar>0?2:1)/(1-purseSlow(p));stepSfx(p,wet);}}
+function move(p,dx,dy){if(p.rev>0){dx=-dx;dy=-dy;}if(p.gl>0&&!p.human&&Math.random()<.5){const d=DIRS[Math.floor(Math.random()*4)];dx=d[0];dy=d[1];}if(!p.human&&p.ph&&p.ph.some(h=>h.x==p.x+dx&&h.y==p.y+dy&&performance.now()-h.t<500)&&!G.bombs.some(b=>b.t<2.2&&Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=5)&&!G.fl.some(f=>f.x==p.x&&f.y==p.y))return;const dg=dx&&dy;if(dg){if(!diagOK(p.x,p.y,dx,dy))return;p.fx=dx;p.fy=dy;p.dv=null;}else{p.fx=dx;p.fy=dy;p.dv=null;}const a=p.x+dx,b=p.y+dy;if(free(a,b)&&!(!p.human&&G.lava&&G.lava[b][a])){const wet=G.water[p.y][p.x]||G.water[b][a];creep(p);if(!p.human){const nw=performance.now();p.ph=(p.ph||[]).filter(h=>nw-h.t<500);p.ph.push({x:p.x,y:p.y,t:nw});}p.x=a;p.y=b;p.mt=performance.now()/1000;p.cd=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(a,b)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.chk>0?.909:1)*(p.spd>0?.72:1)*(p.gs>0?1.5:1)*(p.human?1:1.25)*(dg?1.414:1)*(p.tar>0?2:1)*(G.tdm?1.333:1)/(1-purseSlow(p));stepSfx(p,wet);}}
 /* players dig their own lair walls by walking into them (the default), or only with Slap if they switch it off in Options */
 const lwWalk=()=>DED?true:!!(typeof S!='undefined'&&!(S.view&&S.view.lwwalk===0));/* on unless switched off in Options (2026-12-20); the online engine always lets you walk-dig */
 {const _hl=hit;hit=function(x,y,d,o,dig){if(dig===1&&o&&o.human&&!o._slapDig&&!lwWalk()&&G.grid[y]&&G.grid[y][x]===4&&G.own&&ownOK(o,x,y))return;return _hl.apply(this,arguments);};}
@@ -2097,7 +2097,7 @@ function updateFog(){
   const seen=G._fgSeen,bad=G._fgBad,Q=G._fgQ,grid=G.grid,vis=G.vis,exp=G.exp,mc=G.mc,mh=G.mh,hp=G.hp;
   for(const s of hs){
     const inside=G.lairs.find(l=>Math.abs(s.x-l.x)<=2&&Math.abs(s.y-l.y)<=2);
-    bad.fill(0);for(const l of G.lairs){if(l.i===s.i||l===inside)continue;for(let dy=-2;dy<=2;dy++){const y=l.y+dy;if(y<0||y>=H)continue;for(let dx=-2;dx<=2;dx++){const x=l.x+dx;if(x>=0&&x<W)bad[y*W+x]=1;}}}
+    bad.fill(0);if(G.tdm&&G.tdmLc){G.tdmLc.forEach((c,t)=>{if(t===s.team||(Math.abs(s.x-c.x)<=5&&Math.abs(s.y-c.y)<=5))return;for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++)bad[(c.y+dy)*W+c.x+dx]=1;});}else for(const l of G.lairs){if(l.i===s.i||l===inside)continue;for(let dy=-2;dy<=2;dy++){const y=l.y+dy;if(y<0||y>=H)continue;for(let dx=-2;dx<=2;dx++){const x=l.x+dx;if(x>=0&&x<W)bad[y*W+x]=1;}}}
     const mark=(x,y)=>{if(x>=0&&y>=0&&x<W&&y<H&&!bad[y*W+x]){vis[y][x]=1;exp[y][x]=1;mc[y][x]=grid[y][x];mh[y][x]=hp[y][x];}};
     let gen=++G._fgGen;if(gen>=0xffffffff){seen.fill(0);G._fgGen=gen=1;}
     for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(dx*dx+dy*dy<=5)mark(s.x+dx,s.y+dy);
@@ -2115,6 +2115,7 @@ function updateFog(){
       if(x<W-1){const j=i+1;if(seen[j]!==gen&&grid[y][x+1]===0&&!bad[j]){seen[j]=gen;Q[qn++]=j;}}
       if(y>0){const j=i-W;if(seen[j]!==gen&&grid[y-1][x]===0&&!bad[j]){seen[j]=gen;Q[qn++]=j;}}
       if(y<H-1){const j=i+W;if(seen[j]!==gen&&grid[y+1][x]===0&&!bad[j]){seen[j]=gen;Q[qn++]=j;}}}
+    if(G.tdm&&G.tdmLc&&G.tdmLc[s.team]){const c=G.tdmLc[s.team];for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++)mark(c.x+dx,c.y+dy);}
   }
 }
 const vs=(x,y)=>!G.fogOn||(G.vis[y]!==undefined&&G.vis[y][x]===1);
@@ -11396,9 +11397,9 @@ function tdmMap(){
   G.lairs=[];for(const p of G.ps){const c=LC[p.team],k=cnt[p.team]++%4;p.x=c.x+WP[k][0];p.y=c.y+WP[k][1];if(p.rx!==undefined){p.rx=p.x;p.ry=p.y;}G.lairs[p.i]={x:p.x,y:p.y,i:p.i};}
   G.dist=[];G.traps=[];LC.forEach((c,t)=>{const o=G.ps.find(q=>q.team===t);if(!o)return;const put=(k,dx,dy)=>G.dist.push({x:c.x+dx,y:c.y+dy,k,o});
     put('heal',0,-4);put('heal',0,0);put('heal',0,4);put('armoury',-4,0);put('armoury',4,0);put('supply',-2,-2);put('supply',2,-2);put('supply',-2,2);put('supply',2,2);});
-  Object.assign(G,{grid,hp,own,water:WT,tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,tdm:1,sd:0,tdmT:0,tdmLc:LC,
+  Object.assign(G,{grid,hp,own,water:WT,tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,tdm:1,fog:1,sd:0,tdmT:0,tdmLc:LC,
     time:300,tmax:300,vis:grid.map(r=>r.map(()=>0)),exp:grid.map(r=>r.map(()=>0)),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice())});
-  updateFog();follow(true);}
+  try{tdmColSync();}catch(e){}updateFog();follow(true);}
 {const _ng=newGame;newGame=function(n,h){if(!TDMON)return _ng.apply(this,arguments);TDMON=0;const r=_ng.call(this,8,h);try{tdmMap();}catch(e){errBanner(e);}return r;};}
 /* each imp's team, by the server's player id: the server holds the wagers per team */
 function tdmTeams(){const o={};for(const q of ONL.peers)if(q.slot!=null&&G.ps[q.slot])o[q.n]=G.ps[q.slot].team;return o;}
@@ -11421,13 +11422,23 @@ function tdmEnd(dt){if(G.over)return;
 /* a teammate (alive, not you) stands within the blast of a bomb at (x,y) with range r */
 function tdmMateIn(p,x,y,r){const d=danger([{x,y,r,o:p}]);return G.ps.some(q=>q!==p&&q.alive&&q.team===p.team&&(d.has(q.x+','+q.y)||(q.x==x&&q.y==y)));}
 function tdmMateNear(p,x,y,k){return G.ps.some(q=>q!==p&&q.alive&&q.team===p.team&&Math.abs(q.x-x)+Math.abs(q.y-y)<=k);}
+/* a bot slaps an enemy imp within reach (next to it, or 2 tiles in a straight open line), never with a teammate in the swing */
+function tdmSlap(p){if(p.sc>0||!p.alive||p.ug||p.dash)return false;
+  for(const[dx,dy]of DIRS){const o1=G.grid[p.y+dy]&&G.grid[p.y+dy][p.x+dx]===0;if(!o1)continue;
+    const cells=[[p.x+dx,p.y+dy],[p.x+2*dx,p.y+2*dy],[p.x+dx-dy,p.y+dy-dx],[p.x+dx+dy,p.y+dy+dx]];
+    const at=q=>cells.some(c=>c[0]==q.x&&c[1]==q.y);
+    if(!G.ps.some(q=>q.alive&&!q.ug&&q!==p&&q.team!==p.team&&at(q)))continue;
+    if(G.ps.some(q=>q.alive&&!q.ug&&q!==p&&q.team===p.team&&at(q)))continue;
+    p.fx=dx;p.fy=dy;if(slapHit(p)){p.sc=CD.slap+.15;p.cd=.25;return true;}}
+  return false;}
 /* bots in Team Deathmatch: heal or restock at the team lair when needed, otherwise hunt the weakest nearby enemy imp */
 function tdmAi(p){CB=p;
   const d=danger();p.cd=.06;
   if(hazardAt(p)){const st=escapeDig(p,d);if(st){const a=p.x+st[0],b=p.y+st[1];if(G.grid[b][a]>=2)chip(p,a,b);else move(p,...st);return;}}
   if(d.has(p.x+','+p.y)){const s=bfs(p,(x,y)=>!d.has(x+','+y),30,null);if(s){move(p,...s);return;}const st=escapeDig(p,d);if(st){const a=p.x+st[0],b=p.y+st[1];if(G.grid[b][a]>=2)chip(p,a,b);else move(p,...st);}return;}
   const fs=foes(p).filter(q=>G.ps.includes(q));let tgt=null,bs=1e9;for(const q of fs){const s=Math.abs(q.x-p.x)+Math.abs(q.y-p.y)-(100-q.hp)/12;if(s<bs){bs=s;tgt=q;}}
-  if(tgt&&!tdmMateNear(p,tgt.x,tgt.y,2)&&botWeapon(p))return;
+  if(tdmSlap(p))return;
+  if(tgt&&botWeapon(p))return;
   {const myd=G.dist.filter(q=>q.o&&q.o.team===p.team),near=k=>myd.filter(q=>q.k==k).sort((a,b)=>Math.abs(a.x-p.x)+Math.abs(a.y-p.y)-Math.abs(b.x-p.x)-Math.abs(b.y-p.y)),
       hd=near('heal').find(q=>q.ch===undefined||q.ch>=1),sd=near('supply')[0];
     const wantH=hd&&(p.hp<50||(p.hp<100&&p.x==hd.x&&p.y==hd.y)),wantS=sd&&(WEAPONS.some(w=>(p.load[w.k]||0)>0&&(p.ammo[w.k]||0)<=0)||(p.bsup!==undefined&&p.bsup<=0)),go=wantH?hd:wantS?sd:null;
@@ -11444,6 +11455,7 @@ function tdmAi(p){CB=p;
 {const _ai=ai;ai=function(p){if(G&&G.tdm)return tdmAi(p);return _ai.apply(this,arguments);};}
 /* a bot's weapon that hits an area never fires with a teammate close to the target */
 {const _f=fire;fire=function(p){if(G&&G.tdm&&p&&!p.human){const w=WEAPONS[p.w];const AREA={word_of_power:1,cluster_slug:1,cave_in:1,lava_trap:1,quake_stomp:1,banshee_wail:1,cursed_idol:1,gloom_shroud:1,magma_maw:1,stalactite_rain:1,spider_web:1};
+  if(w&&{pebble_toss:1,boulder:1,lightning_strike:1,charge:1,cave_in:1}[w.k]){const f=nearestFoe(p);if(f&&(p.fx||p.fy)){const n=Math.max(Math.abs(f.x-p.x),Math.abs(f.y-p.y));for(let k=1;k<=n+1;k++){const x=p.x+p.fx*k,y=p.y+p.fy*k;if(G.ps.some(q=>q!==p&&q.alive&&q.team===p.team&&q.x==x&&q.y==y))return;}}}
   if(w&&AREA[w.k]){const f=nearestFoe(p);if(f&&tdmMateNear(p,f.x,f.y,3))return;if(tdmMateNear(p,p.x,p.y,2)&&(w.k=='word_of_power'||w.k=='quake_stomp'||w.k=='banshee_wail'||w.k=='gloom_shroud'))return;}}
   return _f.apply(this,arguments);};}
 /* HUD: both teams' imps with their lives, the sudden-death banner, and a team mark above every imp */
@@ -11458,8 +11470,14 @@ function tdmHud(hy){if(!G||!G.tdm)return;const me=G.ps[ONM.guest?ONM.me:0]||G.ps
   g.restore();}
 {const _bh=drawBossHud;drawBossHud=function(hy){const r=_bh.apply(this,arguments);try{if(G&&G.tdm)tdmHud(hy);}catch(e){}return r;};}
 {const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.tdm&&!G.over){const me=G.ps[ONM.guest?ONM.me:0]||G.ps[0];
-  for(const q of G.ps){if(!q.alive||q.ug||(q.cn>0&&q.team!==me.team))continue;const x=(q.rx!==undefined?q.rx:q.x)*T+20,y=(q.ry!==undefined?q.ry:q.y)*T-16,c=TDM_T[q.team].c;
+  for(const q of G.ps){if(!q.alive||q.ug||(q.cn>0&&q.team!==me.team)||(q.team!==me.team&&!vs(q.x,q.y)))continue;const x=(q.rx!==undefined?q.rx:q.x)*T+20,y=(q.ry!==undefined?q.ry:q.y)*T-16,c=TDM_T[q.team].c;
     g.fillStyle=c;g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.moveTo(x-6,y-7);g.lineTo(x+6,y-7);g.lineTo(x,y);g.closePath();g.fill();g.stroke();}}}catch(e){}};}
+/* every imp on a team wears the team colour (rings, tails, marks) while a Team Deathmatch match runs; the normal colours come back after */
+var TDM_COL0=null;
+function tdmColSync(){const on=!!(typeof G!='undefined'&&G&&G.tdm&&G.ps);let ch=0;if(on){if(!TDM_COL0)TDM_COL0=COL.slice();for(const q of G.ps)if(q.team!==undefined&&q.i<COL.length&&COL[q.i]!==TDM_T[q.team].c){COL[q.i]=TDM_T[q.team].c;ch=1;}}else if(TDM_COL0){for(let i=0;i<TDM_COL0.length;i++)COL[i]=TDM_COL0[i];TDM_COL0=null;ch=1;}
+  if(ch&&typeof TCACHE!='undefined')TCACHE.g=null;/* the lair walls are drawn into cached tiles in the owner's colour */}
+setInterval(()=>{try{tdmColSync();}catch(e){}},200);
+{const _dn=drawNpcs;drawNpcs=function(){try{tdmColSync();}catch(e){}return _dn.apply(this,arguments);};}
 /* room window: the mode, and your wager */
 function tdmLobHtml(lob){if(!lob||lob.gm!=='tdm')return '';const busy=ONM.active||lob.busy,mine=lob.players.find(q=>q.cid==SRV.id)||{},gold=SRV.prof?Math.floor(SRV.prof.w||0):0,v=SRV.wg|0;
   let h='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #5ab0ff"><div style="font-weight:bold;color:#5ab0ff">TEAM DEATHMATCH</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">4 vs 4 (bots fill the empty places), 3 lives each, friendly fire on. Last team standing wins. No treasure and no gold from the match. At 0:00: sudden death.</div>';
