@@ -2377,24 +2377,34 @@ function faceFade(x0,x1,y0,y1){const V=faceViewers();if(!V.length)return;const c
       g.globalAlpha=1;}}}
 /* walls standing in front: the over-floor layer (see overPaint) drawn after the imps and creatures. Where it would cover your imp (the tile you stand on
    and the one above it) it is see-through, so you can always see yourself behind a wall. Only those walls fade, nothing else */
-function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=faceViewers(),near=[];
-  for(const p of V){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y;
-    for(let y=Math.floor(py)-1;y<=Math.ceil(py)+1;y++)for(let x=Math.floor(px)-1;x<=Math.ceil(px)+1;x++){if(x<0||y<0||x>=W||y>=H)continue;const dx=Math.abs(x-px),dy=y-py;if(dy>1.1||dy<-1.6)continue;
-      const a=Math.min(1,.15+.85*Math.max(0,dx-.6)/.8+.85*Math.max(0,-dy-.8)/.8);if(a<1)near.push([x,y,a]);}}
-  if(near.length){g.save();g.beginPath();g.rect(0,-2*T,W*T,(H+4)*T);for(const[x,y]of near)g.rect(x*T,y*T,T,T);g.clip('evenodd');}
-  for(const[e,x,y]of L)g.drawImage(e.o.c,x,y);
-  if(near.length){g.restore();const seen=new Set();for(const[x,y,a]of near){const k=y*W+x;if(seen.has(k))continue;seen.add(k);const e=RCACHE.m[Math.floor(y/TCH_)*1000+Math.floor(x/TCH_)];if(!e||!e.o)continue;
-    const ox=(Math.floor(x/TCH_)*TCH_-1)*T,oy=(Math.floor(y/TCH_)*TCH_-2)*T;g.globalAlpha=a;g.drawImage(e.o.c,x*T-ox,y*T-oy,T,T,x*T,y*T,T,T);}g.globalAlpha=1;}}
+var WOV={c:null,q:null},WOV_R=8;/* tiles: walls leaning over the floor are see-through this close to your imp */
+function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=faceViewers();
+  if(!V.length){for(const[e,x,y]of L)g.drawImage(e.o.c,x,y);return;}
+  /* compose the over-floor layer off screen, cut a soft round hole around each of your imps (solid again by WOV_R tiles), then draw it */
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[e,x,y]of L){if(x<x0)x0=x;if(y<y0)y0=y;if(x+e.o.c.width>x1)x1=x+e.o.c.width;if(y+e.o.c.height>y1)y1=y+e.o.c.height;}
+  const k=Math.max(.5,Math.min(1.5,KS*Z,2400/(x1-x0),2400/(y1-y0))),cw=Math.ceil((x1-x0)*k),ch=Math.ceil((y1-y0)*k);
+  if(!WOV.c){WOV.c=document.createElement('canvas');WOV.q=WOV.c.getContext('2d');}
+  if(WOV.c.width<cw||WOV.c.height<ch){WOV.c.width=Math.max(cw,WOV.c.width);WOV.c.height=Math.max(ch,WOV.c.height);}
+  const q=WOV.q;q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,cw,ch);q.setTransform(k,0,0,k,-x0*k,-y0*k);
+  for(const[e,x,y]of L)q.drawImage(e.o.c,x,y);
+  q.globalCompositeOperation='destination-out';
+  for(const p of V){const px=(p.rx!==undefined?p.rx:p.x)*T+20,py=(p.ry!==undefined?p.ry:p.y)*T+20,R=WOV_R*T,gr=q.createRadialGradient(px,py,0,px,py,R);
+    gr.addColorStop(0,'rgba(0,0,0,.82)');gr.addColorStop(.8,'rgba(0,0,0,.82)');gr.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gr;q.fillRect(px-R,py-R,2*R,2*R);}
+  q.globalCompositeOperation='source-over';q.setTransform(1,0,0,1,0,0);
+  g.drawImage(WOV.c,0,0,cw,ch,x0,y0,x1-x0,y1-y0);}
 /* who the walls go see-through for: your imp (online: yours; on one screen: every human imp) */
 function faceViewers(){const out=[];if(!G||!G.ps)return out;if(ONM.guest){const p=G.ps[ONM.me];if(p&&p.alive)out.push(p);return out;}for(const p of G.ps)if(p&&p.human&&p.alive&&!p.ug)out.push(p);return out;}
 /* south wall faces within 4 tiles of your imp are see-through (fading back to solid by 5.5 tiles), so the taller walls never hide where you walk */
 function faceAlpha(VW_,x,y){let a=1;for(const p of VW_){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y,d=Math.hypot(x+.5-px,y+1.3-py);if(d<5.5){const k=d<=4?.35:.35+.65*(d-4)/1.5;if(k<a)a=k;}}return a;}
+/* a stone rim along the top edge of the unbreakable map edge, so the bottom of the map reads as a wall */
+function mapRim(x,y,up){const ry=y*T-up;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x*T,ry+3,T,2);g.fillStyle='#8d93a1';g.fillRect(x*T,ry,T,3);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x*T,ry,T,1);}
 function drawFaces(x0,x1,y0,y1){
   const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]),VWR=(typeof g0!='undefined'&&g!==g0)?[]:faceViewers();
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const c=cell(x,y);if(c<1||c==5)continue;const bd=c==1;
     const nF=cell(x,y-1)===0,wF=cell(x-1,y)===0,eF=cell(x+1,y)===0,sF=cell(x,y+1)===0||(!bd&&cell(x,y+1)===1)/* a wall standing on the map edge shows its face too */;
     /* the wall stands on its own tile: its top is drawn FACEH higher (over the tile north of it) and its face fills the rest, down to where the floor starts */
-    g.save();g.translate(0,-FACEH);try{if(bd&&!G.kz){/* the map edge rises like a dark stone wall */g.drawImage(STONETEX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);g.fillStyle='rgba(5,5,8,.62)';g.fillRect(x*T,y*T,T,T);}else tileBase(g,x,y,cell);}catch(e){}g.restore();
+    if(bd&&cell(x,y-1)>=2&&cell(x,y-1)!=5){mapRim(x,y,0);continue;}/* the map edge does not rise in front of a wall (it would hide that wall's face): just the rim where they meet */
+    g.save();g.translate(0,-FACEH);try{if(bd&&!G.kz){/* the map edge rises like a dark stone wall */g.drawImage(STONETEX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);g.fillStyle='rgba(5,5,8,.62)';g.fillRect(x*T,y*T,T,T);}else tileBase(g,x,y,cell);}catch(e){}g.restore();if(bd&&y>0&&cell(x,y-1)!==1)mapRim(x,y,FACEH);
     if(sF){const l=!(cell(x-1,y)>=1&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=1&&cell(x+1,y+1)===0);g.drawImage(faceSprite(bd?'s':c==2?(G.kz?(G.kz=='o'?(G.kzt?'z'+G.kzt.charAt(0):'h'):'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:''),0,0,T,FACEH,x*T,y*T+T-FACEH,T,FACEH);}
     if(c==4){const m=cmask(cell,x,y),R=RTR,X=x*T,Y=y*T-FACEH,ex=(a,b)=>cell(a,b)!==4;g.strokeStyle=COL[G.own[y][x]]||'#4aa3d8';g.lineWidth=3;g.lineCap='round';g.beginPath();
       if(ex(x,y-1)){g.moveTo(X+(m&1?R:0),Y+1.5);g.lineTo(X+T-(m&2?R:0),Y+1.5);}
