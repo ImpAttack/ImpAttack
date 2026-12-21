@@ -291,6 +291,10 @@ function applyCamp(id, lv, r) {
 function grantPrize(id, gold, xp) {
   const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(gold, 0, 1e6, 0)); p.xp = Math.min(1e8, p.xp + int(xp, 0, 1e6, 0)); saveProfile(id, p); return p;
 }
+/* ---- Team Deathmatch wagers (2026-12-20): up to $5000 is taken when the match starts and held; the winning team gets 2x back ---- */
+const WAGER_MAX = 5000;
+function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WAGER_MAX, int(amt, 0, WAGER_MAX, 0), Math.floor(p.w))); if (!a) return { a: 0, p }; p.w -= a; saveProfile(id, p); return { a, p: profile(id) }; }
+function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
