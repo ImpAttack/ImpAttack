@@ -406,7 +406,7 @@ const WEAPONS=[
  {k:'burrow',t:'buff',n:'Burrow',c:200,d:'Dig underground and move freely for 5 seconds, then press again to surface on open floor. Your two holes become a teleport link anyone can use, as long as they are at least 4 tiles apart (closer ones fill back in). Stay under too long and you are sent back and the hole fills. Not usable while carrying a heart. Carry at most 1.'}];
 WEAPONS.push(
  {k:'dragon_breath',t:'main',n:'Dragon Breath',c:250,d:'Roar a cone of fire: 1 tile ahead, then 3 wide, 4 tiles deep. Burns anyone in it for 20, and they keep burning for 1 damage a second for 5 seconds. Scorches blocks for 30. Each lane stops at its first block. 4 second cooldown.'},
- {k:'chicken',t:'main',n:'Chicken',c:300,d:'A bolt of range 8 that turns the first imp it hits into a chicken for 6 seconds: 10% faster than normal, but unable to dig, drop bombs or use weapons. Any other imp can stomp it dead by running onto it. Carry at most 1. 8 second cooldown.'},
+ {k:'chicken',t:'main',n:'Chicken',c:300,d:'A bolt of range 8 that turns the first imp it hits into a chicken for 6 seconds: 10% faster than normal, but unable to dig, drop bombs or use weapons. Any other imp can stomp it dead by running onto it. Carry at most 1. 60 second cooldown.'},
  {k:'disease',t:'main',n:'Disease',c:280,d:'Throw a vial that rolls forward at the speed of a Boulder and shatters on the first block, imp or bomb into a 1 tile poison cloud (15 per tick for 3 seconds, like the Poison Gas Trap). An imp it hits directly also catches Disease: 5 damage a second for 8 seconds, passed on to any imp next to it. 6 second cooldown.'},
  {k:'spider_web',t:'sec',n:'Spider Web',c:160,d:'Spin webs on your tile and the 2 tiles behind you (3 in a row). The first enemy to walk into each one is stuck for 3 seconds. They last 30 seconds. 2 second cooldown.'},
  
@@ -469,7 +469,7 @@ const WNEW=new Set(['thunder_hammer','plague_cloud','wrecking_ball','echo_bomb',
 const ITEMS=UPG.concat(WEAPONS);
 const BUFF={haste:p=>p.spd>0,stoneskin:p=>p.prt>0,magnet:p=>p.mg>0,greed:p=>p.gd>0,rage:p=>p.rg>0,flesh_mushroom:p=>p.dig>0,burrow:p=>!!p.ug,ward:p=>p.prt>0,cloak:p=>p.cn>0,silent_creeper:p=>p.cr>0},BUFFCD=4;
 WEAPONS.forEach(w=>{if(BUFF[w.k]&&!{silent_creeper:1,ward:1,cloak:1}[w.k])w.d+=' After it ends, a 4 second cooldown.';});
-const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:8,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,ring_blast:1,ring_vampire:1,ring_echoes:1,ring_miser:1,ring_lair:1,miners_mitts:5,bombers_gloves:1,stone_fists:1,fire_gauntlets:1,water_walkers:1,sand_striders:1,spring_boots:1,spike_treads:1,sprint_boots:1,lava_boots:1,iron_hide:4,ember_plate:2,toxin_mail:2,frost_guard:2,storm_cloak:2,stone_shell:2,ring_mending:1,mole_boots:5,spiked_knuckles:4,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
+const CD={charge:1,call_to_arms:7,armageddon:10,drain_life:5,meteor:.5,sight_of_evil:8,spike_trap:5,cave_in:1,word_of_power:5,silent_creeper:5,frenzy:4,lightning_strike:3,lava_trap:5,boulder:2,dragon_breath:4,chicken:60,disease:6,spider_web:2,tele:15,slap:.5,minion:4},CH={cluster_slug:2,charge:3},CAP={backspin:1,ring_blast:1,ring_vampire:1,ring_echoes:1,ring_miser:1,ring_lair:1,miners_mitts:5,bombers_gloves:1,stone_fists:1,fire_gauntlets:1,water_walkers:1,sand_striders:1,spring_boots:1,spike_treads:1,sprint_boots:1,lava_boots:1,iron_hide:4,ember_plate:2,toxin_mail:2,frost_guard:2,storm_cloak:2,stone_shell:2,ring_mending:1,mole_boots:5,spiked_knuckles:4,call_to_arms:5,armageddon:3,meteor:10,haste:5,stoneskin:5,magnet:5,frenzy:5,burrow:1,fat_leg:10,bomb:5,range:3,shield:1,tele:3,chicken:1,minion:5,rage:5,greed:5,gargoyle_gaze:3,rotten_egg:5,banshee_wail:5,magma_maw:5,cursed_idol:5,quake_stomp:5,blood_pact:5,gloom_shroud:5,crypt_spider:5},capOf=k=>CAP[k]||10;
 /* ---- XP, level points, weapon capacity ---- */
 const PTUP=k=>k!='shield'&&UPG.some(u=>u.k==k),xpCum=L=>100*(L-1)+25*(L-1)*(L-2);
 function lvlOf(xp){let L=1;while(L<100&&xp>=xpCum(L+1))L++;return L;}
@@ -2125,6 +2125,8 @@ function fogLayer(x0,x1,y0,y1){
   const hid=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!G.vis[y][x];
   const L=lqPath('fog',hid,x0,x1,y0,y1);
   if(L&&L.path){g.save();g.fillStyle='#000';if(!QL){g.shadowColor='#000';g.shadowBlur=14;}g.fill(L.path);g.restore();}
+  if(S.los&&G.losAny){const L2=lqPath('los',(x,y)=>x>=0&&y>=0&&x<W&&y<H&&G.vis[y][x]===2,x0,x1,y0,y1);
+    if(L2&&L2.path){g.save();g.fillStyle='rgba(0,0,0,.62)';if(!QL){g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=10;}g.fill(L2.path);g.restore();}}
   if(G.soeT){const S2=lqPath('soe',(x,y)=>x>=0&&y>=0&&x<W&&y<H&&G.vis[y][x]&&G.soeT[y][x],x0,x1,y0,y1);
     if(S2&&S2.path){g.save();g.fillStyle='rgba(0,0,0,.45)';g.fill(S2.path);g.restore();}}}
 /* ======== § MAIN UPDATE ======== */
@@ -2456,7 +2458,7 @@ function draw(){
     g.restore();}
   {const HS0=hudScale(),vw0=VW,vh0=VH;VW=vw0/HS0;VH=vh0/HS0;g.save();g.scale(HS0,HS0);try{drawBossHud(hud2);drawTremorHud();drawEvHud();}catch(e){}g.restore();VW=vw0;VH=vh0;}
   const hum=(ONM.guest&&ONM.ghost)?[]:(ONM.guest&&G.ps[ONM.me])?[G.ps[ONM.me]]:G.ps.filter(p=>p.human),IH=16,/* a late joiner is a ghost with no imp: no imp panel */RH=document.body.classList.contains('touch')?0:Math.round(96*hudScale());
-  if(TCH){if(hum[0]){drawTouchHud(hum[0]);drawSkillBar(hum[0]);}else if(ONM.guest&&ONM.ghost&&G.ps[0])drawTouchHud(G.ps[0],1);}else{
+  if(TCH){hudFadeRun(hum[0]||null,cx,cy,()=>{if(hum[0]){drawTouchHud(hum[0]);drawSkillBar(hum[0]);}else if(ONM.guest&&ONM.ghost&&G.ps[0])drawTouchHud(G.ps[0],1);});}else{
   hum.forEach((p,j)=>drawSpeedBar(p,VH-RH-11*(hum.length-j)));
   {const top=VH-RH;g.fillStyle='rgba(8,10,14,.92)';g.fillRect(0,top,VW,IH);g.fillStyle='#46536a';g.fillRect(0,top,VW,1);g.textAlign='center';g.font='bold 11px sans-serif';
     const tx=VW/2,seg=[['TIME '+Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'),tl<=30?'#ff6b6b':'#eef1f6'],['TREASURE '+G.tr.length,'#ffd23f'],['ALIVE '+G.ps.filter(inGame).length,'#7dffa8']];
@@ -2568,6 +2570,9 @@ function mimicReveal(x,y,o,ch){G.mim.delete(x+','+y);G.grid[y][x]=0;G.hp[y][x]=0
   const m={x,y,rx:x,ry:y,hp:20,max:20,alive:true,t:0,bite:.35,mv:.7,inv:0,fl:0,dead:0,last:o||null,ch:ch?1:0};G.mimics.push(m);
   sfx('boom',x,y,true);note(x,y,'MIMIC!','#ff4d4d');
   for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-x)<=1&&Math.abs(p.y-y)<=1)npcBite(p,25);}
+function mimicSmackOut(x,y,o){if(G.mim)G.mim.delete(x+','+y);
+  G.mimics.push({x,y,rx:x,ry:y,hp:20,max:20,alive:true,t:0,bite:1,mv:.9,inv:0,fl:0,dead:0,last:o||null,ch:0});
+  sfx('boom',x,y,true);note(x,y,'MIMIC revealed!','#ff4d4d');}
 function mimicHurt(m,d,o){if(!m.alive||m.ind)return;m.hp-=d;m.fl=.15;if(o)m.last=o;sfx('stone',m.x,m.y,true);
   if(m.hp<=0){m.alive=false;m.dead=.8;note(m.x,m.y,'Mimic slain! +$'+(150),'#ffd23f');sfx('boom',m.x,m.y,true);npcChest(m.x,m.y,150,m.last);}}
 function gobSpot(){const c=[];for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){if(G.grid[y][x]!==0||G.water[y][x]||(G.lava&&G.lava[y][x]))continue;
@@ -3364,7 +3369,9 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
     const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','The Kingdom only uses Knights, Water Spouts, Gas Veins and Goblin King (and no Tremors). The other switches are for The Caves.');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
     [evNote,evHd,...['kw','fs','ls','ws','ww','bw','gkw','gs'].map(i=>$(i).closest('label')),subHd,$('tw').closest('label')].forEach(e=>evBox.appendChild(e));
     {const bs=bioLab.querySelector('select'),sync=()=>{evNote.style.display=bs.value=='k'?'block':'none';};bs.value=S.bio=='k'?'k':'c';sync();bs.onchange=()=>{S.bio=bs.value=='k'?'k':'c';try{save();}catch(e){}sync();};}
-    [roster,gmLab,gmSm,nLab,hLab,fwLab,fwSm,bioLab,evBox,legend].forEach(e=>det.appendChild(e));
+  const losLab=mkE('label','','Line of sight <select id="losw"><option value="0">Off</option><option value="1">On</option></select>'),losSm=mkE('small','',"<b>Line of sight</b> (a second tier of fog, needs Fog of war On): the parts of your cave you cannot see in a straight line from your imp, around corners and behind rock, are darkened, and imps, creatures and loot there are hidden.");
+    {const ls=losLab.querySelector('select');ls.value=S.los?'1':'0';ls.onchange=()=>{S.los=ls.value=='1'?1:0;try{save();}catch(e){}};}
+    [roster,gmLab,gmSm,nLab,hLab,fwLab,fwSm,losLab,losSm,bioLab,evBox,legend].forEach(e=>det.appendChild(e));
   shopEl.remove();menu.append(spDiv,home,go,det,btnRow);
   lairEl.onclick=e=>{{const u=e.target.closest('[data-orgup]');if(u&&!u.disabled){const i=+spEl.value;if(acctOn()){try{srvSend({ctl:'orgup'});}catch(e2){}}else{const c=orgUpCost(i);if((S.w[i]|0)>=c&&(((S.og||[])[i])|0)<3){S.w[i]-=c;S.og=S.og||[];S.og[i]=(S.og[i]|0)+1;save();renderLair();shop();}}return;}}const w=e.target.closest('[data-lw]');if(w){lwBuy(w.dataset.lw);return;}const b=e.target.closest('[data-c]');if(b)openPick('cell',b.dataset.c);};
   scrL.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;S.colr=+b.dataset.col;assignChars(true);save();renderImp();renderLair();renderMenu();});
@@ -3690,6 +3697,32 @@ function extractHtml(){
   const mx=Math.max(200,G.xt0*.35,...rows.map(p=>p.cash));
   return '<div style="margin-top:12px;padding:10px;border:1px solid #5a2a1a;border-radius:8px;background:linear-gradient(#1d1411,#100a08)"><div style="color:#e8b923;font-weight:bold;font-size:.8rem;letter-spacing:.08em;margin-bottom:6px">GOLD EXTRACTED</div>'
    +rows.map(p=>{const f=Math.min(100,100*p.cash/mx);return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:62px;text-align:left;font-size:.72rem;color:'+COL[p.i]+'">'+NAMES[p.i]+'</span><div style="flex:1;height:14px;background:#17120a;border:1px solid #6b5a48;border-radius:3px;overflow:hidden"><div style="width:'+f+'%;height:100%;background:linear-gradient(90deg,'+COL[p.i]+',rgba(255,255,255,.35))"></div></div><b style="width:58px;text-align:right;font-size:.78rem">$'+p.cash+(inGame(p)?'':' <small style="color:#8f9bb0">out</small>')+'</b></div>';}).join('')+'</div>';}
+/* ======== § HUD FADE : a HUD panel (portrait + name plate, timer, weapon bar, level goal box) turns see-through while your imp is behind it ========
+   Normally the HUD is drawn straight onto the screen as before; only while a panel is fading is it drawn onto a side layer
+   and copied back panel by panel with its own transparency. */
+var HFADE={a:[1,1,1,1],t:0,L:null,lg:null};
+function hudRects(){const HS=hudScale(),VWs=VW/HS,VHs=VH/HS,tw=124,tx=VWs<560?VWs-tw-8:(VWs-tw)/2,pw=276,ph=90,px=(VWs-pw)/2,py=VHs-ph-6;
+  return [[0,0,250,92],[tx-16,0,tw+32,60],document.body.classList.contains('touch')?null:[px-16,py-18,pw+32,ph+24]].map(q=>q&&q.map(v=>v*HS));}
+function hudImpBox(p,cx,cy){if(!p||!p.alive)return null;const wx=(p.rx===undefined?p.x:p.rx)*T+20,wy=(p.ry===undefined?p.y:p.ry)*T+20,sx=(wx-cx)*Z,sy=(wy-cy)*Z*TYS;
+  return [sx-17*Z,sy-34*Z,34*Z,46*Z];}
+function hudHit(r,b){return !!(r&&b&&b[0]<r[0]+r[2]&&b[0]+b[2]>r[0]&&b[1]<r[1]+r[3]&&b[1]+b[3]>r[1]);}
+function hudFadeRun(p,cx,cy,fn){
+  const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-(HFADE.t||now))/1000));HFADE.t=now;
+  const R=hudRects(),ib=hudImpBox(p,cx,cy),A=HFADE.a,step=(i,hit)=>{const tg=hit?.3:1,a=A[i];A[i]=a<tg?Math.min(tg,a+dt*4):Math.max(tg,a-dt*4);};
+  R.forEach((r,i)=>step(i,hudHit(r,ib)));
+  /* the level goal box is a page element over the canvas: compare in canvas units */
+  try{if(cmEl&&cmEl.style.display!=='none'&&cmEl.getClientRects().length){const cb=cv.getBoundingClientRect(),k=cb.width/VW||1,e=cmEl.getBoundingClientRect();
+      step(3,hudHit([(e.left-cb.left)/k,(e.top-cb.top)/k,e.width/k,e.height/k],ib));const o=A[3]>.999?'':String(A[3].toFixed(2));if(cmEl.style.opacity!==o)cmEl.style.opacity=o;}
+    else if(A[3]!==1){A[3]=1;cmEl.style.opacity='';}}catch(e){}
+  if(!(A[0]<.999||A[1]<.999||A[2]<.999)){fn();return;}
+  if(!HFADE.L)HFADE.L=document.createElement('canvas');const L=HFADE.L;
+  if(L.width!==cv.width||L.height!==cv.height||!HFADE.lg){L.width=cv.width;L.height=cv.height;HFADE.lg=L.getContext('2d');}
+  const lg=HFADE.lg;lg.setTransform(1,0,0,1,0,0);lg.globalAlpha=1;lg.clearRect(0,0,L.width,L.height);lg.setTransform(KS,0,0,KS,0,0);
+  const g0=g;g=lg;try{fn();}catch(e){}finally{g=g0;}
+  g0.save();g0.setTransform(1,0,0,1,0,0);
+  R.forEach((r,i)=>{if(!r)return;const x=Math.max(0,Math.floor(r[0]*KS)),y=Math.max(0,Math.floor(r[1]*KS)),w=Math.min(L.width-x,Math.ceil(r[2]*KS)),h=Math.min(L.height-y,Math.ceil(r[3]*KS));
+    if(w<=0||h<=0)return;g0.globalAlpha=A[i];g0.drawImage(L,x,y,w,h,x,y,w,h);});
+  g0.restore();}
 function drawSkillBar(p){
   if(document.body.classList.contains('touch'))return;
   const HS=hudScale(),VWs=VW/HS,VHs=VH/HS,SW=56,GP=8,SG=16,tot=SW*4+GP*2+SG,pw=tot+20,ph=SW+34,px=(VWs-pw)/2,py=VHs-ph-6;
@@ -3858,6 +3891,9 @@ function slapHit(p){const fx=p.fx,fy=p.fy,x0=p.x,y0=p.y;
   if(G.gk&&G.gk.state=='run'&&inC(G.gk.x,G.gk.y)){gkHit(p);hitAny=true;}
   for(const bb of G.bosses||[])if(bb.alive&&bb.drop<=0&&inC(bb.x,bb.y)){bossHurt(bb,D,p);hitAny=true;}
   for(const m of (G.mons||[]).slice())if(m.alive&&inC(m.x,m.y)){const h0=m.hp;monHurt(m,D,p,.5);if(m.hp<h0||!m.alive)hitAny=true;}
+  /* smack a disguised mimic (a fake chest or fake treasure) to reveal it before it steals your gold: no surprise bite, and it can no longer rob you */
+  if(G.tch)for(let i=G.tch.length-1;i>=0;i--){const c=G.tch[i];if(c.mim&&inC(c.x,c.y)){G.tch.splice(i,1);mimicSmackOut(c.x,c.y,p);hitAny=true;}}
+  if(G.tr&&(!G.camp||G.cnpc))for(let i=G.tr.length-1;i>=0;i--){const t=G.tr[i];if(t.m&&inC(t.x,t.y)){G.tr.splice(i,1);mimicSmackOut(t.x,t.y,p);hitAny=true;}}
   for(const m of (G.mimics||[]).slice())if(m.alive&&inC(m.x,m.y)){mimicHurt(m,D,p);hitAny=true;}
   for(const b of (G.gobs||[]).slice())if(b.alive&&inC(Math.round(b.rx),Math.round(b.ry))){gobHurt(b,D,p);hitAny=true;}
   for(const v of G.ps.slice()){if(!v.alive||v.ug||v===p||!inC(v.x,v.y))continue;hitAny=true;
@@ -3941,10 +3977,12 @@ function pzRender(){const tb=(k,l)=>'<button data-pz="'+k+'" class="pztab'+(pzTa
     body='<div class="pzctl"><table class="kt"><tr><th>Action</th><th>Key</th></tr>'+ACTS.map(([a,l])=>row(a,l)).join('')+'</table></div><small style="display:block;margin-top:6px;color:#8f9bb0">Click a key, then press the new one. If it is already used, the two actions swap. Esc cancels. M (mute) and R (menu) are reserved.</small><div class="row" style="margin-top:8px"><button data-pz="reset">Reset controls</button></div>';}
   else body=pzInfo;
   pzEl.innerHTML='<div class="card" style="max-width:420px;width:92%"><h2>Paused</h2><div class="pztabs">'+tb('match','Match')+tb('ctl','Controls')+'</div>'+body
-   +'<div class="row" style="margin-top:14px"><button id="pzr">Resume</button><button id="pzl">Leave game</button></div><small style="display:block;margin-top:8px;color:#8f9bb0">Press Esc to resume</small></div>';
+   +'<div class="row" style="margin-top:14px"><button id="pzr">Resume</button>'+(G&&G.camp?'<button id="pzrs">Restart level</button>':'')+'<button id="pzl">Leave game</button></div><small style="display:block;margin-top:8px;color:#8f9bb0">Press Esc to resume</small></div>';
   document.getElementById('pzr').onclick=()=>{binding=null;pauseClose();};
   pzEl.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const k=b.dataset.pz;if(k=='reset'){KDEF.forEach((d,i)=>Object.assign(KEYS[i],d));keysSave();save();binding=null;}else{pzTab=k;binding=null;}pzRender();});
   pzEl.querySelectorAll('[data-pk2]').forEach(b=>b.onclick=()=>{binding=[0,b.dataset.pk2];pzRender();});
+  /* campaign levels: start the same level again from the beginning (the same way Retry does after you die) */
+  const rs=document.getElementById('pzrs');if(rs)rs.onclick=()=>{if(!rs.dataset.sure){rs.dataset.sure=1;rs.textContent='Really restart?';return;}const lv=G&&G.camp;if(!lv)return;binding=null;pauseClose();G=null;showMenu('');try{shop();renderLair();}catch(e){}startCampaign(lv);};
   const lb=document.getElementById('pzl');lb.onclick=()=>{if(!lb.dataset.sure){lb.dataset.sure=1;lb.textContent='Really leave?';return;}binding=null;pauseClose();G=null;showMenu('Spend your cash, then start again.');shop();renderLair();};}
 /* after a key is rebound (or the rebind is cancelled) while paused, redraw the Controls tab */
 {const _bk=bindKey;bindKey=function(e){const was=optEl.classList.contains('on'),r=_bk.apply(this,arguments);if(paused&&pzEl.classList.contains('on')){if(!was)optEl.classList.remove('on');pzRender();}return r;};}
@@ -4006,13 +4044,13 @@ function padRelDirs(){for(const d of ['u','d','l','r'])if(padDir[d]){padDir[d]=0
 function padPoll(){
   const g=padGet();PAD.gp=g;
   const live=document.getElementById('padLive'),st=document.getElementById('padSt');
-  if(!g||!S.pad.on){PADV=null;padRelDirs();padPrev=[];if(st&&optEl.classList.contains('on'))st.textContent=padStatus();return;}
+  if(!g||!S.pad.on){PADV=null;padRelDirs();padPrev=[];pnavOff();if(st&&optEl.classList.contains('on'))st.textContent=padStatus();return;}
   const bt=g.buttons.map(x=>!!(x&&(x.pressed||x.value>.6))),ax=g.axes||[],edge=i=>bt[i]&&!padPrev[i];
   let any=false;for(let i=0;i<bt.length;i++)if(edge(i))any=true;
   let sx=ax[0]||0,sy=ax[1]||0;const L=Math.hypot(sx,sy),dz=S.pad.dz;
   if(any||L>.6){PAD.active=true;audio();}
   /* binding a button in Options */
-  if(padBind){for(let i=0;i<bt.length;i++)if(edge(i)&&i!==9&&i<16){const a=padBind,old=S.pad.map[a];for(const q of PADACTS)if(q!==a&&S.pad.map[q]===i)S.pad.map[q]=old;S.pad.map[a]=i;save();padBind=null;optShow();break;}padPrev=bt;PADV=null;padRelDirs();return;}
+  if(padBind){for(let i=0;i<bt.length;i++)if(edge(i)&&i!==9&&i<16){const a=padBind,old=S.pad.map[a];for(const q of PADACTS)if(q!==a&&S.pad.map[q]===i)S.pad.map[q]=old;S.pad.map[a]=i;save();padBind=null;optShow();break;}padPrev=bt;PADV=null;padRelDirs();pnavOff();return;}
   /* movement */
   let dx=(bt[15]?1:0)-(bt[14]?1:0),dy=(bt[13]?1:0)-(bt[12]?1:0),m=1;
   if(dx||dy){const l=Math.hypot(dx,dy);dx/=l;dy/=l;}
@@ -4028,9 +4066,94 @@ function padPoll(){
   else if(playing){const p=MYP()||G.ps[0];
     if(p.alive){if(edge(S.pad.map.b))baseUse(p);if(edge(S.pad.map.w))cycleBase(p);if(edge(S.pad.map.c))slot(p,'main');if(edge(S.pad.map.f))slot(p,'sec');if(edge(S.pad.map.z))slot(p,'buff');}}
   if(G&&!G.over&&!open&&!ovl&&!paused&&!G.ps.some(p=>p.human&&p.alive)){if(edge(4)||edge(14))specCycle(-1);if(edge(5)||edge(15))specCycle(1);}
+  try{padNav(g,bt,edge,!(open||ovl||paused||!G||G.over));}catch(e){}
   padPrev=bt;
   if(optEl.classList.contains('on')){if(st)st.textContent=padStatus();const n=performance.now();if(live&&n-padLiveT>90){padLiveT=n;live.textContent='Stick '+sx.toFixed(2)+', '+sy.toFixed(2)+'   Pressed: '+(bt.map((v,i)=>v?padName(i):'').filter(Boolean).join(' ')||'-');}}
 }
+/* ======== § PAD MENU NAV : move a highlight ring over any menu, shop, campaign map or popup with the controller ========
+   D-pad / left stick moves between whatever can be clicked on the top screen, A presses it (held A = held mouse button,
+   so hold-to-sell works), B presses the screen's Back / Close / Cancel / Resume button, LB / RB change a drop-down or slider,
+   right stick scrolls. The mouse or a tap hides the ring again. */
+var PNAV={el:null,key:'',x:0,y:0,dir:'',t:0,ring:null,on:false,aEl:null,mx:0,my:0};
+const PNAV_SEL='button,select,input:not([type=hidden]),textarea,a[href],summary,[onclick],[data-o],[tabindex]:not([tabindex="-1"])';
+function pnavRing(){if(PNAV.ring)return PNAV.ring;const r=document.createElement('div');r.id='padring';r.style.cssText='position:fixed;left:0;top:0;width:0;height:0;border:3px solid #ffb020;border-radius:9px;box-shadow:0 0 0 2px #000,0 0 14px 3px rgba(255,176,32,.75);pointer-events:none;z-index:2147483646;display:none;box-sizing:border-box;transition:left .08s,top .08s,width .08s,height .08s';document.body.appendChild(r);PNAV.ring=r;return r;}
+function pnavOff(){PNAV.on=false;if(PNAV.ring)PNAV.ring.style.display='none';if(PNAV.aEl){pnavUp(PNAV.aEl,false);PNAV.aEl=null;}}
+function pnavKey(el){return el.tagName+'|'+(el.id||'')+'|'+(el.getAttribute('data-o')||'')+'|'+(el.getAttribute('data-s')||'')+'|'+(el.textContent||'').trim().slice(0,24);}
+function pnavRoot(){const h=document.elementFromPoint(innerWidth/2,innerHeight/2);let r=null;for(let e=h;e&&e!==document.body;e=e.parentElement){const p=getComputedStyle(e).position;if(p==='fixed')r=e;}return r||document.body;}
+function pnavSeen(el,b){/* not hidden under another screen: the element (or its child) is what sits on top at its middle */
+  const pts=[[(b.left+b.right)/2,(b.top+b.bottom)/2],[b.left+Math.min(6,b.width/3),b.top+Math.min(6,b.height/3)],[b.right-Math.min(6,b.width/3),b.bottom-Math.min(6,b.height/3)]];
+  for(const [x,y] of pts){if(x<0||y<0||x>=innerWidth||y>=innerHeight)continue;const h=document.elementFromPoint(x,y);if(h&&(h===el||el.contains(h)||(h.contains(el)&&getComputedStyle(el).pointerEvents==='none')))return true;}return false;}
+function pnavCands(){const root=pnavRoot(),out=[];
+  for(const el of document.querySelectorAll('body *')){
+    if(el===PNAV.ring)continue;const tg=el.tagName;if(tg==='SCRIPT'||tg==='STYLE'||tg==='OPTION'||tg==='BR')continue;
+    let ok=el.matches(PNAV_SEL);
+    if(!ok){if(el instanceof SVGElement&&tg!=='g')continue;const cs=getComputedStyle(el);if(cs.cursor!=='pointer')continue;const pe=el.parentElement;if(pe&&getComputedStyle(pe).cursor==='pointer'&&!(pe instanceof SVGElement&&pe.tagName==='svg'))continue;ok=true;}
+    if(el.disabled||el.closest('[inert]'))continue;if(el.parentElement&&el.parentElement.closest('button,a[href],select'))continue;
+    const b=el.getBoundingClientRect();if(b.width<4||b.height<4)continue;
+    const cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.pointerEvents==='none'||+cs.opacity<.05)continue;
+    const onS=b.right>0&&b.bottom>0&&b.left<innerWidth&&b.top<innerHeight;
+    if(onS){if(!pnavSeen(el,b))continue;}else if(!root.contains(el)||root===document.body&&!document.getElementById('menu').contains(el))continue;
+    out.push({el,b});}
+  return out;}
+function pnavPlace(){const r=pnavRing(),el=PNAV.el;if(!el||!el.isConnected){r.style.display='none';return;}const b=el.getBoundingClientRect();PNAV.x=(b.left+b.right)/2;PNAV.y=(b.top+b.bottom)/2;
+  if(b.width<1){r.style.display='none';return;}r.style.display='block';r.style.left=(b.left-4)+'px';r.style.top=(b.top-4)+'px';r.style.width=(b.width+8)+'px';r.style.height=(b.height+8)+'px';}
+function pnavSet(el){PNAV.el=el;if(el)PNAV.on=true;PNAV.key=el?pnavKey(el):'';if(el){try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}pnavPlace();}
+function pnavFind(cs){/* the element we had, or the same one after the screen re-drew, or the nearest one */
+  if(PNAV.el&&PNAV.el.isConnected&&cs.some(c=>c.el===PNAV.el))return PNAV.el;
+  if(PNAV.key){const s=cs.filter(c=>pnavKey(c.el)===PNAV.key);if(s.length)return s.sort((a,b)=>pnavD(a)-pnavD(b))[0].el;}
+  if(!cs.length)return null;
+  if(!PNAV.key){const g=cs.find(c=>c.el.id==='go'&&c.b.top<innerHeight&&c.b.bottom>0);if(g)return g.el;
+    const on=cs.filter(c=>c.b.top>=0&&c.b.bottom<=innerHeight);const L=on.length?on:cs;return L.slice().sort((a,b)=>(a.b.top-b.b.top)||(a.b.left-b.b.left))[0].el;}
+  return cs.slice().sort((a,b)=>pnavD(a)-pnavD(b))[0].el;}
+function pnavD(c){return Math.hypot((c.b.left+c.b.right)/2-PNAV.x,(c.b.top+c.b.bottom)/2-PNAV.y);}
+function pnavScrollBox(el){for(let e=el;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2)return e;}return document.scrollingElement||document.documentElement;}
+function pnavMove(d){const cs=pnavCands(),cur=pnavFind(cs);if(!cur){return;}if(cur!==PNAV.el||!PNAV.on){PNAV.on=true;pnavSet(cur);return;}
+  const a=cur.getBoundingClientRect(),ax=(a.left+a.right)/2,ay=(a.top+a.bottom)/2;let best=null,bs=1e9;
+  for(const c of cs){if(c.el===cur||c.el.contains(cur)||cur.contains(c.el))continue;const b=c.b,bx=(b.left+b.right)/2,by=(b.top+b.bottom)/2;
+    const h=d==='l'||d==='r',sg=d==='r'||d==='d'?1:-1,along=(h?bx-ax:by-ay)*sg;if(along<=2)continue;
+    const gap=h?(sg>0?b.left-a.right:a.left-b.right):(sg>0?b.top-a.bottom:a.top-b.bottom);if(gap<-Math.min(h?a.width:a.height,h?b.width:b.height)*.5)continue;
+    const ov=h?Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top):Math.min(a.right,b.right)-Math.max(a.left,b.left),perp=ov>0?0:Math.abs(h?by-ay:bx-ax);
+    const s=Math.max(gap,0)+along*.25+perp*2.2;if(s<bs){bs=s;best=c.el;}}
+  if(best){pnavSet(best);padRumble(0,.15,25);}
+  else if(d==='u'||d==='d'){const box=pnavScrollBox(cur);box.scrollBy({top:(d==='d'?1:-1)*innerHeight*.45,behavior:'smooth'});}}
+function pnavDown(el){const b=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:1,pointerId:9,pointerType:'mouse',isPrimary:true};
+  try{el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new MouseEvent('mousedown',o));}catch(e){}}
+function pnavUp(el,click){const b=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:0,pointerId:9,pointerType:'mouse',isPrimary:true};
+  try{el.dispatchEvent(new PointerEvent('pointerup',o));el.dispatchEvent(new MouseEvent('mouseup',o));if(click&&el.isConnected){if(typeof el.click==='function')el.click();else el.dispatchEvent(new MouseEvent('click',o));}}catch(e){}}
+function pnavStep(el,n){/* LB/RB: change a drop-down or slider */
+  if(el.tagName==='SELECT'){const k=el.options.length;if(!k)return;let i=el.selectedIndex;for(let t=0;t<k;t++){i=(i+n+k)%k;if(!el.options[i].disabled)break;}el.selectedIndex=i;}
+  else if(el.tagName==='INPUT'&&el.type==='range'){const st=+el.step||1;el.value=Math.min(+el.max||100,Math.max(+el.min||0,+el.value+n*st*Math.max(1,Math.round(((+el.max||100)-(+el.min||0))/(20*st)))));}
+  else return;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
+function pnavPress(el){const tg=el.tagName,ty=(el.type||'').toLowerCase();
+  if(tg==='SELECT'){pnavStep(el,1);return 'done';}
+  if(tg==='TEXTAREA'||(tg==='INPUT'&&!['checkbox','radio','button','submit','range','color','file'].includes(ty))){try{el.focus();}catch(e){}return 'done';}
+  if(tg==='INPUT'&&ty==='range')return 'done';
+  pnavDown(el);return 'held';}
+const PNAV_BACK=/^(back|close|cancel|resume|done|not now|×|✕|✖)$/i;
+function pnavBack(){const cs=pnavCands().filter(c=>PNAV_BACK.test((c.el.textContent||c.el.getAttribute('aria-label')||'').replace(/\s+/g,' ').trim()));
+  if(cs.length){/* the one on the top-most layer: fixed screens beat the menu, later in the page beats earlier */
+    const z=e=>{let v=0;for(let p=e;p&&p!==document.body;p=p.parentElement){const s=getComputedStyle(p);if(s.position!=='static'&&s.zIndex!=='auto')v=Math.max(v,+s.zIndex||0);}return v;};
+    const onS=c=>c.b.bottom>0&&c.b.top<innerHeight?1:0;cs.sort((a,b)=>(z(b.el)-z(a.el))||(onS(b)-onS(a)));const el=cs[0].el;pnavDown(el);pnavUp(el,true);return;}
+  try{const o={key:'Escape',code:'Escape',bubbles:true,cancelable:true};document.dispatchEvent(new KeyboardEvent('keydown',o));document.dispatchEvent(new KeyboardEvent('keyup',o));}catch(e){}}
+let pnavPrevA=false;
+function padNav(g,bt,edge,playing){
+  if(playing){pnavOff();return;}
+  const ax=g.axes||[],sx=ax[0]||0,sy=ax[1]||0;
+  const d=bt[12]?'u':bt[13]?'d':bt[14]?'l':bt[15]?'r':Math.hypot(sx,sy)>.6?(Math.abs(sx)>Math.abs(sy)?(sx>0?'r':'l'):(sy>0?'d':'u')):'';
+  const now=performance.now();
+  if(d&&d!==PNAV.dir){PNAV.t=now+380;pnavMove(d);}else if(d&&now>PNAV.t){PNAV.t=now+110;pnavMove(d);}
+  PNAV.dir=d;
+  const wake=()=>{if(!PNAV.on){PNAV.on=true;const cs=pnavCands();const el=pnavFind(cs);if(el)pnavSet(el);return true;}return false;};
+  /* keep the ring on the element, find it again if the screen re-drew */
+  if(PNAV.on&&(!PNAV.el||!PNAV.el.isConnected||!PNAV.el.getClientRects().length)){const el=pnavFind(pnavCands());PNAV.el=null;if(el)pnavSet(el);else pnavPlace();}
+  if(edge(0)){if(!wake()&&PNAV.el){const r=pnavPress(PNAV.el);if(r==='held')PNAV.aEl=PNAV.el;}}
+  if(!bt[0]&&PNAV.aEl){const el=PNAV.aEl;PNAV.aEl=null;pnavUp(el,true);}
+  if(edge(1)){pnavBack();}
+  if((edge(4)||edge(5))&&PNAV.on&&PNAV.el)pnavStep(PNAV.el,edge(5)?1:-1);
+  const ry=ax[3]||0,rx=ax[2]||0;if(Math.abs(ry)>.25||Math.abs(rx)>.25){const box=pnavScrollBox(PNAV.el||pnavRoot());box.scrollBy(Math.abs(rx)>.25?rx*22:0,Math.abs(ry)>.25?ry*22:0);}
+  if(PNAV.on)pnavPlace();}
+addEventListener('mousemove',e=>{if(PNAV.on&&PNAV.mx&&Math.abs(e.screenX-PNAV.mx)+Math.abs(e.screenY-PNAV.my)>6)pnavOff();PNAV.mx=e.screenX;PNAV.my=e.screenY;},true);
+addEventListener('pointerdown',e=>{if(e.isTrusted&&PNAV.on)pnavOff();},true);
 addEventListener('gamepadconnected',()=>{try{padPoll();}catch(e){}});
 addEventListener('gamepaddisconnected',()=>{PAD.gp=null;PADV=null;PAD.active=false;padRelDirs();if(optEl.classList.contains('on')){const st=document.getElementById('padSt');if(st)st.textContent=padStatus();}});
 requestAnimationFrame(loop);
@@ -4362,7 +4485,7 @@ var CLOGIC={
   6:(p,c)=>{if(!c.hv&&p.x>=21){c.hv=1;setTimedHold('','YOUR OWN TRAPS','In the main menu you can set these same traps in your own lair. They only ever hurt your enemies, never you.',4);return 1;}},
   7:(p,c)=>{
     if(!c.h0){c.h0=1;setTimedHold('','YOUR PURSE','From now on, treasure goes into your <b style="display:inline;color:#ffd23f">PURSE</b>. It is only safe once you <b style="display:inline;color:#7dffa8">BANK</b> it by stepping on your lair waypoint. A purse holds at most $'+PURSE_MAX+'.',5);return 1;}
-    if(!c.hm&&G.mimics.length){c.hm=1;setTimedHold('','MIMIC!','Some treasure is a monster in disguise, and it bites. Slap it to death and it drops a chest of gold.',4);return 1;}
+    if(!c.hm&&G.mimics.length){c.hm=1;setTimedHold('','MIMIC!','Some treasure is a monster in disguise, and it bites. Smack a mimic to reveal it before it steals your gold. Slap it to death and it drops a chest of gold.',4);return 1;}
     if(!c.hs&&(p.bag||0)>=500){c.hs=1;setTimedHold('speed','Heavy purse','The more gold you carry, the <b style="display:inline;color:#ff8a6b">SLOWER</b> you run. Bank it before something catches you.',4);return 1;}
     if(!c.hf&&(p.bag||0)>=PURSE_MAX-100){c.hf=1;setTimedHold('','Purse full!','You cannot carry more than $'+PURSE_MAX+'. Go home and bank it.',3);return 1;}
     if(!c.gob&&(p.bk||0)>0){c.gob=1;const sp=gobSpot()||[13,4];G.gobs.push({x:sp[0],y:sp[1],rx:sp[0],ry:sp[1],alive:true,dead:0,mv:.3,t:0,life:42,fx:1,fy:0,esc:0});
@@ -6420,12 +6543,13 @@ const MINION_STARS=75,campStarTot=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;f
 function wStar(k){return k=='minion'&&cunlOn()&&!cunlGrand().old&&minStars()<MINION_STARS;}
 /* the level-complete card announces Minion the moment your star total reaches 75 */
 /* the level-complete card announces what the win unlocked: Minion at 75 stars, and the first clear of a level's weapons or imp. b = star total before the win */
-function cunlAnnounce(lv,first,b){if(!cunlOn())return;const c=cwEl.querySelector('#cwgo'),put=h=>{if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);};
-  if(!cunlGrand().old&&b<MINION_STARS&&minStars()>=MINION_STARS)put('<div style="margin:8px 0;padding:8px;border:2px solid #ffd23f;border-radius:8px;color:#ffd23f;font-weight:bold">&#9733; DIRT CAVES MASTERED, ALL 3 STARS! &#128275; UNLOCKED: Minion (Secondary)!</div>');
+/* signed in, the server's copy of the game builds the card and has already added these lines: never add one the card already shows */
+function cunlAnnounce(lv,first,b){if(!cunlOn())return;const c=cwEl.querySelector('#cwgo'),put=(h,key)=>{if(key&&(cwEl.textContent||'').indexOf(key)>=0)return;if(c)c.insertAdjacentHTML('beforebegin',h);else cwEl.insertAdjacentHTML('beforeend',h);};
+  if(!cunlGrand().old&&b<MINION_STARS&&minStars()>=MINION_STARS)put('<div style="margin:8px 0;padding:8px;border:2px solid #ffd23f;border-radius:8px;color:#ffd23f;font-weight:bold">&#9733; DIRT CAVES MASTERED, ALL 3 STARS! &#128275; UNLOCKED: Minion (Secondary)!</div>','UNLOCKED: Minion');
   if(!first)return;const ws=[];for(const k in CUNL.w)if(CUNL.w[k]==lv){const w=WEAPONS.find(x=>x.k==k);ws.push((w?w.n:k)+' ('+(w&&w.t=='main'?'Primary':'Secondary')+')');}
-  if(ws.length)put('<div style="margin:8px 0;padding:8px;border:2px solid #4dff9a;border-radius:8px;color:#4dff9a;font-weight:bold">&#128275; UNLOCKED: '+ws.join(' and ')+'!</div>');
+  if(ws.length)put('<div style="margin:8px 0;padding:8px;border:2px solid #4dff9a;border-radius:8px;color:#4dff9a;font-weight:bold">&#128275; UNLOCKED: '+ws.join(' and ')+'!</div>','UNLOCKED: '+ws.join(' and '));
   for(const n in CUNL.c)if(CUNL.c[n]==lv){const ci=CHARS.findIndex(x=>x.n==n);let ic='';try{const k=CHR[6];CHR[6]=ci;BODY[6]=CHARS[ci].body;ic=mkImpIcon(6);CHR[6]=k;assignChars(false);}catch(e){}
-    put('<div style="margin:10px 0;padding:10px;border:3px solid #ffd23f;border-radius:10px;background:#2a2410;color:#ffd23f;font-weight:bold;font-size:1.25rem;text-align:center">'+(ic?'<img src="'+ic+'" alt="" style="width:64px;height:64px;display:block;margin:0 auto 4px">':'')+'&#127881; NEW IMP UNLOCKED: '+n.toUpperCase()+'! &#127881;<div style="font-size:.85rem;color:#ffe9a8;font-weight:normal;margin-top:4px">'+CHARS[ci].info+'<br>Pick '+n+' on the Imp screen. Built-in buff: '+((WEAPONS.find(w=>w.k==CHARS[ci].buff)||{}).n||CHARS[ci].buff)+'.</div></div>');}}
+    put('<div style="margin:10px 0;padding:10px;border:3px solid #ffd23f;border-radius:10px;background:#2a2410;color:#ffd23f;font-weight:bold;font-size:1.25rem;text-align:center">'+(ic?'<img src="'+ic+'" alt="" style="width:64px;height:64px;display:block;margin:0 auto 4px">':'')+'&#127881; NEW IMP UNLOCKED: '+n.toUpperCase()+'! &#127881;<div style="font-size:.85rem;color:#ffe9a8;font-weight:normal;margin-top:4px">'+CHARS[ci].info+'<br>Pick '+n+' on the Imp screen. Built-in buff: '+((WEAPONS.find(w=>w.k==CHARS[ci].buff)||{}).n||CHARS[ci].buff)+'.</div></div>','NEW IMP UNLOCKED: '+n.toUpperCase());}}
 {const _cw=campWin;campWin=function(){const b=minStars(),lv=G&&G.camp,first=lv&&!G.over&&!campCleared(lv);const r=_cw.apply(this,arguments);try{if(lv)cunlAnnounce(lv,first,b);}catch(e){}return r;};}
 /* a weapon earned in the campaign is unlocked for free (no gold unlock fee). The server does the same for accounts */
 function campFreeUnl(){try{if(!S||!S.cap||!S.cap[0])return;let ch=0;for(const k in CUNL.w)if((S.cap[0][k]|0)<0&&campCleared(CUNL.w[k])){delete S.cap[0][k];ch=1;}if((S.cap[0].minion|0)<0&&minStars()>=MINION_STARS){delete S.cap[0].minion;ch=1;}if(ch)save();}catch(e){}}
@@ -9406,7 +9530,7 @@ function onlRender(){const body=document.getElementById('onbody');if(!body)retur
    and draw it with the normal drawing code. Their own settings (camera, quality, controls) stay local. */
 const ONM={host:false,guest:false,active:false,me:0,q:0,sent:{},acc:0,kf:0,fx:[],inp:null,ia:0,bak:null,kbak:null,bad:{},endSent:0,kq:{},n:4,bytes:0,msgs:0,pend:null,kb:{}};
 var ONV=[];
-const ONBUILD='2026-12-12-d',ONSKIP={cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1,gl:1,mim:1,_lz:1,_lzv:1,_lzn:1,_lzg:1,_iw:1,_fgSeen:1,_fgBad:1,_fgQ:1,_fgGen:1,tsnap:1};
+const ONBUILD='2026-12-12-d',ONSKIP={losAny:1,_losK:1,cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1,gl:1,mim:1,_lz:1,_lzv:1,_lzn:1,_lzg:1,_iw:1,_fgSeen:1,_fgBad:1,_fgQ:1,_fgGen:1,tsnap:1};
 const onFake=i=>({u:'N'+i+'u',d:'N'+i+'d',l:'N'+i+'l',r:'N'+i+'r',b:'N'+i+'b',f:'N'+i+'f',c:'N'+i+'c',z:'N'+i+'z',w:'N'+i+'w'});
 const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
 function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
@@ -11523,6 +11647,28 @@ function tdmWager(k){const gold=SRV.prof?Math.floor(SRV.prof.w||0):0,cap=Math.mi
   if(m&&m.ctl=='wagres'){SRV.wgHeld=0;SRV.wg=0;SRV.wgMsg=m.back?'Your wager of $'+m.a+' was given back.':m.won?'You won your wager: +$'+m.pay+'!':'You lost your wager of $'+m.a+'.';try{window.srvToast&&srvToast(SRV.wgMsg);}catch(e){}onlRender();return;}
   if(m&&(m.ctl=='room'||m.ctl=='left')){SRV.wg=0;SRV.wgHeld=0;SRV.wgMsg='';}
   return _sm.apply(this,arguments);};}
+/* ======== § LINE OF SIGHT FOG : the second tier of the fog of war (Settings: Line of sight, off by default) ========
+   The normal fog shows the whole cave or tunnel you stand in. With line of sight on, a tile of it that your imp cannot see in a
+   straight line (around a corner, behind rock) becomes vis 2: its ground is drawn darkened and anything on it is hidden (vs() wants vis 1).
+   Always kept: the tiles right next to you, your own Team Deathmatch lair, and tiles shown by Sight of Evil or the Miser ring. */
+function losClear(x0,y0,x1,y1,grid){let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx-dy,x=x0,y=y0;
+  for(let n=0;n<200;n++){const e2=2*err;let nx=x,ny=y;if(e2>-dy){err-=dy;nx+=sx;}if(e2<dx){err+=dx;ny+=sy;}
+    if(nx!==x&&ny!==y&&grid[y][nx]!==0&&grid[ny][x]!==0)return false;/* no peeking through a diagonal crack between two rocks */
+    x=nx;y=ny;if(x===x1&&y===y1)return true;if(grid[y][x]!==0)return false;}
+  return true;}
+{const _uf=updateFog;updateFog=function(){_uf.apply(this,arguments);G&&(G.losAny=0);try{if(!G||!G.fogOn||!S.los)return;
+  const hs=(ONM.active&&!DED)?[G.ps[ONM.guest?ONM.me:0]].filter(p=>p&&p.human&&p.alive):G.ps.filter(p=>p.human&&p.alive);if(!hs.length)return;
+  const N=W*H;if(!G._losK||G._losK.length!==N)G._losK=new Uint8Array(N);const K=G._losK;K.fill(0);
+  const keep=(x,y)=>{if(x>=0&&y>=0&&x<W&&y<H)K[y*W+x]=1;};
+  for(const s of hs){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)keep(s.x+dx,s.y+dy);
+    if(G.tdm&&G.tdmLc&&G.tdmLc[s.team]){const c=G.tdmLc[s.team];for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++)keep(c.x+dx,c.y+dy);}
+    if(gearLv(s,'ring_miser')>0)for(const t of G.tr||[])if((t.x-s.x)**2+(t.y-s.y)**2<=36)keep(t.x,t.y);}
+  const soe=G.soeT,vis=G.vis,grid=G.grid;let any=0;
+  for(let y=0;y<H;y++){const vr=vis[y],sr=soe&&soe[y],o=y*W;
+    for(let x=0;x<W;x++){if(vr[x]!==1||K[o+x]||(sr&&sr[x]))continue;let ok=false;
+      for(const s of hs)if(losClear(s.x,s.y,x,y,grid)){ok=true;break;}
+      if(!ok){vr[x]=2;any=1;}}}
+  G.losAny=any;}catch(e){}};}
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
