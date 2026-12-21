@@ -1698,7 +1698,9 @@ function blast(x,y,r,pi,o){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y
       const nw=w+(G.grid[b][a]>=2?1:0),k=b*W+a,pv=seen.get(k);if(pv!==undefined&&pv<=nw)continue;seen.set(k,nw);if(pv===undefined)c.push([a,b]);nx.push([a,b,nw]);}}
     front=nx;}
   return c;}
-function armOn(p){return !!(p&&p.human&&p.lo&&!p.ug&&G&&G.dist&&G.dist.some(q=>q.k=='armoury'&&q.o===p&&q.x==p.x&&q.y==p.y));}
+/* a lair building is yours, or (Team Deathmatch) belongs to your team's big lair */
+function distMine(q,p){return !!q&&!!p&&(q.o===p||!!(G&&G.tdm&&q.o&&q.o.team!==undefined&&q.o.team===p.team));}
+function armOn(p){return !!(p&&p.human&&p.lo&&!p.ug&&G&&G.dist&&G.dist.some(q=>q.k=='armoury'&&distMine(q,p)&&q.x==p.x&&q.y==p.y));}
 function armCycle(p){p.lc=((p.lc|0)+1)%3;const s=p.lo[p.lc];p.sel=s;const v=(S.inv&&S.inv[p.i])||{};p.carry=p.carry||{};
   for(const c in s){const k=s[c];if(k&&p.carry[k]===undefined){const n=c=='buff'?capP(p.i,k):Math.min(capP(p.i,k),v[k]||0);p.ammo[k]=p.load[k]=p.carry[k]=n;}}
   const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:'-';};note(p.x,p.y,'Loadout '+(p.lc+1)+': '+nm(s.main)+' / '+nm(s.sec)+' / '+nm(s.buff),'#ff8a7a');try{armSfx(p.x,p.y);}catch(e){}}
@@ -2212,7 +2214,7 @@ function update(dt){
       else{p.hp-=(f.d||40)*(p.prt>0?.5:1)*(p.frz>0?1.5:1);p.inv=.8;if(f.br){p.burnT=5;p.burnAc=0;p.burnO=f.o;}if(p.hp>0)hurtSfx(p);if(p.hp<=0){kill(p,f.o);continue;}}}
     if(p.wsk&&!(p.wsk.x==p.x&&p.wsk.y==p.y))p.wsk=null;
     if(p.armH&&!armOn(p))p.armH=0;
-    for(const q of G.dist)if((q.o===p||(G.tdm&&q.o&&q.o.team===p.team))&&q.x==p.x&&q.y==p.y&&!p.ug){
+    for(const q of G.dist)if(distMine(q,p)&&q.x==p.x&&q.y==p.y&&!p.ug){
       if(q.k=='heal'){if(q.ch===undefined)q.ch=3;if(p.hp<100&&q.ch>=1){if(!(p.hacc>0))bubStart(p);p.hacc=(p.hacc||0)+dt;q.pr=Math.min(1,p.hacc/3);if(p.hacc>=3){p.hacc=0;q.pr=0;bubStop(p);const am=100-p.hp;p.hp=100;q.ch--;chickSfx(p.x,p.y);note(p.x,p.y,'Healed +'+Math.round(am),'#7dffa8');}}else{p.hacc=0;q.pr=0;bubStop(p);}}
       else if(q.k=='armoury'){if(!p.armH){p.armH=1;note(p.x,p.y,'Armoury: press the switch key to change loadout','#ff8a7a');armSfx(p.x,p.y);}}
       else if(q.k=='supply'){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(p.bsup!==undefined&&p.bsup<bcap(p)){p.bsup=bcap(p);rf=true;}if(p.wsk!==q){p.wsk=q;workSfx(p.x,p.y);}if(rf)note(p.x,p.y,'Restocked!','#9fe870');}}
@@ -3813,7 +3815,7 @@ function drawEvents(x0,x1,y0,y1){const t=performance.now()/1000;
 function drawEvHud(){const e=G.evb;if(!e||G.over)return;const a=Math.min(1,e.t);g.save();g.globalAlpha=a;g.textAlign='center';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#000';
   g.font='bold 32px sans-serif';g.fillStyle=e.c;g.strokeText(e.ttl,VW/2,VH*.36);g.fillText(e.ttl,VW/2,VH*.36);
   g.font='bold 16px sans-serif';g.fillStyle='#fff';g.strokeText(e.sub,VW/2,VH*.36+26);g.fillText(e.sub,VW/2,VH*.36+26);g.restore();}
-const _upd=update;update=function(dt){_upd(dt);if(G&&G.ps)for(const p of G.ps)if(p.hacc>0&&!(p.alive&&G.dist.some(q=>q.k=='heal'&&q.o===p&&q.x==p.x&&q.y==p.y))){p.hacc=0;bubStop(p);for(const q of G.dist)if(q.k=='heal'&&q.o===p)q.pr=0;}statusUpdate(dt);magnetUpdate(dt);minionUpdate(dt);vialUpdate(dt);tremorUpdate(dt);evUpdate(dt);torchUpdate(dt);if(G&&G.dist)for(const q of G.dist)if(q.k=='heal'){if(q.ch===undefined)q.ch=3;if(q.pr&&!G.ps.some(p=>p.alive&&p.x==q.x&&p.y==q.y&&p.o!==0&&q.o===p))q.pr=0;if(q.ch<3){q.rt=(q.rt||0)+dt;if(q.rt>=60){q.rt-=60;q.ch=Math.min(3,q.ch+1);}}else q.rt=0;}};
+const _upd=update;update=function(dt){_upd(dt);if(G&&G.ps)for(const p of G.ps)if(p.hacc>0&&!(p.alive&&G.dist.some(q=>q.k=='heal'&&distMine(q,p)&&q.x==p.x&&q.y==p.y))){p.hacc=0;bubStop(p);for(const q of G.dist)if(q.k=='heal'&&distMine(q,p)&&!G.ps.some(o=>o!==p&&o.alive&&o.hacc>0&&o.x==q.x&&o.y==q.y))q.pr=0;}statusUpdate(dt);magnetUpdate(dt);minionUpdate(dt);vialUpdate(dt);tremorUpdate(dt);evUpdate(dt);torchUpdate(dt);if(G&&G.dist)for(const q of G.dist)if(q.k=='heal'){if(q.ch===undefined)q.ch=3;if(q.pr&&!G.ps.some(p=>p.alive&&p.x==q.x&&p.y==q.y&&p.o!==0&&q.o===p))q.pr=0;if(q.ch<3){q.rt=(q.rt||0)+dt;if(q.rt>=60){q.rt-=60;q.ch=Math.min(3,q.ch+1);}}else q.rt=0;}};
 /* ======== § VIALS, ELECTRICITY, SLAP, MINIONS & EFFECTS DRAWING ======== */
 function vialUpdate(dt){if(!G||G.over||!G.vials)return;
   for(const v of G.vials.slice()){v.cd-=dt;if(v.cd>0)continue;v.cd=.15;
@@ -11399,7 +11401,27 @@ function tdmMap(){
     put('heal',0,-4);put('heal',0,0);put('heal',0,4);put('armoury',-4,0);put('armoury',4,0);put('supply',-2,-2);put('supply',2,-2);put('supply',-2,2);put('supply',2,2);});
   Object.assign(G,{grid,hp,own,water:WT,tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,tdm:1,fog:1,sd:0,tdmT:0,tdmLc:LC,
     time:300,tmax:300,vis:grid.map(r=>r.map(()=>0)),exp:grid.map(r=>r.map(()=>0)),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice())});
+  try{tdmEvents();}catch(e){}
+  G.npcOn=0;/* creatures are set up again on the new map */
   try{tdmColSync();}catch(e){}updateFog();follow(true);}
+/* Team Deathmatch has no Goblin King, lava spouts or water spouts: the other events are planned again for the 5-minute match */
+function tdmEvents(){const NO={gk:1,lava:1,wsp:1},pool=EVD.filter(e=>!S[e[1]]&&!NO[e[0]]).map(e=>e[0]);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  evInit();/* the water, gas and lava grids the events use (normally made at the first tick) */
+  const L=G.tmax;G.evPlan=[];if(pool[0])G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.25)});if(pool[1])G.evPlan.push({k:pool[1],at:L*(.5+Math.random()*.25)});}
+/* no treasure chests (so no mimics) in Team Deathmatch; remember how many of each creature the map started with */
+{const _ni=npcInit;npcInit=function(){const r=_ni.apply(this,arguments);if(G&&G.tdm){G.tch=[];G.mimics=[];G.mim=new Set();const N={};for(const m of G.mons||[])N[m.k]=(N[m.k]|0)+1;G.tdmMonN=N;G.tdmMr={};}return r;};}
+/* creatures come back through the match: a kind below its starting number gets one back every 30 seconds, away from imps and the lairs */
+const TDM_MON_CD=30;
+function tdmMonRespawn(dt){if(!G||!G.tdm||G.over||!G.tdmMonN||!G.mons)return;if(typeof ONM!='undefined'&&ONM.active&&ONM.guest)return;
+  for(const k in G.tdmMonN){const live=G.mons.filter(m=>m.k===k&&m.alive).length;if(live>=G.tdmMonN[k]){G.tdmMr[k]=0;continue;}
+    G.tdmMr[k]=(G.tdmMr[k]||0)+dt;if(G.tdmMr[k]<TDM_MON_CD)continue;let sp=null;
+    for(let tr=0;tr<200&&!sp;tr++){const x=1+Math.floor(Math.random()*(W-2)),y=1+Math.floor(Math.random()*(H-2));
+      if(G.grid[y][x]!==0||G.water[y][x]||(G.lava&&G.lava[y][x])||(G.gas&&G.gas[y]&&G.gas[y][x]))continue;
+      if((G.tdmLc||[]).some(c=>Math.abs(x-c.x)<=8&&Math.abs(y-c.y)<=8))continue;
+      if(G.ps.some(q=>q.alive&&Math.abs(q.x-x)+Math.abs(q.y-y)<7)||G.mons.some(m=>m.alive&&m.x==x&&m.y==y))continue;sp=[x,y];}
+    if(!sp)continue;G.tdmMr[k]=0;const di=G.mons.findIndex(m=>m.k===k&&!m.alive);if(di>=0)G.mons.splice(di,1);
+    G.mons.push({k,x:sp[0],y:sp[1],rx:sp[0],ry:sp[1],hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:Math.random()*1.2,at:0,inv:0,fl:0,fx:1,fy:0,st:k=='mol'?'dig':'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null});}}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{tdmMonRespawn(dt);}catch(e){}return r;};}
 {const _ng=newGame;newGame=function(n,h){if(!TDMON)return _ng.apply(this,arguments);TDMON=0;const r=_ng.call(this,8,h);try{tdmMap();}catch(e){errBanner(e);}return r;};}
 /* each imp's team, by the server's player id: the server holds the wagers per team */
 function tdmTeams(){const o={};for(const q of ONL.peers)if(q.slot!=null&&G.ps[q.slot])o[q.n]=G.ps[q.slot].team;return o;}
