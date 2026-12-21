@@ -1944,7 +1944,7 @@ function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.kk||b.o!==p||!(p.fx||p.fy)|
   if(b.x!==p.x||b.y!==p.y){if(G.water[p.y][p.x]||G.grid[p.y][p.x]!==0||G.bombs.some(o=>o!==b&&o.x==p.x&&o.y==p.y))return null;b.x=p.x;b.y=p.y;b.ox=p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0;b.oy=p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0;}
   return b;}
 function kick(p){const b=kickQuick(p)||bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p&&!u.kk?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&!u.kk&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})()||kickReach(p);if(!b||!p.alive||p.ug||G.over)return false;
-  if(!b.sl){b.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0),cd:0,kb:p};b.kk=1;sfx('stone',b.x,b.y,false);}return true;}
+  if(!b.sl){b.sl={dx:p.fx,dy:p.fy,n:5+(p.fl||0)-(p.fx&&p.fy?1:0)/* a diagonal kick goes 1 tile less */,cd:0,kb:p};b.kk=1;sfx('stone',b.x,b.y,false);}return true;}
 function slot(p,cat){if(!p.sel||G.over)return;if(p.dash)return;if(p.ug){if(cat=='buff')surface(p);return;}const k=p.sel[cat];if(!k)return;p.w=WEAPONS.findIndex(w=>w.k==k);fire(p);}
 /* the lava part of the danger map only changes when lava spreads: build it once per change instead of once per bot per tick */
 function lavaDz(){const n=G.lv.length,gl=G.gl;if(G._lz&&G._lzg===gl&&G._lzv===G.lv&&n>G._lzn){const z=G._lz;for(let i=G._lzn;i<n;i++){const l=G.lv[i];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)z.add((l[0]+dx)+','+(l[1]+dy));}G._lzn=n;}
