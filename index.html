@@ -280,6 +280,8 @@ body:has(#menu:not(.hide)) #musb{display:flex}
 
 .orgrng{margin-top:6px;padding:6px;border:1px solid #6a55c8;border-radius:8px;background:rgba(40,28,80,.45);font-size:12px;color:#cbbcff;display:flex;flex-direction:column;align-items:center;gap:4px}.orgrng b{color:#e3dbff}.orgrng small{color:#a99fd6}.orgrng em{color:#ffd27a;font-style:normal;font-weight:bold}
 .orgup{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border:1px solid #6a55c8;border-radius:10px;background:rgba(40,28,80,.45)}.orgup img{width:44px;height:44px}.orgup span{flex:1}.orgup b{display:block;color:#cbbcff}.orgup small{color:#b9b0d6}.orgup em{color:#9fe870;font-style:normal}
+/* no blinking text cursor on buttons, cards and menus (with the browser's caret browsing on, F7, a click left one blinking in the text): only real text boxes show it */
+body{caret-color:transparent}button,.card,.row,#cw,#pz{user-select:none;-webkit-user-select:none}input,textarea,[contenteditable]{caret-color:auto;user-select:text;-webkit-user-select:text}
 </style></head><body>
 <div id="loadp" class="on">LOADING<i>.</i><i>.</i><i>.</i></div>
 <div id="bgfx"></div>
@@ -1693,10 +1695,12 @@ function bldFill(r,x,y){G.prj=G.prj.filter(q=>q!==r);const lv=G.lava&&G.lava[y][
   note(x,y,lv?'Lava filled!':'Water filled!','#c9b79a');sfx('stone',x,y,true);try{for(let i=0;i<8;i++)if(DUST.length<150)DUST.push({x:x+.5+(Math.random()-.5)*.8,y:y+.5+(Math.random()-.5)*.8,t:performance.now(),life:600,r:6,a:.5,c:lv?'255,120,50':'150,190,230'});}catch(e){}}
 function stopBoulder(r){G.prj=G.prj.filter(q=>q!==r);
   if(G.grid[r.y][r.x]===0){G.grid[r.y][r.x]=5;G.hp[r.y][r.x]=240;sfx('stone',r.x,r.y,true);}}
-function blast(x,y,r,pi,o){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y*W+x,0]]);let front=[[x,y,0]];
+/* sq (or BLSQ while a diagonal-kicked bomb goes off): a square blast, every tile within r steps counting diagonals, instead of the diamond */
+var BLSQ=0;const BDIR8=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+function blast(x,y,r,pi,o,sq){pi=Math.min(3,pi||3);const c=[[x,y]],seen=new Map([[y*W+x,0]]),DD=(sq||BLSQ)?BDIR8:DIRS;let front=[[x,y,0]];
   /* diamond: every tile within r steps (manhattan) of the centre; blocked by water, lair walls and the border; a blast pierces at most pi wall tiles on its way */
   for(let st=1;st<=r;st++){const nx=[];for(const[cx,cy,w]of front){if(w>=pi)continue;
-    for(const[dx,dy]of DIRS){const a=cx+dx,b=cy+dy;if(!G.grid[b]||G.grid[b][a]===undefined||G.grid[b][a]==1||G.grid[b][a]==4||G.water[b][a])continue;
+    for(const[dx,dy]of DD){const a=cx+dx,b=cy+dy;if(!G.grid[b]||G.grid[b][a]===undefined||G.grid[b][a]==1||G.grid[b][a]==4||G.water[b][a])continue;
       const nw=w+(G.grid[b][a]>=2?1:0),k=b*W+a,pv=seen.get(k);if(pv!==undefined&&pv<=nw)continue;seen.set(k,nw);if(pv===undefined)c.push([a,b]);nx.push([a,b,nw]);}}
     front=nx;}
   return c;}
@@ -1724,7 +1728,7 @@ function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=
 function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else sfx(c==2?(G.kz=='o'?'chop':'dirt'):'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
   }
 function explode(b){
-  G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);if(b.slug>0)slugHop(b);}
+  G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;BLSQ=b.sq?1:0;try{detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);}finally{BLSQ=0;}if(b.slug>0)slugHop(b);}
 function nearLair(x,y){return G.lairs.some(l=>Math.abs(x-l.x)<=3&&Math.abs(y-l.y)<=3);}
 function holeAt(x,y){for(const h of G.holes||[]){if(!h||!h.a||!h.b)continue;if(h.a.x==x&&h.a.y==y)return{o:h.b};if(h.b.x==x&&h.b.y==y)return{o:h.a};}return null;}
 function startBurrow(p){if(p.hearts.length){note(p.x,p.y,"Can't burrow with a heart",'#ff6b6b');return false;}
@@ -1862,7 +1866,7 @@ function fqStep(dt){const q=G.fq;if(!q||!q.length)return;const keep=[];for(const
 function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p.w],inv=p.ammo;if(!(inv[w.k]>0)||(p.cdw&&p.cdw[w.k]>0)||(CH[w.k]&&(p.chg&&p.chg[w.k]!==undefined?p.chg[w.k]:CH[w.k])<=0))return;let ok=false;
   if(w.k=='cave_in'){ok=caveIn(p);}
   else if(w.k=='word_of_power'){for(const[ox,oy]of[[0,0],[2,0],[-2,0],[0,2],[0,-2]]){const x=p.x+ox,y=p.y+oy;if(G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!bombAt(x,y)){G.bombs.push({x,y,ox:(Math.random()-.5)*.6,oy:(Math.random()-.5)*.6,t:1.8+Math.random()*.8,r:p.r,free:1,o:p});ok=true;}}}
-  else if(w.k=='boulder'){const a=p.x+p.fx,b=p.y+p.fy;if(G.grid[b][a]===0&&!bombAt(a,b)&&!(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy))&&!G.prj.some(r=>r.x==a&&r.y==b)){G.prj.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,life:20});sfx('stone',p.x,p.y,true);ok=true;}}
+  else if(w.k=='boulder'){const a=p.x+p.fx,b=p.y+p.fy;if(G.grid[b][a]===0&&!bombAt(a,b)&&!(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy))&&!G.prj.some(r=>r.x==a&&r.y==b)){G.prj.push({x:p.x,y:p.y,dx:p.fx,dy:p.fy,o:p,cd:0,life:20,pt:performance.now()+Math.random()});sfx('stone',p.x,p.y,true);ok=true;}}
   else if(w.k=='frenzy'){const a=p.x+p.fx,b=p.y+p.fy;if(!p.dash&&!p.ug&&(p.fx||p.fy)&&G.grid[b][a]!==1&&!(G.grid[b][a]==4&&!ownOK(p,a,b))){p.dash={dx:p.fx,dy:p.fy,n:3,cd:0};sfx('frenzy',p.x,p.y,true);ok=true;}}
   else if(w.k=='burrow'){if(startBurrow(p))ok=true;}
   else if(w.k=='cluster_slug'){if(!bombAt(p.x,p.y)&&!G.water[p.y][p.x]){G.bombs.push({x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2,r:p.r,o:p,free:1,sg:1,slug:4+Math.floor(Math.random()*2)});sfx('slug',p.x,p.y);ok=true;}}
@@ -1925,8 +1929,8 @@ function kickReach(p){if(!p||!(p.fx||p.fy))return null;const L=Math.hypot(p.fx,p
     let ok=true;const n=Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y));for(let i=1;i<n;i++){const tx=Math.round(p.x+(b.x-p.x)*i/n),ty=Math.round(p.y+(b.y-p.y)*i/n);if(!open(tx,ty)||bombAt(tx,ty)){ok=false;break;}}
     if(!ok)continue;const d=Math.abs(al);if(d<bd){bd=d;best=b;}}
   return best;}
-/* press again within 1 s of dropping a bomb: it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
-function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<1000))return null;
+/* press again within 0.33 s of dropping a bomb (was 1 s): it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
+function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<330))return null;
   if(b.x!==p.x||b.y!==p.y){if(G.water[p.y][p.x]||G.grid[p.y][p.x]!==0||G.bombs.some(o=>o!==b&&o.x==p.x&&o.y==p.y))return null;b.x=p.x;b.y=p.y;b.ox=p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0;b.oy=p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0;}
   return b;}
 function kick(p){const b=kickQuick(p)||bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})()||kickReach(p);if(!b||!p.alive||p.ug||G.over)return false;
@@ -1938,7 +1942,7 @@ function lavaDz(){const n=G.lv.length,gl=G.gl;if(G._lz&&G._lzg===gl&&G._lzv===G.
 /* the lava part is a shared cached set: each call layers its own small set on top instead of copying thousands of lava tiles (bots call this ~16 times a second each) */
 function DSet(b){this.s=new Set();this.b=b;}DSet.prototype.add=function(k){this.s.add(k);return this;};DSet.prototype.has=function(k){return this.s.has(k)||(this.b!==null&&this.b.has(k));};
 function danger(extra){const s=new DSet((G.lv&&G.lv.length)||(G.gl&&G.gl.size)?lavaDz():null);
-  for(const b of G.bombs.concat(extra||[]))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o))s.add(x+','+y);
+  for(const b of G.bombs.concat(extra||[]))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o,b.sq))s.add(x+','+y);
   if(G.fq)for(const e of G.fq)s.add(e.x+','+e.y);
   for(const r of G.prj)for(let k=0;k<=4;k++)s.add((r.x+r.dx*k)+','+(r.y+r.dy*k));
   for(const f of G.fl)s.add(f.x+','+f.y);for(const m of G.mines.concat(G.traps))s.add(m.x+','+m.y);
@@ -2128,7 +2132,7 @@ function fogLayer(x0,x1,y0,y1){
   const L=lqPath('fog',hid,x0,x1,y0,y1);
   if(L&&L.path){g.save();g.fillStyle='#000';if(!QL){g.shadowColor='#000';g.shadowBlur=14;}g.fill(L.path);g.restore();}
   if(S.los&&G.losAny){const L2=lqPath('los',(x,y)=>x>=0&&y>=0&&x<W&&y<H&&G.vis[y][x]===2,x0,x1,y0,y1);
-    if(L2&&L2.path){g.save();g.fillStyle='rgba(0,0,0,.62)';if(!QL){g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=10;}g.fill(L2.path);g.restore();}}
+    if(L2&&L2.path){g.save();g.fillStyle='rgba(0,0,0,.4)';/* lighter shade (was .62) */if(!QL){g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=10;}g.fill(L2.path);g.restore();}}
   if(G.soeT){const S2=lqPath('soe',(x,y)=>x>=0&&y>=0&&x<W&&y<H&&G.vis[y][x]&&G.soeT[y][x],x0,x1,y0,y1);
     if(S2&&S2.path){g.save();g.fillStyle='rgba(0,0,0,.45)';g.fill(S2.path);g.restore();}}}
 /* ======== § MAIN UPDATE ======== */
@@ -2159,12 +2163,12 @@ function bombGlide(b){const now=performance.now(),key=b.pt!==undefined?'p'+b.pt:
   const vis=()=>{const k=s.t?Math.min(1,(now-s.t)/s.d):1;return[s.fx+(s.x-s.fx)*k,s.fy+(s.y-s.fy)*k];};
   if(b.x!==s.x||b.y!==s.y){const j=Math.max(Math.abs(b.x-s.x),Math.abs(b.y-s.y));
     if(j>4){s.x=s.fx=b.x;s.y=s.fy=b.y;s.t=0;return null;}
-    const[vx,vy]=vis();const gap=s.t?now-s.lt:60;s.fx=vx;s.fy=vy;s.x=b.x;s.y=b.y;s.d=Math.max(45,Math.min(130,gap));s.lt=now;s.t=now;}
+    const[vx,vy]=vis();const gap=s.lt?now-s.lt:(b.life!==undefined?150:60);/* first step: a boulder steps every 0.15 s, a kicked bomb every 0.06 s */s.fx=vx;s.fy=vy;s.x=b.x;s.y=b.y;s.d=Math.max(45,Math.min(170,gap));s.lt=now;s.t=now;}
   if(!s.t)return null;const[vx,vy]=vis();if(vx===b.x&&vy===b.y){s.t=0;return null;}return[vx-b.x,vy-b.y];}
 function update(dt){
   if(!G)return;
   for(const b of G.bombs)if(b.hp>0)b.hp=Math.max(0,b.hp-dt/.4);
-  for(const b of G.bombs){if(!b.sl)continue;b.sl.cd-=dt;if(b.sl.cd>0)continue;b.sl.cd=.06;
+  for(const b of G.bombs){if(!b.sl)continue;if(b.sl.dx&&b.sl.dy)b.sq=1;/* kicked on a diagonal: it will blow up as a square */b.sl.cd-=dt;if(b.sl.cd>0)continue;b.sl.cd=.06;
     const nx=b.x+b.sl.dx,ny=b.y+b.sl.dy;
     if(G.grid[ny][nx]===0&&!G.water[ny][nx]&&bombStrike(b,nx,ny)){b.sl=null;continue;}
     if(G.grid[ny][nx]===0&&G.water[ny][nx]){G.bombs=G.bombs.filter(q=>q!==b);if(!b.free&&b.o)b.o.bombs--;try{note(nx,ny,'Splash!','#7fc8ff');sfx('stone',nx,ny,false);}catch(e){}continue;}
@@ -2429,7 +2433,7 @@ function draw(){
     g.strokeStyle='#b08a4a';g.lineWidth=2.5;g.beginPath();g.moveTo(fx0,fy0+2);g.quadraticCurveTo(fx0+2,fy0-5,sx,sy);g.stroke();
     const gl=g.createRadialGradient(sx,sy,0,sx,sy,10+fk*5);gl.addColorStop(0,'rgba(255,240,170,.95)');gl.addColorStop(.4,'rgba(255,150,30,.6)');gl.addColorStop(1,'rgba(255,100,0,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,10+fk*5,0,7);g.fill();ell(sx,sy,2.2+fk,2.2+fk,'#fff6cf');g.restore();}
   for(const d of G.drops){if(!vs(d.x,d.y))continue;const k=Math.min(1,d.t/.9);ell(d.x*T+20,d.y*T+24,18-8*k,12-5*k,'rgba(0,0,0,.45)');const ry=d.y*T+20-k*90;ell(d.x*T+20,ry,13,13,'#7a756e');ell(d.x*T+16,ry-4,5,4,'#a39d95');}
-  for(const r of G.prj){if(!vs(r.x,r.y))continue;ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();}
+  for(const r of G.prj){if(!vs(r.x,r.y))continue;/* rolls smoothly between tiles (it steps a tile every 0.15 s), turning as it goes */const gl=bombGlide(r);g.save();if(gl)g.translate(gl[0]*T,gl[1]*T);{const cx=r.x*T+20,cy=r.y*T+20,vx=r.x+(gl?gl[0]:0),vy=r.y+(gl?gl[1]:0);g.translate(cx,cy);g.rotate(((r.dx||0)*vx+(r.dy||0)*vy)*1.6);g.translate(-cx,-cy);}ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();g.restore();}
   let BL=null;for(const f of G.fl){if(!vs(f.x,f.y)||f.nv)continue;if(f.c==='rgba(110,210,80,.6)'){drawGas(f,performance.now()/1000);continue;}if(f.c==='#ff6a1f'){drawFire(f);continue;}if(!f.c){(BL=BL||[]).push(f);continue;}g.fillStyle=f.c;g.fillRect(f.x*T+3,f.y*T+3,T-6,T-6);g.fillStyle='#fff3c4';g.fillRect(f.x*T+12,f.y*T+12,T-24,T-24);}
   if(BL){try{drawBlastFx(BL);}catch(e){}}
   for(const b of G.bolts){if(!vs(b.sx,b.sy)&&!vs(b.tx,b.ty))continue;
@@ -2838,12 +2842,12 @@ function grdSpr(m,fl){const GRDS=(m.tn&&costH3D(m))||(m.alpha&&H3D[m.k+'A'])||H3
 function tongue3(m,DD,fx,fy,KH,mh){const k=Math.min(1,m.sw2/.3),len=k*(KH.reach>=2?T*1.6:T*.8),mx=fx*DD*.08,my=12-DD*(mh||.54)+fy*DD*.04,ex=mx+fx*len,ey=my+fy*len;
   g.save();g.globalAlpha=1;g.strokeStyle='#e86a8a';g.lineWidth=Math.max(3,DD/30);g.lineCap='round';g.beginPath();g.moveTo(mx,my);g.lineTo(ex,ey);g.stroke();
   g.fillStyle='#f08aa4';g.beginPath();g.arc(ex,ey,Math.max(3,DD/28),0,7);g.fill();g.restore();}
-var MOLS={S:160,D:86,fb:.94};
+var MOLS={S:160,D:43,fb:.94};/* drawn at half size (was 86) */
 /* popped-up mole: 3D sprite (mound + mole), 12-frame idle loop; bite row right after an attack. Underground movement keeps the old dirt-mound drawing. */
 function molSpr(m,fl){const c=MOLS;if(!c.img){c.img=new Image();c.img.onload=()=>{dcd(c.img,()=>{c.ok=1;});};avifSrc(c.img,'mole/up.webp');}
   if(!c.ok)return false;const S=c.S,D=c.D;if(m.fx<0)g.scale(-1,1);
   const bite=m.at>1&&m.at<=1.4,row=bite?1:0,f=bite?Math.min(11,Math.floor((1.4-m.at)/.4*12)):Math.floor(((performance.now()/1000+(m.t||0))/2.2%1)*12)%12;
-  const x=-D/2,y=12-c.fb*D;ell(0,12,22,7,'rgba(0,0,0,.35)');
+  const x=-D/2,y=12-c.fb*D;ell(0,12,11,4,'rgba(0,0,0,.35)');
   if(fl){if(!NPT)NPT=document.createElement('canvas');if(NPT.width!=S||NPT.height!=S){NPT.width=S;NPT.height=S;}const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(NPT,0,0,S,S,x,y,D,D);}
   else g.drawImage(c.img,f*S,row*S,S,S,x,y,D,D);
   return true;}
@@ -3502,7 +3506,8 @@ function evInit(){G.g0=G.grid.map(r=>r.slice());G.wards=null;G.lava=G.grid.map(r
   if(cnt==1)G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.5)});
   else if(cnt==2){G.evPlan.push({k:pool[0],at:L*(.25+Math.random()*.25)});G.evPlan.push({k:pool[1],at:L*(.5+Math.random()*.25)});}}
 const inLair=(x,y)=>G.lairs.some(l=>Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2);
-function evBanner(t,sub,c){G.evb={t:4.5,ttl:t,sub,c};}
+/* event warnings (CAVE-IN!, THE FOUNDRY WAKES! ...): 2.5 s, was 4.5 s, which stayed up too long */
+function evBanner(t,sub,c){G.evb={t:2.5,ttl:t,sub,c};}
 function evStart(k){
   if(k=='trem'){G.tremN=(G.tremN||0)+1;const low=G.tremN==2;G.trem={t:4,fired:false,after:0,low,pre:tremorPick(low)};}
   else if(k=='kn')spawnBoss();
@@ -4097,19 +4102,22 @@ function pnavRoot(){const h=document.elementFromPoint(innerWidth/2,innerHeight/2
 function pnavSeen(el,b){/* not hidden under another screen: the element (or its child) is what sits on top at its middle */
   const pts=[[(b.left+b.right)/2,(b.top+b.bottom)/2],[b.left+Math.min(6,b.width/3),b.top+Math.min(6,b.height/3)],[b.right-Math.min(6,b.width/3),b.bottom-Math.min(6,b.height/3)]];
   for(const [x,y] of pts){if(x<0||y<0||x>=innerWidth||y>=innerHeight)continue;const h=document.elementFromPoint(x,y);if(h&&(h===el||el.contains(h)||(h.contains(el)&&getComputedStyle(el).pointerEvents==='none')))return true;}return false;}
+/* the part of an element the ring goes round and the stick aims at. A map group such as a secret level (its circle plus the long dashed path that leads to it)
+   uses its biggest circle: the middle of the whole group is empty path, so it failed the "is it on top" check and could not be picked */
+function pnavRect(el){const b=el.getBoundingClientRect();if(el instanceof SVGElement&&el.tagName==='g'){let best=null,ba=0;for(const c of el.querySelectorAll('circle')){const r=c.getBoundingClientRect(),a=r.width*r.height;if(a>ba){ba=a;best=r;}}if(best&&best.width>=8&&ba<b.width*b.height*.6)return best;}return b;}
 function pnavCands(){const root=pnavRoot(),out=[];
   for(const el of document.querySelectorAll('body *')){
     if(el===PNAV.ring)continue;const tg=el.tagName;if(tg==='SCRIPT'||tg==='STYLE'||tg==='OPTION'||tg==='BR')continue;
     let ok=el.matches(PNAV_SEL);
     if(!ok){if(el instanceof SVGElement&&tg!=='g')continue;const cs=getComputedStyle(el);if(cs.cursor!=='pointer')continue;const pe=el.parentElement;if(pe&&getComputedStyle(pe).cursor==='pointer'&&!(pe instanceof SVGElement&&pe.tagName==='svg'))continue;ok=true;}
     if(el.disabled||el.closest('[inert]'))continue;if(el.parentElement&&el.parentElement.closest('button,a[href],select'))continue;
-    const b=el.getBoundingClientRect();if(b.width<4||b.height<4)continue;
+    const b=pnavRect(el);if(b.width<4||b.height<4)continue;
     const cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.pointerEvents==='none'||+cs.opacity<.05)continue;
     const onS=b.right>0&&b.bottom>0&&b.left<innerWidth&&b.top<innerHeight;
     if(onS){if(!pnavSeen(el,b))continue;}else if(!root.contains(el)||root===document.body&&!document.getElementById('menu').contains(el))continue;
     out.push({el,b});}
   return out;}
-function pnavPlace(){const r=pnavRing(),el=PNAV.el;if(!el||!el.isConnected){r.style.display='none';return;}const b=el.getBoundingClientRect();PNAV.x=(b.left+b.right)/2;PNAV.y=(b.top+b.bottom)/2;
+function pnavPlace(){const r=pnavRing(),el=PNAV.el;if(!el||!el.isConnected){r.style.display='none';return;}const b=pnavRect(el);PNAV.x=(b.left+b.right)/2;PNAV.y=(b.top+b.bottom)/2;
   if(b.width<1){r.style.display='none';return;}r.style.display='block';r.style.left=(b.left-4)+'px';r.style.top=(b.top-4)+'px';r.style.width=(b.width+8)+'px';r.style.height=(b.height+8)+'px';}
 function pnavSet(el){PNAV.el=el;if(el)PNAV.on=true;PNAV.key=el?pnavKey(el):'';if(el){try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}pnavPlace();}
 function pnavFind(cs){/* the element we had, or the same one after the screen re-drew, or the nearest one */
@@ -4120,19 +4128,19 @@ function pnavFind(cs){/* the element we had, or the same one after the screen re
     const on=cs.filter(c=>c.b.top>=0&&c.b.bottom<=innerHeight);const L=on.length?on:cs;return L.slice().sort((a,b)=>(a.b.top-b.b.top)||(a.b.left-b.b.left))[0].el;}
   return cs.slice().sort((a,b)=>pnavD(a)-pnavD(b))[0].el;}
 function pnavD(c){return Math.hypot((c.b.left+c.b.right)/2-PNAV.x,(c.b.top+c.b.bottom)/2-PNAV.y);}
-function pnavScrollBox(el){for(let e=el;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2)return e;}return document.scrollingElement||document.documentElement;}
+function pnavScrollBox(el){const top=e=>{if(!(G&&!G.over))return true;const r=e.getBoundingClientRect(),h=document.elementFromPoint(Math.max(0,Math.min(innerWidth-1,(r.left+r.right)/2)),Math.max(0,Math.min(innerHeight-1,(r.top+r.bottom)/2)));return !!h&&e.contains(h);};for(let e=el;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2)return top(e)?e:null;}/* during a level or match (pause menu, popups) only a scroll box inside the open panel may scroll: never the page, which slid the main menu behind the game into view */if(G&&!G.over)return null;return document.scrollingElement||document.documentElement;}
 function pnavMove(d){const cs=pnavCands(),cur=pnavFind(cs);if(!cur){return;}if(cur!==PNAV.el||!PNAV.on){PNAV.on=true;pnavSet(cur);return;}
-  const a=cur.getBoundingClientRect(),ax=(a.left+a.right)/2,ay=(a.top+a.bottom)/2;let best=null,bs=1e9;
+  const a=pnavRect(cur),ax=(a.left+a.right)/2,ay=(a.top+a.bottom)/2;let best=null,bs=1e9;
   for(const c of cs){if(c.el===cur||c.el.contains(cur)||cur.contains(c.el))continue;const b=c.b,bx=(b.left+b.right)/2,by=(b.top+b.bottom)/2;
     const h=d==='l'||d==='r',sg=d==='r'||d==='d'?1:-1,along=(h?bx-ax:by-ay)*sg;if(along<=2)continue;
     const gap=h?(sg>0?b.left-a.right:a.left-b.right):(sg>0?b.top-a.bottom:a.top-b.bottom);if(gap<-Math.min(h?a.width:a.height,h?b.width:b.height)*.5)continue;
     const ov=h?Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top):Math.min(a.right,b.right)-Math.max(a.left,b.left),perp=ov>0?0:Math.abs(h?by-ay:bx-ax);
     const s=Math.max(gap,0)+along*.25+perp*2.2;if(s<bs){bs=s;best=c.el;}}
   if(best){pnavSet(best);padRumble(0,.15,25);}
-  else if(d==='u'||d==='d'){const box=pnavScrollBox(cur);box.scrollBy({top:(d==='d'?1:-1)*innerHeight*.45,behavior:'smooth'});}}
-function pnavDown(el){const b=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:1,pointerId:9,pointerType:'mouse',isPrimary:true};
+  else if(d==='u'||d==='d'){const box=pnavScrollBox(cur);if(box)box.scrollBy({top:(d==='d'?1:-1)*innerHeight*.45,behavior:'smooth'});}}
+function pnavDown(el){const b=pnavRect(el),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:1,pointerId:9,pointerType:'mouse',isPrimary:true};
   try{el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new MouseEvent('mousedown',o));}catch(e){}}
-function pnavUp(el,click){const b=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:0,pointerId:9,pointerType:'mouse',isPrimary:true};
+function pnavUp(el,click){const b=pnavRect(el),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:0,pointerId:9,pointerType:'mouse',isPrimary:true};
   try{el.dispatchEvent(new PointerEvent('pointerup',o));el.dispatchEvent(new MouseEvent('mouseup',o));if(click&&el.isConnected){if(typeof el.click==='function')el.click();else el.dispatchEvent(new MouseEvent('click',o));}}catch(e){}}
 function pnavStep(el,n){/* LB/RB: change a drop-down or slider */
   if(el.tagName==='SELECT'){const k=el.options.length;if(!k)return;let i=el.selectedIndex;for(let t=0;t<k;t++){i=(i+n+k)%k;if(!el.options[i].disabled)break;}el.selectedIndex=i;}
@@ -4164,7 +4172,7 @@ function padNav(g,bt,edge,playing){
   if(!bt[0]&&PNAV.aEl){const el=PNAV.aEl;PNAV.aEl=null;pnavUp(el,true);}
   if(edge(1)){pnavBack();}
   if((edge(4)||edge(5))&&PNAV.on&&PNAV.el)pnavStep(PNAV.el,edge(5)?1:-1);
-  const ry=ax[3]||0,rx=ax[2]||0;if(Math.abs(ry)>.25||Math.abs(rx)>.25){const box=pnavScrollBox(PNAV.el||pnavRoot());box.scrollBy(Math.abs(rx)>.25?rx*22:0,Math.abs(ry)>.25?ry*22:0);}
+  const ry=ax[3]||0,rx=ax[2]||0;if(Math.abs(ry)>.25||Math.abs(rx)>.25){const box=pnavScrollBox(PNAV.el||pnavRoot());if(box)box.scrollBy(Math.abs(rx)>.25?rx*22:0,Math.abs(ry)>.25?ry*22:0);}
   if(PNAV.on)pnavPlace();}
 addEventListener('mousemove',e=>{if(PNAV.on&&PNAV.mx&&Math.abs(e.screenX-PNAV.mx)+Math.abs(e.screenY-PNAV.my)>6)pnavOff();PNAV.mx=e.screenX;PNAV.my=e.screenY;},true);
 addEventListener('pointerdown',e=>{if(e.isTrusted&&PNAV.on)pnavOff();},true);
@@ -4696,7 +4704,7 @@ function cSay(who,txt){if(who=='tip'){setTimedHold('',txt[0],txt[1]);return;}
 {const _ch=clrHold;clrHold=function(){if(G)G.bub=null;return _ch.apply(this,arguments);};}
 function bubWrap(c,txt,maxW){const words=txt.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}
 /* live bubbles: short see-through lines that pop up without pausing the game (the caged imp cheering), gone after b.dur seconds */
-function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[G&&G.cp&&G.cp.swoop?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:dur||1.8,live:1});}
+function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[G&&G.cp&&G.cp.swoop?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:(dur||1.8)+2,live:1});}/* every live speech bubble stays 2 s longer than its line asks for: they went by too quickly to read */
 function bubDraw(){if(!G)return;const now=performance.now();
   if(G.lbub){G.lbub=G.lbub.filter(b=>(now-b.t0)/1000<b.dur);for(const b of G.lbub){const age=(now-b.t0)/1000;bubPaint(b,Math.min(.72,age/.15*.72,(b.dur-age)/.3*.72));}}
   if(G.bub)bubPaint(G.bub,1);}
@@ -6301,7 +6309,7 @@ function trnRootBurst(rp,age){const[rx,ry]=rp,X=rx*T+20,Y=ry*T+20,rnd=trnRnd(rx+
     if(ht>2)trnRoot(bx,by,bx+lean*.2+curl,by-ht*.6,bx+lean,by-ht,12,2,rnd);}
   g.restore();}
 function kDanger(){if(G.kdgT===G.time&&G.kdg)return G.kdg;G.kdgT=G.time;const s=new Set();
-  for(const b of G.bombs){if(b.kcx!==b.x||b.kcy!==b.y){b.kcx=b.x;b.kcy=b.y;b.kc=blast(b.x,b.y,b.r||2,3,b.o).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
+  for(const b of G.bombs){if(b.kcx!==b.x||b.kcy!==b.y||b.kcs!==b.sq){b.kcx=b.x;b.kcy=b.y;b.kcs=b.sq;b.kc=blast(b.x,b.y,b.r||2,3,b.o,b.sq).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
     if(b.o===G.knpc||b.kt0-b.t>.35)for(const k of b.kc)s.add(k);}/* a short reaction time for the player's bombs */
   G.kdg=s;return s;}
 function kSafeStep(m,D){const sw=KHUM[m.k]&&KHUM[m.k].swim,q=[[m.x,m.y,null]],seen=new Set([m.x+','+m.y]);
@@ -7371,7 +7379,7 @@ function drawZ53(){const Z=G.z53;if(!Z)return;const t=performance.now()/1000,S=Z
 function sNpcSet(list){G.snpc=list.map((q,i)=>Object.assign({i,t:0,li:0,near:0},q));for(const q of G.snpc)CSPK['sn'+q.i]=[q.nm.toUpperCase(),q.col||'#c084fc'];}
 {const _sa=cSpeakerAt;cSpeakerAt=function(who){if(typeof who=='string'&&/^sn\d+$/.test(who)&&G&&G.snpc){const q=G.snpc[+who.slice(2)];if(q)return{x:q.x,y:q.y};}return _sa.apply(this,arguments);};}
 function sNpcTick(p,c){const dt=1/60;for(const q of G.snpc||[]){const d=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));
-  if(d<=1){if(!q.near){q.near=1;q.li=0;q.t=0;q.seen=1;}q.t-=dt;if(q.t<=0&&q.li<q.lines.length){const last=q.li==q.lines.length-1;cLive('sn'+q.i,q.lines[q.li],q.stayLast&&last?1e6:3.3);if(q.stayLast&&last)q.stuck=1;q.li++;q.t=3.5;if(q.li==q.lines.length&&q.on){const f=q.on;q.on=null;f(q,c);}}}
+  if(d<=1){if(!q.near){q.near=1;q.li=0;q.t=0;q.seen=1;}q.t-=dt;if(q.t<=0&&q.li<q.lines.length){const last=q.li==q.lines.length-1;cLive('sn'+q.i,q.lines[q.li],q.stayLast&&last?1e6:3.3);if(q.stayLast&&last)q.stuck=1;q.li++;q.t=5.5;if(q.li==q.lines.length&&q.on){const f=q.on;q.on=null;f(q,c);}}}
   else if(d>=3){q.near=0;if(q.stuck){q.stuck=0;G.lbub=(G.lbub||[]).filter(b=>b.who!=='sn'+q.i);}}}}
 /* a clue line (stayLast) keeps its bubble up while you stay near; it goes when you walk away */
 function sNpcSay(q,lines){q.lines=lines;q.li=0;q.t=0;q.near=0;q.seen=0;}
