@@ -2264,7 +2264,7 @@ function update(dt){
     /* Dragon Breath burn: 1 damage a second while it lasts */
     if(p.burnT>0&&!p.ug){p.burnT-=dt;p.burnAc=(p.burnAc||0)+dt;if(p.burnAc>=1){p.burnAc-=1;p.hp-=1;note(p.x,p.y,'-1 Burn','#ff8a3a');if(p.hp<=0){p.burnT=0;kill(p,p.burnO);continue;}}}
     let f=null;for(const q of G.fl)if(q.x==p.x&&q.y==p.y&&(!f||(q.d||40)>(f.d||40)))f=q;
-    if(f&&f.nv&&lbTry(p))f=null;if(f&&f.o&&f.o!==p&&!G.tdm&&f.o.team!==undefined&&f.o.team===p.team)f=null;/* 2v2: your team's fire does not hurt you */
+    if(f&&f.lv&&lbTry(p))f=null;/* Lava Boots only stop lava (lava pools are marked lv); lightning, slams, gas and the like still hurt */if(f&&f.o&&f.o!==p&&!G.tdm&&f.o.team!==undefined&&f.o.team===p.team)f=null;/* 2v2: your team's fire does not hurt you */
     if(f&&p.inv<=0&&!p.ug&&(!G.water[p.y][p.x]||f.c==='rgba(110,210,80,.6)')){
       if(p.mir>0&&f.nv&&f.o&&f.o!==p&&f.o.alive&&G.ps.includes(f.o)){p.mir=0;p.inv=.8;note(p.x,p.y,'Reflected!','#cfe8ff');sfx('mirror',p.x,p.y,true);nwHurt(f.o,f.d||40,p);}
       else if(p.sh>0){p.sh--;p.inv=1;}
@@ -2359,7 +2359,11 @@ var FACEH=Math.round(15*WALLK);const FACES={};function faceSprite(k,l,r,v,ts){v=
   if(k!='l'||LT){/* realistic face: the same dirt/rock texture, darker toward the bottom, with a lit top rim */
     {const TX=k=='l'?LT:k=='d'?DIRTTEX:k=='h'?KT.hedge:k=='c'?KT.crate:STONETEX,th=(TX&&TX.height)||8*T;q.drawImage(TX,((v*3)%8)*T,Math.max(0,Math.min(th-(FACEH+8),(((v*5)+(k=='d'?1:4))%8)*T)),T,FACEH+8,0,0,T,FACEH+8);}
     const sh=q.createLinearGradient(0,0,0,FACEH+8);sh.addColorStop(0,'rgba(0,0,0,.22)');sh.addColorStop(.35,'rgba(0,0,0,.45)');sh.addColorStop(1,'rgba(0,0,0,.78)');q.fillStyle=sh;q.fillRect(0,0,T,FACEH+8);
-    q.fillStyle='rgba(255,235,205,.10)';q.fillRect(0,0,T,2);}
+    q.fillStyle='rgba(255,235,205,.10)';q.fillRect(0,0,T,2);
+    if(k=='d'||k=='s'||k=='zm'||k=='zd'){/* vertical ridges down the face: a lit edge, a shadowed groove, slightly crooked */let sd=v*577+k.charCodeAt(0)*31+11;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+      for(let xx=3+rn()*4;xx<T-2;xx+=6+rn()*5){const w0=(rn()-.5)*3,w1=(rn()-.5)*4;q.lineCap='round';
+        q.strokeStyle='rgba(0,0,0,.34)';q.lineWidth=2.2;q.beginPath();q.moveTo(xx+1.6,2);q.quadraticCurveTo(xx+1.6+w0,FACEH*.5,xx+1.6+w1,FACEH+2);q.stroke();
+        q.strokeStyle='rgba(255,238,215,.16)';q.lineWidth=1.2;q.beginPath();q.moveTo(xx,2);q.quadraticCurveTo(xx+w0,FACEH*.5,xx+w1,FACEH+2);q.stroke();}}}
   q.lineJoin='round';for(const c of CR){q.strokeStyle='rgba(0,0,0,.2)';q.lineWidth=1.2;q.beginPath();q.moveTo(c[0],c[1]);q.lineTo(c[2],c[3]);q.lineTo(c[4],c[5]);q.stroke();q.strokeStyle='rgba(255,255,255,.14)';q.lineWidth=1;q.beginPath();q.moveTo(c[0]+1.2,c[1]);q.lineTo(c[2]+1.2,c[3]);q.lineTo(c[4]+1.2,c[5]);q.stroke();}
   q.restore();
   q.save();q.globalCompositeOperation='destination-over';q.fillStyle='rgba(0,0,0,.16)';q.beginPath();q.moveTo(JP[0][0],2);for(const[xx,yy]of JP)q.lineTo(xx,Math.min(FACEH+8,yy+2.5));q.lineTo(0,2);q.closePath();q.fill();q.restore();
@@ -2404,6 +2408,11 @@ var WOVS=new Map();function wovSeen(p){const k=p.i,now=performance.now(),e=WOVS.
   const c=[],R=Math.ceil(WOV_R),gr=G.grid;for(let y=Math.max(1,p.y-R);y<=Math.min(H-2,p.y+R);y++)for(let x=Math.max(1,p.x-R);x<=Math.min(W-2,p.x+R);x++){const v=gr[y][x];if(v!==0&&v!==5)continue;
     if((x-p.x)**2+(y-p.y)**2>WOV_R*WOV_R)continue;c.push([x,y]);}
   WOVS.set(k,{x:p.x,y:p.y,g:G,t:now,c});return c;}
+/* floor tiles with an enemy or a treasure on them keep the wall overhang solid: the see-through is only for your own imp */
+function wovCover(V){const S=new Set(),add=(x,y)=>{if(x===undefined||y===undefined)return;for(const yy of[Math.floor(y),Math.ceil(y)])for(const xx of[Math.floor(x),Math.ceil(x)])S.add(yy*W+xx);},
+  at=o=>add(o.rx!==undefined?o.rx:o.x,o.ry!==undefined?o.ry:o.y);
+  for(const p of G.ps||[])if(p.alive&&!V.includes(p))at(p);for(const m of G.mons||[])if(m.alive!==false)at(m);for(const m of G.mimics||[])if(m.alive)at(m);
+  if(G.boss&&G.boss.alive)at(G.boss);for(const b of G.bosses||[])if(b.alive!==false)at(b);for(const t of G.tr||[])at(t);for(const u of G.pu||[])at(u);return S;}
 var WOV={c:null,q:null},WOV_R=10,WOV_IN=2.5,WOV_MAX=.8;/* see-through is WOV_MAX (80%) at your imp, falling evenly to 0% at WOV_R tiles *//* tiles: walls leaning over the floor are fully clear within WOV_IN tiles of your imp (your tile and the next 2), then fade back to solid by WOV_R */
 function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=faceViewers();
   if(!V.length){for(const[e,x,y]of L)g.drawImage(e.o.c,x,y);return;}
@@ -2414,12 +2423,20 @@ function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=
   if(WOV.c.width<cw||WOV.c.height<ch){WOV.c.width=Math.max(cw,WOV.c.width);WOV.c.height=Math.max(ch,WOV.c.height);}
   const q=WOV.q;q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,cw,ch);q.setTransform(k,0,0,k,-x0*k,-y0*k);
   for(const[e,x,y]of L)q.drawImage(e.o.c,x,y);
-  q.globalCompositeOperation='destination-out';
-    /* each wall's overhang fades from its top edge (fully clear) down to its foot (80% clear, never fully): one gradient for the overhang height, moved to each tile */
-  const gw=(c)=>c>=2&&c!=5,OG=q.createLinearGradient(0,0,0,FACEH);OG.addColorStop(0,'rgba(0,0,0,1)');OG.addColorStop(1,'rgba(0,0,0,.8)');q.fillStyle=OG;
-  for(const p of V){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y;for(const[x,y]of wovSeen(p)){const d=Math.hypot(x-px,y-py);if(d>=WOV_R)continue;
-    q.globalAlpha=WOV_MAX*(1-d/WOV_R);const yb=(!gw(G.grid[y+1]&&G.grid[y+1][x])&&FACEH>T&&G.grid[y+2]&&gw(G.grid[y+2][x]))?y+2:y+1,oy=yb*T-FACEH;
-    q.translate(x*T,oy);q.fillRect(0,y*T-oy,T,T);q.translate(-x*T,-oy);}}q.globalAlpha=1;
+  /* the see-through amount is built in a mask, then cut out of the overhangs in one go: per tile, the overhang's top-to-foot shape (100% at its top edge, 80% at
+     its foot) at full strength, so neighbouring tiles match exactly; then one smooth round falloff around your imp (WOV_MAX there, 0 at WOV_R tiles) over all of it.
+     (A separate strength per tile left a visible grid.) */
+  if(!WOV.m){WOV.m=document.createElement('canvas');WOV.mq=WOV.m.getContext('2d');}
+  if(WOV.m.width<cw||WOV.m.height<ch){WOV.m.width=Math.max(cw,WOV.m.width);WOV.m.height=Math.max(ch,WOV.m.height);}
+  const m=WOV.mq,gw=(c)=>c>=2&&c!=5,CV=wovCover(V);
+  for(const p of V){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y;
+    m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.clearRect(0,0,cw,ch);m.setTransform(k,0,0,k,-x0*k,-y0*k);
+    const OG=m.createLinearGradient(0,0,0,FACEH);OG.addColorStop(0,'rgba(0,0,0,1)');OG.addColorStop(1,'rgba(0,0,0,.8)');m.fillStyle=OG;
+    for(const[x,y]of wovSeen(p)){if(CV.has(y*W+x))continue;const yb=(!gw(G.grid[y+1]&&G.grid[y+1][x])&&FACEH>T&&G.grid[y+2]&&gw(G.grid[y+2][x]))?y+2:y+1,oy=yb*T-FACEH;
+      m.translate(x*T,oy);m.fillRect(0,y*T-oy,T,T);m.translate(-x*T,-oy);}
+    const cx=px*T+20,cy=py*T+20,R=WOV_R*T,rg=m.createRadialGradient(cx,cy,0,cx,cy,R);rg.addColorStop(0,'rgba(0,0,0,'+WOV_MAX+')');rg.addColorStop(1,'rgba(0,0,0,0)');
+    m.globalCompositeOperation='destination-in';m.fillStyle=rg;m.fillRect(x0-1,y0-1,x1-x0+2,y1-y0+2);/* covers the whole layer: outside the circle the mask is cleared */
+    q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='destination-out';q.drawImage(WOV.m,0,0,cw,ch,0,0,cw,ch);}
   q.globalCompositeOperation='source-over';q.setTransform(1,0,0,1,0,0);
   g.drawImage(WOV.c,0,0,cw,ch,x0,y0,x1-x0,y1-y0);}
 /* who the walls go see-through for: your imp (online: yours; on one screen: every human imp) */
@@ -2427,6 +2444,12 @@ function faceViewers(){const out=[];if(!G||!G.ps)return out;if(ONM.guest){const 
 /* south wall faces within 4 tiles of your imp are see-through (fading back to solid by 5.5 tiles), so the taller walls never hide where you walk */
 function faceAlpha(VW_,x,y){let a=1;for(const p of VW_){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y,d=Math.hypot(x+.5-px,y+1.3-py);if(d<5.5){const k=d<=4?.35:.35+.65*(d-4)/1.5;if(k<a)a=k;}}return a;}
 /* a stone rim along the top edge of the unbreakable map edge, so the bottom of the map reads as a wall */
+/* the exposed east/west sides of a raised wall get a shaded, ridged edge so the block does not look flat */
+function sideRidge(x,y,cell){const up=n=>n===1||(n>=2&&n!=5);const y0=y*T-FACEH,h=T+FACEH;
+  for(const s of[-1,1]){if(up(cell(x+s,y)))continue;const ex=s<0?x*T:x*T+T,gr=g.createLinearGradient(ex,0,ex-s*7,0);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(s<0?ex:ex-7,y0,7,h);
+    let sd=(x*73+y*151+(s<0?7:3))|0;const rn=()=>{sd=(sd*16807+11)%2147483647;return sd/2147483647;};g.lineJoin='round';const pts=[];for(let yy=y0+2;yy<=y0+h;yy+=4+rn()*4)pts.push([ex-s*(1.5+rn()*3.5),yy]);
+    g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.6;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a+s*.8,b):g.moveTo(a+s*.8,b));g.stroke();
+    g.strokeStyle='rgba(255,238,215,.18)';g.lineWidth=1;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a-s*.9,b):g.moveTo(a-s*.9,b));g.stroke();}}
 function mapRim(x,y,up){const ry=y*T-up;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x*T,ry+3,T,2);g.fillStyle='#8d93a1';g.fillRect(x*T,ry,T,3);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x*T,ry,T,1);}
 function drawFaces(x0,x1,y0,y1){
   const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]),VWR=(typeof g0!='undefined'&&g!==g0)?[]:faceViewers();
@@ -2434,7 +2457,7 @@ function drawFaces(x0,x1,y0,y1){
     const nF=cell(x,y-1)===0,wF=cell(x-1,y)===0,eF=cell(x+1,y)===0,sF=cell(x,y+1)===0||(!bd&&cell(x,y+1)===1)/* a wall standing on the map edge shows its face too */;
     /* the wall stands on its own tile: its top is drawn FACEH higher (over the tile north of it) and its face fills the rest, down to where the floor starts */
     if(bd&&cell(x,y-1)>=2&&cell(x,y-1)!=5){mapRim(x,y,0);continue;}/* the map edge does not rise in front of a wall (it would hide that wall's face): just the rim where they meet */
-    g.save();g.translate(0,-FACEH);try{if(bd&&!G.kz){/* the map edge rises like a dark stone wall */g.drawImage(STONETEX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);g.fillStyle='rgba(5,5,8,.62)';g.fillRect(x*T,y*T,T,T);}else tileBase(g,x,y,cell);}catch(e){}g.restore();if(bd&&y>0&&cell(x,y-1)!==1)mapRim(x,y,FACEH);
+    g.save();g.translate(0,-FACEH);try{if(bd&&!G.kz){/* the map edge rises like a dark stone wall */g.drawImage(STONETEX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);g.fillStyle='rgba(5,5,8,.62)';g.fillRect(x*T,y*T,T,T);}else tileBase(g,x,y,cell);}catch(e){}g.restore();if(bd&&y>0&&cell(x,y-1)!==1)mapRim(x,y,FACEH);if(!bd&&c!=4&&!G.kz)sideRidge(x,y,cell);
     if(sF){const l=!(cell(x-1,y)>=1&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=1&&cell(x+1,y+1)===0);g.drawImage(faceSprite(bd?'s':c==2?(G.kz?(G.kz=='o'?(G.kzt?'z'+G.kzt.charAt(0):'h'):'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:''),0,0,T,FACEH,x*T,y*T+T-FACEH,T,FACEH);}
     if(c==4){const m=cmask(cell,x,y),R=RTR,X=x*T,Y=y*T-FACEH,ex=(a,b)=>cell(a,b)!==4;g.strokeStyle=COL[G.own[y][x]]||'#4aa3d8';g.lineWidth=3;g.lineCap='round';g.beginPath();
       if(ex(x,y-1)){g.moveTo(X+(m&1?R:0),Y+1.5);g.lineTo(X+T-(m&2?R:0),Y+1.5);}
@@ -2477,11 +2500,13 @@ function drawTerrain(x0,x1,y0,y1){
   const cellF=(a,b)=>G.fogOn&&!G.vis[b][a]?G.mc[b][a]:G.grid[b][a],cw=TCH_*T;
   for(let cy=Math.floor(y0/TCH_);cy<=Math.floor((y1-1)/TCH_);cy++)for(let cx=Math.floor(x0/TCH_);cx<=Math.floor((x1-1)/TCH_);cx++){
     if(cx*TCH_>=W||cy*TCH_>=H)continue;const k=cy*1000+cx;let e=TCACHE.m[k];
-    if(!e){const c=document.createElement('canvas');c.width=c.height=cw;e=TCACHE.m[k]={c,q:c.getContext('2d'),sig:null};}
+    if(!e){const c=document.createElement('canvas');c.width=c.height=cw+2*TPAD;e=TCACHE.m[k]={c,q:c.getContext('2d'),sig:null};}
     const sg=chunkSig(cx,cy);
-    if(e.sig!==sg){e.sig=sg;const q=e.q;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,cw,cw);q.translate(-cx*cw,-cy*cw);
-      for(let y=cy*TCH_;y<Math.min(H,cy*TCH_+TCH_);y++)for(let x=cx*TCH_;x<Math.min(W,cx*TCH_+TCH_);x++){TBF=1;try{tileBase(q,x,y,cellF);}finally{TBF=0;}}}
-    g.drawImage(e.c,cx*cw,cy*cw);}}
+    if(e.sig!==sg){e.sig=sg;const q=e.q;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,cw+2*TPAD,cw+2*TPAD);q.translate(-cx*cw+TPAD,-cy*cw+TPAD);
+      for(let y=Math.max(0,cy*TCH_-1);y<Math.min(H,cy*TCH_+TCH_+1);y++)for(let x=Math.max(0,cx*TCH_-1);x<Math.min(W,cx*TCH_+TCH_+1);x++){TBF=1;try{tileBase(q,x,y,cellF);}finally{TBF=0;}}}
+    g.drawImage(e.c,cx*cw-TPAD,cy*cw-TPAD);}}
+/* each floor chunk also holds a TPAD-pixel strip of its neighbours' floor and is drawn overlapping them by that much: scaled for zoom, chunk edges used to blend with empty space and showed as faint grid lines every 8 tiles */
+var TPAD=3;
 var TYS=.94,CAMA=70;
 function draw(){
   if(!GMAIN)GMAIN=g;
@@ -3691,7 +3716,7 @@ function gasUpdate(dt){
 let LC=null,LCx=null;
 function torchInit(){G.torches=[];G.tscan=0;G.tsnap=G.grid.map(r=>r.map(c=>c>=2?1:0));
   const c=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(G.grid[y][x]===0&&!G.lairs.some(l=>Math.abs(x-l.x)<=4&&Math.abs(y-l.y)<=4))
-    for(const[dx,dy]of DIRS){const t=G.grid[y+dy][x+dx];if(t===2||t===3)c.push([x+dx,y+dy,x,y]);}
+    for(const[dx,dy]of DIRS){if(dy===1)continue;/* the wall's back (north) side is hidden under its top */const t=G.grid[y+dy][x+dx];if(t===2||t===3)c.push([x+dx,y+dy,x,y]);}
   for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];}
   const n=Math.ceil(c.length*.02);for(const q of c){if(G.torches.length>=n)break;torchAdd(q[0],q[1],q[2],q[3],5,true);}}
 function torchAdd(wx,wy,ox,oy,gap,quiet){if(G.torches.some(t=>Math.max(Math.abs(t.wx-wx),Math.abs(t.wy-wy))<gap))return false;G.torches.push({wx,wy,ox,oy,ph:Math.random()*6.28,born:quiet?-9:performance.now()/1000});return true;}
@@ -3699,10 +3724,10 @@ function torchUpdate(dt){if(!G||G.over)return;if(G.kz){G.torches=G.torches||[];r
   G.tscan-=dt;if(G.tscan>0)return;G.tscan=.25;
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const now=G.grid[y][x]>=2?1:0,was=G.tsnap[y][x];
     if(was&&!now&&G.grid[y][x]===0&&Math.random()<.07&&!G.lairs.some(l=>Math.abs(x-l.x)<=3&&Math.abs(y-l.y)<=3)){
-      const o=DIRS.filter(([dx,dy])=>{const t=G.grid[y+dy][x+dx];return t===2||t===3;});
+      const o=DIRS.filter(([dx,dy])=>{if(dy===1)return false;const t=G.grid[y+dy][x+dx];return t===2||t===3;});
       if(o.length){const[dx,dy]=o[Math.floor(Math.random()*o.length)];torchAdd(x+dx,y+dy,x,y,3,false);}}
     G.tsnap[y][x]=now;}
-  G.torches=G.torches.filter(t=>(G.grid[t.wy][t.wx]===2||G.grid[t.wy][t.wx]===3)&&G.grid[t.oy][t.ox]===0);}
+  G.torches=G.torches.filter(t=>(G.grid[t.wy][t.wx]===2||G.grid[t.wy][t.wx]===3)&&G.grid[t.oy][t.ox]===0&&t.oy>=t.wy);}
 /* baked 3D props (Meshy models rendered at the game camera, props/) and a looping 16-frame flame sheet */
 var PRI={};function prI(n){let i=PRI[n];if(!i){i=PRI[n]=new Image();i.src='props/'+n+'.webp';}return i.complete&&i.naturalWidth?i:null;}
 function flameAt(x,y,w,h,tm,ph){const im=prI('flame');if(!im)return;g.drawImage(im,(((tm*15+ph*7)|0)%16)*48,0,48,64,x-w/2,y-h,w,h);}
@@ -3717,7 +3742,7 @@ function drawWay3(x,y,col,t){const B=prI('waypoint'),C=B&&wayCrystal(col);if(!C)
 function drawTorches(x0,x1,y0,y1){if(!G.torches)return;const tm=performance.now()/1000;
   const TF=prI('torch'),TR=prI('torchr'),TL=prI('torchl'),FL=prI('flame');
   for(const t of G.torches){if(t.wx<x0-1||t.wx>x1||t.wy<y0-1||t.wy>y1||!vs(t.ox,t.oy))continue;
-    const dx=t.ox-t.wx,dy=t.oy-t.wy,cx=t.wx*T+20+dx*14,cy=t.wy*T+20+dy*14,fl=.5+.5*Math.sin(tm*9+t.ph)*Math.sin(tm*5.3+t.ph*2),a=Math.min(1,(tm-t.born)*1.5);
+    const dx=t.ox-t.wx,dy=t.oy-t.wy,cx=t.wx*T+20+dx*14,cy=t.wy*T+20+dy*14-(dy>0?FACEH*.45:dx?FACEH:0)/* mounted up on the wall's face, or on the side of the raised block, not on the floor */,fl=.5+.5*Math.sin(tm*9+t.ph)*Math.sin(tm*5.3+t.ph*2),a=Math.min(1,(tm-t.born)*1.5);
     if(TF&&TR&&TL&&FL){const im=dx>0?TR:dx<0?TL:TF,hx=dx>0?.81:dx<0?.186:.585,s=.28,w=im.width*s,h=im.height*s,X=cx+dx*3-hx*w,Y=cy-8;
       g.save();g.globalAlpha=a;g.drawImage(im,X,Y,w,h);flameAt(cx+dx*3,Y+4,15,20+2*fl,tm,t.ph);g.restore();continue;}
     g.save();g.globalAlpha=a;g.translate(cx,cy);g.scale(1.7,1.7);sprC(t,'t',()=>{const cx=0,cy=0;
@@ -9179,7 +9204,7 @@ function nwSpike(p){nwInit();if(G.water[p.y][p.x]||G.spk.some(s=>s.x==p.x&&s.y==
 var NEWW={call_to_arms:nwArms,armageddon:nwArmag,drain_life:nwDrain,meteor:nwMeteor,sight_of_evil:nwSight,spike_trap:nwSpike};
 function lavaPool(x0,y0,o){nwInit();G.lpool=G.lpool||[];
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=x0+dx,y=y0+dy;if(!nwOpen(x,y)||G.lairs.some(l=>Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2)||G.lpool.some(q=>q.x==x&&q.y==y))continue;
-    G.lpool.push({x,y,t:7,t0:7,s:Math.random()*9});G.fl.push({x,y,t:7,o,d:20,nv:1});}
+    G.lpool.push({x,y,t:7,t0:7,s:Math.random()*9});G.fl.push({x,y,t:7,o,d:20,nv:1,lv:1});}
   sfx('boom',x0,y0,true);}
 function nwFissure(x,y,o){G.fis=G.fis||[];G.fis=G.fis.filter(q=>q.x!=x||q.y!=y);G.fis.push({x,y,t:10,t0:10,s:Math.random()*100});G.fl.push({x,y,t:10,o,d:10,nv:1});}
 function nwUpdate(dt){if(!G||G.over)return;nwInit();
@@ -9277,7 +9302,7 @@ function xChain(p){const r=ray(p,7);boltFx(p,r.cells,'rgba(150,165,150,.4)','#cf
 function xMaw(p){if(!xDirOK(p))return false;const a=p.x+p.fx,b=p.y+p.fy,c=G.grid[b]&&G.grid[b][a];if(c===undefined||c===1||c===4||(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy)))return false;
   xInit().maw.push({x:p.x,y:p.y,px:p.x,py:p.y,dx:p.fx,dy:p.fy,o:p,cd:.22,melt:0,life:16,s:Math.random()*9});sfx('fire',p.x,p.y,true);note(p.x,p.y,'Magma Maw!','#ff8a3a');return true;}
 function xPool(x0,y0,o,dur){nwInit();G.lpool=G.lpool||[];
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=x0+dx,y=y0+dy;if(!nwOpen(x,y)||xLair(x,y)||G.lpool.some(q=>q.x==x&&q.y==y))continue;G.lpool.push({x,y,t:dur,t0:dur,s:Math.random()*9});G.fl.push({x,y,t:dur,o,d:20,nv:1});}
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=x0+dx,y=y0+dy;if(!nwOpen(x,y)||xLair(x,y)||G.lpool.some(q=>q.x==x&&q.y==y))continue;G.lpool.push({x,y,t:dur,t0:dur,s:Math.random()*9});G.fl.push({x,y,t:dur,o,d:20,nv:1,lv:1});}
   sfx('boom',x0,y0,true);}
 Object.assign(NEWW,{stalactite_rain:xStalac,bone_spear:xBone,gargoyle_gaze:xGaze,wyrm_fang:xFang,rotten_egg:xEgg,fungal_spores:xSpore,tar_pit:xTar,banshee_wail:xWail,soul_chain:xChain,magma_maw:xMaw});
 /* ======== § PEBBLE TOSS (2026-12-15): a small stone, a third of a boulder, thrown the way you face at boulder speed (one tile every .15 s).
@@ -9494,7 +9519,7 @@ function zUpdate(dt){if(!G||G.over||!G.zw)return;const Z=G.zw;
     b.sl.dx=Math.sign(k.x-b.x)||-b.sl.dx;b.sl.dy=Math.sign(k.y-b.y)||(b.sl.dx?0:-b.sl.dy);b.sl.n=Math.max(Math.abs(k.x-b.x),Math.abs(k.y-b.y))+3;b.sl.kb=p;note(b.x,b.y,'Reversed!','#ff6b8a');sfx('polarity',b.x,b.y,false);}
   for(const e of Z.gey.slice()){e.t-=dt;if(e.jet>0){e.jet-=dt;if(e.jet<=0)Z.gey=Z.gey.filter(q=>q!==e);continue;}if(e.t>0)continue;
     e.jet=.5;e.cells=[[e.x,e.y]];for(const[dx,dy]of DIRS)for(let k=1;k<=3;k++){const x=e.x+dx*k,y=e.y+dy*k;if(zBlock(x,y)||G.grid[y][x]!==0)break;e.cells.push([x,y]);}
-    G.lpool=G.lpool||[];for(const[x,y]of e.cells){xHit(x,y,35,e.o);if(!G.water[y][x]&&!xLair(x,y)&&!G.lpool.some(q=>q.x==x&&q.y==y)){G.lpool.push({x,y,t:2.5,t0:2.5,s:Math.random()*9});G.fl.push({x,y,t:2.5,o:e.o,d:15,nv:1});}}
+    G.lpool=G.lpool||[];for(const[x,y]of e.cells){xHit(x,y,35,e.o);if(!G.water[y][x]&&!xLair(x,y)&&!G.lpool.some(q=>q.x==x&&q.y==y)){G.lpool.push({x,y,t:2.5,t0:2.5,s:Math.random()*9});G.fl.push({x,y,t:2.5,o:e.o,d:15,nv:1,lv:1});}}
     sfx('geyser',e.x,e.y,true);nwRing(e.x,e.y,'255,120,30',3,.45);}
   for(const m of Z.mag.slice()){m.t-=dt;if(m.stick){if(!m.stick.alive)m.stick=null;else{m.x=m.stick.x;m.y=m.stick.y;}}if(m.t<=0){Z.mag=Z.mag.filter(q=>q!==m);continue;}
     m.pull-=dt;if(m.pull>0)continue;m.pull=m.kind=='bomb'?.25:.35;
