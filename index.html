@@ -502,7 +502,7 @@ const GLOCK=['frost_guard','ring_blast','ring_vampire','ring_echoes','ring_miser
 const FREE1=new Set(Object.values(GEARSLOT).flat()),pneed=(k,cur)=>FREE1.has(k)&&!cur?0:pcost(k);
 const SECG={iron_hide:8,ring_mending:28,mole_boots:13,spiked_knuckles:23,ember_plate:48,toxin_mail:43,storm_cloak:38,stone_shell:33},PRELOCK=new Set(['iron_hide','ember_plate','toxin_mail','storm_cloak','stone_shell']),SECW={dragon_breath:18};
 /* secret gear is yours once its secret level is cleared; Iron Hide was free before 2026-12-19, so older accounts and anyone with points in it keep it */
-const secOwn=k=>{if(SECG[k]&&typeof SECL!='undefined'&&SECL[SECG[k]]&&SECL[SECG[k]].r===k&&S.camp&&S.camp.sd&&S.camp.sd[SECG[k]])return true;if(PRELOCK.has(k)){try{if(!cunlOn()||cunlGrand().old||((S.inv[0]||{})[k]|0)>0)return true;}catch(e){}}try{if(acctOn())return !!(SRV.prof&&SRV.prof.sunl&&SRV.prof.sunl[k]);}catch(e){}return !!(S.sunl&&S.sunl[k]);};
+const secOwn=k=>{if(SECG[k]&&typeof SECL!='undefined'&&SECL[SECG[k]]&&SECL[SECG[k]].r===k&&S.camp&&S.camp.sd&&S.camp.sd[SECG[k]])return true;if(PRELOCK.has(k)){try{if(!cunlOn()||cunlGrand().old||((S.inv[0]||{})[k]|0)>0)return true;}catch(e){}}try{if(acctOn())return !!(SRV.prof&&(SRV.prof.all||(SRV.prof.sunl&&SRV.prof.sunl[k])));}catch(e){}return !!(S.sunl&&S.sunl[k]);};
 const secMsg=k=>typeof SECL!='undefined'&&SECL[SECG[k]]&&SECL[SECG[k]].r===k?'find and beat '+SECG[k]+'-Secret to unlock it.':'a secret level coming soon unlocks it.';/* armour that does nothing yet (nothing deals ice damage): shown but locked */
 const ELARM={fire:'ember_plate',poison:'toxin_mail',ice:'frost_guard',lightning:'storm_cloak',rock:'stone_shell'};
 const slotOf=k=>Object.keys(GEARSLOT).find(s=>GEARSLOT[s].includes(k));
@@ -6691,7 +6691,7 @@ const CUNL={w:{pebble_toss:4,boulder:10,spider_web:15,cave_in:20,quake_stomp:25,
 function acctOn(){try{return !!SRV.acct;}catch(e){return false;}}
 /* the server's engine page is not signed in: for a campaign level it runs, the player's account decides (CUNL_DED, set in dedCamp) */
 var CUNL_DED=null;
-function cunlOn(){if(CUNL_DED)return CUNL_DED.on;if(acctOn())return !!(SRV.prof&&SRV.prof.newc);return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
+function cunlOn(){if(CUNL_DED)return CUNL_DED.on;if(acctOn())return !!(SRV.prof&&SRV.prof.newc&&!SRV.prof.all);return CUNL_ONLINE||/[?&]nogate=1/.test(location.search);}
 function campCleared(lv){return !!(S.camp&&S.camp.done&&S.camp.done[lv]!==undefined);}
 function cunlGrand(){if(CUNL_DED)return{w:{},c:{},old:CUNL_DED.on?0:1};if(acctOn())return{w:{},c:{},old:SRV.prof&&SRV.prof.newc?0:1};if(S.cgf&&!S.cgf.v3){S.cgf.v3=1;S.cgf.old=1;try{save();}catch(e){}}if(S.cgf){if(!S.cgf.v2){S.cgf.v2=1;try{const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(cn=='Skrrt'||cn=='Glutt')S.cgf.c[cn]=1;save();}catch(e){}}return S.cgf;}const g={w:{},c:{}};try{const i=0,inv=(S.inv&&S.inv[i])||{},cap=((S.cap||[])[i])||{},sl=[].concat((S.lo&&S.lo[i])||[],[(S.sel&&S.sel[i])||{}]);
   for(const k in CUNL.w)if((inv[k]|0)>0||(cap[k]|0)>0||sl.some(s=>s&&(s.main==k||s.sec==k)))g.w[k]=1;const cn=CHARS[Math.min(7,Math.max(0,S.ch|0))].n;if(CUNL.c[cn])g.c[cn]=1;}catch(e){}
@@ -9063,7 +9063,7 @@ document.getElementById('campb').onclick=()=>{cp.classList.add('on');{const kz=d
 document.getElementById('campx').onclick=()=>cp.classList.remove('on');})();
 /* one level at a time: a level opens once the one before it is beaten (or any level up to one past your furthest win). Star and gold totals sit top right of the map */
 function campMaxDone(){const d=(S.camp&&S.camp.done)||{};let m=0;for(const k in d)m=Math.max(m,+k);return m;}
-function campLockedLv(lv){return (cunlOn()||acctOn())&&lv>1&&lv>campMaxDone()+1;}
+function campLockedLv(lv){try{if(acctOn()&&SRV.prof&&SRV.prof.all)return false;}catch(e){}return (cunlOn()||acctOn())&&lv>1&&lv>campMaxDone()+1;}
 function campGoldTot(){const d=(S.camp&&S.camp.done)||{};let n=0;for(const k in d)n+=Math.max(0,d[k]|0);return n;}
 function campDecor(){const sc=document.getElementById('campscroll');sc.querySelectorAll('.nd').forEach(n=>{const l=+n.dataset.l,lk=l>CAMP_MAX||campLockedLv(l),/* levels not built yet (the Desert) show locked */c=n.querySelector('circle.nb'),o=n.querySelector('.lk');
     if(lk){n.style.opacity=.6;c.setAttribute('stroke','#5a5048');if(!o){const tx=n.querySelector('text');n.insertAdjacentHTML('beforeend','<text class="lk" x="'+(+c.getAttribute('cx')+16)+'" y="'+(+c.getAttribute('cy')-14)+'" font-size="14">&#128274;</text>');}}

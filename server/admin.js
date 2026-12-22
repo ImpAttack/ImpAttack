@@ -5,13 +5,15 @@
      node admin.js give <name> <amount>               (add or remove money)
      node admin.js promo add <CODE> gold=5000 points=1 uses=100 days=14 note="..."   (a giveaway code: every part but the code is optional;
                                                       uses=0 or days=0 means no limit; each account can redeem a code once)
+     node admin.js promo add <CODE> unlock=1 hours=1 kill=1   (unlocks everything; hours= works like days=; kill=1 deletes the code when it
+                                                      ends and blocks its name for good, so it can never be turned back on)
      node admin.js promo list                         node admin.js promo off <CODE>        node admin.js promo on <CODE> */
 const A = require('./accounts'), crypto = require('crypto');
 (async () => {
   const [c, name, arg] = process.argv.slice(2);
   if (c === 'promo') { const kv = {}; for (const a of process.argv.slice(5)) { const i = a.indexOf('='); if (i > 0) kv[a.slice(0, i)] = a.slice(i + 1); }
-    if (name === 'add' && arg) console.log(A.promoAdd(arg, +kv.gold || 0, +kv.points || 0, +kv.uses || 0, +kv.days || 0, kv.note));
-    else if (name === 'list') for (const r of A.q.prList.all()) console.log(r.code.padEnd(16), ('$' + r.gold).padStart(8), (r.pts + ' pts').padStart(7), 'used', r.uses + (r.uses_max ? '/' + r.uses_max : ''), r.expires ? 'ends ' + new Date(r.expires).toISOString().slice(0, 10) : 'no end', r.off ? 'OFF' : '', r.note || '');
+    if (name === 'add' && arg) console.log(A.promoAdd(arg, +kv.gold || 0, +kv.points || 0, +kv.uses || 0, (+kv.days || 0) + (+kv.hours || 0) / 24, kv.note, +kv.unlock || 0, +kv.kill || 0));
+    else if (name === 'list') { A.promoSweep(); for (const r of A.q.prList.all()) console.log(r.code.padEnd(16), ('$' + r.gold).padStart(8), (r.pts + ' pts').padStart(7), r.unlock ? 'UNLOCKS ALL' : '', 'used', r.uses + (r.uses_max ? '/' + r.uses_max : ''), r.expires ? 'ends ' + new Date(r.expires).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'no end', r.kill ? 'closes forever' : '', r.off ? 'OFF' : '', r.note || ''); }
     else if ((name === 'off' || name === 'on') && arg) { const k = A.promoNorm(arg); if (!A.q.prGet.get(k)) console.log('No such code.'); else { A.q.prOff.run(name === 'off' ? 1 : 0, k); console.log(k, name); } }
     else console.log('Usage: see top of admin.js'); return; }
   const acct = name && A.q.byName.get(name.toLowerCase());
