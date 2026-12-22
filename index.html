@@ -445,7 +445,7 @@ WEAPONS.push(
  {k:'fungal_spores',t:'sec',n:'Fungal Spores',c:200,d:'A 3 wide cloud of spores drifts about 6 tiles ahead for 3 seconds. Any enemy imp it touches has reversed controls for 3 seconds. It never affects you. 8 second cooldown.'},
  {k:'tar_pit',t:'sec',n:'Tar Pit',c:180,d:'A cross-shaped pool of tar 3 tiles ahead. Imps standing in it move at half speed. It lasts 6 seconds, but any fire that touches it sets the whole pool ablaze (25 per tick for 3 seconds). 6 second cooldown.'},
  {k:'banshee_wail',t:'sec',n:'Banshee Wail',c:220,d:'A shriek: every enemy imp within 3 tiles is flung 2 tiles away from you and cannot use weapons for 1.5 seconds. Carry at most 5. 8 second cooldown.'},
- {k:'soul_chain',t:'sec',n:'Soul Chain',c:240,d:'A ghostly chain, range 7. The first imp it hits is dragged up to 3 tiles toward you and held stunned for half a second. 7 second cooldown.'},
+ {k:'soul_chain',t:'sec',n:'Soul Chain',c:240,d:'A ghostly chain, range 7. The first imp it hits is dragged right up to you (up to 6 tiles) and held stunned for 0.75 seconds. A miss costs no charge, only a 2 second wait. 7 second cooldown.'},
  {k:'magma_maw',t:'sec',n:'Magma Maw',c:300,d:'A slow fireball rolls the way you face and melts up to 3 dirt or stone blocks in a line. It bursts on a wall, a water tile, or the first imp or monster it meets, leaving a 3 by 3 lava puddle that burns for 5 seconds (20 per tick). Carry at most 5. 9 second cooldown.'});
 WEAPONS.push(
  {k:'bat_swarm',t:'main',n:'Bat Swarm',c:240,d:'Release 5 bats that flutter down the lane in a loose fan for about 7 tiles. Each bat bites every imp or monster it flies over for 12 damage, so a swarm can do up to 60. They are stopped by blocks. 5 second cooldown.'},
@@ -9320,13 +9320,40 @@ function xWail(p){for(const v of G.ps){if(v===p||!v.alive||v.ug||Math.hypot(v.x-
     for(let k=0;k<2;k++){let moved=false;for(const[dx,dy]of opts){const x=v.x+dx,y=v.y+dy;if(!nwOpen(x,y)||bombAt(x,y)||G.ps.some(q=>q!==v&&q.alive&&!q.ug&&q.x==x&&q.y==y))continue;nwMove(v,x,y);moved=true;break;}if(!moved)break;}
     v.dash=null;v.stk=Math.max(v.stk||0,.5);if(!(v.mute>0))note(v.x,v.y,'Deafened!','#b7d4ff');v.mute=1.5;}
   nwRing(p.x,p.y,'183,212,255',3.4,.6);sfx('wail',p.x,p.y,true);note(p.x,p.y,'Banshee Wail!','#b7d4ff');return true;}
-function xChain(p){const r=ray(p,7);boltFx(p,r.cells,'rgba(150,165,150,.4)','#cfd8c8');
-  if(r.hitP){const v=r.hitP;for(let k=0;k<3;k++){const sx=Math.sign(p.x-v.x),sy=Math.sign(p.y-v.y);if(Math.max(Math.abs(p.x-v.x),Math.abs(p.y-v.y))<=1)break;
-      const opts=(Math.abs(p.x-v.x)>=Math.abs(p.y-v.y)?[[sx,0],[0,sy]]:[[0,sy],[sx,0]]).filter(o=>o[0]||o[1]);let moved=false;
-      for(const[dx,dy]of opts){const x=v.x+dx,y=v.y+dy;if(!nwOpen(x,y)||bombAt(x,y)||(x==p.x&&y==p.y)||G.ps.some(q=>q!==v&&q.alive&&!q.ug&&q.x==x&&q.y==y))continue;nwMove(v,x,y);moved=true;break;}
-      if(!moved)break;}
-    v.dash=null;v.stn=Math.max(v.stn||0,.5);note(v.x,v.y,'Chained!','#cfd8c8');}
-  if(r.cells.length)sfx('web',p.x,p.y,true);return r.cells.length>0;}
+/* Soul Chain (reworked 2026-12-22): the chain flies out up to 7 tiles; the first imp it hits is dragged in over a quarter of a second, the chain
+   staying hooked on it, right up to the tile next to you (up to 6 tiles), then held stunned for 0.75 s. A miss costs no charge, only a 2 s wait */
+const CHAIN={pull:6,t:.25,stun:.75,miss:2};
+function xChain(p){const r=ray(p,7);
+  if(!r.hitP){boltFx(p,r.cells,'rgba(150,165,150,.4)','#cfd8c8');if(r.cells.length)sfx('web',p.x,p.y,true);(p.cdw=p.cdw||{}).soul_chain=CHAIN.miss;note(p.x,p.y,'Missed!','#a39a93');return false;}
+  const v=r.hitP,path=[];let x=v.x,y=v.y;
+  for(let k=0;k<CHAIN.pull;k++){if(Math.max(Math.abs(p.x-x),Math.abs(p.y-y))<=1)break;const sx=Math.sign(p.x-x),sy=Math.sign(p.y-y);
+    const opts=(Math.abs(p.x-x)>=Math.abs(p.y-y)?[[sx,0],[0,sy]]:[[0,sy],[sx,0]]).filter(o=>o[0]||o[1]);let nx=null;
+    for(const[dx,dy]of opts){const a=x+dx,b=y+dy;if(!nwOpen(a,b)||bombAt(a,b)||(a==p.x&&b==p.y)||G.ps.some(q=>q!==v&&q.alive&&!q.ug&&q.x==a&&q.y==b))continue;nx=[a,b];break;}
+    if(!nx)break;path.push(nx);x=nx[0];y=nx[1];}
+  v.dash=null;v.tp=0;v.vx=0;v.vy=0;
+  v.chain={o:p.i,sx:v.rx!==undefined?v.rx:v.x,sy:v.ry!==undefined?v.ry:v.y,path,t:0,d:path.length?CHAIN.t*Math.max(.5,path.length/CHAIN.pull):.12};
+  v.stn=Math.max(v.stn||0,v.chain.d+CHAIN.stun);note(v.x,v.y,'Chained!','#cfd8c8');sfx('web',p.x,p.y,true);return true;}
+/* the drag, tile by tile along the worked-out path, drawn smoothly in between */
+function chainTick(dt){if(!G||!G.ps)return;for(const v of G.ps){const c=v.chain;if(!c)continue;const o=G.ps[c.o];
+  if(!v.alive||!o||!o.alive){v.chain=null;continue;}c.t+=dt;const k=Math.min(1,c.t/c.d),n=c.path.length;
+  if(n){const f=k*n,i=Math.min(n-1,Math.floor(f)),fr=f-i,a=i==0?[c.sx,c.sy]:c.path[i-1],b=c.path[i];
+    /* a tile that got blocked on the way (a bomb dropped, an imp stepped in): stop where we are */
+    const tl=c.path[Math.min(n-1,Math.round(f)-1)];if(tl&&(tl[0]!=v.x||tl[1]!=v.y)){if(bombAt(tl[0],tl[1])||G.ps.some(q=>q!==v&&q.alive&&!q.ug&&q.x==tl[0]&&q.y==tl[1])){c.path=c.path.slice(0,Math.max(0,Math.round(f)-1));c.d=c.t;}else{v.x=tl[0];v.y=tl[1];}}
+    const px=a[0]+(b[0]-a[0])*fr,py=a[1]+(b[1]-a[1])*fr;v.rx=px;v.ry=py;if(v.px!==undefined){v.px=px;v.py=py;}}
+  if(k>=1){const e=c.path.length?c.path[c.path.length-1]:[v.x,v.y];v.x=e[0];v.y=e[1];v.rx=e[0];v.ry=e[1];if(v.px!==undefined){v.px=e[0];v.py=e[1];}v.chain=null;v.chainEnd={o:c.o,t:.18};}}
+  for(const v of G.ps)if(v.chainEnd){v.chainEnd.t-=dt;if(v.chainEnd.t<=0)v.chainEnd=null;}}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{chainTick(dt);}catch(e){}return r;};}
+/* the chain itself: links from the caster's hand to the hooked imp, shaking a little while it reels in */
+function drawChains(){if(!G||!G.ps)return;const tt=performance.now()/1000;
+  for(const v of G.ps){const c=v.chain||v.chainEnd;if(!c)continue;const o=G.ps[c.o];if(!o)continue;
+    const ax=(o.rx===undefined?o.x:o.rx)*T+20,ay=(o.ry===undefined?o.y:o.ry)*T+20,bx=(v.rx===undefined?v.x:v.rx)*T+20,by=(v.ry===undefined?v.y:v.ry)*T+20;
+    if(!vs(Math.round(ax/T),Math.round(ay/T))&&!vs(v.x,v.y))continue;const L=Math.hypot(bx-ax,by-ay),n=Math.max(2,Math.round(L/9)),al=v.chain?1:Math.max(0,v.chainEnd.t/.18);
+    const nx=-(by-ay)/(L||1),ny=(bx-ax)/(L||1);g.save();g.globalAlpha=al;g.lineCap='round';
+    g.strokeStyle='rgba(150,165,150,.35)';g.lineWidth=7;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();
+    for(let i=0;i<=n;i++){const f=i/n,w=Math.sin(f*Math.PI)*Math.sin(tt*40+i)*2.2*(v.chain?1:0),x=ax+(bx-ax)*f+nx*w,y=ay+(by-ay)*f+ny*w;
+      g.strokeStyle=i%2?'#8f9a88':'#dfe8d6';g.lineWidth=2.2;g.beginPath();g.ellipse(x,y,4.2,2.6,Math.atan2(by-ay,bx-ax)+(i%2?Math.PI/2:0),0,7);g.stroke();}
+    g.fillStyle='#cfd8c8';g.beginPath();g.arc(bx,by,3.2,0,7);g.fill();g.restore();}}
+(function(){const _d=drawWebs;drawWebs=function(){_d();try{drawChains();}catch(e){}};})();
 function xMaw(p){if(!xDirOK(p))return false;const a=p.x+p.fx,b=p.y+p.fy,c=G.grid[b]&&G.grid[b][a];if(c===undefined||c===1||c===4||(p.fx&&p.fy&&!diagOK(p.x,p.y,p.fx,p.fy)))return false;
   xInit().maw.push({x:p.x,y:p.y,px:p.x,py:p.y,dx:p.fx,dy:p.fy,o:p,cd:.22,melt:0,life:16,s:Math.random()*9});sfx('fire',p.x,p.y,true);note(p.x,p.y,'Magma Maw!','#ff8a3a');return true;}
 function xPool(x0,y0,o,dur){nwInit();G.lpool=G.lpool||[];
