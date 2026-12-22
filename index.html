@@ -2258,7 +2258,7 @@ function update(dt){
     if(hv.length||hitM){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{v.hp-=50;v.inv=.8;if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}
     if(wet){fillW();continue;}
     /* themed levels where dirt is drawn as wooden crates (the foundry and other crate puzzles): a fallen rock lands as plain stone, so it never looks like a pushable crate */
-    const crD=G.kz&&!(G.kzt&&window.KT3&&KT3[G.kzt])&&G.kz!='o',st=crD||Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?(crD?160:240):120;sfx(st?'stone':'dirt',d.x,d.y,true);}
+    const crD=G.kz&&!G.sbx&&!(G.kzt&&window.KT3&&KT3[G.kzt])&&G.kz!='o',st=crD||Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?(crD?160:240):120;sfx(st?'stone':'dirt',d.x,d.y,true);}
   for(const r of G.prj.slice()){
     /* campaign: crush a creature that walks into the boulder's own tile between its steps (otherwise the two can swap tiles and pass through each other) */
     if((G.camp||G.sbx)&&G.mons&&bldCrush(r,r.x,r.y))continue;
@@ -12541,7 +12541,7 @@ function tdmWager(k){const gold=SRV.prof?Math.floor(SRV.prof.w||0):0,cap=Math.mi
   if(m&&(m.ctl=='room'||m.ctl=='left')){SRV.wg=0;SRV.wgHeld=0;SRV.wgMsg='';}
   return _sm.apply(this,arguments);};}
 /* ======== § SANDBOX (2026-12-22): a private-room mode picked in Settings, for trying out weapons. 1 to 8 players in one small arena (the Team Deathmatch size), no end.
-   Every weapon, bomb and life is unlimited (cooldowns stay), and nothing is won or lost: no gold, no XP, no charges used.
+   Every weapon, bomb and life is unlimited, and nothing is won or lost: no gold, no XP. Everything else about a weapon is the same as in a public match, cooldowns and recharging too (tests/sandbox-parity.js compares them).
    The hall on the left has the waypoints, 2 armouries, 2 Weapons Racks (next primary) and 2 Weapons Tables (next secondary): stand on one and press the switch key.
    The arena has straw dummies that show the damage they take, and levers that call creatures or an imp dummy. All 8 imps of the match exist from the start:
    places nobody plays are "off" (p.off), so a player who joins later gets a real imp, and the imp dummy (p.dmi) borrows a free one. ======== */
@@ -12596,8 +12596,8 @@ function sbxImp(){const i0=G.ps.findIndex(p=>p.dmi);if(i0>=0){const p=G.ps[i0];t
   let i=-1;G.ps.forEach((p,k)=>{if(p.off)i=k;});if(i<0){note(SBXD.sb_imp?35:0,17,'All 8 places are taken by players','#ffb070');return;}
   const p=G.ps[i],[x,y]=SBX_PAD;p.off=0;p.dmi=1;p.human=false;/* its waypoint stays in the hall: many weapons never land within 3 tiles of a waypoint */respawn(p);sbxPut(p,x,y);p._up=0;p.fx=0;p.fy=1;p.cn=0;p._dh=100;if(BOT&&BOT[i])BOT[i]=Object.assign({},BOT[i],{name:'Imp Dummy'});NAMES[i]='Imp Dummy';try{smokePuff(x,y,1);}catch(e){}}
 function sbxPut(p,x,y){p.x=x;p.y=y;p.px=p.rx=x;p.py=p.ry=y;p.vx=p.vy=0;}
-/* unlimited: the slots in use are always full */
-function sbxFill(p){p.ammo=p.ammo||{};p.load=p.load||{};p.carry=p.carry||{};for(const c in p.sel||{}){const k=p.sel[c];if(!k)continue;p.ammo[k]=p.load[k]=p.carry[k]=99;if(CH[k]){(p.chg=p.chg||{})[k]=CH[k];if(p.rc)p.rc[k]=0;}}p.bsup=bcap(p);}
+/* unlimited supply: the slots in use are always full. Charges that recharge (Cluster Slug, Charge, the magnets) are a cooldown, so they work as in a public match */
+function sbxFill(p){p.ammo=p.ammo||{};p.load=p.load||{};p.carry=p.carry||{};for(const c in p.sel||{}){const k=p.sel[c];if(!k)continue;p.ammo[k]=p.load[k]=p.carry[k]=99;}p.bsup=bcap(p);}
 /* one hit on a dummy: the last hit, the total and the damage a second of the run of hits (3 seconds without one starts a new run) */
 function sbxHit(q,d,lab){if(!(q.ds>0)){q.dt=0;q.dn=0;q.d0=0;}q.dl=d;q.dt=(q.dt||0)+d;q.dn=(q.dn||0)+1;q.ds=3;q.dp=Math.round(q.dt/Math.max(1,q.d0||0));q.dk=lab||'';}
 function sbxCount(q,d,dt){if(q.ds>0){q.ds-=dt;q.d0=(q.d0||0)+dt;}if(d>0){q.da=(q.da||0)+d;if(q.da>=.95){const v=Math.round(q.da);q.da=0;sbxHit(q,v);}}}
