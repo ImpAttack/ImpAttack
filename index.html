@@ -3545,7 +3545,9 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
       /* promo code box (Settings tab): the server checks the code, so it only works signed in */
       {const pb=document.createElement('div');pb.id='promo';pb.innerHTML='<b>Promo code</b><input id="promoIn" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ENTER CODE"><button id="promoGo">Redeem</button><small id="promoMsg"></small>';mm.appendChild(pb);
         const inp=pb.querySelector('#promoIn'),bt=pb.querySelector('#promoGo'),ms=pb.querySelector('#promoMsg');
-        const say=(t,c)=>{ms.textContent=t;ms.className=c||'';};window.promoSay=say;
+        let sayT=0;const say=(t,c)=>{ms.textContent=t;ms.className=c||'';clearTimeout(sayT);if(t&&t!='Checking...')sayT=setTimeout(()=>{ms.textContent='';ms.className='';},8000);};window.promoSay=say;
+        /* a different account signed in (or signed out): the last account's message and code go */
+        {let who;setInterval(()=>{let a=null;try{a=SRV.acct?String(SRV.acct.name||SRV.acct.id||SRV.acct):null;}catch(e){}if(a!==who){if(who!==undefined){say('');inp.value='';bt.disabled=false;}who=a;}},500);}
         const go2=()=>{const c=inp.value.trim();if(!c){say('Type a promo code.','bad');return;}if(!acctOn()){say('Sign in to redeem a promo code.','bad');return;}
           bt.disabled=true;say('Checking...');window.__promoT=setTimeout(()=>{bt.disabled=false;},6000);try{gsend({ctl:'promo',code:c});}catch(e){bt.disabled=false;say('Could not reach the server.','bad');}};
         window.promoDone=()=>{clearTimeout(window.__promoT);bt.disabled=false;};
@@ -10201,7 +10203,7 @@ if(DED){(function(){
       if(m.t=='pz'){paused=!!m.v&&!G.over;return true;}
       if(m.t=='quit'){paused=false;if(!G.over){G.over=true;setTimeout(()=>{try{clrHold();}catch(e){}cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';dedReset();},200);}return true;}}
     return _fg.apply(this,arguments);};}
-  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted&&!p.paidE){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);const ip=G&&G.ps[p.slot];res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:S.inv[p.slot]||{},inv0:p.inv0,bio:G&&G.kz?'k':'c',xp:rw?rw.xp|0:0,kills:ip?ip.ik|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
+  const _sr2=showResults;showResults=function(rs,m){try{const res=[];for(const p of ONL.peers)if(p.slot!=null&&p.trusted&&!p.paidE){const rw=(rs&&rs.rows||[]).find(x=>x.i==p.slot);const ip=G&&G.ps[p.slot];res.push({cid:p.n,earn:Math.round(S.w[p.slot]||0),inv:G&&G.tdm&&p.inv0?p.inv0:(S.inv[p.slot]||{}),inv0:p.inv0,/* Team Deathmatch uses up no weapons: everyone keeps the loadout they started with */bio:G&&G.kz?'k':'c',xp:rw?rw.xp|0:0,kills:ip?ip.ik|0:0});}if(res.length)dedCtl({result:res});}catch(e){}_sr2.call(this,rs,m);setTimeout(dedReset,5000);};
 })();}
 
 /* ======== § EARLY PAY (2026-12-15): a signed-in player is paid the moment their own match is over, not only when the whole match ends.
@@ -10217,7 +10219,7 @@ function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.over)return;
     const pen=down?Math.floor(Math.max(0,p.cash|0)/2):0,earn=(quit||G.tdm)?0:Math.max(0,Math.round((p.cash|0)-pen)),xpe=quit?0:(p.xpe|0);
     const inv=Object.assign({},S.inv[q.slot]||{}),lost=fd&&!G.tdm&&p.sel?Object.values(p.sel).filter(Boolean):[];
     for(const k in p.carry||{})inv[k]=Math.max(0,(inv[k]||0)-p.carry[k]+(lost.indexOf(k)>=0?0:(p.ammo[k]||0)));
-    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv,inv0:q.inv0,bio:G.kz?'k':'c',xp:xpe,kills:quit?0:p.ik|0}]});}catch(e){}}}
+    q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv:G.tdm&&q.inv0?q.inv0:inv,inv0:q.inv0,bio:G.kz?'k':'c',xp:xpe,kills:quit?0:p.ik|0}]});}catch(e){}}}
 if(typeof DED!=='undefined'&&DED){const _u=update;update=function(dt){_u.apply(this,arguments);try{dedEarlyPay();}catch(e){}};}
 /* ======== § GHOST JOINERS (2026-12-15): a player who joins a room while a match is running plays as a GHOST until that match ends.
    The ghost is theirs to steer (twice as fast as an ordinary ghost), flies through walls, and spooks and slows any imp it touches, like the
