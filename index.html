@@ -1483,7 +1483,8 @@ function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.leng
     if(p.human){const v=S.inv[i];const lo=loOf(i);p.lo=lo.map(sl=>({main:eqSN(i,sl,'main'),sec:eqSN(i,sl,'sec'),buff:eqS(i,sl,'buff')}));p.lc=S.lc[i]|0;p.sel=p.lo[p.lc];p.carry={};
       for(const c in p.sel){const k=p.sel[c];if(!k)continue;const n=c=='buff'?capP(i,k):Math.min(capP(i,k),v[k]||0);p.ammo[k]=p.load[k]=n;p.carry[k]=n;}
       {const nb=Math.min(CAP.bomb,v.bomb||0),nr=0,nf=flLvl(i);if(nb>0){p.max=Math.min(5,p.max+nb);p.gb=nb;}if(nr>0){p.r+=nr;p.gr=nr;}if(nf>0)p.fl=nf;if(v.shield>0)p.sh=1;}p.bsup=Math.min(5,p.max);}
-    if(!p.human){const pick=t=>{const l=WEAPONS.filter(w=>w.t==t&&w.k!='burrow'&&!WNEW.has(w.k));return l[Math.floor(Math.random()*l.length)];};
+    if(!p.human){/* bots carry only weapons a player can get: the starting ones, campaign and secret-level unlocks, Minion (not Crypt Spider, Banshee Wail and the other coming-soon ones) */const BOTW=(typeof CAMP_W!='undefined'&&typeof CUNL!='undefined')?new Set([...CAMP_W,...Object.keys(CUNL.w),...Object.keys(SECW||{}),'minion']):null;
+      const pick=t=>{const l=WEAPONS.filter(w=>w.t==t&&w.k!='burrow'&&!WNEW.has(w.k)&&(!BOTW||BOTW.has(w.k)));return l[Math.floor(Math.random()*l.length)];};
       const ch=[pick('main'),pick('sec'),WEAPONS.find(w=>w.k==CHARS[CHR[i]].buff)];p.sel={main:ch[0].k,sec:ch[1].k,buff:ch[2].k};let m=1000,g2=0;
       while(g2++<200){const ok=ch.filter(w=>w.c<=m&&(p.ammo[w.k]||0)<capOf(w.k));if(!ok.length)break;const w=ok[Math.floor(Math.random()*ok.length)];m-=w.c;p.ammo[w.k]=(p.ammo[w.k]||0)+1;p.load[w.k]=p.ammo[w.k];}
       /* bots carry a bomb supply like players do: it runs out and they walk home to their Workshop to refill it (before, their bombs never ran out) */
