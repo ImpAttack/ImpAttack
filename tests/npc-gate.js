@@ -1,5 +1,5 @@
 /* NPC gate: every 3D enemy must pass this before it ships.
-   node tests/npc-gate.js <kind> <level> [--quick]
+   node tests/npc-gate.js <kind> <level> [--quick] [--nosmoke]
      kind  : the enemy's MON key, e.g. tod (it must have an H3D entry, or an NPS entry for a critter such as bee)
      level : a campaign level the check can start (any level works: the enemy is placed next to the imp)
    Stages (PASS/FAIL each, exit code 1 on any FAIL):
@@ -135,9 +135,11 @@ const run = (pg, code) => pg.evaluate(new Function('return (async()=>{' + H + co
     const L = fs.readFileSync(path.join(OUT, 'server.log'), 'utf8').split('\n').filter(l => /ERROR|stall|went back|refused/.test(l) && !/went back from \d+ to [0-3]\b/.test(l));
     res('7 online server log', !L.length, L.length ? L.slice(0, 3).join(' | ') : 'no engine or player errors');
   }
-  /* 8 smoke */
+  /* 8 smoke (--nosmoke: skip it when many enemies are checked at once and smoke runs on its own) */
+  if (!process.argv.includes('--nosmoke')) {
   const sm = cp.spawnSync(process.execPath, [path.join(__dirname, 'run.js'), 'smoke'], { cwd: ROOT, encoding: 'utf8', timeout: 600000 });
   const last = (sm.stdout || '').trim().split('\n').pop(); res('8 smoke', /0 failed/.test(last), last);
+  }
   const bad = R.filter(x => !x.ok); console.log('\n' + (bad.length ? 'GATE FAILED: ' + bad.map(x => x.stage).join(', ') : 'GATE PASSED for ' + K) + '   (screenshots: ' + OUT + ')');
   process.exit(bad.length ? 1 : 0);
 })().catch(e => { console.log('GATE ERROR', e.stack); process.exit(1); });
