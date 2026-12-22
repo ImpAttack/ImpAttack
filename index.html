@@ -2399,25 +2399,27 @@ function debrisFx(){if(!G||!G.grid)return;const now=performance.now(),dt=Math.mi
     const a=Math.min(1,(p.life-p.t)/.35);g.globalAlpha=a*.35;g.fillStyle='#000';g.fillRect(p.x-p.s*.5,p.y-p.s*.2,p.s,p.s*.45);
     g.globalAlpha=a;g.save();g.translate(p.x,p.y-p.z);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.8);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.25);g.restore();}
   g.globalAlpha=1;DBR.ps=keep;}
-/* floor tiles within WOV_R that this imp can see (losClear, as the line-of-sight fog uses); worked out again when the imp changes tile, or 4 times a second */
+/* floor tiles within WOV_R of this imp (no line of sight: walls behind rock fade too); worked out again when the imp changes tile, or 4 times a second */
 var WOVS=new Map();function wovSeen(p){const k=p.i,now=performance.now(),e=WOVS.get(k);if(e&&e.x===p.x&&e.y===p.y&&e.g===G&&now-e.t<250)return e.c;
   const c=[],R=Math.ceil(WOV_R),gr=G.grid;for(let y=Math.max(1,p.y-R);y<=Math.min(H-2,p.y+R);y++)for(let x=Math.max(1,p.x-R);x<=Math.min(W-2,p.x+R);x++){const v=gr[y][x];if(v!==0&&v!==5)continue;
-    if((x-p.x)**2+(y-p.y)**2>WOV_R*WOV_R)continue;if(Math.abs(x-p.x)<=1&&Math.abs(y-p.y)<=1||losClear(p.x,p.y,x,y,gr))c.push([x,y]);}
+    if((x-p.x)**2+(y-p.y)**2>WOV_R*WOV_R)continue;c.push([x,y]);}
   WOVS.set(k,{x:p.x,y:p.y,g:G,t:now,c});return c;}
 var WOV={c:null,q:null},WOV_R=10,WOV_IN=2.5;/* tiles: walls leaning over the floor are fully clear within WOV_IN tiles of your imp (your tile and the next 2), then fade back to solid by WOV_R */
 function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=faceViewers();
   if(!V.length){for(const[e,x,y]of L)g.drawImage(e.o.c,x,y);return;}
   /* compose the over-floor layer off screen, cut a soft round hole around each of your imps (solid again by WOV_R tiles), then draw it */
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[e,x,y]of L){if(x<x0)x0=x;if(y<y0)y0=y;if(x+e.o.c.width>x1)x1=x+e.o.c.width;if(y+e.o.c.height>y1)y1=y+e.o.c.height;}
-  const k=Math.max(.5,Math.min(1.5,KS*Z,2400/(x1-x0),2400/(y1-y0))),cw=Math.ceil((x1-x0)*k),ch=Math.ceil((y1-y0)*k);
+  const k=Math.max(20,Math.round(T*Math.max(.5,Math.min(1.5,KS*Z,2400/(x1-x0),2400/(y1-y0)))))/T,/* whole pixels per tile, so tiles meet without seams */cw=Math.ceil((x1-x0)*k),ch=Math.ceil((y1-y0)*k);
   if(!WOV.c){WOV.c=document.createElement('canvas');WOV.q=WOV.c.getContext('2d');}
   if(WOV.c.width<cw||WOV.c.height<ch){WOV.c.width=Math.max(cw,WOV.c.width);WOV.c.height=Math.max(ch,WOV.c.height);}
   const q=WOV.q;q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,cw,ch);q.setTransform(k,0,0,k,-x0*k,-y0*k);
   for(const[e,x,y]of L)q.drawImage(e.o.c,x,y);
   q.globalCompositeOperation='destination-out';
-  /* line of sight: only floor tiles your imp can see in a straight line (same rule as the line-of-sight fog) get the see-through hole */
-  q.fillStyle='#000';for(const p of V){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y;for(const[x,y]of wovSeen(p)){const d=Math.hypot(x-px,y-py);if(d>=WOV_R)continue;
-    q.globalAlpha=d<=WOV_IN?1:1-(d-WOV_IN)/(WOV_R-WOV_IN);q.fillRect(x*T-1,y*T-1,T+2,T+2);}}q.globalAlpha=1;
+    /* each wall's overhang fades from its top edge (fully clear) down to its foot (80% clear, never fully): one gradient for the overhang height, moved to each tile */
+  const gw=(c)=>c>=2&&c!=5,OG=q.createLinearGradient(0,0,0,FACEH);OG.addColorStop(0,'rgba(0,0,0,1)');OG.addColorStop(1,'rgba(0,0,0,.8)');q.fillStyle=OG;
+  for(const p of V){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y;for(const[x,y]of wovSeen(p)){const d=Math.hypot(x-px,y-py);if(d>=WOV_R)continue;
+    q.globalAlpha=d<=WOV_IN?1:1-(d-WOV_IN)/(WOV_R-WOV_IN);const yb=(!gw(G.grid[y+1]&&G.grid[y+1][x])&&FACEH>T&&G.grid[y+2]&&gw(G.grid[y+2][x]))?y+2:y+1,oy=yb*T-FACEH;
+    q.translate(x*T,oy);q.fillRect(0,y*T-oy,T,T);q.translate(-x*T,-oy);}}q.globalAlpha=1;
   q.globalCompositeOperation='source-over';q.setTransform(1,0,0,1,0,0);
   g.drawImage(WOV.c,0,0,cw,ch,x0,y0,x1-x0,y1-y0);}
 /* who the walls go see-through for: your imp (online: yours; on one screen: every human imp) */
