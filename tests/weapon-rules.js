@@ -14,6 +14,20 @@ const SETUP = `(()=>{paused=true;S.fog=0;S.bio='c';S.lair=[{},{}];newGame(4,2);d
   window.shoot=k=>{const c=WEAPONS.find(w=>w.k==k).t;P.sel={main:null,sec:null,buff:null,[c]:k};P.ammo[k]=9;P.cdw={};slot(P,c);};
   /* the farthest tile straight ahead where an enemy is hurt or dazed by one shot */
   window.reach=(k,s)=>{let far=0;for(let d=1;d<=14;d++){fit(4,CY,1,0);put(V,4+d,CY);shoot(k);let h=0;run(s,()=>{if(V.hp<100||V.stn>0||V.stk>0||V.stat>0)h=1;P.hp=100;});for(const z of[G.xs,G.zw])if(z)for(const q in z)if(Array.isArray(z[q]))z[q]=[];G.fl=[];if(h)far=d;}return far;};})();`;
+/* total damage each weapon does to a pinned imp without armour and with each one (level 2 = half) */
+const TYPES = `window.typeRun=ks=>{const AR=['ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell'],out={};
+  const one=(k,g)=>{for(const z of[G.xs,G.zw])if(z)for(const q in z)if(Array.isArray(z[q]))z[q]=[];for(const q of['fl','fq','bombs','mines','vials','drops','arm','met','spk','prj','peb','lpool','fis'])G[q]=[];G.elec=null;for(const r of G.gas||[])r.fill(0);for(const r of G.grid)for(let x=1;x<W-1;x++)if(r!==G.grid[0]&&r!==G.grid[H-1])r[x]=0;
+    S.inv[1]=S.inv[1]||{};for(const a of AR)S.inv[1][a]=0;if(g)S.inv[1][g]=2;fit(CX,CY,1,0);update(1/60);V.hp=V._ghp=1e5;/* plenty of health: the armour gives its share back on the next step */Object.assign(V,{burnT:0,dis:null,psn:0,frz:0,mir:0,_wt:null,_el:null,_elT:0});
+    let sd=7;const R=Math.random;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const near={slap:1,cluster_slug:1,echo_bomb:1,wyrm_fang:1,thunder_hammer:1,crypt_spider:1,lightning_strike:3,stalactite_rain:4,tar_pit:3,magma_geyser:4,drain_life:3}[k]||2;let at=[CX+near,CY];
+    if(k=='lava_trap'||k=='spike_trap'){shoot(k);put(P,CX-6,CY);run(1.2);at=[CX,CY];}
+    else if(k=='silent_creeper'){shoot(k);creep(P);put(P,CX-6,CY);at=[CX,CY];}
+    else{put(V,at[0],at[1]);if(k=='slap')slapHit(P);else shoot(k);}
+    const late=k=='cave_in'?G.drops[0]:k=='armageddon'?G.arm[0]:k=='meteor'?G.met[0]:null;if(late)at=[late.x,late.y];if(k=='tar_pit')G.fl.push({x:at[0],y:at[1],t:.05,d:1,wt:'none',c:'#fff'});
+    
+    for(let i=0;i<360;i++){put(V,at[0],at[1]);V.alive=true;V.sh=0;V.stn=0;paused=false;update(1/60);P.hp=100;P.alive=true;}
+    paused=true;Math.random=R;return Math.round((1e5-V.hp)*10)/10;};
+  for(const k of ks){const w=WTYPE[k]=='blast'?'fire':WTYPE[k],base=one(k,''),r=AR.map(a=>one(k,a)),mine=ELARM[w];
+    out[k]=base>0&&AR.every((a,i)=>a===mine?Math.abs(r[i]/base-.5)<.03:Math.abs(r[i]/base-1)<.03)?'ok':[WTYPE[k],base,...r].join();}return out;};`;
 (async () => {
   const s = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; } fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => s.listen(0, '127.0.0.1', r)); const url = 'http://127.0.0.1:' + s.address().port + '/index.html?nogate=1';
@@ -61,6 +75,10 @@ const SETUP = `(()=>{paused=true;S.fog=0;S.bio='c';S.lair=[{},{}];newGame(4,2);d
     ...[0, 1].map(ph => T('*stomped chicken bursts into feathers' + (ph ? ' (phone)' : ''), "fit(CX-4,CY,1,0);put(V,CX,CY);shoot('chicken');run(.2);const c=V.chk>0;put(P,CX,CY);run(.05);const n=(G.fth||[]).length,at=n&&G.fth[0].x==CX&&G.fth[0].y==CY;put(P,CX-3,CY);follow(true);return [c,V.alive,n,at];", v => v[0] && !v[1] && v[2] == 1 && v[3], ph ? PH : undefined)),
     T('the feathers go away', "fit(CX,CY,1,0);put(V,CX,CY);V.chk=5;run(3);return (G.fth||[]).length;", v => v === 0),
     T('*drain life is red', "fit(CX-3,CY,1,0);put(V,CX+2,CY);P.hp=50;shoot('drain_life');follow(true);const b=G.bolts[0];return [b.c1,b.c2,P.hp,V.hp];", v => /^rgba\(2\d\d,2\d,/.test(v[0]) && v[2] == 75 && v[3] == 75),
+    /* damage types: shoot an imp wearing each armour in turn. Only the armour for that weapon's own type may cut the damage, and it has to halve it (Boulder kills outright, so it is left out) */
+    ...[0, 1, 2, 3].map(n => T('damage types: only the right armour helps, part ' + (n + 1), TYPES + 'return typeRun(Object.keys(WTYPE).filter(k=>k!="boulder").filter((k,i)=>i%4==' + n + '));', v => Object.keys(v).length >= 7 && Object.values(v).every(q => q === 'ok'))),
+    T('damage types: every weapon has a label in the shop', "const none=WEAPONS.filter(w=>w.t!='buff'&&!WTYPE[w.k]).map(w=>w.k).sort();return [none.join(),wtTag(WEAPONS.find(w=>w.k=='frost_nova')).includes('Damage type: Frost'),wtTag(WEAPONS.find(w=>w.k=='minion')).includes('No damage'),Object.values(WTYPE).every(k=>WTN[k])];", v => v[0] === 'banshee_wail,blood_pact,bomb_magnet,call_to_arms,chicken,fungal_spores,gargoyle_gaze,gloom_shroud,minion,mirror_image,mirror_shard,monster_magnet,reverse_polarity,sight_of_evil,soul_chain,spider_web,spring_pad' && v[1] && v[2] && v[3]),
+    T('frost nova: 15 damage, a shield or mirror stops it', "fit(CX,CY,1,0);put(V,CX+1,CY);shoot('frost_nova');const a=[V.hp,V.frz>0];run(3);fit(CX,CY,1,0);put(V,CX+1,CY);V.frz=0;V.sh=1;shoot('frost_nova');a.push(V.hp,V.frz>0,V.sh);run(3);fit(CX,CY,1,0);put(V,CX+1,CY);V.frz=0;V.mir=9;shoot('frost_nova');a.push(V.hp,V.frz>0,P.hp);return a;", v => v.join() == '85,true,100,false,0,100,false,85'),
     T('no bot trouble: 8 bots play 60 seconds with these weapons', "newGame(8,1);evInit();const ks=['armageddon','call_to_arms','charge','chicken','drain_life','bone_spear','gargoyle_gaze','wyrm_fang','bat_swarm','thunder_hammer','spike_wave','bone_boomerang','fireball_volley','minion','fungal_spores','tar_pit','banshee_wail','soul_chain','cursed_idol','quake_stomp','blood_pact','gloom_shroud','crypt_spider','dragon_breath','frost_nova','reverse_polarity','magma_geyser','spring_pad','mirror_shard','hellfire_ring'],m0=ks.length;let n=0;run(60,i=>{if(i%45==0)G.ps.forEach((p,j)=>{if(p.alive){const k=ks[(i/45+j)%m0];p.sel=p.sel||{};p.sel.main=k;p.ammo[k]=5;p.cdw={};if(!p.fx&&!p.fy)p.fx=1;p.w=WEAPONS.findIndex(w=>w.k==k);fire(p);n++;}});});return n;", v => v > 40),
   ]);
   await b.close(); s.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);

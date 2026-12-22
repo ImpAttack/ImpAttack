@@ -278,7 +278,7 @@ function alloc(id, ty, k, d) {
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
-    if (d > 0 && k == 'frost_guard' && !p.all) return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
+    if (d > 0 && k == 'frost_guard' && !p.all) return { err: 'Frost Guard is locked for now: it is coming soon.' };
     if (d > 0 && k == 'bomb_leash' && !(p.sunl && p.sunl.bomb_leash)) { /* $5000 unlock, only until LEASH_END; then locked until further notice */
       if (Date.now() >= LEASH_END) return { err: 'Bomb Leash is locked until further notice.' };
       if (avail < pcost(k)) return { err: 'Bomb Leash needs ' + pcost(k) + ' level points.' };
