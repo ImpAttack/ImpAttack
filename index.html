@@ -2377,6 +2377,28 @@ function faceFade(x0,x1,y0,y1){const V=faceViewers();if(!V.length)return;const c
       g.globalAlpha=1;}}}
 /* walls standing in front: the over-floor layer (see overPaint) drawn after the imps and creatures. Where it would cover your imp (the tile you stand on
    and the one above it) it is see-through, so you can always see yourself behind a wall. Only those walls fade, nothing else */
+/* ======== § WALL DEBRIS ========
+   Chips fly off a wall when it is damaged (a few) and burst out when it breaks (many), in that wall's own colours. Found by watching the walls on
+   screen for a drop in health, so it shows the same in offline play and for every player in an online match. Draw-only: no effect on play. */
+var DBR={g:null,hp:null,gr:null,ps:[],t:0};
+const DBRC={d:['#8a5d36','#7a4f2d','#5c3a20','#a8784a'],h:['#2f5f24','#285220','#1b3a15','#4a8a33'],c:['#7a5230','#6b4728','#4a301a','#9a6c40'],s:['#7b8494','#6c7587','#4f5766','#9aa2b0'],
+  l:['#4b6a86','#3f5c78','#2c4258','#6d8eab'],zm:['#8b857a','#77736a','#55524b','#a39d91'],zd:['#c99a58','#b0844a','#7e5c32','#e0b878'],zo:['#3d6e26','#33601f','#224416','#5a9038'],zj:['#24461a','#1e3c16','#14280f','#3a6a2a']};
+function dbrKind(c){return c==2?(G.kz?(G.kz=='o'?(G.kzt?'z'+G.kzt.charAt(0):'h'):'c'):'d'):c==4?'l':'s';}
+function dbrSpawn(x,y,c,n,big){const pal=DBRC[dbrKind(c)]||DBRC.s,gold=c==6;for(let i=0;i<n;i++){if(DBR.ps.length>420)DBR.ps.shift();const a=Math.random()*6.283,sp=(big?40:22)+Math.random()*(big?110:60);
+  DBR.ps.push({x:x*T+6+Math.random()*28,y:y*T+T-2+Math.random()*4,z:6+Math.random()*(FACEH-4),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.55+(big?14:20),vz:(big?60:35)+Math.random()*(big?150:80),
+    t:0,life:(big?1.1:.7)+Math.random()*.6,s:(big?2.6:1.8)+Math.random()*(big?3.8:2.2),r:Math.random()*6.283,vr:(Math.random()-.5)*14,c:gold&&Math.random()<.35?'#ffd23f':pal[(Math.random()*pal.length)|0]});}}
+function debrisFx(){if(!G||!G.grid)return;const now=performance.now(),dt=Math.min(.05,DBR.t?(now-DBR.t)/1000:0);DBR.t=now;
+  if(DBR.g!==G||!DBR.hp||DBR.hp.length!==W*H){DBR.g=G;DBR.hp=new Float32Array(W*H);DBR.gr=new Uint8Array(W*H);DBR.ps=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){DBR.hp[y*W+x]=G.hp[y][x]||0;DBR.gr[y*W+x]=G.grid[y][x];}}
+  else{const cx=Math.round(G.cam.x),cy=Math.round(G.cam.y),x0=Math.max(1,Math.floor(cx/T)-1),x1=Math.min(W-1,Math.floor((cx+VW/Z)/T)+2),y0=Math.max(1,Math.floor(cy/T)-1),y1=Math.min(H-1,Math.floor((cy+VH/(Z*TYS))/T)+3);
+    for(let y=0;y<H;y++){const gr=G.grid[y],hp=G.hp[y],on=y>=y0&&y<y1;for(let x=0;x<W;x++){const k=y*W+x,c0=DBR.gr[k],h=hp[x]||0,c=gr[x];
+      if(on&&x>=x0&&x<x1&&c0>=2&&c0!=5&&(!G.fogOn||(G.vis[y]&&G.vis[y][x]))){if(c!==c0&&c<2)dbrSpawn(x,y,c0,16+((Math.random()*8)|0),true);else if(c===c0&&h<DBR.hp[k]-.5)dbrSpawn(x,y,c0,4+((Math.random()*3)|0),false);}
+      DBR.hp[k]=h;DBR.gr[k]=c;}}}
+  if(!DBR.ps.length)return;const keep=[];
+  for(const p of DBR.ps){p.t+=dt;if(p.t>=p.life)continue;p.vz-=420*dt;p.z+=p.vz*dt;if(p.z<=0){p.z=0;if(p.vz<-40){p.vz*=-.32;p.vx*=.55;p.vy*=.55;p.vr*=.5;}else{p.vz=0;p.vx*=.82;p.vy*=.82;}}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;keep.push(p);
+    const a=Math.min(1,(p.life-p.t)/.35);g.globalAlpha=a*.35;g.fillStyle='#000';g.fillRect(p.x-p.s*.5,p.y-p.s*.2,p.s,p.s*.45);
+    g.globalAlpha=a;g.save();g.translate(p.x,p.y-p.z);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.8);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.25);g.restore();}
+  g.globalAlpha=1;DBR.ps=keep;}
 var WOV={c:null,q:null},WOV_R=8;/* tiles: walls leaning over the floor are see-through this close to your imp */
 function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=faceViewers();
   if(!V.length){for(const[e,x,y]of L)g.drawImage(e.o.c,x,y);return;}
@@ -2525,6 +2547,7 @@ function draw(){
     if(p.dig>0){g.strokeStyle='#ff8fa3';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc((p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),23,0,7);g.stroke();g.setLineDash([]);}}
   drawBoss();drawNpcs();drawMons();drawNpcBars();
   try{wallOver();}catch(e){}
+  try{debrisFx();}catch(e){}
   g.restore();
   g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);g.textAlign='center';g.font='bold 26px sans-serif';
   for(const nt of G.notes){if(!vs(nt.x,nt.y))continue;const yy=nt.y*T-6-(1.5-nt.t)*20;g.globalAlpha=Math.min(1,nt.t*2);g.fillStyle='#000';g.fillText(nt.txt,nt.x*T+21,yy+1);g.fillStyle=nt.c;g.fillText(nt.txt,nt.x*T+20,yy);}
