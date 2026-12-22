@@ -11822,7 +11822,8 @@ function tunStart(p,o){const d=Math.hypot(o.x-p.x,o.y-p.y);p.tun={ax:p.x,ay:p.y,
 function tunPos(p){const u=p.tun;if(!u)return null;const k=Math.min(1,u.t/u.d);return[u.ax+(u.bx-u.ax)*k,u.ay+(u.by-u.ay)*k,k];}
 function tunTick(dt){if(!G||!G.ps)return;for(const p of G.ps){const u=p.tun;if(!u)continue;
   if(!p.alive){p.tun=null;continue;}u.t+=dt;p.inv=Math.max(p.inv||0,.15);const q=tunPos(p);p.rx=q[0];p.ry=q[1];
-  if(u.t>=u.d){/* out the far hole (if something now sits on it, come back out where we went in) */const ok=G.grid[u.by]&&G.grid[u.by][u.bx]===0&&!bombAt(u.bx,u.by);
+  if(u.t>=u.d){/* out the far hole; if a bomb (or anything) blocks it, bump into it and travel all the way back to the hole we went in by */const ok=G.grid[u.by]&&G.grid[u.by][u.bx]===0&&!bombAt(u.bx,u.by);
+    if(!ok&&(u.bk||0)<4){p.tun={ax:u.bx,ay:u.by,bx:u.ax,by:u.ay,t:0,d:u.d,bk:(u.bk||0)+1};try{sfx('stone',u.bx,u.by,false);smokePuff(u.bx,u.by,.35);}catch(e){}continue;}
     const x=ok?u.bx:u.ax,y=ok?u.by:u.ay;p.x=x;p.y=y;p.px=x;p.py=y;p.rx=x;p.ry=y;p.vx=0;p.vy=0;p.onHole=x+','+y;p.tun=null;try{sfx('unburrow',x,y,true);smokePuff(x,y,.5);}catch(e){}}}}
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{tunTick(dt);}catch(e){}return r;};}
 /* hidden while underground */
