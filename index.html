@@ -7100,6 +7100,9 @@ function zField(lv,C){const M=kMap(C.w,C.h,C.kz||'o'),r=cRng(lv*7919+5),sx=C.s[0
   kStart(lv,M,p,{tr,bank:1,mons,ps,exit:ex&&C.exitNow?{x:ex[0],y:ex[1]}:null,dist,bgold:C.bgold},{night:C.night,amb:C.amb,ally:C.ally,gates:C.gates,levers:C.levers});
   G.kzt=C.zt||null;if(M.qs)G.qs=M.qs;if(C.thirst)G.thirst={v:100,rate:C.thirst};if(C.wells)G.wells=C.wells.map(([x,y])=>({x,y}));if(C.skins)G.skins=C.skins.map(([x,y])=>({x,y}));
   if(C.done)C.done(M,p);return M;}
+/* clear the ground on both sides of each gate (n tiles out, across the wall it sits in), so trees, rocks or maze walls placed later cannot block it */
+function zGateLand(M,gates,n,skip){for(const q of gates){const vert=gates.some(o=>o!==q&&o.g==q.g&&o.x==q.x);/* gates stacked in a column sit in a north-south wall */
+  for(const s of[-1,1])for(let k=1;k<=n;k++){const x=vert?q.x+s*k:q.x,y=vert?q.y:q.y+s*k;if(skip&&skip(x,y,q))continue;if(x<1||y<1||x>=M.grid[0].length-1||y>=M.grid.length-1)continue;cSet(M,x,y,0);M.k1[y][x]=0;M.ber.delete(x+','+y);}}}
 /* open the level's exit (a tile on the map edge) */
 function zExit(x,y){const dx=x==0?1:x==W-1?-1:0,dy=y==0?1:y==H-1?-1:0;for(let k=0;k<3;k++){const a=x+dx*k,b=y+dy*k;if(G.grid[b]&&G.grid[b][a]!==undefined&&G.grid[b][a]!==4){G.grid[b][a]=0;G.hp[b][a]=0;}}G.exit={x,y,dx:-dx||0,dy:-dy||0};}
 
@@ -7254,6 +7257,7 @@ Object.assign(KLV,{
   b(){const gates=[{x:16,y:12,g:'A'},{x:16,y:13,g:'A'},{x:16,y:14,g:'A'},{x:32,y:12,g:'B'},{x:32,y:13,g:'B'},{x:32,y:14,g:'B'}],levers=[{x:8,y:3,c:'A',g:['A']},{x:24,y:22,c:'B',g:['B']}];
     zField(57,{zt:'mtn',w:46,h:27,s:[3,13],f:[1,0],ex:[45,13],exitNow:1,ally:'Skrrt',amb:.15,gates,levers,edges:[[1,3],[1,3],[0,1],[0,1]],
     pre(M){for(let y=1;y<26;y++){if(y<12||y>14){k1Set(M,16,y,0);k1Set(M,32,y,0);}}for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);},
+    post(M){zGateLand(M,gates,2);/* rocks had landed right behind gate A, sealing off the rest of the ridge */},
     trees:12,shrubs:22,ber:.1,rocks:8,
     tr:[[6,5,75],[10,21,75],[21,4,75],[26,20,100],[29,8,75],[37,5,100],[40,21,100],[12,13,50]],
     mons:[['wlf',10,8],['bat',12,19,'egl'],['arc',22,10,'mrk'],['grd',27,15,'sol'],['wlf',24,5],['arc',38,8,'mrk'],['grd',38,18,'sol'],['wlf',41,13],['bat',35,22,'egl']],
@@ -7281,6 +7285,7 @@ Object.assign(KLV,{
     for(const[y,x0,g]of[[32,18,'A'],[21,9,'B'],[10,24,'C']])for(let x=x0;x<x0+2;x++)gates.push({x,y,g});
     zField(59,{zt:'mtn',w:36,h:44,s:[18,41],ex:[18,0],exitNow:1,ally:'Skrrt',amb:.15,gates,levers,
     pre(M){for(const y of[32,21,10])for(let x=1;x<35;x++){k1Set(M,x,y,0);k1Set(M,x,y+1,0);}for(const q of gates){cSet(M,q.x,q.y,0);cSet(M,q.x,q.y+1,0);M.k1[q.y+1][q.x]=0;}for(const l of levers)cSet(M,l.x,l.y,0);},
+    post(M){/* each bridge spans two rows: clear two tiles beyond both ends (trees had blocked the north end of bridge C) */for(const q of gates)for(const y of[q.y-1,q.y-2,q.y+2,q.y+3]){cSet(M,q.x,y,0);M.k1[y][q.x]=0;M.ber.delete(q.x+','+y);}},
     trees:10,shrubs:20,ber:.1,rocks:8,
     tr:[[8,39,50],[29,38,75],[9,27,75],[27,24,75],[12,16,100],[30,14,100],[10,5,100],[26,5,100]],
     mons:[['arc',24,35,'mrk',{post:1}],['wlf',8,26],['arc',20,24,'mrk',{post:1}],['bat',28,28,'egl'],['grd',14,16,'sol'],['arc',28,13,'mrk',{post:1}],['bat',8,12,'egl'],['grd',18,5,'sol'],['arc',12,7,'mrk',{post:1}]],
@@ -7392,6 +7397,7 @@ Object.assign(KLV,{
     pre(M,r){for(let y=2;y<=34;y+=4)for(let x=2;x<=39;x++)if(r()<.78)k1Set(M,x,y,0);for(let x=2;x<=39;x+=5)for(let y=2;y<=34;y++)if(r()<.55)k1Set(M,x,y,0);
       for(let x=1;x<41;x++){if(x<10||x>11){if(x<30||x>31)k1Set(M,x,24,0);}if(x<20||x>21)k1Set(M,x,13,0);}for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);
       kOpen(M,1,26,40,34);kOpen(M,18,25,23,34);for(let y=14;y<=23;y++){if(M.grid[y][3]===1)cSet(M,3,y,0);if(M.grid[y][38]===1)cSet(M,38,y,0);}for(let x=3;x<=38;x++){if(M.grid[18][x]===1)cSet(M,x,18,0);if(M.grid[7][x]===1)cSet(M,x,7,0);}},
+    post(M){zGateLand(M,gates,2);/* a maze wall stood right behind gate C */},
     shrubs:20,ber:.3,
     tr:[[6,30,75],[34,32,75],[8,20,75],[33,19,100],[14,9,100],[28,9,100],[20,4,100]],
     mons:[['thg',8,28,'oth'],['tod',34,28,'crc'],['rat',14,20,'snk'],['rat',28,20,'snk'],['thg',20,17,'oth'],['hnt',10,8,'oth'],['thg',32,8,'oth'],['tod',22,5,'crc']],
@@ -8037,7 +8043,7 @@ KLV[1033]={name:'The Deep Quarry',wake:5,
   steps:[['THE QUARRYMAN','Talk to old Flint.'],['THE SUN VAULT','Light BOTH crystals with the two sunbeams. Slap a mirror to turn it.'],['THE SHAKING GALLERY','Get through the gallery before it caves in on you.'],['THE STONE WARDEN','Swing the sunbeam onto the Warden, then hit him while he is SUNSTRUCK.'],['THE QUARRY STONE','Open the chest in the Warden\'s hall.']],
   adv:[(p,c)=>c.fl,(p,c)=>c.gV,(p,c)=>c.ar,(p,c)=>c.gB],
   b(){const M=kMap(46,26,'i');kRectK(M,1,1,44,24,0);const Gl=S1033.gal,A=S1033.arena;
-    kOpen(M,2,12,8,17);kOpen(M,9,15,9,15);kOpen(M,11,4,23,21);kOpen(M,25,18,26,18);
+    kOpen(M,2,12,8,17);kOpen(M,9,15,10,15);/* the doorway to the vault: two tiles (only the first was carved, leaving it blocked) */kOpen(M,11,4,23,21);kOpen(M,25,18,26,18);
     /* the gallery: a maze of 8x5 cells, carved with a seeded backtracker */
     {const r=cRng(1033*7919+3),CW=8,CH=5,vis=new Set(),cx0=27,cy0=14,cell=(i,j)=>[cx0+2*i,cy0+2*j];const st=[[0,2]];vis.add('0,2');{const[x,y]=cell(0,2);cSet(M,x,y,0);M.k1[y][x]=0;}
       while(st.length){const[i,j]=st[st.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[i+a,j+b,a,b]).filter(([a,b])=>a>=0&&b>=0&&a<CW&&b<CH&&!vis.has(a+','+b));
