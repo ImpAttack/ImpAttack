@@ -470,7 +470,7 @@ WEAPONS.push(
  {k:'magma_geyser',t:'sec',n:'Magma Geyser',c:280,d:'Up to 4 tiles ahead, the ground erupts half a second later: lava jets shoot 3 tiles in all four directions (35 damage) and leave lava puddles that burn for 2.5 seconds. 8 second cooldown.'},
  {k:'bomb_magnet',t:'sec',n:'Bomb Magnet',c:300,d:'Throw a magnet up to 5 tiles. For 8 seconds every bomb within 5 tiles of it is dragged toward it. Hit an imp and it sticks to them, dragging the bombs to THEM. Holds 3 charges, and each one recharges in 20 seconds.'},
  {k:'monster_magnet',t:'sec',n:'Monster Magnet',c:280,d:'Throw a magnet up to 5 tiles. For 8 seconds every creature within 5 tiles of it is dragged toward it. Hit an imp and it sticks to them, dragging the creatures to THEM. Holds 3 charges, and each one recharges in 20 seconds.'},
- {k:'spring_pad',t:'sec',n:'Spring Pad',c:200,d:'Set a spring pad on the tile ahead. For 20 seconds, whoever steps on it (you too) is launched 3 tiles the way you were facing when you set it: an escape hatch, or a way to fling enemies into lava. 6 second cooldown.'},
+ {k:'spring_pad',t:'sec',n:'Spring Pad',c:200,d:'Set a spring pad on the tile ahead. For 20 seconds, whoever steps on it (you too) is flung into the air for 1.25 seconds and lands up to 3 tiles away, the way you were facing when you set it. Nothing can hit them up there: an escape hatch, or a way to fling enemies into lava. 6 second cooldown.'},
  {k:'mirror_shard',t:'sec',n:'Mirror Shard',c:220,d:'For 10 seconds a mirror shard floats by you. The next weapon shot or bolt that hits you bounces back and hurts whoever fired it instead. 12 second cooldown.'},
  {k:'hellfire_ring',t:'sec',n:'Hellfire Ring',c:260,d:'A ring of flame bursts out 4 tiles around you and closes in over 2 seconds. Enemies it passes over take 25. It never burns you. 9 second cooldown.'},
  {k:'mirror_image',t:'sec',n:'Mirror Image',c:240,d:'Leave two decoy copies of yourself that wander off in random directions for 5 seconds. Bots chase and attack them instead of you. 12 second cooldown.'});
@@ -2592,7 +2592,7 @@ function draw(){
     {const hid=p.cn>0&&!cnSee(p);if(!hid&&!(p.cn>0))try{lbFx(p,0,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1));}catch(e){}g.globalAlpha=p.cn>0?(cnSee(p)?.35:.08):1;if(p.chk>0)drawChicken(p);else drawImp(g,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),p.i,(p.free&&p.fvx!==undefined?p.fvx:p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[0]:p.fx),(p.free&&p.fvy!==undefined?p.fvy:(p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[1]:p.fy)),undefined,performance.now()/1000-(p.mt||-9)<.22);g.globalAlpha=1;if(hid)continue;fxRings(p);}
     const bx0=(p.rx===undefined?p.x:p.rx)*T+lgo(p,0),by0=(p.ry===undefined?p.y:p.ry)*T+lgo(p,1);
     /* hearts, name and crown sit above this imp's own head: imps differ in height (impTop measures each one) */
-    const hy0=by0+20-impTop(p.i)-3;
+    const hy0=by0+20-impTop(p.i)-3-(p.tun&&p.tun.air?padLift(Math.min(1,p.tun.t/p.tun.d)):0);
     p.hearts.forEach((j,k)=>heart(g,bx0+12+k*14,hy0-12,COL[j]));
     const ny=hy0-(p.hearts.length?14:2);
     if(!(p.cn>0))try{lbFx(p,1,bx0+20,ny+9);}catch(e){}
@@ -10119,10 +10119,7 @@ function zUpdate(dt){if(!G||G.over||!G.zw)return;const Z=G.zw;
     const step=(x,y)=>{const sx=Math.sign(m.x-x),sy=Math.sign(m.y-y);return[x+sx,y+sy];};
     if(m.kind=='bomb'){for(const b of G.bombs){if(b.x==m.x&&b.y==m.y)continue;if(Math.max(Math.abs(b.x-m.x),Math.abs(b.y-m.y))>5)continue;const[nx,ny]=step(b.x,b.y);if(!nwOpen(nx,ny)||bombAt(nx,ny))continue;b.sl=null;b.x=nx;b.y=ny;b.ox=0;b.oy=0;}}
     else{for(const q of G.mons||[]){if(!q.alive||q.boss)continue;const qx=Math.round(q.x),qy=Math.round(q.y);if((qx==m.x&&qy==m.y)||Math.max(Math.abs(qx-m.x),Math.abs(qy-m.y))>5)continue;const[nx,ny]=step(qx,qy);if(!nwOpen(nx,ny))continue;q.x=nx;q.y=ny;if(q.px!==undefined){q.px=nx;q.py=ny;}}}}
-  for(const d of Z.pad.slice()){d.t-=dt;if(d.t<=0){Z.pad=Z.pad.filter(q=>q!==d);continue;}const now=performance.now()/1000;
-    for(const v of G.ps){if(!v.alive||v.ug||v.x!=d.x||v.y!=d.y||now-(d.cdm[v.i]||-9)<1)continue;d.cdm[v.i]=now;let n=0;for(let k=0;k<3;k++){const x=v.x+d.dx,y=v.y+d.dy;if(zBlock(x,y)||G.grid[y][x]!==0||bombAt(x,y)||G.ps.some(q=>q!==v&&q.alive&&!q.ug&&q.x==x&&q.y==y))break;nwMove(v,x,y);n++;}
-      if(n){v.dash=null;v.zhop=.35;sfx('spring',d.x,d.y,true);note(v.x,v.y,'Boing!','#7dffa8');}}
-    for(const q of G.mons||[]){if(!q.alive||q.boss||Math.round(q.x)!=d.x||Math.round(q.y)!=d.y||now-(d.cdm['m'+G.mons.indexOf(q)]||-9)<1)continue;d.cdm['m'+G.mons.indexOf(q)]=now;for(let k=0;k<3;k++){const x=Math.round(q.x)+d.dx,y=Math.round(q.y)+d.dy;if(!nwOpen(x,y)&&!(G.grid[y]&&G.grid[y][x]===0))break;q.x=x;q.y=y;if(q.px!==undefined){q.px=x;q.py=y;}}sfx('spring',d.x,d.y,false);}}
+  padTick(Z,dt);
   for(const r of Z.ring.slice()){const o=r.o;r.t-=dt;if(r.t<=0||!o.alive){Z.ring=Z.ring.filter(q=>q!==r);continue;}r.rad=1+3*(r.t/2);const R=Math.round(r.rad);r.cells=[];
     for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==R)continue;const x=o.x+dx,y=o.y+dy;if(zBlock(x,y)||G.grid[y][x]!==0)continue;r.cells.push([x,y]);zTileHit(r,x,y,25,.6);}}
   for(const d of Z.decoy.slice()){d.t-=dt;d.px+=(d.x-d.px)*Math.min(1,dt*9);d.py+=(d.y-d.py)*Math.min(1,dt*9);if(d.t<=0){Z.decoy=Z.decoy.filter(q=>q!==d);try{smokePuff(d.x,d.y,.5);}catch(e){}continue;}
@@ -12595,7 +12592,7 @@ function sbxTick(dt){if(!G||!G.sbx||G.over||!G.npcOn||(ONM.active&&ONM.guest))re
   for(const p of G.ps){if(p.off)continue;p.cash=p.bag=p.xpe=0;p.hearts=[];p.rl=2;if(p.rt>SBX_WAIT)p.rt=SBX_WAIT;if(p.human)sbxFill(p);
     if(p.dmi){const h=p._dh===undefined?100:p._dh;let d=h-p.hp;if(!p.alive){if(p._up){p._up=0;if(d>0)sbxCount(p,d,dt);else sbxHit(p,Math.max(1,Math.round(h)),'K.O.');}else sbxCount(p,0,dt);p._dh=100;continue;}
       if(!p._up){p._up=1;d=0;p._dh=p.hp;p.inv=0;if(!G.ps.some(q=>q!==p&&q.alive&&q.x==SBX_PAD[0]&&q.y==SBX_PAD[1]))sbxPut(p,...SBX_PAD);}sbxCount(p,d>0?d:0,dt);if(!(p.ds>0)&&p.hp<100)p.hp=Math.min(100,p.hp+40*dt);p._dh=p.hp;p.bombs=0;p.dash=null;
-      if(p.x!==SBX_PAD[0]||p.y!==SBX_PAD[1]){p.aw=(p.aw||0)+dt;if(p.aw>2.5&&!p.ug&&!G.ps.some(q=>q!==p&&q.alive&&q.x==SBX_PAD[0]&&q.y==SBX_PAD[1])){p.aw=0;sbxPut(p,...SBX_PAD);}}else p.aw=0;}}
+      if(p.x!==SBX_PAD[0]||p.y!==SBX_PAD[1]){p.aw=(p.aw||0)+dt;if(p.aw>2.5&&!p.ug&&!p.tun&&!G.ps.some(q=>q!==p&&q.alive&&q.x==SBX_PAD[0]&&q.y==SBX_PAD[1])){p.aw=0;sbxPut(p,...SBX_PAD);}}else p.aw=0;}}
   for(const d of G.dist){if(d.k=='heal')d.ch=3;if(d.on>0)d.on-=dt;}
   sbxDummies();
   for(const m of G.mons){if(m.k!='dum'){/* creatures never get into the hall */if(!m.alive)continue;if(sbxHall(m.x,m.y)&&m._sx!==undefined){m.x=m._sx;m.y=m._sy;m.px=m.rx=m.x;m.py=m.ry=m.y;m.vx=m.vy=0;}else{m._sx=m.x;m._sy=m.y;}continue;}
@@ -12691,22 +12688,22 @@ function burrowCollapse(b,x,y){b.hole={x,y,kb:b.sl&&b.sl.kb};b.x=x;b.y=y;b.sl=nu
 {const _ex=explode;explode=function(b){const h=b&&b.hole;if(h){b.hole=null;try{burrowCave(h.kb,h.x,h.y);}catch(e){}}return _ex.apply(this,arguments);};}
 function burrowCave(by,x,y){
   const hs=(G.holes||[]).filter(h=>h&&h.a&&h.b&&((h.a.x==x&&h.a.y==y)||(h.b.x==x&&h.b.y==y)));if(!hs.length)return;G.holes=G.holes.filter(h=>!hs.includes(h));
-  for(const p of G.ps){const u=p.tun;if(!u||!p.alive)continue;if(hs.some(h=>(h.a.x==u.ax&&h.a.y==u.ay&&h.b.x==u.bx&&h.b.y==u.by)||(h.b.x==u.ax&&h.b.y==u.ay&&h.a.x==u.bx&&h.a.y==u.by))){p.tun=null;p.inv=0;p.sh=0;try{kill(p,by&&by!==p?by:null);}catch(e){p.alive=false;}}}
+  for(const p of G.ps){const u=p.tun;if(!u||u.air||!p.alive)continue;if(hs.some(h=>(h.a.x==u.ax&&h.a.y==u.ay&&h.b.x==u.bx&&h.b.y==u.by)||(h.b.x==u.ax&&h.b.y==u.ay&&h.a.x==u.bx&&h.a.y==u.by))){p.tun=null;p.inv=0;p.sh=0;try{kill(p,by&&by!==p?by:null);}catch(e){p.alive=false;}}}
   try{note(x,y,'Tunnel caved in!','#d9b36a');sfx('stone',x,y,false);for(const h of hs){smokePuff(h.a.x,h.a.y,.7);smokePuff(h.b.x,h.b.y,.7);}}catch(e){}}
 function tunSpeed(p){/* the free-walk speed is 0.8/step-time tiles a second (see freeStep); doubled */return 2*.8/Math.max(.05,(p.sp||.14)*impSlow());}
 function tunStart(p,o){const d=Math.hypot(o.x-p.x,o.y-p.y);p.tun={ax:p.x,ay:p.y,bx:o.x,by:o.y,t:0,d:Math.max(.25,d/tunSpeed(p))};p.vx=0;p.vy=0;p.onHole=p.x+','+p.y;}
 function tunPos(p){const u=p.tun;if(!u)return null;const k=Math.min(1,u.t/u.d);return[u.ax+(u.bx-u.ax)*k,u.ay+(u.by-u.ay)*k,k];}
 function tunTick(dt){if(!G||!G.ps)return;for(const p of G.ps){const u=p.tun;if(!u)continue;
-  if(!p.alive){p.tun=null;continue;}u.t+=dt;p.inv=Math.max(p.inv||0,.15);const q=tunPos(p);p.rx=q[0];p.ry=q[1];
+  if(!p.alive){p.tun=null;continue;}u.t+=dt;p.inv=Math.max(p.inv||0,u.air?.09/* below .1 it does not blink */:.15);const q=tunPos(p);p.rx=q[0];p.ry=q[1];if(u.air){if(u.t>=u.d)padLand(p,u);continue;}
   if(u.t>=u.d){/* out the far hole; if a bomb (or anything) blocks it, bump into it and travel all the way back to the hole we went in by */const ok=G.grid[u.by]&&G.grid[u.by][u.bx]===0&&!bombAt(u.bx,u.by);
     if(!ok&&(u.bk||0)<4){p.tun={ax:u.bx,ay:u.by,bx:u.ax,by:u.ay,t:0,d:u.d,bk:(u.bk||0)+1};try{sfx('stone',u.bx,u.by,false);smokePuff(u.bx,u.by,.35);}catch(e){}continue;}
     const x=ok?u.bx:u.ax,y=ok?u.by:u.ay;p.x=x;p.y=y;p.px=x;p.py=y;p.rx=x;p.ry=y;p.vx=0;p.vy=0;p.onHole=x+','+y;p.tun=null;try{sfx('unburrow',x,y,true);smokePuff(x,y,.5);}catch(e){}}}}
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{tunTick(dt);}catch(e){}return r;};}
 /* hidden while underground */
-{const _d=drawImp;drawImp=function(c,x,y,i,fx,fy,tm,mv){const p=G&&G.ps&&G.ps[i];if(c===g&&p&&p.tun)return;return _d.apply(this,arguments);};}
+{const _d=drawImp;drawImp=function(c,x,y,i,fx,fy,tm,mv){const p=G&&G.ps&&G.ps[i];if(c===g&&p&&p.tun&&!(p.tun.air&&Math.abs(x-(p.rx*T+20))+Math.abs(y-(p.ry*T+20))>24)/* not its minions */){if(!p.tun.air)return;/* flung by a spring pad: drawn high above its shadow, turning over once */const k=Math.min(1,p.tun.t/p.tun.d),h=padLift(k),z=1+.25*h/PADH,a=arguments,me=this;c.save();try{c.translate(x,y-h);c.scale(z,z);c.rotate(k*Math.PI*2*((p.tun.bx-p.tun.ax)<0?-1:1));c.translate(-x,-y);return _d.apply(me,a);}finally{c.restore();}}return _d.apply(this,arguments);};}
 /* the tunnel line and the shaking dirt, drawn with the creatures (world coordinates) */
 function drawTunnels(){if(!G||!G.ps)return;const tt=performance.now()/1000;
-  for(const p of G.ps){const u=p.tun;if(!u)continue;const q=tunPos(p);if(!q)continue;const seen=vs(u.ax,u.ay)||vs(u.bx,u.by)||vs(Math.round(q[0]),Math.round(q[1]));if(!seen)continue;
+  for(const p of G.ps){const u=p.tun;if(!u||u.air)continue;const q=tunPos(p);if(!q)continue;const seen=vs(u.ax,u.ay)||vs(u.bx,u.by)||vs(Math.round(q[0]),Math.round(q[1]));if(!seen)continue;
     const A=[u.ax*T+20,u.ay*T+20],B=[u.bx*T+20,u.by*T+20],P=[q[0]*T+20,q[1]*T+20];g.save();
     /* 1. shake the dirt tile above the imp and the one it is heading into, like the mole */
     const cf=(a2,b2)=>G.fogOn&&!G.vis[b2][a2]?G.mc[b2][a2]:G.grid[b2][a2];const dx=Math.sign(u.bx-u.ax),dy=Math.sign(u.by-u.ay);
@@ -12721,6 +12718,36 @@ function drawTunnels(){if(!G||!G.ps)return;const tt=performance.now()/1000;
     const w=Math.sin(tt*40)*1.2;ell(P[0]+w,P[1]+5,12,5,'rgba(40,24,10,.55)');ell(P[0]+w,P[1]+2,9,6,'#6e4a26');ell(P[0]+w-2,P[1],4,2.5,'#9a6d3c');
     g.restore();}}
 {const _dm=drawMons;drawMons=function(){const r=_dm.apply(this,arguments);try{drawTunnels();}catch(e){}return r;};}
+/* ======== § SPRING PAD FLIGHT ========
+   A spring pad flings an imp or a creature up into the air for 1.25 seconds. It flies over bombs, holes, traps and others, and comes down up to 3 tiles away
+   (solid blocks stop it sooner; with no room at all it goes straight up and lands where it was). In the air nothing can hurt it, and it cannot act.
+   Imps use the burrow-travel state, p.tun with air:1. Creatures get m.fly, the same fields, and are kept away from their brain until they land. */
+const PADT=1.25,PADH=96;
+function padLift(k){return 4*k*(1-k)*PADH;}
+/* may v stand here? */
+function padFree(v,x,y){return x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===0&&!bombAt(x,y)&&!G.ps.some(q=>q!==v&&q.alive&&!q.ug&&!q.tun&&q.x==x&&q.y==y)&&!(G.mons||[]).some(m=>m!==v&&m.alive&&!m.fly&&!(m.k=='mol'&&m.st!='up')&&Math.round(m.x)==x&&Math.round(m.y)==y);}
+function padFling(v,d){const ax=Math.round(v.x),ay=Math.round(v.y);let bx=ax,by=ay;for(let k=1;k<=3;k++){const x=ax+d.dx*k,y=ay+d.dy*k;if(!G.grid[y]||G.grid[y][x]!==0||zBlock(x,y))break;if(padFree(v,x,y)){bx=x;by=y;}}
+  sfx('spring',d.x,d.y,true);note(d.x,d.y,'Boing!','#7dffa8');return{ax,ay,bx,by,t:0,d:PADT,air:1};}
+/* touch down: the tile it was thrown at, or the nearest free one if something moved in meanwhile */
+function padLand(v,u){let to=[u.bx,u.by];if(!padFree(v,u.bx,u.by)){let bd=1e9;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=u.bx+dx,y=u.by+dy,q=dx*dx+dy*dy;if(q<bd&&padFree(v,x,y)&&los(u.bx,u.by,x,y)){bd=q;to=[x,y];}}if(bd==1e9)to=[u.ax,u.ay];}
+  const[x,y]=to;v.tun=null;v.fly=null;v.x=x;v.y=y;v.rx=x;v.ry=y;if(v.px!==undefined){v.px=x;v.py=y;}v.vx=0;v.vy=0;v.padc=1;try{sfx('stone',x,y,false);for(let q=0;q<6;q++)if(DUST.length<150)DUST.push({x:x+Math.random()-.5,y:y+.3+Math.random()*.3-.15,t:performance.now(),life:500,r:7,a:.5,c:'200,180,150'});}catch(e){}}
+function padTick(Z,dt){for(const v of G.ps)if(v.padc>0&&!v.tun)v.padc-=dt;for(const m of G.mons||[])if(m.padc>0&&!m.fly)m.padc-=dt;
+  for(const d of Z.pad.slice()){d.t-=dt;if(d.t<=0){Z.pad=Z.pad.filter(q=>q!==d);continue;}
+    for(const v of G.ps){if(!v.alive||v.ug||v.tun||v.padc>0||v.x!=d.x||v.y!=d.y)continue;v.dash=null;v.vx=v.vy=0;v.tun=padFling(v,d);}
+    for(const m of G.mons||[]){if(!m.alive||m.boss||m.fly||m.padc>0||m.k=='dum'||(m.k=='mol'&&m.st!='up')||Math.round(m.x)!=d.x||Math.round(m.y)!=d.y)continue;m.wu=0;m.fly=padFling(m,d);}}}
+function padMons(dt){for(const m of (G&&G.mons)||[]){const u=m.fly;if(!u)continue;if(!m.alive){m.fly=null;continue;}u.t+=dt;const k=Math.min(1,u.t/u.d);m.rx=u.ax+(u.bx-u.ax)*k;m.ry=u.ay+(u.by-u.ay)*k;if(u.t>=u.d)padLand(m,u);}}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{padMons(dt);}catch(e){}return r;};}
+{const _mu=monUpdate;monUpdate=function(){const a=G&&G.mons?G.mons.filter(m=>m.fly&&m.alive):[];if(!a.length)return _mu.apply(this,arguments);G.mons=G.mons.filter(m=>!a.includes(m));try{return _mu.apply(this,arguments);}finally{G.mons=G.mons.concat(a);}};}
+{const _mh=monHurt;monHurt=function(m){if(m&&m.fly)return;return _mh.apply(this,arguments);};}
+/* no weapons, bombs or slaps while in the air */
+{const _f=fire;fire=function(p){if(p&&p.tun&&p.tun.air)return;return _f.apply(this,arguments);};}
+{const _b=baseUse;baseUse=function(p){if(p&&p.tun&&p.tun.air)return;return _b.apply(this,arguments);};}
+{const _p=place;place=function(p){if(p&&p.tun&&p.tun.air)return false;return _p.apply(this,arguments);};}
+{const _c=drawChicken;drawChicken=function(p){const u=p&&p.tun;if(!u||!u.air)return _c.apply(this,arguments);g.save();g.translate(0,-padLift(Math.min(1,u.t/u.d)));try{return _c.apply(this,arguments);}finally{g.restore();}};}
+/* the shadow on the ground, and creatures drawn up in the air */
+function padShadow(u){if(!u)return;const k=Math.min(1,u.t/u.d),x=u.ax+(u.bx-u.ax)*k,y=u.ay+(u.by-u.ay)*k;if(!vs(Math.round(x),Math.round(y)))return;const f=1-.5*padLift(k)/PADH;ell(x*T+20,y*T+32,15*f,6*f,'rgba(0,0,0,.45)');}
+{const _dm=drawMons;drawMons=function(){const a=((G&&G.mons)||[]).filter(m=>m.fly&&m.alive);if(G&&G.ps)for(const p of G.ps)if(p.alive&&p.tun&&p.tun.air)padShadow(p.tun);if(!a.length)return _dm.apply(this,arguments);
+  const o=a.map(m=>m.ry);a.forEach(m=>{padShadow(m.fly);m.ry-=padLift(Math.min(1,m.fly.t/m.fly.d))/T;});try{return _dm.apply(this,arguments);}finally{a.forEach((m,i)=>{m.ry=o[i];});}};}
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
