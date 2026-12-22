@@ -79,6 +79,8 @@ const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 100
 const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
 const WNEW = new Set(['ice_lance','chain_lightning','black_ice','storm_totem','static_dash','thunder_hammer','plague_cloud','wrecking_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image']); /* 2026-12-18 and 2026-12-22 weapons: coming soon for every account */
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
+  if (p.won && p.won[k]) return ''; /* won on the Fortune Wheel or with a challenge */
+  if (!p.all && wheelKs.has(k) && (WNEW.has(k) || p.newc) && !(k == 'lava_trap' && p.lt15)) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is locked: win it on the Fortune Wheel' + (chalOf(k) ? ' or with the ' + chalOf(k).n + ' challenge.' : '.'); }
   if (WNEW.has(k) && !p.all) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is coming soon.'; } /* a tester code (all) opens the coming-soon weapons too */
   if (!p.newc || p.all) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
   if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: get all 3 stars on every Dirt Caves level (1-25).' : '';
@@ -90,8 +92,38 @@ function weaponLock(p, k) { /* a reason string when a new account may not unlock
 /* Bomb Belt: which bombs an account has, from its PUBLIC matches (bst: p played, s survived, w won). Keep in step with BOMBT in index.html */
 const BOMBN = { fire: null, poison: ['s', 1, 'survive 1 public match'], lightning: ['p', 5, 'play 5 public matches'], frost: ['w', 5, 'win 5 public matches'] };
 const bombOpen = (p, k) => Object.hasOwn(BOMBN, k) && (!BOMBN[k] || !!p.all || ((p.bst && p.bst[BOMBN[k][0]]) | 0) >= BOMBN[k][1]);
-/* one public match counted: r.pl played, r.sv survived, r.wn won */
-function matchStat(id, r) { const p = profile(id), b = p.bst; if (r.pl) b.p++; if (r.sv) b.s++; if (r.wn) b.w++; if (r.pl || r.sv || r.wn) saveProfile(id, p); return p; }
+/* ---- CHALLENGES AND THE FORTUNE WHEEL (2026-12-22) ----
+   econ.json carries the lists (CHAL, CHR_R, WHEEL and WPOOL in index.html). bst counts what an account did in PUBLIC matches; chc[id] = tiers already claimed;
+   tk = wheel tokens (earned only, never sold); cpt = level points won; won[k] = weapons and gear won. The server counts, pays and picks every prize. */
+const CHAL = ECON.chal || [], CHR_R = ECON.chr || { t: [], p: [], g: 0, own: 0 }, WHEEL = ECON.wheel || [], WPOOL = ECON.wpool || {};
+const BST = ['p', 's', 'w', 'e', 'k', 'h', 'b', 'ep', 'el', 'ef', 'fz', 't'], wheelKs = new Set([].concat(...Object.values(WPOOL))), wonKs = new Set([...wheelKs, ...CHAL.flatMap(c => [c.r1, c.r4]).filter(k => ITEM.has(k))]);
+const chalOf = k => CHAL.find(c => c.r1 == k || c.r4 == k);
+/* one public match counted: r.pl played, r.sv survived, r.wn won, r.t a Team Deathmatch win, r.ch what the imp did (e escaped with the gold, k knock-outs, h hearts, b with bombs, ep/el/ef by element, fz hit by frost) */
+function matchStat(id, r) { const p = profile(id), b = p.bst; if (r.pl) b.p++; if (r.sv) b.s++; if (r.wn) b.w++; if (r.wn && r.t) b.t++;
+  if (r.pl && r.ch && typeof r.ch == 'object') { const c = r.ch; if (c.e) b.e++; if (c.fz && r.sv) b.fz++; for (const k of ['k', 'h', 'b', 'ep', 'el', 'ef']) b[k] += int(c[k], 0, 60, 0); }
+  if (r.pl || r.sv || r.wn) saveProfile(id, p); return p; }
+const chalVal = (p, c) => c.s == 'el3' ? Math.min(p.bst.ep, p.bst.el, p.bst.ef) : p.bst[c.s] | 0;
+const ownsK = (p, k) => { const t = ITEM.get(k); return isWeapon(t) ? !weaponLock(p, k) : !!(p.all || (p.won && p.won[k])); };
+function giveK(p, k) { p.won = p.won || {}; p.won[k] = 1; if ((p.cap[k] || 0) < 0) delete p.cap[k]; } /* a weapon that is won is unlocked for free: no gold unlock fee */
+/* claim the next finished tier of a challenge */
+function claim(id, cid) {
+  const c = CHAL.find(x => x.id === cid); if (!c) return { err: 'Unknown challenge.' }; const p = profile(id), n = p.chc[c.id] | 0;
+  if (n >= c.g.length) return { err: 'You have finished this challenge.' }; if (chalVal(p, c) < c.g[n]) return { err: 'This tier is not finished yet.' };
+  let tk = CHR_R.t[n] | 0; const pt = CHR_R.p[n] | 0, got = [], k = n == 0 ? c.r1 : n == c.g.length - 1 ? c.r4 : null; let gold = 0;
+  if (k == 'gold') gold = CHR_R.g; else if (k && ITEM.has(k)) { if (ownsK(p, k)) tk += CHR_R.own; else { giveK(p, k); got.push((ITEM.get(k).n || k) + ' unlocked'); } }
+  if (gold) { p.w = Math.min(MAX_CASH, p.w + gold); got.push('$' + gold.toLocaleString('en-US')); } if (pt) { p.cpt += pt; got.push(pt + ' level point' + (pt > 1 ? 's' : '')); }
+  p.tk += tk; got.unshift(tk + ' token' + (tk > 1 ? 's' : '')); p.chc[c.id] = n + 1; saveProfile(id, p);
+  return { p: profile(id), msg: c.n + ' tier ' + (n + 1) + ': ' + got.join(', ') + '!' };
+}
+/* one spin: takes a token, picks a slice by its weight, then evenly from what the account does not have in it; an empty slice pays gold */
+function spin(id) {
+  const p = profile(id); if (!WHEEL.length) return { err: 'The Fortune Wheel is closed right now.' }; if (p.tk < 1) return { err: 'You need a token to spin. Finish challenges to earn them.' };
+  let r = crypto.randomInt(WHEEL.reduce((a, s) => a + s[1], 0)), i = 0; while (r >= WHEEL[i][1]) r -= WHEEL[i++][1];
+  const s = WHEEL[i][0], o = { i, s }; p.tk--;
+  if (s == 'gold' || s == 'gold2') o.gold = s == 'gold' ? 1000 : 2500; else if (s == 'pt') { p.cpt++; o.pt = 1; }
+  else { const l = (WPOOL[s] || []).filter(k => ITEM.has(k) && !ownsK(p, k)); if (l.length) { o.k = l[crypto.randomInt(l.length)]; giveK(p, o.k); } else { o.gold = 2500; o.full = 1; } }
+  if (o.gold) p.w = Math.min(MAX_CASH, p.w + o.gold); saveProfile(id, p); o.p = profile(id); return o;
+}
 function impLock(p, ch) { if (!p.newc || p.all) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
 function cleanCamp(c) { const o = campFresh(); if (!c || typeof c != 'object') return o;
   for (let lv = 1; lv <= 125; lv++) {
@@ -119,12 +151,14 @@ function clean(p) {
   o.wl2 = 1; if (p.lt15) o.lt15 = 1;
   o.sfp = int(p.sfp, 0, 20, 0); /* extra level points from secret levels */
   o.ppt = int(p.ppt, 0, 100, 0); /* extra level points from promo codes */
+  o.cpt = int(p.cpt, 0, 5000, 0); o.tk = int(p.tk, 0, 99999, 0); /* level points and wheel tokens from challenges and the Fortune Wheel */
+  o.won = {}; for (const k of wonKs) if (p.won && p.won[k]) o.won[k] = 1; o.chc = {}; for (const c of CHAL) { const n = int(p.chc && p.chc[c.id], 0, c.g.length, 0); if (n) o.chc[c.id] = n; }
   o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
   o.bp = {}; for (const [k, t] of ITEM) if (isWeapon(t) && p.bp && p.bp[k] && (o.cap[k] || 0) >= 0) o.bp[k] = 1;
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
-    let over = spentOf(o) - (levelOf(o.xp) - 1 + o.fp + o.sfp + o.ppt);
+    let over = spentOf(o) - (levelOf(o.xp) - 1 + o.fp + o.sfp + o.ppt + o.cpt);
     for (const [k, t] of ITEM) { while (over > 0 && isPtUp(t) && o.inv[k] > 0) { o.inv[k]--; over -= pcost(k); if (!o.inv[k]) delete o.inv[k]; } }
     for (const k in o.bp) { if (over <= 0) break; delete o.bp[k]; over--; o.cap[k] = -1; o.inv[k] = 0; delete o.inv[k]; }
     for (const [k, t] of ITEM) { while (over > 0 && isWeapon(t) && o.cap[k] > 0) { o.cap[k]--; over--; if (!o.cap[k]) delete o.cap[k]; if ((o.inv[k] || 0) > 1 + (o.cap[k] || 0)) o.inv[k] = 1 + (o.cap[k] || 0); } }
@@ -144,7 +178,7 @@ function clean(p) {
   o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) if (p.sunl && p.sunl[k]) o.sunl[k] = 1;
   if (o.inv.bomb_leash && !o.sunl.bomb_leash) delete o.inv.bomb_leash; /* Bomb Leash needs its gold unlock */ /* gear unlocked by clearing a secret level */
   o.newc = p.newc ? 1 : 0; if (p.all) o.all = 1; /* everything unlocked (a tester promo code) */ o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
-  { const b = (p.bst && typeof p.bst == 'object') ? p.bst : {}; o.bst = { p: int(b.p, 0, 1e6, 0), s: int(b.s, 0, 1e6, 0), w: int(b.w, 0, 1e6, 0) }; o.bm = bombOpen(o, p.bm) ? p.bm : 'fire'; }
+  { const b = (p.bst && typeof p.bst == 'object') ? p.bst : {}; o.bst = {}; for (const k of BST) o.bst[k] = int(b[k], 0, 1e7, 0); o.bm = bombOpen(o, p.bm) ? p.bm : 'fire'; }
   return o;
 }
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
@@ -268,13 +302,13 @@ function setLook(id, m) {
 }
 /* the Equipment tab's slots: one item worn in each, two rings. Points already in more than one (from before the slots) stay until the player swaps. */
 const SLOTS = { armour: ['iron_hide', 'ember_plate', 'toxin_mail', 'frost_guard', 'storm_cloak', 'stone_shell'], gloves: ['spiked_knuckles', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets'], boots: ['lava_boots', 'mole_boots', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots'], rings: ['ring_mending', 'ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair'] };
-/* gear shown in Equipment that a future level unlocks: no points can go into it yet */
-const FUTURE_GEAR = new Set(['ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots']);
+/* gear won on the Fortune Wheel or with a challenge (or, for the ones in SEC_GEAR, in a secret level): no points can go into it before that */
+const FUTURE_GEAR = new Set(['frost_guard', 'ring_blast', 'ring_vampire', 'ring_echoes', 'ring_miser', 'ring_lair', 'miners_mitts', 'bombers_gloves', 'stone_fists', 'fire_gauntlets', 'water_walkers', 'sand_striders', 'spring_boots', 'spike_treads', 'sprint_boots']);
 /* Bomb Leash unlock window: keep in step with LEASH_END/LEASH_C in index.html */
 const LEASH_END = 1797906714421, LEASH_C = 5000;
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
-  const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) + (p.ppt | 0) - spentOf(p);
+  const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) + (p.ppt | 0) + (p.cpt | 0) - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
     if (d > 0) { const lk = weaponLock(p, k); if (lk) return { err: lk }; }
@@ -285,13 +319,12 @@ function alloc(id, ty, k, d) {
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
-    if (d > 0 && k == 'frost_guard' && !p.all) return { err: 'Frost Guard is locked for now: it is coming soon.' };
     if (d > 0 && k == 'bomb_leash' && !(p.sunl && p.sunl.bomb_leash)) { /* $5000 unlock, only until LEASH_END; then locked until further notice */
       if (Date.now() >= LEASH_END) return { err: 'Bomb Leash is locked until further notice.' };
       if (avail < pcost(k)) return { err: 'Bomb Leash needs ' + pcost(k) + ' level points.' };
       if (p.w < LEASH_C) return { err: 'Unlocking Bomb Leash costs $' + LEASH_C + '.' };
       p.w -= LEASH_C; p.sunl = p.sunl || {}; p.sunl.bomb_leash = 1; }
-    if (d > 0 && FUTURE_GEAR.has(k) && !SEC_GEAR[k]) return { err: (t.n || k) + ' is locked: a future level unlocks it.' };
+    if (d > 0 && FUTURE_GEAR.has(k) && !SEC_GEAR[k] && !ownsK(p, k)) return { err: (t.n || k) + ' is locked: win it on the Fortune Wheel' + (chalOf(k) ? ' or with the ' + chalOf(k).n + ' challenge.' : '.') };
     if (d > 0) { if (avail < (FREE1.has(k) && !cur ? 0 : pcost(k))) return { err: 'Not enough level points (needs ' + pcost(k) + ').' }; if (cur >= t.cap) return { err: 'Already at the maximum.' };
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if (cur == 1) delete p.inv[k]; else p.inv[k] = cur - 1; }
@@ -364,4 +397,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { matchStat, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
