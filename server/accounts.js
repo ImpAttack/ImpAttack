@@ -78,7 +78,7 @@ const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 100
 const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
 const WNEW = new Set(['thunder_hammer','plague_cloud','wrecking_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image']); /* 2026-12-18 weapons: coming soon for every account */
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
-  if (WNEW.has(k)) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is coming soon.'; }
+  if (WNEW.has(k) && !p.all) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is coming soon.'; } /* a tester code (all) opens the coming-soon weapons too */
   if (!p.newc || p.all) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
   if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: get all 3 stars on every Dirt Caves level (1-25).' : '';
   if (CUNL_W[k] && !cleared(p, CUNL_W[k])) return (t.n || k) + ' is locked: clear campaign level ' + CUNL_W[k] + '.';
@@ -210,8 +210,8 @@ function promoRedeem(id, raw) {
   if (q.prUsed.get(code, id)) return { err: 'You have already used this code.' };
   PROMO_TRY.delete(id);
   const p = profile(id); p.w = int((p.w || 0) + (pr.gold | 0), 0, MAX_CASH, p.w); p.ppt = int((p.ppt | 0) + (pr.pts | 0), 0, 100, 0);
-  if (pr.unlock) { /* everything: every weapon at capacity 1 or more (not the coming-soon ones), every imp, all secret gear, Bomb Leash, Minion, every level */
-    p.all = 1; for (const [k, t] of ITEM) if (isWeapon(t) && !WNEW.has(k) && (p.cap[k] || 0) < 0) delete p.cap[k];
+  if (pr.unlock) { /* everything: every weapon at capacity 1 or more (the coming-soon ones too), every imp, all secret gear, Bomb Leash, Minion, every level */
+    p.all = 1; for (const [k, t] of ITEM) if (isWeapon(t) && (p.cap[k] || 0) < 0) delete p.cap[k];
     p.sunl = p.sunl || {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) p.sunl[k] = 1;
     p.camp = p.camp || {}; p.camp.sf = p.camp.sf || {}; for (const n in SEC_P) p.camp.sf[n] = 1; }
   q.prMark.run(code, id, now); q.prUse.run(code); saveProfile(id, p);
@@ -275,7 +275,7 @@ function alloc(id, ty, k, d) {
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
-    if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
+    if (d > 0 && k == 'frost_guard' && !p.all) return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
     if (d > 0 && k == 'bomb_leash' && !(p.sunl && p.sunl.bomb_leash)) { /* $5000 unlock, only until LEASH_END; then locked until further notice */
       if (Date.now() >= LEASH_END) return { err: 'Bomb Leash is locked until further notice.' };
       if (avail < pcost(k)) return { err: 'Bomb Leash needs ' + pcost(k) + ' level points.' };
