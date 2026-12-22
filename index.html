@@ -2360,9 +2360,10 @@ var FACEH=Math.round(15*WALLK);const FACES={};function faceSprite(k,l,r,v,ts){v=
     {const TX=k=='l'?LT:k=='d'?DIRTTEX:k=='h'?KT.hedge:k=='c'?KT.crate:STONETEX,th=(TX&&TX.height)||8*T;q.drawImage(TX,((v*3)%8)*T,Math.max(0,Math.min(th-(FACEH+8),(((v*5)+(k=='d'?1:4))%8)*T)),T,FACEH+8,0,0,T,FACEH+8);}
     const sh=q.createLinearGradient(0,0,0,FACEH+8);sh.addColorStop(0,'rgba(0,0,0,.22)');sh.addColorStop(.35,'rgba(0,0,0,.45)');sh.addColorStop(1,'rgba(0,0,0,.78)');q.fillStyle=sh;q.fillRect(0,0,T,FACEH+8);
     q.fillStyle='rgba(255,235,205,.10)';q.fillRect(0,0,T,2);
-    if(k=='d'||k=='s'||k=='zm'||k=='zd'){/* vertical ridges down the face: shadowed grooves, slightly crooked (no light edge: it read as white lines) */let sd=v*577+k.charCodeAt(0)*31+11;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+    if(k=='d'||k=='s'||k=='zm'||k=='zd'){/* vertical ridges down the face: a lit edge, a shadowed groove, slightly crooked */let sd=v*577+k.charCodeAt(0)*31+11;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
       for(let xx=3+rn()*4;xx<T-2;xx+=6+rn()*5){const w0=(rn()-.5)*3,w1=(rn()-.5)*4;q.lineCap='round';
-        q.strokeStyle='rgba(0,0,0,.34)';q.lineWidth=2.2;q.beginPath();q.moveTo(xx+1.6,2);q.quadraticCurveTo(xx+1.6+w0,FACEH*.5,xx+1.6+w1,FACEH+2);q.stroke();}}}
+        q.strokeStyle='rgba(0,0,0,.34)';q.lineWidth=2.2;q.beginPath();q.moveTo(xx+1.6,2);q.quadraticCurveTo(xx+1.6+w0,FACEH*.5,xx+1.6+w1,FACEH+2);q.stroke();
+        q.strokeStyle='rgba(255,238,215,.16)';q.lineWidth=1.2;q.beginPath();q.moveTo(xx,2);q.quadraticCurveTo(xx+w0,FACEH*.5,xx+w1,FACEH+2);q.stroke();}}}
   q.lineJoin='round';for(const c of CR){q.strokeStyle='rgba(0,0,0,.2)';q.lineWidth=1.2;q.beginPath();q.moveTo(c[0],c[1]);q.lineTo(c[2],c[3]);q.lineTo(c[4],c[5]);q.stroke();q.strokeStyle='rgba(255,255,255,.14)';q.lineWidth=1;q.beginPath();q.moveTo(c[0]+1.2,c[1]);q.lineTo(c[2]+1.2,c[3]);q.lineTo(c[4]+1.2,c[5]);q.stroke();}
   q.restore();
   q.save();q.globalCompositeOperation='destination-over';q.fillStyle='rgba(0,0,0,.16)';q.beginPath();q.moveTo(JP[0][0],2);for(const[xx,yy]of JP)q.lineTo(xx,Math.min(FACEH+8,yy+2.5));q.lineTo(0,2);q.closePath();q.fill();q.restore();
@@ -2447,15 +2448,16 @@ function faceAlpha(VW_,x,y){let a=1;for(const p of VW_){const px=p.rx!==undefine
 function sideRidge(x,y,cell){const up=n=>n===1||(n>=2&&n!=5);const y0=y*T-FACEH,h=T+FACEH;
   for(const s of[-1,1]){if(up(cell(x+s,y)))continue;const ex=s<0?x*T:x*T+T,gr=g.createLinearGradient(ex,0,ex-s*7,0);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(s<0?ex:ex-7,y0,7,h);
     let sd=(x*73+y*151+(s<0?7:3))|0;const rn=()=>{sd=(sd*16807+11)%2147483647;return sd/2147483647;};g.lineJoin='round';const pts=[];for(let yy=y0+2;yy<=y0+h;yy+=4+rn()*4)pts.push([ex-s*(1.5+rn()*3.5),yy]);
-    g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.6;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a+s*.8,b):g.moveTo(a+s*.8,b));g.stroke();}}
+    g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.6;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a+s*.8,b):g.moveTo(a+s*.8,b));g.stroke();
+    g.strokeStyle='rgba(255,238,215,.18)';g.lineWidth=1;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a-s*.9,b):g.moveTo(a-s*.9,b));g.stroke();}}
 function mapRim(x,y,up){const ry=y*T-up;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x*T,ry+3,T,2);g.fillStyle='#8d93a1';g.fillRect(x*T,ry,T,3);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x*T,ry,T,1);}
 function drawFaces(x0,x1,y0,y1){
   const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]),VWR=(typeof g0!='undefined'&&g!==g0)?[]:faceViewers();
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const c=cell(x,y);if(c<1||c==5)continue;const bd=c==1;
     const nF=cell(x,y-1)===0,wF=cell(x-1,y)===0,eF=cell(x+1,y)===0,sF=cell(x,y+1)===0||(!bd&&cell(x,y+1)===1)/* a wall standing on the map edge shows its face too */;
     /* the wall stands on its own tile: its top is drawn FACEH higher (over the tile north of it) and its face fills the rest, down to where the floor starts */
-    if(bd&&cell(x,y-1)>=2&&cell(x,y-1)!=5){mapRim(x,y,0);continue;}/* the map edge does not rise in front of a wall (it would hide that wall's face): just the rim where they meet */
-    g.save();g.translate(0,-FACEH);try{if(bd&&!G.kz){/* the map edge rises like a dark stone wall */g.drawImage(STONETEX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);g.fillStyle='rgba(5,5,8,.62)';g.fillRect(x*T,y*T,T,T);}else tileBase(g,x,y,cell);}catch(e){}g.restore();if(bd&&y>0&&cell(x,y-1)!==1)mapRim(x,y,FACEH);if(!bd&&c!=4&&!G.kz)sideRidge(x,y,cell);
+    if(bd&&cell(x,y-1)>=2&&cell(x,y-1)!=5)continue;/* the map edge does not rise in front of a wall (it would hide that wall's face): just the rim where they meet */
+    g.save();g.translate(0,-FACEH);try{if(bd&&!G.kz){/* the map edge rises like a dark stone wall */g.drawImage(STONETEX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);g.fillStyle='rgba(5,5,8,.62)';g.fillRect(x*T,y*T,T,T);}else tileBase(g,x,y,cell);}catch(e){}g.restore();if(!bd&&c!=4&&!G.kz)sideRidge(x,y,cell);
     if(sF){const l=!(cell(x-1,y)>=1&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=1&&cell(x+1,y+1)===0);g.drawImage(faceSprite(bd?'s':c==2?(G.kz?(G.kz=='o'?(G.kzt?'z'+G.kzt.charAt(0):'h'):'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:''),0,0,T,FACEH,x*T,y*T+T-FACEH,T,FACEH);}
     if(c==4){const m=cmask(cell,x,y),R=RTR,X=x*T,Y=y*T-FACEH,ex=(a,b)=>cell(a,b)!==4;g.strokeStyle=COL[G.own[y][x]]||'#4aa3d8';g.lineWidth=3;g.lineCap='round';g.beginPath();
       if(ex(x,y-1)){g.moveTo(X+(m&1?R:0),Y+1.5);g.lineTo(X+T-(m&2?R:0),Y+1.5);}
@@ -2520,7 +2522,7 @@ function draw(){
   const cellF=(a,b)=>G.fogOn&&!G.vis[b][a]?G.mc[b][a]:G.grid[b][a];
   drawTerrain(x0,x1,y0,y1);
   drawRaised(x0,x1,y0,y1);
-  g.strokeStyle='#e11d2e';g.lineWidth=3;g.strokeRect(T,T,(W-2)*T,(H-2)*T);g.lineWidth=2;g.strokeRect(1,1,W*T-2,H*T-2);
+  /* (the red outline around the map is gone: it showed as lines along the map edge) */
   if(G.exit&&(!G.fogOn||G.exp[G.exit.y][G.exit.x]))drawExit();
   g.textAlign='center';g.font='bold 13px sans-serif';
   lqWater(x0,x1,y0,y1);
