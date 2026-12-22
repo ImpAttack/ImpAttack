@@ -1737,7 +1737,7 @@ function leashRopes(){if(!G||!G.bombs)return;for(const b of G.bombs){const p=b.o
   g.save();g.lineCap='round';g.strokeStyle='rgba(30,18,8,.55)';g.lineWidth=4;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(mx,my,bx,by);g.stroke();
   g.strokeStyle='#b98a52';g.lineWidth=2.2;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(mx,my,bx,by);g.stroke();
   g.strokeStyle='rgba(255,230,180,.35)';g.lineWidth=1;g.setLineDash([3,4]);g.beginPath();g.moveTo(px,py-.6);g.quadraticCurveTo(mx,my-.6,bx,by-.6);g.stroke();g.restore();}}
-function leashTick(dt){if(!G||!G.bombs||!G.ps||G.over)return;for(const b of G.bombs){const p=b.o;if(!p||!p.alive||p.tun||b.sl||b.hp>0||!leashOn(p))continue;
+function leashTick(dt){if(!G||!G.bombs||!G.ps||G.over)return;for(const b of G.bombs){const p=b.o;if(!p||!p.alive||p.tun||b.sl||b.hole||b.hp>0||!leashOn(p))continue;/* a bomb down a burrow hole stays there */
   const ddx=p.x-b.x,ddy=p.y-b.y;if(Math.hypot(ddx,ddy)<=LEASH_R+.01){b.lst=0;continue;}/* a round radius, not a square */if((b.lst=(b.lst||0)-dt)>0)continue;b.lst=.11;
   const sx=Math.sign(ddx),sy=Math.sign(ddy),ax=Math.abs(ddx),ay=Math.abs(ddy),tries=(sx&&sy&&Math.min(ax,ay)*2>=Math.max(ax,ay)?[[sx,sy]]:[]).concat(ax>=ay?[[sx,0],[0,sy]]:[[0,sy],[sx,0]]);/* pulled diagonally in one step when you are off on a diagonal */
   for(const[dx,dy]of tries){if(!dx&&!dy)continue;const x=b.x+dx,y=b.y+dy;if(dx&&dy&&G.grid[b.y][x]!==0&&G.grid[y][b.x]!==0)continue;/* not through a diagonal crack */if(!G.grid[y]||G.grid[y][x]!==0||bombAt(x,y)||G.ps.some(q=>q.alive&&q.x==x&&q.y==y)||(G.mons||[]).some(m=>m.alive&&m.x==x&&m.y==y&&!(m.k=='mol'&&m.st!='up')))continue;b.x=x;b.y=y;break;}}}
@@ -2404,7 +2404,7 @@ var WOVS=new Map();function wovSeen(p){const k=p.i,now=performance.now(),e=WOVS.
   const c=[],R=Math.ceil(WOV_R),gr=G.grid;for(let y=Math.max(1,p.y-R);y<=Math.min(H-2,p.y+R);y++)for(let x=Math.max(1,p.x-R);x<=Math.min(W-2,p.x+R);x++){const v=gr[y][x];if(v!==0&&v!==5)continue;
     if((x-p.x)**2+(y-p.y)**2>WOV_R*WOV_R)continue;c.push([x,y]);}
   WOVS.set(k,{x:p.x,y:p.y,g:G,t:now,c});return c;}
-var WOV={c:null,q:null},WOV_R=10,WOV_IN=2.5;/* tiles: walls leaning over the floor are fully clear within WOV_IN tiles of your imp (your tile and the next 2), then fade back to solid by WOV_R */
+var WOV={c:null,q:null},WOV_R=10,WOV_IN=2.5,WOV_MAX=.8;/* see-through is WOV_MAX (80%) at your imp, falling evenly to 0% at WOV_R tiles *//* tiles: walls leaning over the floor are fully clear within WOV_IN tiles of your imp (your tile and the next 2), then fade back to solid by WOV_R */
 function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=faceViewers();
   if(!V.length){for(const[e,x,y]of L)g.drawImage(e.o.c,x,y);return;}
   /* compose the over-floor layer off screen, cut a soft round hole around each of your imps (solid again by WOV_R tiles), then draw it */
@@ -2418,7 +2418,7 @@ function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=
     /* each wall's overhang fades from its top edge (fully clear) down to its foot (80% clear, never fully): one gradient for the overhang height, moved to each tile */
   const gw=(c)=>c>=2&&c!=5,OG=q.createLinearGradient(0,0,0,FACEH);OG.addColorStop(0,'rgba(0,0,0,1)');OG.addColorStop(1,'rgba(0,0,0,.8)');q.fillStyle=OG;
   for(const p of V){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y;for(const[x,y]of wovSeen(p)){const d=Math.hypot(x-px,y-py);if(d>=WOV_R)continue;
-    q.globalAlpha=d<=WOV_IN?1:1-(d-WOV_IN)/(WOV_R-WOV_IN);const yb=(!gw(G.grid[y+1]&&G.grid[y+1][x])&&FACEH>T&&G.grid[y+2]&&gw(G.grid[y+2][x]))?y+2:y+1,oy=yb*T-FACEH;
+    q.globalAlpha=WOV_MAX*(1-d/WOV_R);const yb=(!gw(G.grid[y+1]&&G.grid[y+1][x])&&FACEH>T&&G.grid[y+2]&&gw(G.grid[y+2][x]))?y+2:y+1,oy=yb*T-FACEH;
     q.translate(x*T,oy);q.fillRect(0,y*T-oy,T,T);q.translate(-x*T,-oy);}}q.globalAlpha=1;
   q.globalCompositeOperation='source-over';q.setTransform(1,0,0,1,0,0);
   g.drawImage(WOV.c,0,0,cw,ch,x0,y0,x1-x0,y1-y0);}
@@ -11809,8 +11809,11 @@ function losClear(x0,y0,x1,y1,grid){let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx
    Stepping into a burrow hole is no longer an instant jump: the imp travels underground to the other hole at twice its walking speed. While it travels
    it is hidden and cannot be hurt, a brown line shows the tunnel from hole to hole, and the dirt above it shakes the way it does over a digging mole.
    p.tun = {ax,ay,bx,by,t,d}: from, to, time so far, trip time. The imp's tile stays the entry hole until it comes out. */
-/* a kicked bomb that slides into a burrow hole drops in and blows: the tunnel caves in (both holes are gone) and anyone travelling through it dies */
-function burrowCollapse(b,x,y){const by=b.sl&&b.sl.kb;b.x=x;b.y=y;b.sl=null;b.t=0;
+/* a kicked bomb that slides into a burrow hole drops in and stays there with its own fuse still running; when it blows, the tunnel caves in
+   (both holes are gone) and anyone travelling through it then dies */
+function burrowCollapse(b,x,y){b.hole={x,y,kb:b.sl&&b.sl.kb};b.x=x;b.y=y;b.sl=null;try{sfx('burrow',x,y,true);}catch(e){}}
+{const _ex=explode;explode=function(b){const h=b&&b.hole;if(h){b.hole=null;try{burrowCave(h.kb,h.x,h.y);}catch(e){}}return _ex.apply(this,arguments);};}
+function burrowCave(by,x,y){
   const hs=(G.holes||[]).filter(h=>h&&h.a&&h.b&&((h.a.x==x&&h.a.y==y)||(h.b.x==x&&h.b.y==y)));if(!hs.length)return;G.holes=G.holes.filter(h=>!hs.includes(h));
   for(const p of G.ps){const u=p.tun;if(!u||!p.alive)continue;if(hs.some(h=>(h.a.x==u.ax&&h.a.y==u.ay&&h.b.x==u.bx&&h.b.y==u.by)||(h.b.x==u.ax&&h.b.y==u.ay&&h.a.x==u.bx&&h.a.y==u.by))){p.tun=null;p.inv=0;p.sh=0;try{kill(p,by&&by!==p?by:null);}catch(e){p.alive=false;}}}
   try{note(x,y,'Tunnel caved in!','#d9b36a');sfx('stone',x,y,false);for(const h of hs){smokePuff(h.a.x,h.a.y,.7);smokePuff(h.b.x,h.b.y,.7);}}catch(e){}}
