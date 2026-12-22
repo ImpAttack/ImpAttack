@@ -2184,11 +2184,11 @@ function listener(){if(ONM.guest){const m=G.ps[ONM.me];if(m&&m.alive)return m;}c
   if(al.length){let t=G.ps[G.spec];if(!t||!t.alive){t=al[0];G.spec=t.i;}return t;}
   return G.ps.find(q=>q.human&&inGame(q))||G.ps[0];}
 function specCycle(d){const al=G.ps.filter(q=>q.alive);if(!al.length)return;let k=al.findIndex(q=>q.i==G.spec);if(k<0)k=0;G.spec=al[(k+d+al.length)%al.length].i;}
-function kill(p,by){ghostSpawn(p);dieSfx(p);p.alive=false;p.cr=0;p.chk=p.spd=p.prt=p.cn=p.stk=p.tp=p.rg=p.gd=p.mg=0;p.dis=null;
+function kill(p,by){ghostSpawn(p);dieSfx(p);p.alive=false;p.cr=0;p.mute=0;p.chk=p.spd=p.prt=p.cn=p.stk=p.tp=p.rg=p.gd=p.mg=0;p.dis=null;
   {const bv=p.bag||0;p.bag=0;if(bv>0){(G.chests=G.chests||[]).push({x:p.x,y:p.y,v:bv,o:p});chestSfx(p.x,p.y);note(p.x,p.y,'Chest dropped! $'+bv,'#ffd23f');}}if(p.hearts.length)heartSfx(1,p.x,p.y);p.hearts=[];if(by&&by!==p){by.cash+=150;by.ks=(by.ks||0)+1;by.ik=(by.ik||0)+1;xpAdd(by,25);}
   if(p.rl>0){p.rt=[5,10][2-p.rl];p.rl--;}else p.rt=0;
   if(G.lairs[p.i]){p.x=G.lairs[p.i].x;p.y=G.lairs[p.i].y;}}
-function respawn(p){p.burnT=0;p.rt=0;p.dig=0;p.ug=null;p.dash=null;p.alive=true;p.hp=100;p.inv=2;p.sh=0;p.cd=0;respSfx(p);}
+function respawn(p){p.mute=0;p.burnT=0;p.rt=0;p.dig=0;p.ug=null;p.dash=null;p.alive=true;p.hp=100;p.inv=2;p.sh=0;p.cd=0;respSfx(p);}
 var OOB=5;/* tiles of out-of-bounds the camera may show past each map edge, so the HUD does not cover play near the edges */
 function follow(snap){
   const f=listener();
@@ -2260,7 +2260,7 @@ function update(dt){
         if(sd){v.x=nx+sd[0];v.y=ny+sd[1];}else{note(nx,ny,'Squished!','#ff6b6b');kill(v,r.o);}}}
     r.x=nx;r.y=ny;sfx('stone',nx,ny,false);}
   for(const p of G.ps){if(!p.alive){if(p.rt>0&&!G.over){p.rt-=dt;if(p.rt<=0)respawn(p);}continue;}
-    p.inv=Math.max(0,p.inv-dt);p.dig=Math.max(0,(p.dig||0)-dt);if(p.cdw)for(const k in p.cdw)p.cdw[k]=Math.max(0,p.cdw[k]-dt);if(p.bw)for(const k in p.bw)if(!BUFF[k](p)){delete p.bw[k];(p.cdw=p.cdw||{})[k]=k=='silent_creeper'?CD.silent_creeper:BUFFCD;}
+    p.inv=Math.max(0,p.inv-dt);p.dig=Math.max(0,(p.dig||0)-dt);if(p.mute>0)p.mute=Math.max(0,p.mute-dt);/* Banshee Wail deafness wears off (it never did: weapons stayed blocked for the rest of the match) */if(p.cdw)for(const k in p.cdw)p.cdw[k]=Math.max(0,p.cdw[k]-dt);if(p.bw)for(const k in p.bw)if(!BUFF[k](p)){delete p.bw[k];(p.cdw=p.cdw||{})[k]=k=='silent_creeper'?CD.silent_creeper:BUFFCD;}
     if(p.rc)for(const k in p.rc)if(p.rc[k]>0){p.rc[k]-=dt;if(p.rc[k]<=0){p.chg[k]=Math.min(CH[k],(p.chg[k]||0)+1);p.rc[k]=p.chg[k]<CH[k]?((typeof RCH!='undefined'&&RCH[k])||5):0;}}
     if(p.dash&&p.dash.ch)chargeTick(p,dt);else if(p.dash){p.dash.cd-=dt;if(p.dash.cd<=0){p.dash.cd=.05;const a=p.x+p.dash.dx,b=p.y+p.dash.dy;
       if(G.grid[b][a]>=2)hit(a,b,9999,p,1);
