@@ -1268,7 +1268,7 @@ function ldSet(i,k){const lo=loOf(i);S.lc[i]=k;S.sel[i]=lo[k];save();}
 /* the menu arrows step through the imps in this order (Swoop right after Diggler); the CHARS list itself keeps its order so saves and online picks stay the same */
 function chStep(cur,dir){const ord=['Diggler','Swoop','Skrrt','Glutt','Grudge','Sett','Panzer','Galvic'].map(n=>CHARS.findIndex(c=>c.n==n)).filter(i=>i>=0);for(let i=0;i<CHARS.length;i++)if(!ord.includes(i))ord.push(i);const k=ord.indexOf(cur);return ord[((k<0?0:k)+dir+ord.length)%ord.length];}
 function eq(i,t){S.sel=S.sel||[{},{}];loOf(i);return eqS(i,S.sel[i],t);}
-function eqS(i,sel,t){if(t=='buff'&&i===0)return CHARS[CHR[0]].buff;if(sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t))return sel[t];const l=WEAPONS.filter(w=>w.t==t);return l[0].k;/* the default never depends on what you own, so a slot only changes when you pick a weapon for it */}
+function eqS(i,sel,t){/* every player's buff is their imp's own one (before, only player 1's was: players who joined an online match got their saved pick instead) */if(t=='buff'){const c=CHARS[CHR[i]];if(c&&c.buff)return c.buff;}if(sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t))return sel[t];const l=WEAPONS.filter(w=>w.t==t);return l[0].k;/* the default never depends on what you own, so a slot only changes when you pick a weapon for it */}
 /* nothing chosen yet for primary/secondary: null (the slot shows '+ Add Weapon'); eqS keeps its default for tutorials and buffs */
 function eqSN(i,sel,t){if(t=='buff')return eqS(i,sel,t);return sel&&sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t)?sel[t]:null;}
 function eqN(i,t){S.sel=S.sel||[{},{}];loOf(i);return eqSN(i,S.sel[i],t);}
