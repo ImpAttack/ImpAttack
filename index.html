@@ -12808,8 +12808,10 @@ function pxOn(){return !(S.view&&S.view.pxh===0);}
 function pxToggle(say){S.view.pxh=pxOn()?0:1;try{save();}catch(e){}const sel=document.getElementById('pxhw');if(sel)sel.value=pxOn()?'1':'0';if(!say)return;
   let b=document.getElementById('pxmsg');if(!b){b=document.createElement('div');b.id='pxmsg';b.style.cssText='position:fixed;left:50%;top:24%;transform:translateX(-50%);z-index:60;background:rgba(14,9,7,.8);color:#ffe28c;font:bold 14px "Trebuchet MS",sans-serif;padding:6px 14px;border:1px solid #6b4a20;border-radius:8px;pointer-events:none;white-space:nowrap';document.body.appendChild(b);}
   b.textContent='Primary Weapon Crosshair: '+(pxOn()?'On':'Off');clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),1300);}
+/* any charges left? the same two counts fire() looks at; a cooldown does not hide it */
+function pxLeft(p,k){return !!p.ammo&&p.ammo[k]>0&&!(CH[k]&&p.chg&&p.chg[k]!==undefined&&p.chg[k]<=0);}
 function drawPxh(){if(DED||!G||G.over||!pxOn())return;const v=viewImp(),me=v?[v]:ONM.active?[]:G.ps.filter(q=>q.human);
-  for(const p of me){if(!p.alive||p.ug||p.tun||p.dash||p.chk>0||!p.sel||!p.sel.main)continue;const u=.5+.5*Math.sin(performance.now()/1000*2.4);/* one pulse in about 2.6 seconds */
+  for(const p of me){if(!p.alive||p.ug||p.tun||p.dash||p.chk>0||!p.sel||!p.sel.main||!pxLeft(p,p.sel.main))continue;const u=.5+.5*Math.sin(performance.now()/1000*2.4);/* one pulse in about 2.6 seconds */
     for(const[x,y,w]of pxCells(p,p.sel.main)){if(!(x>=0&&y>=0&&x<W&&y<H)||(G.fogOn&&!G.exp[y][x]))continue;const X=x*T,Y=y*T-(pxGrid(x,y)>=2?FACEH:0);
       g.fillStyle='rgba(214,218,224,'+((.055+.075*u)*Math.sqrt(w)).toFixed(3)+')';g.fillRect(X+1,Y+1,T-2,T-2);g.strokeStyle='rgba(222,226,232,'+((.15+.19*u)*Math.sqrt(w)).toFixed(3)+')';g.lineWidth=1;g.strokeRect(X+2.5,Y+2.5,T-5,T-5);}}}
 </script><script type="text/plain" id="junk">
