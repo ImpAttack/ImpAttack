@@ -233,6 +233,12 @@ body:has(#menu.hide) #bgfx{display:none}
 #menu.ph[data-tab=match]>label{display:flex;justify-content:center;order:2}
 #menu.ph #phmore{order:1}#menu.ph[data-tab=match] #phmore{display:flex!important;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px}
 #menu.ph[data-tab=match] details.setup{order:3}
+/* promo codes (giveaways), Settings tab only */
+#promo{display:none}#menu.ph[data-tab=match] #promo{display:flex;order:4;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:8px auto 2px;padding:8px 10px;max-width:420px;border:2px solid #050303;border-radius:8px;background:linear-gradient(#2d211b,#15100d);box-shadow:inset 0 0 0 1px #5a4636}
+#promo b{font:bold .9rem Trebuchet MS,sans-serif;color:#e8c58a;width:100%;text-align:center}
+#promo input{flex:1;min-width:0;max-width:220px;font:bold 1rem Trebuchet MS,sans-serif;text-transform:uppercase;letter-spacing:.08em;padding:6px 8px;border-radius:6px;border:2px solid #050303;background:#0d0907;color:#fff1d6}
+#promo button{font:bold .95rem Trebuchet MS,sans-serif;padding:6px 14px;border-radius:6px;border:2px solid #050303;background:linear-gradient(#a3302a,#5e1612);color:#fff1d6;box-shadow:inset 0 0 0 1px #e0705a}
+#promo button:disabled{opacity:.5}#promo small{width:100%;text-align:center;font-size:.8rem;min-height:1em;color:#cdb99f}#promo small.ok{color:#9fe870}#promo small.bad{color:#ff8a6b}
 #menu.ph #mstat{order:98;min-height:0;margin:0;text-align:center;font-size:.78rem;color:#e8c58a}#menu.ph #mstat:has(#msg:empty){display:none}
 #menu.ph #phbar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#menu.ph #phbar>button{width:auto!important}#menu.ph #phbar #bigrow{display:none}
 #menu.ph #phbar>button{flex:1 1 0;width:0;box-sizing:border-box;min-width:0;height:62px;min-height:62px;max-height:62px;padding:4px 6px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;font:bold .98rem Trebuchet MS,sans-serif;border-radius:10px;border:2px solid #050303;box-shadow:inset 0 0 0 2px #a8572b;background:linear-gradient(#3a2416,#1c110a);color:#ffd27a;cursor:pointer}
@@ -486,7 +492,7 @@ function dia(n,mx,base){const sl=Math.min(5,mx==null?5:mx);if(sl<1)return '';con
 const BDI='<span class="bd">\u25C6</span>';
 function ptsFree(i){return lvlOf(((S.xp||[])[i])|0)-1+ptsGift(i)-ptsSpent(i);}
 /* accounts made after 2026-12-15 start with no free points (the server marks them fp:0); older accounts and offline keep 3 */
-function ptsGift(i){try{if(i===0&&acctOn()&&SRV.prof)return (SRV.prof.fp===0?0:FREEPTS)+(SRV.prof.sfp|0);}catch(e){}return FREEPTS+(i===0?(S.sfp|0):0);}
+function ptsGift(i){try{if(i===0&&acctOn()&&SRV.prof)return (SRV.prof.fp===0?0:FREEPTS)+(SRV.prof.sfp|0)+(SRV.prof.ppt|0);}catch(e){}return FREEPTS+(i===0?(S.sfp|0):0);}
 /* gear slots around the imp in the Equipment tab; you wear at most two rings */
 var GEARSLOT={armour:['iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell'],gloves:['spiked_knuckles','miners_mitts','bombers_gloves','stone_fists','fire_gauntlets'],boots:['lava_boots','mole_boots','water_walkers','sand_striders','spring_boots','spike_treads','sprint_boots'],rings:['ring_mending','ring_blast','ring_vampire','ring_echoes','ring_miser','ring_lair']},RINGS=GEARSLOT.rings,GDROP=null;
 /* shown in Equipment but locked: Frost Guard (nothing deals ice damage yet) and the gear a future level unlocks */
@@ -3536,6 +3542,14 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
     function phSetup(){if(mm.dataset.ph)return false;const br=document.getElementById('bigrow');if(!br)return false;mm.dataset.ph=1;mm.dataset.tab='imp';
       const bar=document.createElement('div');bar.id='phbar';go.parentNode.insertBefore(bar,go);bar.append(br,go);
       const tabs=document.createElement('div');tabs.id='phtabs';tabs.innerHTML=[['imp','Imp'],['lair','Lair'],['match','Settings']].map(([k,l])=>'<button data-t="'+k+'">'+l+'</button>').join('');mm.insertBefore(tabs,mm.firstChild);
+      /* promo code box (Settings tab): the server checks the code, so it only works signed in */
+      {const pb=document.createElement('div');pb.id='promo';pb.innerHTML='<b>Promo code</b><input id="promoIn" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ENTER CODE"><button id="promoGo">Redeem</button><small id="promoMsg"></small>';mm.appendChild(pb);
+        const inp=pb.querySelector('#promoIn'),bt=pb.querySelector('#promoGo'),ms=pb.querySelector('#promoMsg');
+        const say=(t,c)=>{ms.textContent=t;ms.className=c||'';};window.promoSay=say;
+        const go2=()=>{const c=inp.value.trim();if(!c){say('Type a promo code.','bad');return;}if(!acctOn()){say('Sign in to redeem a promo code.','bad');return;}
+          bt.disabled=true;say('Checking...');window.__promoT=setTimeout(()=>{bt.disabled=false;},6000);try{gsend({ctl:'promo',code:c});}catch(e){bt.disabled=false;say('Could not reach the server.','bad');}};
+        window.promoDone=()=>{clearTimeout(window.__promoT);bt.disabled=false;};
+        bt.onclick=go2;inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){e.preventDefault();go2();}});}
       btnRow.id='phmore';tabs.onclick=e=>{const b=e.target.closest('[data-t]');if(b){mm.dataset.tab=b.dataset.t;mark();}};mark();return true;}
     function fit(){if(mm.classList.contains('hide')){document.body.classList.remove('mfit');return;}
       const ph=true;
@@ -9926,6 +9940,9 @@ function srvMsg(m){
   if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
   if(m.ctl=='prof'){SRV.rx=(SRV.rx||0)+1;SRV.prof=m.prof;SRV.shopErr='';onlRender();return;}
   if(m.ctl=='shoperr'){SRV.rx=(SRV.rx||0)+1;try{window.srvToast&&srvToast(m.msg);}catch(e){}SRV.shopErr=m.msg;if(m.prof)SRV.prof=m.prof;onlRender();return;}
+  if(m.ctl=='promo'){SRV.rx=(SRV.rx||0)+1;try{window.promoDone&&promoDone();}catch(e){}
+    if(m.err){try{window.promoSay&&promoSay(m.err,'bad');}catch(e){}return;}
+    if(m.prof)SRV.prof=m.prof;try{window.promoSay&&promoSay(m.msg,'ok');const i=document.getElementById('promoIn');if(i)i.value='';window.srvToast&&srvToast(m.msg);}catch(e){}onlRender();try{shop();}catch(e){}return;}
   if(m.ctl=='pub'){SRV.pub=m.v;onlRender();return;}
   if(m.ctl=='room'){SRV.room=m.code;SRV.id=m.id;SRV.busy=0;SRV.pub=!!m.pub;SRV.solo=!!m.solo;SRV.started=0;SRV.err='';const p=ONL.peers[0];if(p){p.st='open';try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}onlRender();return;}
   if(m.ctl=='left'){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')&&!cwEl.classList.contains('on'))showMenuSoft('');srvToLobby();return;}

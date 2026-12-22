@@ -9,7 +9,9 @@ const db = new DatabaseSync(path.join(DATA_DIR, 'impattack.db'));
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY, name TEXT NOT NULL, name_lc TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER, last_login INTEGER, banned INTEGER DEFAULT 0, matches INTEGER DEFAULT 0, earned INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, acct INTEGER NOT NULL, created INTEGER, seen INTEGER);
-CREATE TABLE IF NOT EXISTS profiles(acct INTEGER PRIMARY KEY, json TEXT NOT NULL, updated INTEGER);`);
+CREATE TABLE IF NOT EXISTS profiles(acct INTEGER PRIMARY KEY, json TEXT NOT NULL, updated INTEGER);
+CREATE TABLE IF NOT EXISTS promos(code TEXT PRIMARY KEY, gold INTEGER DEFAULT 0, pts INTEGER DEFAULT 0, uses_max INTEGER DEFAULT 0, uses INTEGER DEFAULT 0, expires INTEGER DEFAULT 0, off INTEGER DEFAULT 0, created INTEGER, note TEXT);
+CREATE TABLE IF NOT EXISTS promo_used(code TEXT NOT NULL, acct INTEGER NOT NULL, at INTEGER, PRIMARY KEY(code, acct));`);
 const ECON = JSON.parse(fs.readFileSync(path.join(__dirname, 'econ.json'), 'utf8'));
 const ITEM = new Map(ECON.items.map(t => [t.k, t])), LW = new Map(ECON.lw.map(t => [t.k, t])), LAIR = new Map(ECON.lair.map(t => [t.k, t]));
 const START_CASH = +process.env.START_CASH || 1000, MAX_CASH = 1e8, MAX_EARN = 20000, SESSION_DAYS = 60;
@@ -23,6 +25,10 @@ const q = {
   sOld: db.prepare('DELETE FROM sessions WHERE seen<?'),
   pGet: db.prepare('SELECT json FROM profiles WHERE acct=?'), pSet: db.prepare('INSERT INTO profiles(acct,json,updated) VALUES(?,?,?) ON CONFLICT(acct) DO UPDATE SET json=excluded.json, updated=excluded.updated'),
   list: db.prepare('SELECT id,name,created,last_login,banned,matches,earned FROM accounts ORDER BY id'),
+  prGet: db.prepare('SELECT * FROM promos WHERE code=?'), prList: db.prepare('SELECT * FROM promos ORDER BY created'),
+  prIns: db.prepare('INSERT INTO promos(code,gold,pts,uses_max,uses,expires,off,created,note) VALUES(?,?,?,?,0,?,0,?,?)'),
+  prOff: db.prepare('UPDATE promos SET off=? WHERE code=?'), prUse: db.prepare('UPDATE promos SET uses=uses+1 WHERE code=?'),
+  prUsed: db.prepare('SELECT 1 FROM promo_used WHERE code=? AND acct=?'), prMark: db.prepare('INSERT INTO promo_used(code,acct,at) VALUES(?,?,?)'),
 };
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const scrypt = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => e ? rej(e) : res(k.toString('hex'))));
@@ -101,12 +107,13 @@ function clean(p) {
   o.xp = int(p.xp, 0, 1e8, 0);
   o.wl2 = 1; if (p.lt15) o.lt15 = 1;
   o.sfp = int(p.sfp, 0, 20, 0); /* extra level points from secret levels */
+  o.ppt = int(p.ppt, 0, 100, 0); /* extra level points from promo codes */
   o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
   o.bp = {}; for (const [k, t] of ITEM) if (isWeapon(t) && p.bp && p.bp[k] && (o.cap[k] || 0) >= 0) o.bp[k] = 1;
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
-    let over = spentOf(o) - (levelOf(o.xp) - 1 + o.fp + o.sfp);
+    let over = spentOf(o) - (levelOf(o.xp) - 1 + o.fp + o.sfp + o.ppt);
     for (const [k, t] of ITEM) { while (over > 0 && isPtUp(t) && o.inv[k] > 0) { o.inv[k]--; over -= pcost(k); if (!o.inv[k]) delete o.inv[k]; } }
     for (const k in o.bp) { if (over <= 0) break; delete o.bp[k]; over--; o.cap[k] = -1; o.inv[k] = 0; delete o.inv[k]; }
     for (const [k, t] of ITEM) { while (over > 0 && isWeapon(t) && o.cap[k] > 0) { o.cap[k]--; over--; if (!o.cap[k]) delete o.cap[k]; if ((o.inv[k] || 0) > 1 + (o.cap[k] || 0)) o.inv[k] = 1 + (o.cap[k] || 0); } }
@@ -182,6 +189,32 @@ function resume(tok) {
 }
 const logout = tok => { try { q.sDel.run(sha(String(tok || ''))); } catch (e) {} };
 /* ---- shop actions (the only way money goes down) ---- */
+/* ---- promo codes (giveaways) ----
+   Made with admin.js (promo add CODE gold=5000 points=1 uses=100 days=14). Each account can redeem a code once.
+   Codes are matched without case or spaces. Too many wrong tries in a row lock redeeming for a while, so codes cannot be guessed. */
+const promoNorm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
+const PROMO_TRY = new Map(); /* acct -> { n, t } wrong tries */
+function promoRedeem(id, raw) {
+  const code = promoNorm(raw); if (code.length < 3) return { err: 'Type a promo code.' };
+  const tr = PROMO_TRY.get(id), now = Date.now();
+  if (tr && tr.n >= 8 && now - tr.t < 15 * 60e3) return { err: 'Too many wrong codes. Try again in a few minutes.' };
+  const pr = q.prGet.get(code), bad = msg => { const o = PROMO_TRY.get(id); PROMO_TRY.set(id, { n: (o && now - o.t < 15 * 60e3 ? o.n : 0) + 1, t: now }); return { err: msg }; };
+  if (!pr || pr.off) return bad('That code does not exist.');
+  if (pr.expires && now > pr.expires) return { err: 'That code has expired.' };
+  if (pr.uses_max && pr.uses >= pr.uses_max) return { err: 'That code has been used up.' };
+  if (q.prUsed.get(code, id)) return { err: 'You have already used this code.' };
+  PROMO_TRY.delete(id);
+  const p = profile(id); p.w = int((p.w || 0) + (pr.gold | 0), 0, MAX_CASH, p.w); p.ppt = int((p.ppt | 0) + (pr.pts | 0), 0, 100, 0);
+  q.prMark.run(code, id, now); q.prUse.run(code); saveProfile(id, p);
+  const got = [pr.gold ? '$' + pr.gold : '', pr.pts ? pr.pts + ' level point' + (pr.pts > 1 ? 's' : '') : ''].filter(Boolean).join(' and ');
+  return { p: profile(id), msg: 'Code redeemed! You got ' + (got || 'nothing (an empty code)') + '.' };
+}
+function promoAdd(raw, gold, pts, uses, days, note) {
+  const code = promoNorm(raw); if (code.length < 3) return 'The code needs 3 or more letters or digits.';
+  if (q.prGet.get(code)) return 'That code already exists.';
+  q.prIns.run(code, int(gold, 0, 1e6, 0), int(pts, 0, 20, 0), int(uses, 0, 1e6, 0), days > 0 ? Date.now() + days * 864e5 : 0, Date.now(), note || '');
+  return 'added ' + code;
+}
 function buy(id, k) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id), have = p.inv[k] || 0;
   if (isPtUp(t)) return { err: 'This upgrade is bought with a level point, not gold.' };
@@ -217,7 +250,7 @@ const FUTURE_GEAR = new Set(['ring_blast', 'ring_vampire', 'ring_echoes', 'ring_
 const LEASH_END = 1797906714421, LEASH_C = 5000;
 function alloc(id, ty, k, d) {
   const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
-  const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) - spentOf(p);
+  const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) + (p.ppt | 0) - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
     if (d > 0) { const lk = weaponLock(p, k); if (lk) return { err: lk }; }
@@ -305,4 +338,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { promoRedeem, promoAdd, promoNorm, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
