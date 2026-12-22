@@ -1712,7 +1712,7 @@ const free=(x,y)=>G.grid[y]&&G.grid[y][x]==0&&!bombAt(x,y)&&!G.prj.some(r=>r.x==
    A crushed Bomb Beetle is squashed flat: no blast, since a boulder is not fire. Flying bats and dug-in moles are missed. */
 function bldCrush(r,x,y){let stop=false;
   for(const m of G.mons){if(!m.alive||m.k=='bat'||(m.k=='mol'&&m.st!='up')||m.x!=x||m.y!=y)continue;
-    if(G.sbx&&m.k!='dum')continue;/* outside the campaign boulders only hit the training dummies */if(m.k=='gol'||m.k=='dum'){monHurt(m,80,r.o,0);if(m.alive)stop=true;}else{m.hp=0;monKill(m,r.o,false);}}
+    if(m.k=='gol'){monHurt(m,80,r.o,0);if(m.alive)stop=true;}else{m.hp=0;monKill(m,r.o,false);}}
   if(stop)stopBoulder(r);return stop;}
 const bldWet=(x,y)=>!!((G.water[y]&&G.water[y][x])||(G.lava&&G.lava[y]&&G.lava[y][x]));
 function bldFill(r,x,y){G.prj=G.prj.filter(q=>q!==r);const lv=G.lava&&G.lava[y][x];G.water[y][x]=0;if(G.wsp&&G.wsp[y])G.wsp[y][x]=0;if(G.lava)G.lava[y][x]=0;if(G.lv)G.lv=G.lv.filter(l=>l[0]!=x||l[1]!=y);
@@ -2202,7 +2202,7 @@ function listener(){if(ONM.active){const m=viewImp();if(m&&m.alive)return m;}els
   if(al.length){let t=G.ps[G.spec];if(!t||!t.alive){t=al[0];G.spec=t.i;}return t;}
   return G.ps.find(q=>q.human&&inGame(q))||G.ps[0];}
 function specCycle(d){const al=G.ps.filter(q=>q.alive);if(!al.length)return;let k=al.findIndex(q=>q.i==G.spec);if(k<0)k=0;G.spec=al[(k+d+al.length)%al.length].i;}
-function kill(p,by){ghostSpawn(p);dieSfx(p);p.alive=false;p.cr=0;p.mute=0;p.chk=p.spd=p.prt=p.cn=p.stk=p.tp=p.rg=p.gd=p.mg=0;p.dis=null;
+function kill(p,by){if(p.sd){p.alive=false;return;}/* a training dummy */ghostSpawn(p);dieSfx(p);p.alive=false;p.cr=0;p.mute=0;p.chk=p.spd=p.prt=p.cn=p.stk=p.tp=p.rg=p.gd=p.mg=0;p.dis=null;
   {const bv=p.bag||0;p.bag=0;if(bv>0){(G.chests=G.chests||[]).push({x:p.x,y:p.y,v:bv,o:p});chestSfx(p.x,p.y);note(p.x,p.y,'Chest dropped! $'+bv,'#ffd23f');}}if(p.hearts.length)heartSfx(1,p.x,p.y);p.hearts=[];if(by&&by!==p){by.cash+=150;by.ks=(by.ks||0)+1;by.ik=(by.ik||0)+1;xpAdd(by,25);}
   if(p.rl>0){p.rt=[5,10][2-p.rl];p.rl--;}else p.rt=0;
   if(G.lairs[p.i]){p.x=G.lairs[p.i].x;p.y=G.lairs[p.i].y;}}
@@ -2253,15 +2253,15 @@ function update(dt){
     if(G.gk&&G.gk.x==d.x&&G.gk.y==d.y)gkHit(d.o);
     {const bb=bossAt(d.x,d.y);if(bb){bossHurt(bb,50,d.o);sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}}
     /* campaign creatures under the rock take 50 damage too */
-    let hitM=false;if((G.camp||G.sbx)&&G.mons)for(const m of G.mons)if(m.alive&&(G.camp||m.k=='dum')&&Math.round(m.rx!==undefined?m.rx:m.x)==d.x&&Math.round(m.ry!==undefined?m.ry:m.y)==d.y){monHurt(m,50,d.o,0);hitM=true;}
+    let hitM=false;if(G.camp&&G.mons)for(const m of G.mons)if(m.alive&&Math.round(m.rx!==undefined?m.rx:m.x)==d.x&&Math.round(m.ry!==undefined?m.ry:m.y)==d.y){monHurt(m,50,d.o,0);hitM=true;}
     const hv=G.ps.filter(q=>q.alive&&!q.ug&&q.x==d.x&&q.y==d.y);
     if(hv.length||hitM){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{v.hp-=50;v.inv=.8;if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}
     if(wet){fillW();continue;}
     /* themed levels where dirt is drawn as wooden crates (the foundry and other crate puzzles): a fallen rock lands as plain stone, so it never looks like a pushable crate */
-    const crD=G.kz&&!(G.kzt&&window.KT3&&KT3[G.kzt])&&G.kz!='o',st=crD||Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?(crD?160:240):120;sfx(st?'stone':'dirt',d.x,d.y,true);}
+    const crD=G.kz&&!G.sbx&&!(G.kzt&&window.KT3&&KT3[G.kzt])&&G.kz!='o',st=crD||Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?(crD?160:240):120;sfx(st?'stone':'dirt',d.x,d.y,true);}
   for(const r of G.prj.slice()){
     /* campaign: crush a creature that walks into the boulder's own tile between its steps (otherwise the two can swap tiles and pass through each other) */
-    if((G.camp||G.sbx)&&G.mons&&bldCrush(r,r.x,r.y))continue;
+    if(G.camp&&G.mons&&bldCrush(r,r.x,r.y))continue;
     r.cd-=dt;if(r.cd>0)continue;r.cd=.15;
     /* a boulder that rolls into water or lava sinks and fills it: the tile becomes plain floor */
     if(bldWet(r.x,r.y)){bldFill(r,r.x,r.y);continue;}
@@ -2270,7 +2270,7 @@ function update(dt){
     if(bldWet(nx,ny)){bldFill(r,nx,ny);continue;}
     if(G.gk&&G.gk.x==nx&&G.gk.y==ny)gkHit(r.o);{const bb=bossAt(nx,ny);if(bb){bossHurt(bb,120,r.o);stopBoulder(r);continue;}}
     /* campaign: a boulder crushes the cave creatures it rolls into and keeps rolling; a Golem takes the hit and stops it */
-    if((G.camp||G.sbx)&&G.mons&&bldCrush(r,nx,ny))continue;
+    if(G.camp&&G.mons&&bldCrush(r,nx,ny))continue;
     for(const v of G.ps.filter(p=>p.alive&&!p.ug&&p.x==nx&&p.y==ny)){
       const mx=nx+r.dx,my=ny+r.dy,occ=(a,b)=>G.ps.some(q=>q.alive&&q!==v&&q.x==a&&q.y==b);
       if(free(mx,my)&&!occ(mx,my)){v.x=mx;v.y=my;}
@@ -10285,7 +10285,7 @@ function onlRender(){const body=document.getElementById('onbody');if(!body)retur
    and draw it with the normal drawing code. Their own settings (camera, quality, controls) stay local. */
 const ONM={host:false,guest:false,active:false,me:0,q:0,sent:{},acc:0,kf:0,fx:[],inp:null,ia:0,bak:null,kbak:null,bad:{},endSent:0,kq:{},n:4,bytes:0,msgs:0,pend:null,kb:{}};
 var ONV=[];
-const ONBUILD='2026-12-12-d',ONSKIP={losAny:1,_losK:1,cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1,gl:1,mim:1,_lz:1,_lzv:1,_lzn:1,_lzg:1,_iw:1,_fgSeen:1,_fgBad:1,_fgQ:1,_fgGen:1,tsnap:1};
+const ONBUILD='2026-12-12-d',ONSKIP={sds:1,sdm:1,sdIn:1,losAny:1,_losK:1,cam:1,spec:1,vis:1,exp:1,mc:1,mh:1,soeT:1,fogOn:1,fog:1,fogInit:1,gl:1,mim:1,_lz:1,_lzv:1,_lzn:1,_lzg:1,_iw:1,_fgSeen:1,_fgBad:1,_fgQ:1,_fgGen:1,tsnap:1};
 const onFake=i=>({u:'N'+i+'u',d:'N'+i+'d',l:'N'+i+'l',r:'N'+i+'r',b:'N'+i+'b',f:'N'+i+'f',c:'N'+i+'c',z:'N'+i+'z',w:'N'+i+'w'});
 const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
 function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
@@ -10322,7 +10322,7 @@ function onmHostTick(dt){
   for(const q of G.ps)if(q&&q.irt)q.iage=Math.round(now-q.irt);/* how long (ms) this player's latest control has been in use: lets their page line up its prediction */
   onmSnap(false);
   if(G.over&&!ONM.endSent&&!G.resShown){}}
-function onmPackKeys(){const ps=new Set(G.ps),rep=()=>{let first=true;return function(k,v){if(v===G&&k!=='')return undefined;/* never the whole game again */if(v&&typeof v=='object'&&ArrayBuffer.isView(v))return undefined;if(typeof v=='number')return Number.isInteger(v)?v:Math.round(v*100)/100;if(v&&typeof v=='object'){if(first){first=false;return v;}if(ps.has(v))return{$p:v.i};}return v;};};
+function onmPackKeys(){const ps=new Set(G.ps),rep=()=>{let first=true;return function(k,v){if(v===G&&k!=='')return undefined;/* never the whole game again */if(v&&typeof v=='object'&&ArrayBuffer.isView(v))return undefined;if(typeof v=='number')return Number.isInteger(v)?v:Math.round(v*100)/100;if(v&&typeof v=='object'){if(first){first=false;return v;}if(ps.has(v))return{$p:v.i};if(v.sd&&v.hearts)return{x:v.x,y:v.y,rx:v.rx,ry:v.ry,i:v.i,alive:true,hp:100};/* a training dummy's stand-in: just where it is */}return v;};};
   const out=[];
   for(const k of Object.keys(G)){if(ONSKIP[k])continue;const v=G[k];if(typeof v=='function'||v===undefined)continue;let s;
     /* map-sized number grids (water, lava, hp, ...) are hashed first: an unchanged grid reuses its last string instead of being stringified again every tick */
@@ -12541,7 +12541,7 @@ function tdmWager(k){const gold=SRV.prof?Math.floor(SRV.prof.w||0):0,cap=Math.mi
   if(m&&(m.ctl=='room'||m.ctl=='left')){SRV.wg=0;SRV.wgHeld=0;SRV.wgMsg='';}
   return _sm.apply(this,arguments);};}
 /* ======== § SANDBOX (2026-12-22): a private-room mode picked in Settings, for trying out weapons. 1 to 8 players in one small arena (the Team Deathmatch size), no end.
-   Every weapon, bomb and life is unlimited (cooldowns stay), and nothing is won or lost: no gold, no XP, no charges used.
+   Every weapon, bomb and life is unlimited, and nothing is won or lost: no gold, no XP. Everything else about a weapon is the same as in a public match, cooldowns and recharging too (tests/sandbox-parity.js compares them).
    The hall on the left has the waypoints, 2 armouries, 2 Weapons Racks (next primary) and 2 Weapons Tables (next secondary): stand on one and press the switch key.
    The arena has straw dummies that show the damage they take, and levers that call creatures or an imp dummy. All 8 imps of the match exist from the start:
    places nobody plays are "off" (p.off), so a player who joins later gets a real imp, and the imp dummy (p.dmi) borrows a free one. ======== */
@@ -12596,8 +12596,8 @@ function sbxImp(){const i0=G.ps.findIndex(p=>p.dmi);if(i0>=0){const p=G.ps[i0];t
   let i=-1;G.ps.forEach((p,k)=>{if(p.off)i=k;});if(i<0){note(SBXD.sb_imp?35:0,17,'All 8 places are taken by players','#ffb070');return;}
   const p=G.ps[i],[x,y]=SBX_PAD;p.off=0;p.dmi=1;p.human=false;/* its waypoint stays in the hall: many weapons never land within 3 tiles of a waypoint */respawn(p);sbxPut(p,x,y);p._up=0;p.fx=0;p.fy=1;p.cn=0;p._dh=100;if(BOT&&BOT[i])BOT[i]=Object.assign({},BOT[i],{name:'Imp Dummy'});NAMES[i]='Imp Dummy';try{smokePuff(x,y,1);}catch(e){}}
 function sbxPut(p,x,y){p.x=x;p.y=y;p.px=p.rx=x;p.py=p.ry=y;p.vx=p.vy=0;}
-/* unlimited: the slots in use are always full */
-function sbxFill(p){p.ammo=p.ammo||{};p.load=p.load||{};p.carry=p.carry||{};for(const c in p.sel||{}){const k=p.sel[c];if(!k)continue;p.ammo[k]=p.load[k]=p.carry[k]=99;if(CH[k]){(p.chg=p.chg||{})[k]=CH[k];if(p.rc)p.rc[k]=0;}}p.bsup=bcap(p);}
+/* unlimited supply: the slots in use are always full. Charges that recharge (Cluster Slug, Charge, the magnets) are a cooldown, so they work as in a public match */
+function sbxFill(p){p.ammo=p.ammo||{};p.load=p.load||{};p.carry=p.carry||{};for(const c in p.sel||{}){const k=p.sel[c];if(!k)continue;p.ammo[k]=p.load[k]=p.carry[k]=99;}p.bsup=bcap(p);}
 /* one hit on a dummy: the last hit, the total and the damage a second of the run of hits (3 seconds without one starts a new run) */
 function sbxHit(q,d,lab){if(!(q.ds>0)){q.dt=0;q.dn=0;q.d0=0;}q.dl=d;q.dt=(q.dt||0)+d;q.dn=(q.dn||0)+1;q.ds=3;q.dp=Math.round(q.dt/Math.max(1,q.d0||0));q.dk=lab||'';}
 function sbxCount(q,d,dt){if(q.ds>0){q.ds-=dt;q.d0=(q.d0||0)+dt;}if(d>0){q.da=(q.da||0)+d;if(q.da>=.95){const v=Math.round(q.da);q.da=0;sbxHit(q,v);}}}
@@ -12610,22 +12610,29 @@ function sbxTick(dt){if(!G||!G.sbx||G.over||!G.npcOn||(ONM.active&&ONM.guest))re
   for(const d of G.dist){if(d.k=='heal')d.ch=3;if(d.on>0)d.on-=dt;}
   sbxDummies();
   for(const m of G.mons){if(m.k!='dum'){/* creatures never get into the hall */if(!m.alive)continue;if(sbxHall(m.x,m.y)&&m._sx!==undefined){m.x=m._sx;m.y=m._sy;m.px=m.rx=m.x;m.py=m.ry=m.y;m.vx=m.vy=0;}else{m._sx=m.x;m._sy=m.y;}continue;}
-    m.t+=dt;if(m.fl>0)m.fl-=dt;if(m.stn>0)m.stn-=dt;
-    if(m.burnT>0){m.burnT-=dt;m.burnAc=(m.burnAc||0)+dt;if(m.burnAc>=1){m.burnAc-=1;monHurt(m,1,m.burnO,0);}}
-    if(m.inv>0)m.inv-=dt;else{let f=null;for(const q of G.fl)if(q.x==m.x&&q.y==m.y&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){m.inv=.4;if(f.br){m.burnT=5;m.burnAc=0;m.burnO=f.o;}monHurt(m,f.d||40,f.o,0);}}
-    const d=m.max-m.hp;if(d>=5000)sbxHit(m,100,'KILL');else sbxCount(m,d,dt);
-    const[x,y]=SBX_DUM[m.dn0];m.hp=m.max;m.alive=true;m.dead=0;m.x=m.rx=x;m.y=m.ry=y;m.vx=m.vy=0;}
+    m.t+=dt;if(m.fl>0)m.fl-=dt;const q=sbxStand(m),d=100-q.hp;if(!q.alive)sbxHit(m,Math.max(1,Math.round(d>0?d:100)),'KILL');else sbxCount(m,d,dt);if(d>0||!q.alive)m.fl=.15;
+    q.alive=true;q.hp=100;q.cash=q.bag=0;q.tun=q.dash=q.ug=null;const[x,y]=SBX_DUM[m.dn0];sbxPut(q,x,y);m.hp=m.max;m.alive=true;m.dead=0;m.x=m.rx=x;m.y=m.ry=y;m.vx=m.vy=0;}
   sbxRegrow(dt);}
-{const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{sbxTick(dt);if(DED)sbxPeers();}catch(e){errBanner(e);}return r;};}
 /* broken walls, filled water and fallen rocks go back to how they were after 12 seconds (2 on a station or waypoint) */
 function sbxRegrow(dt){const B=SBB;if(!B||(B.n+=dt)<1)return;const st=B.n;B.n=0;const key=new Set();for(const d of G.dist)key.add(d.y*W+d.x);for(const l of G.lairs)key.add(l.y*W+l.x);
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const k=y*W+x,g0=B.g[y][x];if(G.grid[y][x]===g0&&(G.water[y][x]|0)===B.w[y][x]){if(g0>=2&&G.hp[y][x]<B.h[y][x]){}else if(B.t[k])delete B.t[k];continue;}
     B.t[k]=(B.t[k]||0)+st;if(B.t[k]<(key.has(k)?2:12))continue;if(g0>=2&&(G.ps.some(p=>p.alive&&p.x==x&&p.y==y)||G.mons.some(m=>m.alive&&Math.round(m.x)==x&&Math.round(m.y)==y)||bombAt(x,y)||holeAt(x,y)))continue;
     G.grid[y][x]=g0;G.hp[y][x]=B.h[y][x];G.water[y][x]=B.w[y][x];delete B.t[k];}}
-/* the straw dummies run on sbxTick only, never on the creatures' brain */
-{const _mu=monUpdate;monUpdate=function(){if(!G||!G.sbx||!G.mons)return _mu.apply(this,arguments);const a=G.mons.filter(m=>m.k=='dum');G.mons=G.mons.filter(m=>m.k!='dum');try{return _mu.apply(this,arguments);}finally{G.mons=a.concat(G.mons);}};}
-{const _mk=monKill;monKill=function(m){if(m&&m.k=='dum'){m.hp=Math.min(m.hp,0);return;}return _mk.apply(this,arguments);};}
-{const _ai=ai;ai=function(p){if(p&&p.dmi)return;return _ai.apply(this,arguments);};}
+/* a straw dummy takes a hit exactly as a player without gear does: while the match clock or an attack runs, each one stands in the imp list as a plain imp with 100 health (its
+   stand-in, q.sd) and is out of the creature list. Nothing else ever sees the stand-ins: not the drawing, the player count or the messages to online players */
+function sbxStand(m){const l=G.sds=G.sds||[];return l[m.dn0]=l[m.dn0]||{x:m.x,y:m.y,px:m.x,py:m.y,rx:m.x,ry:m.y,i:8+m.dn0,sd:1,human:false,base:'slap',alive:true,cd:0,max:0,r:0,bombs:0,sp:.14,sh:0,inv:0,cash:0,bag:0,hp:100,w:0,fx:0,fy:1,rl:0,rt:0,hearts:[],ammo:{},load:{},carry:{},sel:{},lo:[{}],lc:0,cdw:{}};}
+function sbxAs(f){if(!G||!G.sbx||!G.mons||G.sdIn)return f();const g0=G,ps=G.ps,D=G.mons.filter(m=>m.k=='dum'),nn=NAMES.length,nc=COL.length;if(!D.length)return f();
+  G.sdIn=1;G.sdm=D;G.mons=G.mons.filter(m=>m.k!='dum');G.ps=ps.concat(D.map(sbxStand));for(const m of D){NAMES[8+m.dn0]='Training Dummy';COL[8+m.dn0]='#d8b25e';}
+  try{return f();}finally{g0.sdIn=0;g0.ps=ps;g0.mons=D.concat(g0.mons);NAMES.length=nn;COL.length=nc;}}
+/* the opposite, for what is sent to online players: the real lists, as if no stand-ins were there */
+function sbxReal(f){if(!G||!G.sdIn)return f();const g0=G,a=G.ps,m=G.mons;G.ps=a.filter(q=>!q.sd);G.mons=SBX_DUM.map((d,i)=>g0.sdm[i]).filter(Boolean).concat(m);g0.sdIn=0;try{return f();}finally{g0.sdIn=1;g0.ps=a;g0.mons=m;}}
+{const _os=onmSnap;onmSnap=function(){return sbxReal(()=>_os.apply(this,arguments));};}
+{const _pf=pgFull;pgFull=function(){return sbxReal(()=>_pf.apply(this,arguments));};}
+/* creatures leave the dummies alone */
+function sbxHide(f){if(!G||!G.sdIn)return f();const g0=G,a=G.ps;G.ps=a.filter(q=>!q.sd);try{return f();}finally{g0.ps=a;}}
+{const _mu=monUpdate;monUpdate=function(dt){return sbxHide(()=>_mu(dt));};}
+{const _kt=kTick;kTick=function(dt){return sbxHide(()=>_kt(dt));};}
+{const _ai=ai;ai=function(p){if(p&&(p.dmi||p.sd))return;return _ai.apply(this,arguments);};}
 {const _xa=xpAdd;xpAdd=function(){if(G&&G.sbx)return;return _xa.apply(this,arguments);};}
 /* ---- on the server: players come and go while the sandbox runs ---- */
 function sbxPeers(){if(!G||!G.sbx||G.over||!ONM.active||!ONM.host)return;
@@ -12862,6 +12869,12 @@ function pxTiles(){if(DED||!G||G.over||!pxOn())return;const v=viewImp(),me=v?[v]
   for(const p of me){if(!p.alive||p.ug||p.tun||p.dash||p.chk>0)continue;const c=pxWhich(p);if(!c)continue;const u=pxPulse();
     for(const[x,y,w]of pxCells(p,p.sel[c])){if(!(x>=0&&y>=0&&x<W&&y<H)||(G.fogOn&&!G.exp[y][x]))continue;PXL[p.i]=c;const X=x*T,Y=y*T-(pxGrid(x,y)>=2?FACEH:0);
       g.fillStyle='rgba(214,218,224,'+((.055+.075*u)*Math.sqrt(w)).toFixed(3)+')';g.fillRect(X+1,Y+1,T-2,T-2);g.strokeStyle='rgba(222,226,232,'+((.15+.19*u)*Math.sqrt(w)).toFixed(3)+')';g.lineWidth=1;g.strokeRect(X+2.5,Y+2.5,T-5,T-5);}}}
+/* § SANDBOX, last: these go round every other version of the same functions, so all of them treat a straw dummy as an imp */
+{const _u=update;update=function(dt){const r=ONM.active&&ONM.guest?_u(dt):sbxAs(()=>_u(dt));if(G&&G.sbx)try{sbxTick(dt);if(DED)sbxPeers();}catch(e){errBanner(e);}return r;};}
+{const _s=slot;slot=function(p,c){return sbxAs(()=>_s(p,c));};}
+{const _b=baseUse;baseUse=function(p){return sbxAs(()=>_b(p));};}
+{const _s=slapHit;slapHit=function(p){return sbxAs(()=>_s(p));};}
+{const _c=pxCells;pxCells=function(p,k){return sbxAs(()=>_c(p,k));};}
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
