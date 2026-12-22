@@ -144,7 +144,9 @@ function clean(p) {
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
 /* 2026-12-17: level 15 gives Spider Web instead of Lava Trap (now coming soon). Accounts that had cleared 15 before keep Lava Trap (lt15); wl2 marks the check done */
 function migrateWl(raw) { if (raw.wl2) return false; raw.wl2 = 1; if (raw.newc && raw.camp && raw.camp.done && raw.camp.done[15] !== undefined) raw.lt15 = 1; return true; }
-function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw); return a || b || c; }
+function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw), d = migratePact(raw); return a || b || c || d; }
+/* 2026-12-22: Blood Pact never uses up its charge, so only 1 can be carried: extras already bought are refunded at their price (spent capacity points come back by themselves) */
+function migratePact(raw) { const t = ITEM.get('blood_pact'), n = int(raw.inv && raw.inv.blood_pact, 0, 999, 0); if (!t || t.cap !== 1 || n <= 1) return false; raw.w = int((+raw.w || 0) + (n - 1) * t.c, 0, MAX_CASH, 0); raw.inv.blood_pact = 1; return true; }
 /* one-time move to the new-start rules (nc): every primary and secondary weapon goes to capacity 0. Each unit of capacity taken is refunded $250 in cash,
    and anything held of those weapons is refunded at its price. Capacity points that were spent come back as free points by themselves. */
 function migrateNc(raw) {
@@ -276,7 +278,7 @@ function alloc(id, ty, k, d) {
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
-    if (d > 0 && k == 'frost_guard' && !p.all) return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
+    if (d > 0 && k == 'frost_guard' && !p.all) return { err: 'Frost Guard is locked for now: it is coming soon.' };
     if (d > 0 && k == 'bomb_leash' && !(p.sunl && p.sunl.bomb_leash)) { /* $5000 unlock, only until LEASH_END; then locked until further notice */
       if (Date.now() >= LEASH_END) return { err: 'Bomb Leash is locked until further notice.' };
       if (avail < pcost(k)) return { err: 'Bomb Leash needs ' + pcost(k) + ' level points.' };
