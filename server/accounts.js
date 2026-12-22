@@ -11,7 +11,10 @@ CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY, name TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS sessions(th TEXT PRIMARY KEY, acct INTEGER NOT NULL, created INTEGER, seen INTEGER);
 CREATE TABLE IF NOT EXISTS profiles(acct INTEGER PRIMARY KEY, json TEXT NOT NULL, updated INTEGER);
 CREATE TABLE IF NOT EXISTS promos(code TEXT PRIMARY KEY, gold INTEGER DEFAULT 0, pts INTEGER DEFAULT 0, uses_max INTEGER DEFAULT 0, uses INTEGER DEFAULT 0, expires INTEGER DEFAULT 0, off INTEGER DEFAULT 0, created INTEGER, note TEXT);
-CREATE TABLE IF NOT EXISTS promo_used(code TEXT NOT NULL, acct INTEGER NOT NULL, at INTEGER, PRIMARY KEY(code, acct));`);
+CREATE TABLE IF NOT EXISTS promo_used(code TEXT NOT NULL, acct INTEGER NOT NULL, at INTEGER, PRIMARY KEY(code, acct));
+CREATE TABLE IF NOT EXISTS promo_dead(code TEXT PRIMARY KEY, at INTEGER);`);
+/* newer promo columns: unlock = unlocks everything; kill = when it ends it is deleted and its name can never be used again */
+for (const c of ['unlock', 'kill']) try { db.exec('ALTER TABLE promos ADD COLUMN ' + c + ' INTEGER DEFAULT 0'); } catch (e) {}
 const ECON = JSON.parse(fs.readFileSync(path.join(__dirname, 'econ.json'), 'utf8'));
 const ITEM = new Map(ECON.items.map(t => [t.k, t])), LW = new Map(ECON.lw.map(t => [t.k, t])), LAIR = new Map(ECON.lair.map(t => [t.k, t]));
 const START_CASH = +process.env.START_CASH || 1000, MAX_CASH = 1e8, MAX_EARN = 20000, SESSION_DAYS = 60;
@@ -26,7 +29,9 @@ const q = {
   pGet: db.prepare('SELECT json FROM profiles WHERE acct=?'), pSet: db.prepare('INSERT INTO profiles(acct,json,updated) VALUES(?,?,?) ON CONFLICT(acct) DO UPDATE SET json=excluded.json, updated=excluded.updated'),
   list: db.prepare('SELECT id,name,created,last_login,banned,matches,earned FROM accounts ORDER BY id'),
   prGet: db.prepare('SELECT * FROM promos WHERE code=?'), prList: db.prepare('SELECT * FROM promos ORDER BY created'),
-  prIns: db.prepare('INSERT INTO promos(code,gold,pts,uses_max,uses,expires,off,created,note) VALUES(?,?,?,?,0,?,0,?,?)'),
+  prIns: db.prepare('INSERT INTO promos(code,gold,pts,uses_max,uses,expires,off,created,note,unlock,kill) VALUES(?,?,?,?,0,?,0,?,?,?,?)'),
+  prDead: db.prepare('SELECT 1 FROM promo_dead WHERE code=?'), prKill: db.prepare('INSERT OR IGNORE INTO promo_dead(code,at) VALUES(?,?)'), prDel: db.prepare('DELETE FROM promos WHERE code=?'),
+  prEnded: db.prepare('SELECT code FROM promos WHERE kill=1 AND expires>0 AND expires<?'),
   prOff: db.prepare('UPDATE promos SET off=? WHERE code=?'), prUse: db.prepare('UPDATE promos SET uses=uses+1 WHERE code=?'),
   prUsed: db.prepare('SELECT 1 FROM promo_used WHERE code=? AND acct=?'), prMark: db.prepare('INSERT INTO promo_used(code,acct,at) VALUES(?,?,?)'),
 };
@@ -59,7 +64,7 @@ const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} 
    They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
 const SEC_P = { 3: 'fp', 8: 'iron_hide', 13: 'mole_boots', 18: 'dragon_breath', 23: 'spiked_knuckles', 28: 'ring_mending', 33: 'stone_shell', 38: 'storm_cloak', 43: 'toxin_mail', 48: 'ember_plate', 53: 'ring_miser', 58: 'spike_treads', 63: 'sand_striders', 68: 'water_walkers', 73: 'ring_vampire' }, SEC_GEAR = { ring_miser: 53, spike_treads: 58, sand_striders: 63, water_walkers: 68, ring_vampire: 73, iron_hide: 8, ring_mending: 28, mole_boots: 13, spiked_knuckles: 23, ember_plate: 48, toxin_mail: 43, storm_cloak: 38, stone_shell: 33 }, SEC_W = { dragon_breath: 18 };
 /* secret gear is yours once its secret level is cleared (or unlocked before). Iron Hide was free before 2026-12-19: older accounts, and anyone with points in it, keep it */
-const secGearOwn = (p, k) => !!((p.sunl && p.sunl[k]) || (SEC_P[SEC_GEAR[k]] === k && p.camp && p.camp.sd && p.camp.sd[SEC_GEAR[k]]) || (PRELOCK.has(k) && (!p.newc || (p.inv && p.inv[k] > 0))));
+const secGearOwn = (p, k) => !!(p.all || (p.sunl && p.sunl[k]) || (SEC_P[SEC_GEAR[k]] === k && p.camp && p.camp.sd && p.camp.sd[SEC_GEAR[k]]) || (PRELOCK.has(k) && (!p.newc || (p.inv && p.inv[k] > 0))));
 const PRELOCK = new Set(['iron_hide', 'ember_plate', 'toxin_mail', 'storm_cloak', 'stone_shell']); /* armour that was free before it was locked (2026-12-19) */
 const secGearMsg = k => SEC_P[SEC_GEAR[k]] === k ? 'find and beat ' + SEC_GEAR[k] + '-Secret.' : 'a secret level coming soon unlocks it.';
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
@@ -69,19 +74,19 @@ const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in',
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic'];
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
 const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
-const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 1000] && p.camp && p.camp.sf && p.camp.sf[lv - 1000]) : lv >= 1 && lv <= CAMP_ONLINE_MAX && lv <= campMax(p) + 1);
+const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 1000] && (p.all || (p.camp && p.camp.sf && p.camp.sf[lv - 1000]))) : lv >= 1 && lv <= CAMP_ONLINE_MAX && (p.all || lv <= campMax(p) + 1));
 const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
 const WNEW = new Set(['thunder_hammer','plague_cloud','wrecking_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image']); /* 2026-12-18 weapons: coming soon for every account */
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
-  if (WNEW.has(k)) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is coming soon.'; }
-  if (!p.newc) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
+  if (WNEW.has(k) && !p.all) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is coming soon.'; } /* a tester code (all) opens the coming-soon weapons too */
+  if (!p.newc || p.all) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
   if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: get all 3 stars on every Dirt Caves level (1-25).' : '';
   if (CUNL_W[k] && !cleared(p, CUNL_W[k])) return (t.n || k) + ' is locked: clear campaign level ' + CUNL_W[k] + '.';
   if (SEC_W[k]) return p.sunl && p.sunl[k] ? '' : (t.n || k) + ' is locked: find and beat ' + SEC_W[k] + '-Secret.';
   if (k == 'lava_trap' && p.lt15) return ''; /* cleared level 15 back when it gave Lava Trap: keeps it */
   if (!CAMP_W.has(k)) return (t.n || k) + ' is coming soon.';
   return ''; }
-function impLock(p, ch) { if (!p.newc) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
+function impLock(p, ch) { if (!p.newc || p.all) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
 function cleanCamp(c) { const o = campFresh(); if (!c || typeof c != 'object') return o;
   for (let lv = 1; lv <= 125; lv++) {
     if (c.done && c.done[lv] !== undefined) o.done[lv] = int(c.done[lv], 0, 1e6, 0);
@@ -132,7 +137,7 @@ function clean(p) {
   o.og = int(p.og, 0, 3, 0); /* Haunting Organ range upgrades */
   o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) if (p.sunl && p.sunl[k]) o.sunl[k] = 1;
   if (o.inv.bomb_leash && !o.sunl.bomb_leash) delete o.inv.bomb_leash; /* Bomb Leash needs its gold unlock */ /* gear unlocked by clearing a secret level */
-  o.newc = p.newc ? 1 : 0; o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
+  o.newc = p.newc ? 1 : 0; if (p.all) o.all = 1; /* everything unlocked (a tester promo code) */ o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
   return o;
 }
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
@@ -198,21 +203,30 @@ function promoRedeem(id, raw) {
   const code = promoNorm(raw); if (code.length < 3) return { err: 'Type a promo code.' };
   const tr = PROMO_TRY.get(id), now = Date.now();
   if (tr && tr.n >= 8 && now - tr.t < 15 * 60e3) return { err: 'Too many wrong codes. Try again in a few minutes.' };
-  const pr = q.prGet.get(code), bad = msg => { const o = PROMO_TRY.get(id); PROMO_TRY.set(id, { n: (o && now - o.t < 15 * 60e3 ? o.n : 0) + 1, t: now }); return { err: msg }; };
+  promoSweep(); const pr = q.prGet.get(code), bad = msg => { const o = PROMO_TRY.get(id); PROMO_TRY.set(id, { n: (o && now - o.t < 15 * 60e3 ? o.n : 0) + 1, t: now }); return { err: msg }; };
   if (!pr || pr.off) return bad('That code does not exist.');
   if (pr.expires && now > pr.expires) return { err: 'That code has expired.' };
   if (pr.uses_max && pr.uses >= pr.uses_max) return { err: 'That code has been used up.' };
   if (q.prUsed.get(code, id)) return { err: 'You have already used this code.' };
   PROMO_TRY.delete(id);
   const p = profile(id); p.w = int((p.w || 0) + (pr.gold | 0), 0, MAX_CASH, p.w); p.ppt = int((p.ppt | 0) + (pr.pts | 0), 0, 100, 0);
+  if (pr.unlock) { /* everything: every weapon at capacity 1 or more (the coming-soon ones too), every imp, all secret gear, Bomb Leash, Minion, every level */
+    p.all = 1; for (const [k, t] of ITEM) if (isWeapon(t) && (p.cap[k] || 0) < 0) delete p.cap[k];
+    p.sunl = p.sunl || {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) p.sunl[k] = 1;
+    p.camp = p.camp || {}; p.camp.sf = p.camp.sf || {}; for (const n in SEC_P) p.camp.sf[n] = 1; }
   q.prMark.run(code, id, now); q.prUse.run(code); saveProfile(id, p);
-  const got = [pr.gold ? '$' + pr.gold : '', pr.pts ? pr.pts + ' level point' + (pr.pts > 1 ? 's' : '') : ''].filter(Boolean).join(' and ');
+  const got = [pr.unlock ? 'EVERYTHING unlocked' : '', pr.gold ? '$' + pr.gold : '', pr.pts ? pr.pts + ' level point' + (pr.pts > 1 ? 's' : '') : ''].filter(Boolean).join(' and ');
   return { p: profile(id), msg: 'Code redeemed! You got ' + (got || 'nothing (an empty code)') + '.' };
 }
-function promoAdd(raw, gold, pts, uses, days, note) {
-  const code = promoNorm(raw); if (code.length < 3) return 'The code needs 3 or more letters or digits.';
+/* a code made with kill=1 is deleted once it ends and its name goes on a list that can never be added again: no way to turn it back on */
+function promoSweep() { for (const r of q.prEnded.all(Date.now())) { q.prKill.run(r.code, Date.now()); q.prDel.run(r.code); } }
+setInterval(() => { try { promoSweep(); } catch (e) {} }, 60e3).unref();
+function promoAdd(raw, gold, pts, uses, days, note, unlock, kill) {
+  promoSweep(); const code = promoNorm(raw); if (code.length < 3) return 'The code needs 3 or more letters or digits.';
+  if (q.prDead.get(code)) return 'That code was closed forever and cannot be used again.';
   if (q.prGet.get(code)) return 'That code already exists.';
-  q.prIns.run(code, int(gold, 0, 1e6, 0), int(pts, 0, 20, 0), int(uses, 0, 1e6, 0), days > 0 ? Date.now() + days * 864e5 : 0, Date.now(), note || '');
+  if (kill && !(days > 0)) return 'A code that closes forever needs an end (hours= or days=).';
+  q.prIns.run(code, int(gold, 0, 1e6, 0), int(pts, 0, 20, 0), int(uses, 0, 1e6, 0), days > 0 ? Date.now() + days * 864e5 : 0, Date.now(), note || '', unlock ? 1 : 0, kill ? 1 : 0);
   return 'added ' + code;
 }
 function buy(id, k) {
@@ -261,7 +275,7 @@ function alloc(id, ty, k, d) {
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
-    if (d > 0 && k == 'frost_guard') return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
+    if (d > 0 && k == 'frost_guard' && !p.all) return { err: 'Frost Guard is locked for now: nothing deals ice damage yet.' };
     if (d > 0 && k == 'bomb_leash' && !(p.sunl && p.sunl.bomb_leash)) { /* $5000 unlock, only until LEASH_END; then locked until further notice */
       if (Date.now() >= LEASH_END) return { err: 'Bomb Leash is locked until further notice.' };
       if (avail < pcost(k)) return { err: 'Bomb Leash needs ' + pcost(k) + ' level points.' };
@@ -338,4 +352,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { promoRedeem, promoAdd, promoNorm, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
