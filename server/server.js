@@ -211,7 +211,7 @@ function onHost(ws, code) {
     const buf = Buffer.isBuffer(d) ? d : Buffer.from(d), cid = buf.readUInt16BE(0), kind = buf.readUInt8(2), payload = buf.subarray(3);
     if (kind === 3) {
       try {
-        const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
+        const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; room.sbx = !!(c.busy && c.sbx); /* a sandbox runs: nothing is paid, and the room stays private */ if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
         if (c.tdm && typeof c.tdm == 'object') wagerHold(room, c.tdm);
         if (c.tdmwin !== undefined) wagerSettle(room, c.tdmwin);
         if (c.busy === false) wagerSettle(room, null);
@@ -220,7 +220,7 @@ function onHost(ws, code) {
         if (c.diag) LOG('room', room.code, 'ENGINE STATE', JSON.stringify(c.diag).slice(0, 400));
         if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); }
         if (c.campres && room.camp) { const r = c.campres, id = room.accts.get(r.cid); if (id) { const p = A.applyCamp(id, room.camp, r); LOG('room', room.code, 'campaign level', room.camp, r.won ? 'won' : 'lost', 'account', id, 'paid', r.paid | 0); const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p }); } }
-        if (Array.isArray(c.result)) for (const r of c.result) { // match finished: pay the accounts
+        if (Array.isArray(c.result) && !room.sbx) for (const r of c.result) { // match finished: pay the accounts
           const id = room.accts.get(r.cid); if (!id) continue;
           const p = A.applyResult(id, r.earn, r.inv, r.xp, r.inv0); LOG('room', room.code, 'paid account', id, r.earn, p.abuy ? 'auto-buy ' + p.abuy.n + ' for ' + p.abuy.c : '');
           toHost(room, r.cid, 2, JSON.stringify({ prof: r.cid, p })); /* the next match in this room starts from the account as it is now */
@@ -249,7 +249,7 @@ function onClient(ws) {
         if (r && /^stall/.test(String(m.m || ''))) toHost(r, 0, 2, JSON.stringify({ diag: 1 })); } return; }
       if (ws.room && m.ctl === 'wager') { const r = ws.room; if (!ws.acct || r.solo || r.camp) return; if (r.busy) { ctl(ws, { ctl: 'wager', v: ws.wager | 0 }); return; }
         let gold = 0; try { gold = Math.floor(A.profile(ws.acct.id).w); } catch (e) {} ws.wager = Math.max(0, Math.min(A.WAGER_MAX, gold, Math.floor(+m.v) || 0)); ctl(ws, { ctl: 'wager', v: ws.wager }); toHost(r, ws.cid, 2, JSON.stringify({ wager: ws.cid, v: ws.wager })); return; }
-      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); else if (ws.acct && /^(buy|sell|buylw|look|lair|alloc|orgup)$/.test(m.ctl)) { if (ws.room.busy) ctl(ws, { ctl: 'shoperr', msg: 'A match is running. You can shop and change your loadout when it ends.', prof: A.profile(ws.acct.id) }); else try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } } return; }
+      if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { if (ws.room.sbx && m.v) { ctl(ws, { ctl: 'pub', v: ws.room.pub }); return; } ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); else if (ws.acct && /^(buy|sell|buylw|look|lair|alloc|orgup)$/.test(m.ctl)) { if (ws.room.busy) ctl(ws, { ctl: 'shoperr', msg: 'A match is running. You can shop and change your loadout when it ends.', prof: A.profile(ws.acct.id) }); else try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } } return; }
       if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
       try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;
     }

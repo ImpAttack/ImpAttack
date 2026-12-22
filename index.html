@@ -1110,7 +1110,7 @@ const DISTRICTS=[
 const WK={wgas:'gas',wwat:'water',wlav:'lava'};
 const blk=(kind,x,y)=>{if(!G.wards)G.wards=G.dist.filter(q=>WK[q.k]).map(q=>({kind:WK[q.k],x:G.lairs[q.o.i].x,y:G.lairs[q.o.i].y}));return G.wards.some(w=>w.kind==kind&&Math.abs(x-w.x)<=2&&Math.abs(y-w.y)<=2);};
 const ALLP=TRAPS.concat(DISTRICTS);
-function drawDist(d,t){if(MERCD[d.k]){drawMercPost(d,t);return;}const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);const DI=typeof prI=='function'&&prI('d_'+d.k);if(DI){g.fillStyle='rgba('+col+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);ell(x+20,y+T-7,15,5,'rgba(0,0,0,.28)');const w=DI.width/3,h=DI.height/3;g.drawImage(DI,x+20-w/2,y+T-3-h,w,h);}else{g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);}
+function drawDist(d,t){if(d.k.slice(0,3)=='sb_'){drawSbx(d,t);return;}if(MERCD[d.k]){drawMercPost(d,t);return;}const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);const DI=typeof prI=='function'&&prI('d_'+d.k);if(DI){g.fillStyle='rgba('+col+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);ell(x+20,y+T-7,15,5,'rgba(0,0,0,.28)');const w=DI.width/3,h=DI.height/3;g.drawImage(DI,x+20-w/2,y+T-3-h,w,h);}else{g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);}
   if(d.k=='heal'){const c=d.ch===undefined?3:d.ch;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+T-9,T-10,5);for(let i=0;i<3;i++){g.fillStyle=i<c?'#7dffa8':'rgba(125,255,168,.2)';g.fillRect(x+6+i*((T-12)/3),y+T-8,(T-12)/3-2,3);}if(d.pr>0){g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+3,T-10,5);g.fillStyle='#ffd23f';g.fillRect(x+6,y+4,(T-12)*d.pr,3);}}}
 const TRPC={};TRAPS.forEach(t=>{const[cc,cx]=mk(48,48);ICD[t.k](cx);TRPC[t.k]=cc;});
 const WAYI=COL.map(col=>{const[cc,cx]=mk(48,48);drawWay(cx,24,26,col,0);return cc.toDataURL();});
@@ -1398,11 +1398,11 @@ const PLUS_ICO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.
 function touchRefresh(){const p=MYP();if(!p||!p.human||!p.sel)return;
   touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span');
     if(a=='r')return;
-    if(a=='b'){const k=p.base=='slap'?'slap':'bomb';if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):G&&G.camp?'\u221E':bleft(p);sp.style.fontSize=k=='bomb'&&G&&G.camp?'1.5em':'';/* campaign bombs never run out: show infinity, not the number you can have down at once */b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
+    if(a=='b'){const k=p.base=='slap'?'slap':'bomb';if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):G&&(G.camp||G.sbx)?'\u221E':bleft(p);sp.style.fontSize=k=='bomb'&&G&&(G.camp||G.sbx)?'1.5em':'';/* campaign bombs never run out: show infinity, not the number you can have down at once */b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
     else{const k=p.sel[a=='c'?'main':a=='f'?'sec':'buff'];
       /* primary/secondary with nothing equipped (or no charges given in this level): an empty button with a + */
       if((a=='c'||a=='f')&&(!k||(!(p.ammo[k]>0)&&!(p.load&&p.load[k]>0)))){if(img.dataset.k!=='+'){img.src=PLUS_ICO;img.dataset.k='+';}sp.textContent='';b.style.opacity=.55;return;}
-      if(!k){img.removeAttribute('src');img.dataset.k='';sp.textContent='';b.style.opacity=.25;return;}const n=p.ammo[k]||0;if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent='x'+n;b.style.opacity=n>0&&p.alive?1:.4;}});}
+      if(!k){img.removeAttribute('src');img.dataset.k='';sp.textContent='';b.style.opacity=.25;return;}const n=p.ammo[k]||0;if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}sp.textContent=G&&G.sbx?'\u221E':'x'+n;b.style.opacity=n>0&&p.alive?1:.4;}});}
 function touchUpdate(){const on=tchOn()&&cv.style.display!=='none';touchEl.style.display=on?'flex':'none';document.body.classList.toggle('touch',on);if(!on)joyRelease();else touchRefresh();applyTouchStyle();resizeView();}
 setInterval(()=>{if(touchEl.style.display!=='none')touchRefresh();},250);
 /* ======== § MAP GENERATION ======== */
@@ -1475,6 +1475,10 @@ function buildTraps(){G.traps=[];G.dist=[];
 function heart(c,x,y,col){c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y+6);c.bezierCurveTo(x-10,y-1,x-5,y-8,x,y-3);c.bezierCurveTo(x+5,y-8,x+10,y-1,x,y+6);c.fill();c.stroke();}
 function note(x,y,txt,c){G.notes.push({x,y,txt,c,t:1.5});}
 function applySteals(){let s='';for(const st of G.steals){const a=G.ps[st.from],b=G.ps[st.to],amt=Math.floor(a.cash/2);if(amt>0){a.cash-=amt;b.cash+=amt;a.hsOut=(a.hsOut||0)+amt;b.hsIn=(b.hsIn||0)+amt;s+=' '+NAMES[st.to]+' stole $'+amt+' from '+NAMES[st.from]+'.';}}return s;}
+/* a player's loadouts, charges and upgrades at the start of a match */
+function impKit(p,i){const v=S.inv[i];const lo=loOf(i);p.lo=lo.map(sl=>({main:eqSN(i,sl,'main'),sec:eqSN(i,sl,'sec'),buff:eqS(i,sl,'buff')}));p.lc=S.lc[i]|0;p.sel=p.lo[p.lc];p.carry={};
+      for(const c in p.sel){const k=p.sel[c];if(!k)continue;const n=c=='buff'?capP(i,k):Math.min(capP(i,k),v[k]||0);p.ammo[k]=p.load[k]=n;p.carry[k]=n;}
+      {const nb=Math.min(CAP.bomb,v.bomb||0),nr=0,nf=flLvl(i);if(nb>0){p.max=Math.min(5,p.max+nb);p.gb=nb;}if(nr>0){p.r+=nr;p.gr=nr;}if(nf>0)p.fl=nf;if(v.shield>0)p.sh=1;}p.bsup=Math.min(5,p.max);}
 function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.length));
   lwApply(Array.from({length:8},(_,i)=>i<h?lwSel(i):LWK[Math.floor(Math.random()*LWK.length)].k));
   const mk3=Math.sqrt(n/3)*1.155;W=Math.max(33,Math.round(41*mk3)|1);H=Math.max(29,Math.round(35*mk3)|1);
@@ -1486,9 +1490,7 @@ function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.leng
   for(let i=0;i<n;i++){const[x,y]=[LR.L[i].x,LR.L[i].y];
     for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(grid[y+dy][x+dx]>=2){grid[y+dy][x+dx]=0;hp[y+dy][x+dx]=0;}
     const p={x,y,i,human:i<h,bxp:i<h?0:(()=>{const L=1+Math.floor(Math.random()*(lvlOf((S.xp&&S.xp[0])|0)+3)),a=xpCum(L),b=xpCum(L+1);return a+Math.floor(Math.random()*(b-a));})(),base:i<h?'slap':'bomb',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx:0,fy:1,rl:2,rt:0,hearts:[],ammo:{},load:{}};
-    if(p.human){const v=S.inv[i];const lo=loOf(i);p.lo=lo.map(sl=>({main:eqSN(i,sl,'main'),sec:eqSN(i,sl,'sec'),buff:eqS(i,sl,'buff')}));p.lc=S.lc[i]|0;p.sel=p.lo[p.lc];p.carry={};
-      for(const c in p.sel){const k=p.sel[c];if(!k)continue;const n=c=='buff'?capP(i,k):Math.min(capP(i,k),v[k]||0);p.ammo[k]=p.load[k]=n;p.carry[k]=n;}
-      {const nb=Math.min(CAP.bomb,v.bomb||0),nr=0,nf=flLvl(i);if(nb>0){p.max=Math.min(5,p.max+nb);p.gb=nb;}if(nr>0){p.r+=nr;p.gr=nr;}if(nf>0)p.fl=nf;if(v.shield>0)p.sh=1;}p.bsup=Math.min(5,p.max);}
+    if(p.human)impKit(p,i);
     if(!p.human){/* bots carry only weapons a player can get: the starting ones, campaign and secret-level unlocks, Minion (not Crypt Spider, Banshee Wail and the other coming-soon ones) */const BOTW=(typeof CAMP_W!='undefined'&&typeof CUNL!='undefined')?new Set([...CAMP_W,...Object.keys(CUNL.w),...Object.keys(SECW||{}),'minion']):null;
       const pick=t=>{const l=WEAPONS.filter(w=>w.t==t&&w.k!='burrow'&&!WNEW.has(w.k)&&(!BOTW||BOTW.has(w.k)));return l[Math.floor(Math.random()*l.length)];};
       const ch=[pick('main'),pick('sec'),WEAPONS.find(w=>w.k==CHARS[CHR[i]].buff)];p.sel={main:ch[0].k,sec:ch[1].k,buff:ch[2].k};let m=1000,g2=0;
@@ -1706,7 +1708,7 @@ const free=(x,y)=>G.grid[y]&&G.grid[y][x]==0&&!bombAt(x,y)&&!G.prj.some(r=>r.x==
    A crushed Bomb Beetle is squashed flat: no blast, since a boulder is not fire. Flying bats and dug-in moles are missed. */
 function bldCrush(r,x,y){let stop=false;
   for(const m of G.mons){if(!m.alive||m.k=='bat'||(m.k=='mol'&&m.st!='up')||m.x!=x||m.y!=y)continue;
-    if(m.k=='gol'){monHurt(m,80,r.o,0);if(m.alive)stop=true;}else{m.hp=0;monKill(m,r.o,false);}}
+    if(G.sbx&&m.k!='dum')continue;/* outside the campaign boulders only hit the training dummies */if(m.k=='gol'||m.k=='dum'){monHurt(m,80,r.o,0);if(m.alive)stop=true;}else{m.hp=0;monKill(m,r.o,false);}}
   if(stop)stopBoulder(r);return stop;}
 const bldWet=(x,y)=>!!((G.water[y]&&G.water[y][x])||(G.lava&&G.lava[y]&&G.lava[y][x]));
 function bldFill(r,x,y){G.prj=G.prj.filter(q=>q!==r);const lv=G.lava&&G.lava[y][x];G.water[y][x]=0;if(G.wsp&&G.wsp[y])G.wsp[y][x]=0;if(G.lava)G.lava[y][x]=0;if(G.lv)G.lv=G.lv.filter(l=>l[0]!=x||l[1]!=y);
@@ -1728,12 +1730,12 @@ function blast(x,y,r,pi,o,sq){pi=Math.min(3,pi||3);sq=sq||BLSQ;const c=[[x,y]],s
     front=nx;}
   return c;}
 /* a lair building is yours, or (Team Deathmatch) belongs to your team's big lair */
-function distMine(q,p){return !!q&&!!p&&(q.o===p||!!(G&&G.tdm&&q.o&&q.o.team!==undefined&&q.o.team===p.team));}
+function distMine(q,p){return !!q&&!!p&&(q.o===p||!!(G&&G.sbx)||!!(G&&G.tdm&&q.o&&q.o.team!==undefined&&q.o.team===p.team));}
 function armOn(p){return !!(p&&p.human&&p.lo&&!p.ug&&G&&G.dist&&G.dist.some(q=>q.k=='armoury'&&distMine(q,p)&&q.x==p.x&&q.y==p.y));}
 function armCycle(p){p.lc=((p.lc|0)+1)%3;const s=p.lo[p.lc];p.sel=s;const v=(S.inv&&S.inv[p.i])||{};p.carry=p.carry||{};
   for(const c in s){const k=s[c];if(k&&p.carry[k]===undefined){const n=c=='buff'?capP(p.i,k):Math.min(capP(p.i,k),v[k]||0);p.ammo[k]=p.load[k]=p.carry[k]=n;}}
   const nm=k=>{const w=WEAPONS.find(x=>x.k==k);return w?w.n:'-';};note(p.x,p.y,'Loadout '+(p.lc+1)+': '+nm(s.main)+' / '+nm(s.sec)+' / '+nm(s.buff),'#ff8a7a');try{armSfx(p.x,p.y);}catch(e){}}
-function cycleBase(p){if(!p)return;if(armOn(p)){armCycle(p);return;}p.base=p.base=='slap'?'bomb':'slap';note(p.x,p.y,p.base=='slap'?'Base: Slap':'Base: Bomb','#ffd23f');}
+function cycleBase(p){if(!p)return;if(G&&G.sbx&&sbxUse(p))return;if(armOn(p)){armCycle(p);return;}p.base=p.base=='slap'?'bomb':'slap';note(p.x,p.y,p.base=='slap'?'Base: Slap':'Base: Bomb','#ffd23f');}
 function hasLB(p){return p&&p.human&&((S.inv[p.i]||{}).lava_boots>0);}
 function lbTry(p){if(!hasLB(p))return false;if(p.lbT>0)return true;if(p.lbCd>0)return false;p.lbT=5;note(p.x,p.y,'Lava Boots!','#ff9a3c');sfx('rage',p.x,p.y,true);return true;}
 /* Backspin is gone: no stopping a kicked bomb, and it is no longer offered (removed from UPG just below its list) */
@@ -2247,7 +2249,7 @@ function update(dt){
     if(G.gk&&G.gk.x==d.x&&G.gk.y==d.y)gkHit(d.o);
     {const bb=bossAt(d.x,d.y);if(bb){bossHurt(bb,50,d.o);sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}}
     /* campaign creatures under the rock take 50 damage too */
-    let hitM=false;if(G.camp&&G.mons)for(const m of G.mons)if(m.alive&&Math.round(m.rx!==undefined?m.rx:m.x)==d.x&&Math.round(m.ry!==undefined?m.ry:m.y)==d.y){monHurt(m,50,d.o,0);hitM=true;}
+    let hitM=false;if((G.camp||G.sbx)&&G.mons)for(const m of G.mons)if(m.alive&&(G.camp||m.k=='dum')&&Math.round(m.rx!==undefined?m.rx:m.x)==d.x&&Math.round(m.ry!==undefined?m.ry:m.y)==d.y){monHurt(m,50,d.o,0);hitM=true;}
     const hv=G.ps.filter(q=>q.alive&&!q.ug&&q.x==d.x&&q.y==d.y);
     if(hv.length||hitM){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{v.hp-=50;v.inv=.8;if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}
     if(wet){fillW();continue;}
@@ -2255,7 +2257,7 @@ function update(dt){
     const crD=G.kz&&!(G.kzt&&window.KT3&&KT3[G.kzt])&&G.kz!='o',st=crD||Math.random()<.25;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?(crD?160:240):120;sfx(st?'stone':'dirt',d.x,d.y,true);}
   for(const r of G.prj.slice()){
     /* campaign: crush a creature that walks into the boulder's own tile between its steps (otherwise the two can swap tiles and pass through each other) */
-    if(G.camp&&G.mons&&bldCrush(r,r.x,r.y))continue;
+    if((G.camp||G.sbx)&&G.mons&&bldCrush(r,r.x,r.y))continue;
     r.cd-=dt;if(r.cd>0)continue;r.cd=.15;
     /* a boulder that rolls into water or lava sinks and fills it: the tile becomes plain floor */
     if(bldWet(r.x,r.y)){bldFill(r,r.x,r.y);continue;}
@@ -2264,7 +2266,7 @@ function update(dt){
     if(bldWet(nx,ny)){bldFill(r,nx,ny);continue;}
     if(G.gk&&G.gk.x==nx&&G.gk.y==ny)gkHit(r.o);{const bb=bossAt(nx,ny);if(bb){bossHurt(bb,120,r.o);stopBoulder(r);continue;}}
     /* campaign: a boulder crushes the cave creatures it rolls into and keeps rolling; a Golem takes the hit and stops it */
-    if(G.camp&&G.mons&&bldCrush(r,nx,ny))continue;
+    if((G.camp||G.sbx)&&G.mons&&bldCrush(r,nx,ny))continue;
     for(const v of G.ps.filter(p=>p.alive&&!p.ug&&p.x==nx&&p.y==ny)){
       const mx=nx+r.dx,my=ny+r.dy,occ=(a,b)=>G.ps.some(q=>q.alive&&q!==v&&q.x==a&&q.y==b);
       if(free(mx,my)&&!occ(mx,my)){v.x=mx;v.y=my;}
@@ -2297,7 +2299,7 @@ function update(dt){
     if(ml&&p.x==ml.x&&p.y==ml.y&&G.time<=15&&!p.ug){let rf=false;for(const w of WEAPONS)if((p.ammo[w.k]||0)<(p.load[w.k]||0)){p.ammo[w.k]=p.load[w.k];rf=true;}if(rf){note(p.x,p.y,'Portal restock!','#9fe870');workSfx(p.x,p.y);}if(p.human&&G.time>0&&!G.camp&&!G.tdm&&!G.over&&!G.hold&&!(p.exT>0)&&!p.exd)exStart(p);}
     if(ml&&p.x==ml.x&&p.y==ml.y){if((p.bag||0)>0){const bv=p.bag;p.cash+=bv;p.bk=(p.bk||0)+bv;p.bag=0;note(p.x,p.y,'Banked $'+bv,'#ffd23f');coinSfx(100,p.x,p.y);}
       if(p.hearts.length){for(const j of p.hearts){G.steals.push({from:j,to:p.i});const vv=G.ps[j],vl=G.lairs[j];if(vv.rl>0){vv.rl--;note(vl.x,vl.y,NAMES[j]+': respawn lost!','#ff6b6b');}else if(!vv.alive&&vv.rt>0){vv.rt=0;note(vl.x,vl.y,NAMES[j]+' is out!','#ff6b6b');}}heartSfx(1,p.x,p.y);note(p.x,p.y,'Hearts delivered!','#ff6b8a');/* each stolen heart gives you a life back, never more than 3 lives (2 respawns left) */{const g0=p.rl|0;p.rl=Math.min(2,g0+p.hearts.length);if(p.rl>g0)note(p.x,p.y-1,'+'+(p.rl-g0)+' life'+(p.rl-g0>1?'s':''),'#7dff9a');}xpAdd(p,25*p.hearts.length);p.hearts=[];}}
-    if(!G.tdm)for(const l of G.lairs)if(l.i!==p.i&&p.x==l.x&&p.y==l.y&&inGame(G.ps[l.i])&&!p.hearts.includes(l.i)&&!(p.sto&&p.sto.includes(l.i))){p.hearts.push(l.i);(p.sto=p.sto||[]).push(l.i);heartSfx(0,p.x,p.y);note(p.x,p.y,NAMES[l.i]+': heart stolen!',COL[l.i]);}
+    if(!G.tdm&&!G.sbx)for(const l of G.lairs)if(l.i!==p.i&&p.x==l.x&&p.y==l.y&&inGame(G.ps[l.i])&&!p.hearts.includes(l.i)&&!(p.sto&&p.sto.includes(l.i))){p.hearts.push(l.i);(p.sto=p.sto||[]).push(l.i);heartSfx(0,p.x,p.y);note(p.x,p.y,NAMES[l.i]+': heart stolen!',COL[l.i]);}
     if(!p.ug&&(!G.camp||G.cnpc||G.tw)&&G.tch&&!p.cbot&&!p.cally){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
       if(c.mim){mimicReveal(c.x,c.y,p,true);}else if(G.camp&&(G.camp<4||G.cbank)){const am=c.v||250;p.cash+=am;p.bk=(p.bk||0)+am;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$'+am,'#ffd23f');}else if(G.camp){const am=Math.min(c.v||250,PURSE_MAX-(p.bag||0));p.bag=(p.bag||0)+am;p.hv=(p.hv||0)+am;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$'+am,'#ffd23f');}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
     const t=(p.ug||p.cbot||p.cally)?-1:G.tr.findIndex(u=>u.x==p.x&&u.y==p.y);
@@ -2317,7 +2319,7 @@ function update(dt){
   if(!G.over){const pt=Math.ceil(G.time);G.time-=dt;const nt=Math.ceil(G.time);
     if(nt<pt&&(nt==30||(nt<=10&&nt>=1))){const l=listener();sfx('tele',l.x,l.y,true);}}
   const tOut=G.time<=0,noTr=G.tr.length==0;
-  if(G.tdm){try{tdmEnd(dt);}catch(e){errBanner(e);}}else if(!G.over&&!G.camp&&((G.ps.filter(inGame).length<=1&&G.fl.length==0&&!(G.fq&&G.fq.length))||G.ps.every(p=>!inGame(p))||tOut||noTr||G.exEnd)){
+  if(G.tdm){try{tdmEnd(dt);}catch(e){errBanner(e);}}else if(!G.over&&!G.camp&&!G.sbx&&((G.ps.filter(inGame).length<=1&&G.fl.length==0&&!(G.fq&&G.fq.length))||G.ps.every(p=>!inGame(p))||tOut||noTr||G.exEnd)){
     G.over=true;const sm=applySteals();let w=G.ps.find(inGame),why='';
     G.ps.forEach(p=>{p.pen=0;p.fd=0;if(!inGame(p)){p.fd=1;p.pen=Math.floor(Math.max(0,p.cash)/2);p.cash-=p.pen;if(p.pen>0)note(p.x,p.y,'Fully dead: -$'+p.pen,'#ff6b6b');}
       /* still in the dungeon when the match ends: half of the gold in your purse is banked, the other half is lost */
@@ -2623,7 +2625,7 @@ function draw(){
   if(TCH){hudFadeRun(hum[0]||null,cx,cy,()=>{if(hum[0]){drawTouchHud(hum[0]);drawSkillBar(hum[0]);}else if(ONM.guest&&ONM.ghost&&G.ps[0])drawTouchHud(G.ps[0],1);});}else{
   hum.forEach((p,j)=>drawSpeedBar(p,VH-RH-11*(hum.length-j)));
   {const top=VH-RH;g.fillStyle='rgba(8,10,14,.92)';g.fillRect(0,top,VW,IH);g.fillStyle='#46536a';g.fillRect(0,top,VW,1);g.textAlign='center';g.font='bold 11px sans-serif';
-    const tx=VW/2,seg=[['TIME '+Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'),tl<=30?'#ff6b6b':'#eef1f6'],['TREASURE '+G.tr.length,'#ffd23f'],['ALIVE '+G.ps.filter(inGame).length,'#7dffa8']];
+    const tx=VW/2,seg=G.sbx?[[sbxLine(),'#9fe870']]:[['TIME '+Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'),tl<=30?'#ff6b6b':'#eef1f6'],['TREASURE '+G.tr.length,'#ffd23f'],['ALIVE '+G.ps.filter(inGame).length,'#7dffa8']];
     const ws=seg.map(q=>g.measureText(q[0]).width),gap=26,tot=ws.reduce((a,b)=>a+b,0)+gap*(seg.length-1);let xx=tx-tot/2;g.textAlign='left';
     seg.forEach((q,i)=>{g.fillStyle=q[1];g.fillText(q[0],xx,top+12);xx+=ws[i]+gap;});}
   hum.forEach((p,j)=>{const y0=VH-46*(hum.length-j),labs=[keyName(KEYS[p.i].c),keyName(KEYS[p.i].f),keyName(KEYS[p.i].z)];
@@ -3529,8 +3531,8 @@ function gl3Frame(t,dt){const G3=GL3,c=G3.c,gl=G3.gl;if(!c)return;const w=c.clie
   const det=mkE('details','setup','<summary>Match setup</summary>');det.className='setup';
   const subHd=mkE('small','',"<b>Sub Events</b>: 2 random ones from those switched On strike each match, at 50% and at 75% of the way through. Not used in the campaign.");subHd.style.cssText='display:block;margin-top:8px';
   const evHd=mkE('small','',"<b>Events</b>: each match picks 1 at random from the ones switched On (2 if the match is over 4 minutes). They strike between 25% and 75% of the way through.");evHd.style.cssText='display:block;margin-top:8px';
-  const gmLab=mkE('label','','Mode <select id="gmode"><option value="ffa">Free for all</option><option value="tdm">Team Deathmatch</option></select>'),gmSm=mkE('small','',"<b>Team Deathmatch</b> (online rooms only, set by the room leader): 4 vs 4, 3 lives each, one big lair per team, no treasure. Last team standing wins. Everyone may wager up to $5000: win and you get 2x.");
-    {const gs=gmLab.querySelector('select');gs.value=S.gm=='tdm'?'tdm':'ffa';gs.onchange=()=>{S.gm=gs.value=='tdm'?'tdm':'';try{save();}catch(e){}};}
+  const gmLab=mkE('label','','Mode <select id="gmode"><option value="ffa">Free for all</option><option value="tdm">Team Deathmatch</option><option value="sbx">Sandbox</option></select>'),gmSm=mkE('small','',"<b>Team Deathmatch</b> (online rooms only, set by the room leader): 4 vs 4, 3 lives each, one big lair per team, no treasure. Last team standing wins. Everyone may wager up to $5000: win and you get 2x.<br><b>Sandbox</b> (private rooms only, 1 to 8 players): try out your arsenal in a small arena with training dummies and creatures to call. Unlimited weapons, bombs, lives and time. No gold or XP is won or lost.");
+    {const gs=gmLab.querySelector('select');gs.value=S.gm=='tdm'||S.gm=='sbx'?S.gm:'ffa';gs.onchange=()=>{S.gm=gs.value=='tdm'||gs.value=='sbx'?gs.value:'';try{save();}catch(e){}};}
   const bioLab=mkE('label','','Biome <select id="bio"><option value="c">The Caves</option><option value="k">The Kingdom</option></select>');
     const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','The Kingdom only uses Knights, Water Spouts, Gas Veins and Goblin King (and no Tremors). The other switches are for The Caves.');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
     [evNote,evHd,...['kw','fs','ls','ws','ww','bw','gkw','gs'].map(i=>$(i).closest('label')),subHd,$('tw').closest('label')].forEach(e=>evBox.appendChild(e));
@@ -3868,7 +3870,7 @@ function plateFx(card,acc,fit){const W0=card.offsetWidth,H0=card.offsetHeight;if
 function hudTx(t,x,y,font,col,al){g.font=font;g.textAlign=al||'left';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y);}
 function hudPulse(){return .5+.5*Math.sin(performance.now()/130);}
 function extractHtml(){
-  if(!G||!G.ps||G.camp)return '';
+  if(!G||!G.ps||G.camp||G.sbx)return '';
   if(G.xt0===undefined){G.xt0=G.tr.reduce((a,t)=>a+t.v,0)+60*G.grid.flat().filter(c=>c==6).length;}
   const rows=G.ps.filter(p=>inGame(p)||p.cash>0);if(!rows.length)return '';
   const mx=Math.max(200,G.xt0*.35,...rows.map(p=>p.cash));
@@ -3918,7 +3920,7 @@ function drawSkillBar(p){
     if(act)hudTx(Math.ceil(actT)+'s',x+4,sy+SW-5,'bold 10px "Trebuchet MS",sans-serif','#ffd0d8');
     if(cnt=='\u221E')hudTx(cnt,x+SW-4,sy+SW-2,'bold 26px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');else hudTx(cnt,x+SW-4,sy+SW-5,'bold 13px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');};
   const sl=p.base=='slap',bk=sl?'slap':'bomb',left=bleft(p);
-  slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[bk],sl?(p.sc>0?'':'ready'):G.camp?'\u221E':'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&left<=0);
+  slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[bk],sl?(p.sc>0?'':'ready'):G.camp||G.sbx?'\u221E':'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&left<=0);
   sx+=SW+SG;g.fillStyle='rgba(138,114,88,.45)';g.fillRect(sx-SG/2-1,sy+4,2,SW-8);
   ['main','sec','buff'].forEach((cat,s)=>{const k=p.sel&&p.sel[cat];
     /* nothing equipped in this slot (or the level gave it no charges at all): an empty button with a + */
@@ -3926,7 +3928,7 @@ function drawSkillBar(p){
       g.save();g.strokeStyle='rgba(227,211,187,.45)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(sx+SW/2-9,sy+SW/2+2);g.lineTo(sx+SW/2+9,sy+SW/2+2);g.moveTo(sx+SW/2,sy+SW/2-7);g.lineTo(sx+SW/2,sy+SW/2+11);g.stroke();g.restore();sx+=SW+GP;return;}
     if(!k){sx+=SW+GP;return;}const n=p.ammo[k]||0,bt=p.ug?p.ug.t:p.dig>0?p.dig:0,act=cat=='buff'&&bt>0;
     let cw=p.cdw&&p.cdw[k]>0?p.cdw[k]:0,c0=0;if(CH[k]){c0=p.chg&&p.chg[k]!==undefined?p.chg[k]:CH[k];if(c0<=0)cw=(p.rc&&p.rc[k])||0;}
-    slot(sx,labs[s],ICI[k],'x'+n,cw,act,bt,hiHas(cat),CH[k]||0,c0,n<=0);sx+=SW+GP;});
+    slot(sx,labs[s],ICI[k],G.sbx?'\u221E':'x'+n,cw,act,bt,hiHas(cat),CH[k]||0,c0,n<=0);sx+=SW+GP;});
   hudTx('['+keyName(KEYS[0].w)+'] switch bomb / slap',px+pw/2,py+ph-6,'bold 8px "Trebuchet MS",sans-serif',sl?'#ffd23f':'#bfae98','center');
   g.restore();}
 function drawTouchHud(p,tmo){/* tmo: the timer only (a ghost who joined mid-match has no imp) */
@@ -3935,9 +3937,9 @@ function drawTouchHud(p,tmo){/* tmo: the timer only (a ghost who joined mid-matc
   /* timer plaque */
   {const tw=124,tx=VWs<560?VWs-tw-8:(VWs-tw)/2,low=tl<=30,flash=low&&tl<=10?.5+.5*Math.sin(performance.now()/110):0;
     hudPlate(tx,6,tw,38,low?'#ff5a4a':'#e8832f');
-    const tt=Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0');
+    const tt=G.sbx?'\u221E':Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0');
     hudTx(tt,tx+tw/2,27,'bold 21px "Trebuchet MS",sans-serif',low?'rgb(255,'+Math.round(110+flash*90)+','+Math.round(100+flash*60)+')':'#f3ece2','center');
-    hudTx('TREASURE '+G.tr.length+'   ALIVE '+G.ps.filter(inGame).length,tx+tw/2,39,'bold 8px "Trebuchet MS",sans-serif','#cdbfae','center');}
+    hudTx(G.sbx?sbxLine():'TREASURE '+G.tr.length+'   ALIVE '+G.ps.filter(inGame).length,tx+tw/2,39,'bold 8px "Trebuchet MS",sans-serif','#cdbfae','center');}
   if(tmo){g.restore();return;}
   /* portrait medallion with health / speed ring */
   const cx=42,cy=42,R=25,lw=8,A=Math.PI/2;
@@ -4149,7 +4151,7 @@ function pauseClose(){if(pzSoft){pzSoft=false;pzEl.classList.remove('on');return
 function pauseOpen(){if(!G||G.over||paused||pzSoft)return;if(pzMulti()){pzSoft=true;pzStill();}else{paused=true;try{if(AC&&AC.suspend)AC.suspend();if(MUS)MUS.pause();}catch(e){}}
   const tl=Math.max(0,Math.ceil(G.time)),left=G.tr.reduce((a,t)=>a+t.v,0)+G.grid.flat().filter(c=>c==6).length*60,veins=G.grid.flat().filter(c=>c==6).length;
   const row=(a,b)=>'<div style="display:flex;justify-content:space-between;gap:24px;padding:6px 0;border-bottom:1px solid #2a2422"><span style="color:#a39a93">'+a+'</span><b>'+b+'</b></div>';
-  pzInfo=row('Time left in match',Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'))+row('Treasures left in match',G.tr.length+(veins?' + '+veins+' gold veins':''))+row('Players alive',G.ps.filter(inGame).length+' of '+G.ps.length)+row('Treasury total for match','$'+Math.round(left)+' left of $'+Math.round(G.lvlGold||0))+extractHtml();
+  pzInfo=G.sbx?row('Mode','Sandbox')+row('Time left','No limit')+row('Players',G.ps.filter(p=>p.human&&!p.off).length+' of 8')+row('Gold and XP','None won or lost'):row('Time left in match',Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'))+row('Treasures left in match',G.tr.length+(veins?' + '+veins+' gold veins':''))+row('Players alive',G.ps.filter(inGame).length+' of '+G.ps.length)+row('Treasury total for match','$'+Math.round(left)+' left of $'+Math.round(G.lvlGold||0))+extractHtml();
   pzTab='match';binding=null;pzRender();pzEl.classList.add('on');}
 /* the pause menu has two tabs: Match (the match info) and Controls (rebind your keys, the same keys as Options) */
 let pzInfo='',pzTab='match';
@@ -10419,7 +10421,7 @@ function onmApply(m){
   if(d.ps){for(const o of G.ps)onmRes(o);}
   if(G.gas&&G.grid&&!ONM.host)try{if(!(G.gl instanceof Set)||d.gas)gasRebuild();}catch(e){}/* the gas cloud set is derived data (a Set does not travel as JSON): rebuild it on the receiving side so the gas is visible */
   for(const k in d){if(k=='ps'||ONSKIP[k])continue;if(d[k]&&typeof d[k]=='object')G[k]=onmRes(G[k]);}
-  if(G.grid&&!G.fogInit){G.fogInit=1;G.fog=S.fog?1:0;G.vis=G.grid.map(r=>r.map(()=>0));G.exp=G.grid.map(r=>r.map(()=>0));G.mc=G.grid.map(r=>r.slice());G.mh=(G.hp||G.grid).map(r=>r.slice());G.soeT=null;}
+  if(G.grid&&!G.fogInit){G.fogInit=1;G.fog=S.fog&&!G.sbx?1:0;G.vis=G.grid.map(r=>r.map(()=>0));G.exp=G.grid.map(r=>r.map(()=>0));G.mc=G.grid.map(r=>r.slice());G.mh=(G.hp||G.grid).map(r=>r.slice());G.soeT=null;}
   if(!G.cam)G.cam={x:0,y:0};if(!ONM.camSet&&G.ps[ONM.me]){ONM.camSet=1;try{follow(true);}catch(e){}}
   if(m.x&&m.x.length){for(const f of m.x){try{if(f[0]=='D'){const o=f[1];DUST.push(Object.assign({},o,{t:performance.now()}));}
       else if(f[0]=='stepSfx'){/* guests make their own footsteps (onmGuestTick) */}
@@ -10672,28 +10674,31 @@ function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='o
     if(all){if(!DLB.fastAt)DLB.fastAt=nw+DLB_FAST;}else DLB.fastAt=0;DLB.until=DLB.fastAt?Math.min(DLB.base,DLB.fastAt):DLB.base;}
   else{DLB.until=0;DLB.base=0;DLB.fastAt=0;}
   const auto=DLB.until?Math.max(0,DLB.until-Date.now()):0;
-  for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active,auto,allv:!!DLB.fastAt,gm:DLB.lo&&DLB.lo.o&&DLB.lo.o.gm=='tdm'?'tdm':''},true);}
+  for(const p of pl)oSend(p,{t:'lob',players,leader:L?L.n:-1,busy:ONM.active,auto,allv:!!DLB.fastAt,gm:G&&G.sbx?'sbx':DLB.lo&&DLB.lo.o&&(DLB.lo.o.gm=='tdm'||DLB.lo.o.gm=='sbx')?DLB.lo.o.gm:'',sb:ONM.active&&G&&G.sbx?1:0},true);}
 {const _dc=dedCtl;dedCtl=function(o){try{if(o&&o.result)for(const r of o.result){const p=ONL.peers.find(q=>q.n==r.cid);if(p&&p.prof)p.prof.xp=(p.prof.xp|0)+Math.max(0,Math.min(2000,r.xp|0));}}catch(e){}const x=_dc.apply(this,arguments);try{if(o&&o.result)dedLob();}catch(e){}return x;};}
+/* one player's account into their place in the match: gear, loadouts and lair; and their look and name */
+function dedKit(q){const pr=q.prof,i=q.slot;S.xp[i]=q.trusted?(pr.xp|0):0;/* the account's XP before the match: the results bar starts here */S.lair[i]=pr.lair?JSON.parse(JSON.stringify(pr.lair)):{};S.og[i]=Math.min(3,pr.og|0);S.inv[i]=JSON.parse(JSON.stringify(pr.inv||{}));q.inv0=JSON.parse(JSON.stringify(S.inv[i]));S.cap=S.cap||[];S.cap[i]=pr.cap||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;}
+function dedBot(q){if(q.slot==0)return;const pr=q.prof,ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:pr.name||CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};}
 function dedStart(p,m){
   if(ONM.active||p!==dedLeader())return;
   if(p.camp){dedCamp(p);return;}try{if(m.o&&typeof m.o=='object')for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])S[k]=m.o[k]?1:0;S.bio=m.o&&m.o.bio=='k'?'k':'c';}catch(e){}
-  const tdm=!!(m.o&&m.o.gm=='tdm');if(tdm)S.bio='c';/* Team Deathmatch: always 8 imps, in the caves */
+  const tdm=!!(m.o&&m.o.gm=='tdm'),sbx=!!(m.o&&m.o.gm=='sbx'&&!DLB.pub);if(tdm||sbx)S.bio='c';/* Sandbox: private rooms only *//* Team Deathmatch: always 8 imps, in the caves */
   const live=ONL.peers.filter(q=>q.st=='open'&&q.prof);if(!live.length)return;
-  const h=live.length,n=tdm?8:Math.max(h,Math.min(8,(m.n|0)||4));TDMON=tdm?1:0;ONM.n=n;ONM.bak=JSON.stringify({w:[]});ONM.kbak=KEYS[1];
+  const h=live.length,n=tdm||sbx?8:Math.max(h,Math.min(8,(m.n|0)||4));TDMON=tdm?1:0;SBXON=sbx?1:0;ONM.n=n;ONM.bak=JSON.stringify({w:[]});ONM.kbak=KEYS[1];
   ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
   live.forEach((q,k)=>{q.slot=k;});
   for(let i=0;i<8;i++)KEYS[i]=onFake(i);
   S.inv=[];S.sel=[];S.lw=[];S.flSel=[];S.w=[];S.lair=[];S.xp=[];S.og=[];
-  live.forEach(q=>{const pr=q.prof,i=q.slot;S.xp[i]=q.trusted?(pr.xp|0):0;/* the account's XP before the match: the results bar starts here */S.lair[i]=pr.lair?JSON.parse(JSON.stringify(pr.lair)):{};S.og[i]=Math.min(3,pr.og|0);S.inv[i]=JSON.parse(JSON.stringify(pr.inv||{}));q.inv0=JSON.parse(JSON.stringify(S.inv[i]));S.cap=S.cap||[];S.cap[i]=pr.cap||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;});
+  live.forEach(dedKit);
   S.fog=0;S.ch=Math.min(7,Math.max(0,live[0].prof.ch|0));S.colr=Math.min(14,Math.max(0,live[0].prof.colr|0));
   assignChars(true);
-  live.forEach(q=>{if(q.slot==0)return;const pr=q.prof,ch=Math.min(7,Math.max(0,pr.ch|0));let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:pr.name||CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
+  live.forEach(dedBot);
   assignChars(false);if(live[0].prof.name)NAMES[0]=live[0].prof.name;
   newGame(n,h);
   const ros={fs:FLOORSTYLE,fp:FLOORPAL,lw:LWS.slice(),W,H,chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v)),n,h};
   for(const q of live)oSend(q,{t:'start',me:q.slot,ros},true);
-  try{if(new URLSearchParams(location.search).get('fastend')){G.time=8;G.ps.forEach((q,k)=>{q.cash=300-k*100;});}}catch(e){}
-  onmSnap(true,live);dedCtl(G&&G.tdm?{busy:true,tdm:tdmTeams()}:{busy:true});dedLob();}
+  try{if(!G.sbx&&new URLSearchParams(location.search).get('fastend')){G.time=8;G.ps.forEach((q,k)=>{q.cash=300-k*100;});}}catch(e){}
+  onmSnap(true,live);dedCtl(G&&G.tdm?{busy:true,tdm:tdmTeams()}:{busy:true,sbx:G&&G.sbx?1:0});dedLob();}
 /* a campaign level on the server: the account's own imp, loadout and campaign record; the level is the same code as offline.
    The account's record (S.camp) decides which treasure still pays, exactly like offline; the server then stores the result (campres). */
 function dedCamp(p){
@@ -10774,7 +10779,7 @@ if(DED){(function(){
    Before, a player who was knocked out for good (or left) while bots or others played on lost everything once they started a new game:
    the room closed before the match ended, so the result was never sent. Same sums as the end of the match: banked cash (half if fully dead),
    charges used come off the inventory (a fully dead player loses the loadout in use), and the XP earned so far ======== */
-function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.over)return;
+function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.sbx||G.over)return;
   for(const q of ONL.peers){if(q.slot==null||!q.trusted||q.paidE)continue;const p=G.ps[q.slot];if(!p||!p.human)continue;
     /* extracted players stay for the normal end (they may still win the +200) unless they leave */const fd=!inGame(p),left=q.st!='open';if(!(fd||left))continue;
     /* leaving while still alive (not knocked out, not extracted) forfeits the match: no gold and no XP; the charges used still come off.
@@ -11002,7 +11007,7 @@ if(!DED)(function(){
 /* offline play is for testing only: a local copy, or a browser the owner's accounts (FatToe, Xavier) have signed in on. Anyone else gets the sign-in screen */
 const DEVOK=(()=>{try{return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol=='file:'||localStorage.getItem('impDev')==='1';}catch(e){return false;}})();
 const NOGATE=!!DED||(/[?&]nogate=1/.test(location.search)&&DEVOK);
-function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;o.bio=S.bio=='k'?'k':'c';o.gm=S.gm=='tdm'?'tdm':'';return o;}
+function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff'])o[k]=S[k]?1:0;o.bio=S.bio=='k'?'k':'c';o.gm=S.gm=='tdm'||S.gm=='sbx'?S.gm:'';return o;}
 if(!NOGATE){(function(){
   const st=document.createElement('style');
   st.textContent='body.gated #shop{display:none}#gate{position:fixed;inset:0;z-index:99999;background:#0d0907 radial-gradient(ellipse at 50% 30%,#2a1b17,#0d0907 70%);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;color:#eee;font:15px sans-serif;padding:14px;box-sizing:border-box}#gate::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 7% 52%,rgba(255,130,40,.38),transparent 32%),radial-gradient(circle at 93% 52%,rgba(255,130,40,.38),transparent 32%);animation:gflick 1.7s ease-in-out infinite alternate}@keyframes gflick{0%{opacity:.65}35%{opacity:1}60%{opacity:.8}100%{opacity:.95}}#gate .gc{position:relative;z-index:1;width:min(420px,94vw);background:#1b1410;border:0;border-radius:0;padding:30px 24px 24px;text-align:center;font-family:Trebuchet MS,sans-serif;box-sizing:border-box}#gate .gc h1{text-shadow:0 2px 0 #000,0 0 14px rgba(255,120,30,.55)}#gate input{font:16px sans-serif;width:100%;box-sizing:border-box;margin:5px 0;padding:8px;border-radius:6px;border:2px solid #050303;box-shadow:inset 0 0 0 1px #6a5646,inset 0 3px 6px rgba(0,0,0,.6);border-radius:3px;background:#120c09;color:#eee}#gate button{border:2px solid #050303;box-shadow:inset 0 0 0 1px #9a7a5c;border-radius:4px;background:linear-gradient(#5a3a2c,#2a1810);color:#ffe3b8;text-shadow:0 1px 0 #000}#gate button:hover{background:linear-gradient(#7a4a30,#3a2014)}#gate button{font:bold 15px sans-serif;padding:10px 16px;margin:6px 4px 0;cursor:pointer}#acctbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 10px;margin:4px 0;border:2px solid #050303;box-shadow:inset 0 0 0 1px #b3342c;border-radius:8px;background:linear-gradient(#3a1512,#1d0a09)}';
@@ -12524,6 +12529,135 @@ function tdmWager(k){const gold=SRV.prof?Math.floor(SRV.prof.w||0):0,cap=Math.mi
   if(m&&m.ctl=='wagres'){SRV.wgHeld=0;SRV.wg=0;SRV.wgMsg=m.back?'Your wager of $'+m.a+' was given back.':m.won?'You won your wager: +$'+m.pay+'!':'You lost your wager of $'+m.a+'.';try{window.srvToast&&srvToast(SRV.wgMsg);}catch(e){}onlRender();return;}
   if(m&&(m.ctl=='room'||m.ctl=='left')){SRV.wg=0;SRV.wgHeld=0;SRV.wgMsg='';}
   return _sm.apply(this,arguments);};}
+/* ======== § SANDBOX (2026-12-22): a private-room mode picked in Settings, for trying out weapons. 1 to 8 players in one small arena (the Team Deathmatch size), no end.
+   Every weapon, bomb and life is unlimited (cooldowns stay), and nothing is won or lost: no gold, no XP, no charges used.
+   The hall on the left has the waypoints, 2 armouries, 2 Weapons Racks (next primary) and 2 Weapons Tables (next secondary): stand on one and press the switch key.
+   The arena has straw dummies that show the damage they take, and levers that call creatures or an imp dummy. All 8 imps of the match exist from the start:
+   places nobody plays are "off" (p.off), so a player who joins later gets a real imp, and the imp dummy (p.dmi) borrows a free one. ======== */
+var SBXON=0,SBB=null,SBA=[];
+const SBX_HOME=[[3,11],[6,11],[3,15],[6,15],[3,19],[6,19],[3,23],[6,23]],SBX_DUM=[[18,8],[23,8],[24,8],[25,8],[30,8],[41,6]],SBX_PAD=[35,11],SBX_MAX=12,SBX_WAIT=2;
+const SBXD={sb_rack:{n:'WEAPONS RACK',h:'next primary',c:'255,190,80'},sb_table:{n:'WEAPONS TABLE',h:'next secondary',c:'120,200,255'},
+  sb_cave:{n:'CAVE CREATURES',h:'call 3 cave creatures',c:'255,120,80',m:['rat','bee','spi','bat','mol'],q:3},sb_gol:{n:'ROCK GOLEM',h:'call a Rock Golem',c:'255,120,80',m:['gol'],q:1},sb_king:{n:'KINGDOM GUARDS',h:'call a Guard, an Archer and a Bandit',c:'255,120,80',m:['grd','arc','thg'],q:3,all:1},
+  sb_imp:{n:'IMP DUMMY',h:'call or remove the imp dummy',c:'200,140,255'},sb_clr:{n:'CLEAR ARENA',h:'remove the creatures',c:'140,230,140'}};
+Object.assign(MON,{dum:{hp:1e5,rw:0,xp:0,nm:'Training Dummy'}});
+function sbxHall(x,y){return x<=13&&y>=7&&y<=27;}
+function sbxMap(){
+  W=51;H=35;const z=v=>Array.from({length:H},()=>new Array(W).fill(v)),grid=z(0),hp=z(0),WT=z(0),set=(x,y,c)=>{if(x>0&&y>0&&x<W-1&&y<H-1){grid[y][x]=c;hp[y][x]=c==2?120:c==3?240:0;}};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!x||!y||x==W-1||y==H-1)grid[y][x]=1;
+  /* rough rock round the edge, and two yards of dirt and stone to dig in, above and below the hall */
+  for(let x=14;x<W-1;x++){set(x,1,Math.random()<.5?3:2);set(x,H-2,Math.random()<.5?3:2);if(Math.random()<.5)set(x,2,2);if(Math.random()<.5)set(x,H-3,2);}
+  for(let y=1;y<H-1;y++){set(W-2,y,Math.random()<.5?3:2);if(Math.random()<.5)set(W-3,y,2);}
+  for(let x=1;x<=12;x++){for(let y=1;y<=6;y++)set(x,y,2);for(let y=28;y<=33;y++)set(x,y,(x+y)%3?3:2);}
+  for(let x=1;x<=13;x++)grid[7][x]=grid[27][x]=1;for(let y=7;y<=27;y++)grid[y][13]=1;for(const y of[11,12,17,18,23,24])grid[y][13]=0;
+  /* cover: pillars, a dummy behind stone and a pool */
+  for(const[x,y,w,h,c]of[[19,24,3,2,2],[28,27,2,3,3],[37,23,3,2,3],[44,28,2,2,2],[40,16,2,3,2],[39,5,1,3,3],[40,4,3,1,3],[40,8,3,1,2]])for(let j=0;j<h;j++)for(let i=0;i<w;i++)set(x+i,y+j,c);
+  for(let y=11;y<=14;y++)for(let x=44;x<=47;x++)WT[y][x]=1;
+  G.lairs=G.ps.map((p,i)=>({x:SBX_HOME[i][0],y:SBX_HOME[i][1],i}));
+  G.ps.forEach((p,i)=>{p.x=SBX_HOME[i][0];p.y=SBX_HOME[i][1];if(p.rx!==undefined){p.rx=p.x;p.ry=p.y;}if(!p.human)sbxOff(i);});
+  const D=[];const put=(k,x,y)=>D.push({x,y,k,o:null});put('armoury',10,9);put('armoury',10,25);put('sb_rack',10,13);put('sb_rack',10,21);put('sb_table',10,16);put('sb_table',10,18);put('heal',7,9);put('heal',7,25);
+  ['sb_cave','sb_gol','sb_king','sb_imp','sb_clr'].forEach((k,i)=>put(k,18+i*4,17));
+  Object.assign(G,{grid,hp,own:z(-1),water:WT,dist:D,traps:[],tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,sbx:1,fog:0,time:1e6,tmax:1e6,vis:z(0),exp:z(0),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),
+    /* a castle training yard: this also lets the Kingdom guards fight and draw as they do in the campaign */kz:'i',kbio:1,k1:z(0),kroad:z(0),kdec:[],kfire:[],kber:new Set(),amb:.06,night:false,torches:[],karw:[],kgate:[],klev:[]});G.kber.toJSON=function(){return[...this];};
+  SBB={g:grid.map(r=>r.slice()),h:hp.map(r=>r.slice()),w:WT.map(r=>r.slice()),t:{},n:0};
+  evInit();G.evPlan=[];G.subPlan=[];G.npcOn=0;if(!DED)SBA[0]=sbxArs(null,0);updateFog();follow(true);}
+{const _ng=newGame;newGame=function(n,h){if(!SBXON)return _ng.apply(this,arguments);SBXON=0;const b=S.bio;S.bio='c';let r;try{r=_ng.call(this,8,h);}finally{S.bio=b;}try{sbxMap();}catch(e){errBanner(e);}return r;};}
+/* no wild creatures, goblins or chests: only the dummies */
+{const _ni=npcInit;npcInit=function(){const r=_ni.apply(this,arguments);if(G&&G.sbx){G.tch=[];G.mimics=[];G.gobs=[];G.gobN=9;G.mim=new Set();G.mons=[];sbxDummies();}return r;};}
+function sbxDummies(){SBX_DUM.forEach(([x,y],i)=>{if(!G.mons.some(m=>m.k=='dum'&&m.dn0===i))G.mons.push({k:'dum',dn0:i,x,y,rx:x,ry:y,hp:MON.dum.hp,max:MON.dum.hp,alive:true,dead:0,t:0,mv:0,at:0,inv:0,fl:0,fx:0,fy:1,tr:[],last:null,fixed:1});});}
+/* the weapons a player may take from the rack or the table: every primary or secondary their account has unlocked, owned or not */
+function sbxArs(pr,i){const all=!!(pr&&pr.all),c0=S.camp,d0=CUNL_DED,l0=S.lt15,o={};
+  try{if(pr){S.camp=pr.camp||{};CUNL_DED={on:!!(pr.newc&&!all)};S.lt15=pr.lt15?1:0;}for(const t of['main','sec'])o[t]=WEAPONS.filter(w=>w.t==t&&(all||!wLocked(w.k)||((S.inv[i]||{})[w.k]|0)>0)).map(w=>w.k);}finally{S.camp=c0;CUNL_DED=d0;S.lt15=l0;}return o;}
+function sbxSwap(p,t){const s=p.sel,l=(SBA[p.i]&&SBA[p.i][t])||[];if(!s)return;if(!l.length){note(p.x,p.y,'No weapons unlocked for this slot','#ffb070');return;}
+  const k=l[(l.indexOf(s[t])+1)%l.length],w=WEAPONS.find(q=>q.k==k);s[t]=k;sbxFill(p);note(p.x,p.y,(t=='main'?'Primary: ':'Secondary: ')+(w?w.n:k)+'  ('+(l.indexOf(k)+1)+'/'+l.length+')',t=='main'?'#ffd27a':'#a8dcff');try{armSfx(p.x,p.y);}catch(e){}}
+/* the switch key on a rack, a table or a lever. Returns true when it did something, so the key does not also change bomb / slap */
+function sbxUse(p){if(!p.alive||p.ug||!p.human)return false;const d=G.dist.find(q=>SBXD[q.k]&&q.x==p.x&&q.y==p.y);if(!d)return false;
+  if(d.k=='sb_rack'){sbxSwap(p,'main');return true;}if(d.k=='sb_table'){sbxSwap(p,'sec');return true;}
+  if(d.on>0)return true;d.on=.8;try{sfx('stone',d.x,d.y,true);}catch(e){}
+  if(d.k=='sb_imp'){sbxImp();return true;}
+  if(d.k=='sb_clr'){for(const m of G.mons)if(m.k!='dum'&&m.alive){m.alive=false;m.dead=.6;try{smokePuff(Math.round(m.x),Math.round(m.y),.8);}catch(e){}}G.holes=[];G.mines=[];G.webs=[];note(d.x,d.y,'Arena cleared','#9fe870');return true;}
+  const D=SBXD[d.k],live=G.mons.filter(m=>m.alive&&m.k!='dum').length,n=Math.min(D.q,SBX_MAX-live);if(n<=0){note(d.x,d.y,'The arena is full: beat some first','#ffb070');return true;}
+  for(let i=0;i<n;i++){const k=D.all?D.m[i%D.m.length]:D.m[Math.floor(Math.random()*D.m.length)];sbxMon(k);}note(d.x,d.y,D.n.charAt(0)+D.n.slice(1).toLowerCase()+'!','#ff9a6a');return true;}
+function sbxMon(k){for(let t=0;t<300;t++){const x=24+Math.floor(Math.random()*22),y=20+Math.floor(Math.random()*11);if(G.grid[y][x]!==0||G.water[y][x]||bombAt(x,y)||G.ps.some(q=>q.alive&&Math.max(Math.abs(q.x-x),Math.abs(q.y-y))<4)||G.mons.some(m=>m.alive&&m.x==x&&m.y==y))continue;
+    G.mons.push({k,x,y,rx:x,ry:y,hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:Math.random()*1.2,at:.5,inv:0,fl:0,fx:-1,fy:0,st:k=='mol'?'dig':'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null});try{smokePuff(x,y,1);}catch(e){}return true;}return false;}
+/* an imp place nobody plays */
+function sbxOff(i){const p=G.ps[i],l=G.lairs[i];p.alive=false;p.human=false;p.rl=p.rt=0;p.off=1;p.dmi=0;p.dt=0;p.cash=p.bag=0;p.ug=p.dash=null;p.dis=null;if(l){l.x=SBX_HOME[i][0];l.y=SBX_HOME[i][1];p.x=l.x;p.y=l.y;p.rx=p.x;p.ry=p.y;}}
+function sbxImp(){const i0=G.ps.findIndex(p=>p.dmi);if(i0>=0){const p=G.ps[i0];try{smokePuff(p.x,p.y,1);}catch(e){}sbxOff(i0);note(p.x,p.y,'Imp dummy removed','#cfc6be');return;}
+  let i=-1;G.ps.forEach((p,k)=>{if(p.off)i=k;});if(i<0){note(SBXD.sb_imp?35:0,17,'All 8 places are taken by players','#ffb070');return;}
+  const p=G.ps[i],[x,y]=SBX_PAD;p.off=0;p.dmi=1;p.human=false;/* its waypoint stays in the hall: many weapons never land within 3 tiles of a waypoint */respawn(p);sbxPut(p,x,y);p._up=0;p.fx=0;p.fy=1;p.cn=0;p._dh=100;if(BOT&&BOT[i])BOT[i]=Object.assign({},BOT[i],{name:'Imp Dummy'});NAMES[i]='Imp Dummy';try{smokePuff(x,y,1);}catch(e){}}
+function sbxPut(p,x,y){p.x=x;p.y=y;p.px=p.rx=x;p.py=p.ry=y;p.vx=p.vy=0;}
+/* unlimited: the slots in use are always full */
+function sbxFill(p){p.ammo=p.ammo||{};p.load=p.load||{};p.carry=p.carry||{};for(const c in p.sel||{}){const k=p.sel[c];if(!k)continue;p.ammo[k]=p.load[k]=p.carry[k]=99;if(CH[k]){(p.chg=p.chg||{})[k]=CH[k];if(p.rc)p.rc[k]=0;}}p.bsup=bcap(p);}
+/* one hit on a dummy: the last hit, the total and the damage a second of the run of hits (3 seconds without one starts a new run) */
+function sbxHit(q,d,lab){if(!(q.ds>0)){q.dt=0;q.dn=0;q.d0=0;}q.dl=d;q.dt=(q.dt||0)+d;q.dn=(q.dn||0)+1;q.ds=3;q.dp=Math.round(q.dt/Math.max(1,q.d0||0));q.dk=lab||'';}
+function sbxCount(q,d,dt){if(q.ds>0){q.ds-=dt;q.d0=(q.d0||0)+dt;}if(d>0){q.da=(q.da||0)+d;if(q.da>=.95){const v=Math.round(q.da);q.da=0;sbxHit(q,v);}}}
+function sbxTick(dt){if(!G||!G.sbx||G.over||!G.npcOn||(ONM.active&&ONM.guest))return;
+  G.tr=[];G.pu=[];G.chests=[];G.ghosts=[];G.steals=[];
+  for(const p of G.ps){if(p.off)continue;p.cash=p.bag=p.xpe=0;p.hearts=[];p.rl=2;if(p.rt>SBX_WAIT)p.rt=SBX_WAIT;if(p.human)sbxFill(p);
+    if(p.dmi){const h=p._dh===undefined?100:p._dh;let d=h-p.hp;if(!p.alive){if(p._up){p._up=0;if(d>0)sbxCount(p,d,dt);else sbxHit(p,Math.max(1,Math.round(h)),'K.O.');}else sbxCount(p,0,dt);p._dh=100;continue;}
+      if(!p._up){p._up=1;d=0;p._dh=p.hp;p.inv=0;if(!G.ps.some(q=>q!==p&&q.alive&&q.x==SBX_PAD[0]&&q.y==SBX_PAD[1]))sbxPut(p,...SBX_PAD);}sbxCount(p,d>0?d:0,dt);if(!(p.ds>0)&&p.hp<100)p.hp=Math.min(100,p.hp+40*dt);p._dh=p.hp;p.bombs=0;p.dash=null;
+      if(p.x!==SBX_PAD[0]||p.y!==SBX_PAD[1]){p.aw=(p.aw||0)+dt;if(p.aw>2.5&&!p.ug&&!G.ps.some(q=>q!==p&&q.alive&&q.x==SBX_PAD[0]&&q.y==SBX_PAD[1])){p.aw=0;sbxPut(p,...SBX_PAD);}}else p.aw=0;}}
+  for(const d of G.dist){if(d.k=='heal')d.ch=3;if(d.on>0)d.on-=dt;}
+  sbxDummies();
+  for(const m of G.mons){if(m.k!='dum'){/* creatures never get into the hall */if(!m.alive)continue;if(sbxHall(m.x,m.y)&&m._sx!==undefined){m.x=m._sx;m.y=m._sy;m.px=m.rx=m.x;m.py=m.ry=m.y;m.vx=m.vy=0;}else{m._sx=m.x;m._sy=m.y;}continue;}
+    m.t+=dt;if(m.fl>0)m.fl-=dt;if(m.stn>0)m.stn-=dt;
+    if(m.burnT>0){m.burnT-=dt;m.burnAc=(m.burnAc||0)+dt;if(m.burnAc>=1){m.burnAc-=1;monHurt(m,1,m.burnO,0);}}
+    if(m.inv>0)m.inv-=dt;else{let f=null;for(const q of G.fl)if(q.x==m.x&&q.y==m.y&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){m.inv=.4;if(f.br){m.burnT=5;m.burnAc=0;m.burnO=f.o;}monHurt(m,f.d||40,f.o,0);}}
+    const d=m.max-m.hp;if(d>=5000)sbxHit(m,100,'KILL');else sbxCount(m,d,dt);
+    const[x,y]=SBX_DUM[m.dn0];m.hp=m.max;m.alive=true;m.dead=0;m.x=m.rx=x;m.y=m.ry=y;m.vx=m.vy=0;}
+  sbxRegrow(dt);}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{sbxTick(dt);if(DED)sbxPeers();}catch(e){errBanner(e);}return r;};}
+/* broken walls, filled water and fallen rocks go back to how they were after 12 seconds (2 on a station or waypoint) */
+function sbxRegrow(dt){const B=SBB;if(!B||(B.n+=dt)<1)return;const st=B.n;B.n=0;const key=new Set();for(const d of G.dist)key.add(d.y*W+d.x);for(const l of G.lairs)key.add(l.y*W+l.x);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const k=y*W+x,g0=B.g[y][x];if(G.grid[y][x]===g0&&(G.water[y][x]|0)===B.w[y][x]){if(g0>=2&&G.hp[y][x]<B.h[y][x]){}else if(B.t[k])delete B.t[k];continue;}
+    B.t[k]=(B.t[k]||0)+st;if(B.t[k]<(key.has(k)?2:12))continue;if(g0>=2&&(G.ps.some(p=>p.alive&&p.x==x&&p.y==y)||G.mons.some(m=>m.alive&&Math.round(m.x)==x&&Math.round(m.y)==y)||bombAt(x,y)||holeAt(x,y)))continue;
+    G.grid[y][x]=g0;G.hp[y][x]=B.h[y][x];G.water[y][x]=B.w[y][x];delete B.t[k];}}
+/* the straw dummies run on sbxTick only, never on the creatures' brain */
+{const _mu=monUpdate;monUpdate=function(){if(!G||!G.sbx||!G.mons)return _mu.apply(this,arguments);const a=G.mons.filter(m=>m.k=='dum');G.mons=G.mons.filter(m=>m.k!='dum');try{return _mu.apply(this,arguments);}finally{G.mons=a.concat(G.mons);}};}
+{const _mk=monKill;monKill=function(m){if(m&&m.k=='dum'){m.hp=Math.min(m.hp,0);return;}return _mk.apply(this,arguments);};}
+{const _ai=ai;ai=function(p){if(p&&p.dmi)return;return _ai.apply(this,arguments);};}
+{const _xa=xpAdd;xpAdd=function(){if(G&&G.sbx)return;return _xa.apply(this,arguments);};}
+/* ---- on the server: players come and go while the sandbox runs ---- */
+function sbxPeers(){if(!G||!G.sbx||G.over||!ONM.active||!ONM.host)return;
+  for(const q of ONL.peers){if(q.slot!=null&&q.st!='open'){sbxOut(q);continue;}
+    if(q.slot==null&&q.st=='open'&&q.prof&&!q.sbq&&!q.camp)sbxIn(q);}
+  if(!ONL.peers.some(q=>q.slot!=null)){G.over=true;setTimeout(()=>{if(G&&G.sbx)dedReset();},50);}}
+function sbxOut(q){const i=q.slot;q.slot=null;ONV[i]=null;for(const k of['l','r','u','d'])if(KEYS[i])down[KEYS[i][k]]=false;if(G.ps[i]){note(G.ps[i].x,G.ps[i].y,NAMES[i]+' left','#cfc6be');sbxOff(i);}}
+function sbxIn(q){let i=G.ps.findIndex(p=>p.off);if(i<0){i=G.ps.findIndex(p=>p.dmi);if(i<0)return;sbxOff(i);}
+  q.slot=i;dedKit(q);if(i==0){S.ch=Math.min(7,Math.max(0,q.prof.ch|0));S.colr=Math.min(14,Math.max(0,q.prof.colr|0));}else dedBot(q);
+  assignChars(false);{const z=ONL.peers.find(p=>p.slot===0);if(z&&z.prof&&z.prof.name)NAMES[0]=z.prof.name;}
+  const[x,y]=SBX_HOME[i],p={x,y,i,human:true,bxp:0,base:'slap',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:2,cash:0,hp:100,w:0,fx:0,fy:1,rl:2,rt:0,hearts:[],ammo:{},load:{}};
+  impKit(p,i);G.ps[i]=p;G.lairs[i].x=x;G.lairs[i].y=y;SBA[i]=sbxArs(q.prof,i);sbxFill(p);
+  ONM.ros=Object.assign({},ONM.ros,{chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v))});
+  oSend(q,{t:'start',me:i,ros:ONM.ros},true);pgFull(q);note(x,y,NAMES[i]+' joined','#9fe870');dedLob();}
+{const _fg=onmFromGuest;onmFromGuest=function(p,m){if(DED&&m&&m.t=='sbjoin'){if(G&&G.sbx)p.sbq=0;return true;}
+  if(DED&&G&&G.sbx&&m&&m.t=='quit'){if(p.slot!=null)sbxOut(p);p.sbq=1;dedLob();return true;}return _fg.apply(this,arguments);};}
+{const _pg=pgTick;pgTick=function(){if(G&&G.sbx)return;return _pg.apply(this,arguments);};}/* nobody is a ghost here */
+{const _ds=dedStart;dedStart=function(){for(const p of ONL.peers)p.sbq=0;const r=_ds.apply(this,arguments);if(G&&G.sbx)for(const q of ONL.peers)if(q.slot!=null)SBA[q.slot]=sbxArs(q.prof,q.slot);return r;};}
+/* ---- drawing ---- */
+function sbxImg(n){return typeof prI=='function'?prI(n):null;}
+function sbxLab(s,x,y,c,f){g.font='bold '+(f||10)+'px "Trebuchet MS",sans-serif';g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y);}
+function drawSbx(d,t){const D=SBXD[d.k],x=d.x*T,y=d.y*T,p=.5+.5*Math.sin(t*3),lev=d.k!='sb_rack'&&d.k!='sb_table';if(!D)return;g.save();g.fillStyle='rgba('+D.c+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+D.c+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);
+  const im=sbxImg(lev?(d.on>0?'sb_lever1':'sb_lever0'):d.k),s=lev?74:80;if(im)g.drawImage(im,x+T/2-s/2,y+T-2-s*.955,s,s);
+  sbxLab(D.n,x+T/2,y+T+9,'rgb('+D.c+')');g.restore();}
+/* over a dummy: the last hit (it jumps when a new one lands), the total and the damage a second. One tile wide, so dummies side by side do not cover each other */
+function sbxPanel(q,X,Y){if(!(q.dt>0))return;const now=performance.now();if(q._pn!==q.dn){q._pn=q.dn;q._pt=now;}const u=Math.max(0,1-(now-(q._pt||0))/220);g.save();if(!(q.ds>0))g.globalAlpha=.6;const w=39,h=37;g.fillStyle='rgba(10,8,8,.78)';g.fillRect(X-w/2,Y-h,w,h);g.strokeStyle='rgba(255,210,63,.55)';g.lineWidth=1;g.strokeRect(X-w/2+.5,Y-h+.5,w-1,h-1);
+  g.textAlign='center';g.fillStyle=q.dk?'#ff8a6b':'#ffd23f';g.font='bold '+((q.dk?10:14)+u*5)+'px "Trebuchet MS",sans-serif';g.fillText(q.dk||q.dl,X,Y-h+14,w+u*14);g.font='bold 9px "Trebuchet MS",sans-serif';g.fillStyle='#fff';g.fillText('SUM '+Math.round(q.dt),X,Y-13,w-3);g.fillStyle='#9fd8ff';g.fillText('DPS '+(q.dp|0),X,Y-3,w-3);g.restore();}
+function drawSbxDum(){const im=sbxImg('sb_dummy');for(const m of G.mons||[]){if(m.k!='dum'||!vs(m.x,m.y))continue;const X=m.x*T+20,Y=m.y*T+34,h=Math.max(0,m.fl||0);g.save();g.translate(X,Y);ell(0,0,15,5,'rgba(0,0,0,.4)');g.rotate(Math.sin(m.t*42)*h*1.1);if(im){if(h>0)g.filter='brightness(1.5)';g.drawImage(im,-38,-72,76,76);g.filter='none';}else{g.fillStyle='#d8b25e';g.fillRect(-8,-44,16,44);}g.restore();}}
+{const _dm=drawMons;drawMons=function(){const a=G&&G.mons;if(!G||!G.sbx||!a)return _dm.apply(this,arguments);drawSbxDum();G.mons=a.filter(m=>m.k!='dum');try{_dm.apply(this,arguments);}finally{G.mons=a;}};}
+{const _nb=drawNpcBars;drawNpcBars=function(){const a=G&&G.mons;if(!G||!G.sbx||!a)return _nb.apply(this,arguments);G.mons=a.filter(m=>m.k!='dum');try{_nb.apply(this,arguments);}finally{G.mons=a;}
+  for(const m of a)if(m.k=='dum'&&vs(m.x,m.y))sbxPanel(m,m.x*T+20,m.y*T-26);for(const p of G.ps)if(p.dmi&&vs(p.x,p.y))sbxPanel(p,(p.rx===undefined?p.x:p.rx)*T+20,(p.ry===undefined?p.y:p.ry)*T-34);};}
+/* what the switch key does on the station you stand on */
+function sbxHud(hy){const p=(ONM.active&&ONM.guest)?G.ps[ONM.me]:G.ps.find(q=>q.human);if(!p||!p.alive||!G.dist)return;const d=G.dist.find(q=>(SBXD[q.k]||q.k=='armoury')&&q.x==p.x&&q.y==p.y);if(!d)return;
+  const D=SBXD[d.k]||{n:'ARMOURY',h:'next loadout',c:'255,90,80'},tc=document.body.classList.contains('touch'),s=(tc?'Tap \u27F3':'['+keyName(KEYS[0].w)+'] or the switch button')+': '+D.h;
+  g.save();g.font='bold 14px "Trebuchet MS",sans-serif';const w=g.measureText(s).width+28,y=(hy||8)+54;g.fillStyle='rgba(12,9,8,.82)';g.fillRect(VW/2-w/2,y,w,38);g.strokeStyle='rgb('+D.c+')';g.lineWidth=1.5;g.strokeRect(VW/2-w/2,y,w,38);g.textAlign='center';g.fillStyle='rgb('+D.c+')';g.font='bold 11px "Trebuchet MS",sans-serif';g.fillText(D.n,VW/2,y+14);g.fillStyle='#fff';g.font='bold 14px "Trebuchet MS",sans-serif';g.fillText(s,VW/2,y+31);g.restore();}
+{const _bh=drawBossHud;drawBossHud=function(hy){const r=_bh.apply(this,arguments);try{if(G&&G.sbx&&!G.over)sbxHud(hy);}catch(e){}return r;};}
+function sbxLine(){return 'SANDBOX   PLAYERS '+G.ps.filter(p=>p.human&&!p.off).length;}
+/* room window */
+{const _sl=srvLobbyHtml;srvLobbyHtml=function(){let h=_sl.apply(this,arguments);try{const l=SRV.lob;if(l&&l.gm==='sbx'&&SRV.room){const run=l.sb&&!ONM.active,
+    t='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #9fe870"><div style="font-weight:bold;color:#9fe870">SANDBOX</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub?'Sandbox is for private rooms only. This room is public, so it plays Free for all.':'Try out your arsenal: unlimited weapons, bombs and lives, no clock, training dummies and creatures to fight. No gold or XP is won or lost.')+'</div>'+(run?'<button data-o="sbjoin" style="margin-top:4px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;font-weight:bold">Join the sandbox</button>':'')+'</div>';
+    if(run)h=h.replace(' You will play in the next one.','');if(!SRV.pub)h=h.replace(/Imps in the match \(the rest are bots\): <select id="onn">.*?<\/select> /,'').replace('Start match','Start sandbox');const i=SRV.pub?h.indexOf('<div class="pl-ft">'):h.lastIndexOf('</div>');h=i>=0?h.slice(0,i)+t+h.slice(i):h+t;}}catch(e){}return h;};}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-o="sbjoin"]');if(b){b.disabled=true;const p=ONL.peers[0];if(p)oSend(p,{t:'sbjoin'},true);}});
+
 /* ======== § LINE OF SIGHT FOG : the second tier of the fog of war (Settings: Line of sight, off by default) ========
    The normal fog shows the whole cave or tunnel you stand in. With line of sight on, a tile of it that your imp cannot see in a
    straight line (around a corner, behind rock) becomes vis 2: its ground is drawn darkened and anything on it is hidden (vs() wants vis 1).
