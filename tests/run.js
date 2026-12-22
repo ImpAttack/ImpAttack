@@ -1,7 +1,7 @@
 /* Imp Attack playthrough tests (2026-12-19).
    Serves the game from this folder, opens it in a headless browser (Edge by default) and plays it with real key presses.
    Run:  node tests/run.js                 all groups
-         node tests/run.js smoke            one group (smoke, reach, play, loop)
+         node tests/run.js smoke            one group (smoke, reach, playtest, play, loop); PHONE=1 for a phone
          node tests/run.js play 28          one level's playthrough
          SHOW=1 node tests/run.js play 28   watch it in a window
    Needs the playwright package that the server already installs (server/node_modules).
@@ -30,7 +30,8 @@ async function main() {
   const browser = await pw.chromium.launch({ headless: !process.env.SHOW, executablePath: exe || undefined, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
   const results = [];
   const run = async (name, fn) => {
-    const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } }), page = await ctx.newPage(), errs = [];
+    const ctx = await browser.newContext(process.env.PHONE ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1024, height: 768 } }), page = await ctx.newPage(), errs = [];
+    if (process.env.PHONE) { try { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); } catch (e) {} }
     page.on('pageerror', e => errs.push(String(e && e.message || e).slice(0, 200)));
     const t0 = Date.now(); let ok = false, why = '';
     try { await D.open(page, base); await fn(page, errs); ok = !errs.length; if (!ok) why = 'page error: ' + errs[0]; }
@@ -40,8 +41,8 @@ async function main() {
     console.log((ok ? 'PASS ' : 'FAIL ') + name + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + 's)' + (ok ? '' : ': ' + why));
     await ctx.close();
   };
-  const groups = { smoke: require('./smoke.js'), reach: require('./reach.js'), play: require('./play.js'), loop: require('./loop.js') };
-  for (const [g, mod] of Object.entries(groups)) if (!group || group === g) await mod(run, arg);
+  const groups = { smoke: require('./smoke.js'), reach: require('./reach.js'), playtest: require('./playtest.js'), play: require('./play.js'), loop: require('./loop.js') };
+  for (const [g, mod] of Object.entries(groups)) if (group ? group === g : g != 'playtest') /* playtest is long: run it by name */ await mod(run, arg);
   await browser.close(); srv.close();
   const bad = results.filter(r => !r.ok);
   console.log('\n' + (results.length - bad.length) + ' passed, ' + bad.length + ' failed');
