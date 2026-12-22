@@ -2643,7 +2643,7 @@ function draw(){
       if(cw>0){g.fillStyle='rgba(0,0,0,.62)';g.fillRect(x+1,y+1,52,36);g.fillStyle='#fff';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText(cw.toFixed(1),x+27,y+26);}
       g.font='bold 10px sans-serif';g.textAlign='left';g.fillStyle='#a39a93';g.fillText(labs[s],x+3,y+11);
       if(act){g.fillStyle='#ffd0d8';g.fillText(Math.ceil(bt)+'s',x+3,y+34);}
-      g.font='bold 13px sans-serif';g.textAlign='right';g.fillStyle=n>0?'#fff':'#ff6b6b';g.fillText('x'+n,x+51,y+34);});
+      g.font='bold 13px sans-serif';g.textAlign='right';g.fillStyle=n>0?'#fff':'#ff6b6b';g.fillText('x'+n,x+51,y+34);if(cat=='main')pxGlow(p,x-1,y-1,56,40,3);});
     g.textAlign='left';g.font='bold 12px sans-serif';g.fillStyle=COL[p.i];g.fillText('P'+(p.i+1)+' '+NAMES[p.i],190,y0+20);
     g.font='12px sans-serif';g.fillStyle='#cfc6be';g.fillText('$'+p.cash,190,y0+38);
     const bx=HW-198,by=y0+6,bw=190,bh=18,hp=Math.max(0,p.hp);
@@ -3933,7 +3933,7 @@ function drawSkillBar(p){
       g.save();g.strokeStyle='rgba(227,211,187,.45)';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(sx+SW/2-9,sy+SW/2+2);g.lineTo(sx+SW/2+9,sy+SW/2+2);g.moveTo(sx+SW/2,sy+SW/2-7);g.lineTo(sx+SW/2,sy+SW/2+11);g.stroke();g.restore();sx+=SW+GP;return;}
     if(!k){sx+=SW+GP;return;}const n=p.ammo[k]||0,bt=p.ug?p.ug.t:p.dig>0?p.dig:0,act=cat=='buff'&&bt>0;
     let cw=p.cdw&&p.cdw[k]>0?p.cdw[k]:0,c0=0;if(CH[k]){c0=p.chg&&p.chg[k]!==undefined?p.chg[k]:CH[k];if(c0<=0)cw=(p.rc&&p.rc[k])||0;}
-    slot(sx,labs[s],ICI[k],G.sbx?'\u221E':'x'+n,cw,act,bt,hiHas(cat),CH[k]||0,c0,n<=0);sx+=SW+GP;});
+    slot(sx,labs[s],ICI[k],G.sbx?'\u221E':'x'+n,cw,act,bt,hiHas(cat),CH[k]||0,c0,n<=0);if(cat=='main')pxGlow(p,sx-1,sy-1,SW+2,SW+2,6);sx+=SW+GP;});
   hudTx('['+keyName(KEYS[0].w)+'] switch bomb / slap',px+pw/2,py+ph-6,'bold 8px "Trebuchet MS",sans-serif',sl?'#ffd23f':'#bfae98','center');
   g.restore();}
 function drawTouchHud(p,tmo){/* tmo: the timer only (a ghost who joined mid-match has no imp) */
@@ -12810,9 +12810,15 @@ function pxToggle(say){S.view.pxh=pxOn()?0:1;try{save();}catch(e){}const sel=doc
   b.textContent='Primary Weapon Crosshair: '+(pxOn()?'On':'Off');clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),1300);}
 /* any charges left? the same two counts fire() looks at; a cooldown does not hide it */
 function pxLeft(p,k){return !!p.ammo&&p.ammo[k]>0&&!(CH[k]&&p.chg&&p.chg[k]!==undefined&&p.chg[k]<=0);}
-function drawPxh(){if(DED||!G||G.over||!pxOn())return;const v=viewImp(),me=v?[v]:ONM.active?[]:G.ps.filter(q=>q.human);
-  for(const p of me){if(!p.alive||p.ug||p.tun||p.dash||p.chk>0||!p.sel||!p.sel.main||!pxLeft(p,p.sel.main))continue;const u=.5+.5*Math.sin(performance.now()/1000*2.4);/* one pulse in about 2.6 seconds */
-    for(const[x,y,w]of pxCells(p,p.sel.main)){if(!(x>=0&&y>=0&&x<W&&y<H)||(G.fogOn&&!G.exp[y][x]))continue;const X=x*T,Y=y*T-(pxGrid(x,y)>=2?FACEH:0);
+/* the primary weapon's button glows in step with the crosshair, only while the crosshair is really on the ground (PXL: the imps it was drawn for this frame) */
+var PXL={};
+function pxPulse(){return .5+.5*Math.sin(performance.now()/1000*2.4);}/* one pulse in about 2.6 seconds */
+function pxGlow(p,x,y,w,h,r){if(!PXL[p.i]||hiHas('main'))return;const u=pxPulse();g.save();g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle='rgba(214,218,224,'+(.05+.09*u).toFixed(3)+')';g.fill();g.strokeStyle='rgba(226,230,236,'+(.25+.35*u).toFixed(3)+')';g.lineWidth=2;g.stroke();g.restore();}
+let pxTb='';function pxTouch(){if(!document.body.classList.contains('touch'))return;const p=MYP(),u=pxPulse(),v=p&&PXL[p.i]&&!hiHas('main')?'0 0 0 2px rgba(226,230,236,'+(.25+.35*u).toFixed(2)+'),0 0 10px 2px rgba(214,218,224,'+(.12+.22*u).toFixed(2)+')':'';if(v===pxTb)return;pxTb=v;const b=touchEl.querySelector('.tb[data-a=c]');if(b)b.style.boxShadow=v;}
+function drawPxh(){PXL={};try{pxTiles();}finally{pxTouch();}}
+function pxTiles(){if(DED||!G||G.over||!pxOn())return;const v=viewImp(),me=v?[v]:ONM.active?[]:G.ps.filter(q=>q.human);
+  for(const p of me){if(!p.alive||p.ug||p.tun||p.dash||p.chk>0||!p.sel||!p.sel.main||!pxLeft(p,p.sel.main))continue;const u=pxPulse();
+    for(const[x,y,w]of pxCells(p,p.sel.main)){if(!(x>=0&&y>=0&&x<W&&y<H)||(G.fogOn&&!G.exp[y][x]))continue;PXL[p.i]=1;const X=x*T,Y=y*T-(pxGrid(x,y)>=2?FACEH:0);
       g.fillStyle='rgba(214,218,224,'+((.055+.075*u)*Math.sqrt(w)).toFixed(3)+')';g.fillRect(X+1,Y+1,T-2,T-2);g.strokeStyle='rgba(222,226,232,'+((.15+.19*u)*Math.sqrt(w)).toFixed(3)+')';g.lineWidth=1;g.strokeRect(X+2.5,Y+2.5,T-5,T-5);}}}
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
