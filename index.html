@@ -1268,7 +1268,7 @@ function ldSet(i,k){const lo=loOf(i);S.lc[i]=k;S.sel[i]=lo[k];save();}
 /* the menu arrows step through the imps in this order (Swoop right after Diggler); the CHARS list itself keeps its order so saves and online picks stay the same */
 function chStep(cur,dir){const ord=['Diggler','Swoop','Skrrt','Glutt','Grudge','Sett','Panzer','Galvic'].map(n=>CHARS.findIndex(c=>c.n==n)).filter(i=>i>=0);for(let i=0;i<CHARS.length;i++)if(!ord.includes(i))ord.push(i);const k=ord.indexOf(cur);return ord[((k<0?0:k)+dir+ord.length)%ord.length];}
 function eq(i,t){S.sel=S.sel||[{},{}];loOf(i);return eqS(i,S.sel[i],t);}
-function eqS(i,sel,t){if(t=='buff'&&i===0)return CHARS[CHR[0]].buff;if(sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t))return sel[t];const l=WEAPONS.filter(w=>w.t==t);return l[0].k;/* the default never depends on what you own, so a slot only changes when you pick a weapon for it */}
+function eqS(i,sel,t){/* every player's buff is their imp's own one (before, only player 1's was: players who joined an online match got their saved pick instead) */if(t=='buff'){const c=CHARS[CHR[i]];if(c&&c.buff)return c.buff;}if(sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t))return sel[t];const l=WEAPONS.filter(w=>w.t==t);return l[0].k;/* the default never depends on what you own, so a slot only changes when you pick a weapon for it */}
 /* nothing chosen yet for primary/secondary: null (the slot shows '+ Add Weapon'); eqS keeps its default for tutorials and buffs */
 function eqSN(i,sel,t){if(t=='buff')return eqS(i,sel,t);return sel&&sel[t]&&WEAPONS.some(w=>w.k==sel[t]&&w.t==t)?sel[t]:null;}
 function eqN(i,t){S.sel=S.sel||[{},{}];loOf(i);return eqSN(i,S.sel[i],t);}
@@ -4219,7 +4219,7 @@ function padPoll(){
   else if(L>dz){const t=Math.min(1,(L-dz)/(1-dz));dx=sx/L;dy=sy/L;m=Math.max(.25,Math.pow(t,1/S.pad.sens));}
   const mv=!!(dx||dy);
   const open=!document.getElementById('menu').classList.contains('hide'),ovl=optEl.classList.contains('on')||resEl.classList.contains('on')||!!PK;
-  const playing=G&&!G.over&&!open&&!ovl&&!paused&&G.ps[0]&&G.ps[0].human;
+  const playing=G&&!G.over&&!open&&!ovl&&!paused&&(MYP()||{}).human;/* your own imp, not player 1's: when player 1 left an online match the controller stopped working for everyone who joined */
   if(playing&&mv&&(MYP()||G.ps[0]).alive){PADV={x:dx,y:dy,m};}else PADV=null;
   const want={u:playing&&dy<-.5,d:playing&&dy>.5,l:playing&&dx<-.5,r:playing&&dx>.5};
   for(const d of ['u','d','l','r']){const v=want[d]?1:0;if(v!==padDir[d]){padDir[d]=v;down[KEYS[0][d]]=!!v;}}
@@ -4228,7 +4228,11 @@ function padPoll(){
   else if(playing){const p=MYP()||G.ps[0];
     if(p.alive){if(edge(S.pad.map.b))baseUse(p);if(edge(S.pad.map.w))cycleBase(p);if(edge(S.pad.map.c))slot(p,'main');if(edge(S.pad.map.f))slot(p,'sec');if(edge(S.pad.map.z))slot(p,'buff');}}
   if(G&&!G.over&&!open&&!ovl&&!paused&&!G.ps.some(p=>p.human&&p.alive)){if(edge(4)||edge(14))specCycle(-1);if(edge(5)||edge(15))specCycle(1);}
-  try{padNav(g,bt,edge,!(open||ovl||paused||!G||G.over));}catch(e){}
+  /* a player who joined an online match has the menu closed before the first game update arrives (G is still empty): that is the game, not a menu, so the ring must not wander onto the screen and scroll the page */
+  const joinWait=!G&&!open&&!ovl&&!paused&&typeof ONM!='undefined'&&ONM.guest&&ONM.active;
+  try{padNav(g,bt,edge,joinWait||!(open||ovl||paused||!G||G.over));}catch(e){}
+  /* the game screen never scrolls: if anything pushed the page down, put it back */
+  if((playing||joinWait)&&document.scrollingElement&&(document.scrollingElement.scrollTop||document.scrollingElement.scrollLeft))document.scrollingElement.scrollTo(0,0);
   padPrev=bt;
   if(optEl.classList.contains('on')){if(st)st.textContent=padStatus();const n=performance.now();if(live&&n-padLiveT>90){padLiveT=n;live.textContent='Stick '+sx.toFixed(2)+', '+sy.toFixed(2)+'   Pressed: '+(bt.map((v,i)=>v?padName(i):'').filter(Boolean).join(' ')||'-');}}
 }
@@ -9861,7 +9865,7 @@ function onmGuestStart(m){
   for(let i=0;i<8;i++){CHR[i]=r.chr[i];COL[i]=r.col[i];NAMES[i]=r.nm[i];BODY[i]=r.body[i];Object.assign(VAR[i],r.v[i]);}
   for(let i=0;i<8;i++){IMP[i]=mkImpIcon(i);const[cc,cx]=mk(48,48);drawWay(cx,24,26,COL[i],0);WAYI[i]=cc.toDataURL();}
   buildLairSpr();G=null;
-  document.getElementById('menu').classList.add('hide');cv.style.display='';document.getElementById('onl').classList.remove('on');resizeView();musicNext();touchUpdate();}
+  document.getElementById('menu').classList.add('hide');cv.style.display='';document.getElementById('onl').classList.remove('on');try{pnavOff();(document.scrollingElement||document.documentElement).scrollTo(0,0);}catch(e){}resizeView();musicNext();touchUpdate();}
 function onmRes(v){if(v&&typeof v=='object'){if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(x&&typeof x=='object')v[i]=onmRes(x);}return v;}
     if(v.$p!==undefined&&Object.keys(v).length==1)return G.ps[v.$p]||null;for(const k in v){const x=v[k];if(x&&typeof x=='object')v[k]=onmRes(x);}}return v;}
 function onmApply(m){
