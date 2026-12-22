@@ -2466,7 +2466,7 @@ function sideRidge(x,y,cell){const up=n=>n===1||(n>=2&&n!=5);const y0=y*T-FACEH,
     g.strokeStyle='rgba(255,238,215,.18)';g.lineWidth=1;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a-s*.9,b):g.moveTo(a-s*.9,b));g.stroke();}}
 function mapRim(x,y,up){const ry=y*T-up;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x*T,ry+3,T,2);g.fillStyle='#8d93a1';g.fillRect(x*T,ry,T,3);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x*T,ry,T,1);}
 function drawFaces(x0,x1,y0,y1){
-  const cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]),VWR=(typeof g0!='undefined'&&g!==g0)?[]:faceViewers();
+  const zf=zFlat(),cell=(x,y)=>x<0||y<0||x>=W||y>=H?1:zf&&zf.has(y*W+x)?0:(G.fogOn&&!G.vis[y][x]?G.mc[y][x]:G.grid[y][x]),VWR=(typeof g0!='undefined'&&g!==g0)?[]:faceViewers();
   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const c=cell(x,y);if(c<1||c==5)continue;const bd=c==1;
     const nF=cell(x,y-1)===0,wF=cell(x-1,y)===0,eF=cell(x+1,y)===0,sF=cell(x,y+1)===0||(!bd&&cell(x,y+1)===1)/* a wall standing on the map edge shows its face too */;
     /* the wall stands on its own tile: its top is drawn FACEH higher (over the tile north of it) and its face fills the rest, down to where the floor starts */
@@ -2965,7 +2965,7 @@ function grdSpr(m,fl){const GRDS=(m.tn&&costH3D(m))||(m.alpha&&H3D[m.k+'A'])||H3
   else if(m.wu>0&&GRDS.atk.ok&&KHUM[m.k]){c=GRDS.atk;f=Math.min(4,Math.floor((1-m.wu/KHUM[m.k].wu)*5));}
   else if(m.sw2>0&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((1-m.sw2/.3)*3));}
   else{const moving=performance.now()-(st.mvT||0)<160;f=moving?Math.floor((((st.dph%1)+1)%1)*8)%8:8;}
-  const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,D=GRDS.D*S/128,fb=.5+(GRDS.fb-.5)*128/S,x=-D/2+(m.cg=='wind'&&m.alive?Math.sin(performance.now()/25)*GRDS.D/75:0),y=12-fb*D;
+  const ND=c.ND,row=((Math.round(Math.atan2(fx,fy)/(2*Math.PI)*ND)%ND)+ND)%ND,S=c.S,PS=GRDS.ps||1,D=GRDS.D*S/128/PS,fb=.5+(GRDS.fb-.5)*128*PS/S,x=-D/2+(m.cg=='wind'&&m.alive?Math.sin(performance.now()/25)*GRDS.D/75:0),y=12-fb*D;
   if(m.alive){if(KCH[m.k])kChLine(m);if(!(KHUM[m.k]&&KHUM[m.k].swim&&G.water&&G.water[m.y]&&G.water[m.y][m.x]))ell(0,12,12*GRDS.D/90,4.5*GRDS.D/90,'rgba(0,0,0,.4)');}/* no ground shadow while swimming */
   const KH=KHUM[m.k],wet3=m.alive&&KH&&KH.swim&&G.water&&G.water[m.y]&&G.water[m.y][m.x],tg=m.alive&&m.sw2>0&&KH&&KH.verb=='Tongue';
   if(tg&&fy<-.3)tongue3(m,GRDS.D,fx,fy,KH,GRDS.mh);/* facing away: the tongue goes behind the body */
@@ -3107,7 +3107,7 @@ function drawKnight(b){if(!vs(b.x,b.y))return;if(!b.alive&&b.dead<=0)return;if(b
   g.restore();
   if(b.alive&&b.drop<=0){g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-22,y+24,44,6);g.fillStyle='#c1272d';g.fillRect(x-21,y+25,42*b.hp/b.max,4);}}
 var BOSSBAR_DY=78;
-function drawBossHud(hy){const bs=G.bosses||[];if(!G.over){try{thirstDraw();zTeamHud();zWormBar(hy);}catch(e){}}if(!bs.length||G.over)return;if(G.camp>=51&&G.camp<=75)return;/* the Commander has no health bar: he cannot be beaten */
+function drawBossHud(hy){const bs=G.bosses||[];if(!G.over){try{thirstDraw(hy);zTeamHud(hy);zWormBar(hy);}catch(e){}}if(!bs.length||G.over)return;if(G.camp>=51&&G.camp<=75)return;/* the Commander has no health bar: he cannot be beaten */
   const nb=bs.find(b=>b.ban>0);
   if(nb){const a=Math.min(1,nb.ban),sh=bs.some(q=>q.drop>0)?Math.sin(performance.now()/40)*3:0,ttl=bs.length>1?'THE KNIGHTS DESCEND!':'THE KNIGHT DESCENDS!';g.save();g.globalAlpha=a;g.textAlign='center';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#000';
     g.font='bold 34px sans-serif';g.fillStyle='#ffd23f';g.strokeText(ttl,VW/2+sh,VH*.18);g.fillText(ttl,VW/2+sh,VH*.18);
@@ -6165,7 +6165,7 @@ KDEC.totem=function(d,tm){const X=d.x*T+20,Y=d.y*T+34;ell(X,Y,10,4,'rgba(0,0,0,.
 
 /* ---- the woods and the swamp look: ground, reeds, murky water, extra lights, the glow layer ---- */
 {const _dl=drawLighting;drawLighting=function(cx,cy){if(G&&G.kz){G.klite=[];for(const m of G.mons||[])if(m.alive&&(m.k=='wsp'||m.k=='wtc'))G.klite.push({x:m.rx===undefined?m.x:m.rx,y:(m.ry===undefined?m.y:m.ry)-.3,r:m.k=='wsp'?2.6:3.4});
-    for(const o of G.korb||[])G.klite.push({x:o.x,y:o.y,r:1.4});for(const d of G.kdec||[])if(d.k=='cauldron')G.klite.push({x:d.x,y:d.y,r:4.2});for(const l of G.klev||[])if(l.rune&&l.on)G.klite.push({x:l.x,y:l.y-.3,r:2.2});}
+    for(const o of G.korb||[])G.klite.push({x:o.x,y:o.y,r:1.4});for(const d of G.kdec||[])if(d.k=='cauldron')G.klite.push({x:d.x,y:d.y,r:4.2});for(const l of G.klev||[])if(l.rune&&l.on)G.klite.push({x:l.x,y:l.y-.3,r:2.2});if(G.camp>=55)zLites();}
   _dl.apply(this,arguments);if(!G||!G.kz)return;
   g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);const tm=performance.now()/1000;
   for(const m of G.mons){if(!m.alive||!(vs(m.x,m.y)||m.k=='wsp'))continue;
@@ -7097,7 +7097,7 @@ function thirstTick(dt){const t=G.thirst;if(!t||G.over)return;const p=G.ps[0];if
   if(wet){if(t.v<100&&!t.dr){t.dr=1;note(p.x,p.y,t.ok||'Water!',t.col||'#7fd0ff');}t.v=Math.min(100,t.v+dt*45);}else{t.dr=0;t.v=Math.max(0,t.v-dt*t.rate);}
   const sk=(G.skins||[]).find(s=>!s.got&&s.x==p.x&&s.y==p.y);if(sk){sk.got=1;t.v=Math.min(100,t.v+50);note(p.x,p.y,'Water skin +50','#7fd0ff');try{sfx('pick',p.x,p.y,true);}catch(e){}}
   if(t.v<=0){t.h=(t.h||0)+dt;if(t.h>=1){t.h=0;p.hp-=4;note(p.x,p.y,t.bad||'Thirsty!','#ffb15c');if(p.hp<=0)kill(p,null);}}}
-function thirstDraw(){const t=G.thirst;if(!t)return;const w=Math.min(180,VW*.36),x=(VW-w)/2,y=VH-44;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-2,y-2,w+4,14);g.fillStyle=t.v>25?(t.col||'#4fb0ff'):(Math.floor(performance.now()/250)%2?'#ff6b4a':(t.col||'#4fb0ff'));g.fillRect(x,y,w*t.v/100,10);
+function thirstDraw(hy){const t=G.thirst;if(!t)return;const w=Math.min(200,VW*.4),x=(VW-w)/2,y=(hy||0)+BOSSBAR_DY;/* under the clock: at the bottom the weapon bar covered it */g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-2,y-2,w+4,14);g.fillStyle=t.v>25?(t.col||'#4fb0ff'):(Math.floor(performance.now()/250)%2?'#ff6b4a':(t.col||'#4fb0ff'));g.fillRect(x,y,w*t.v/100,10);
   g.fillStyle='#fff';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText(t.lab||'WATER',VW/2,y+9);}
 function wellsDraw(x0,x1,y0,y1){for(const w of G.wells||[]){if(w.f||w.x<x0-1||w.x>x1+1||w.y<y0-1||w.y>y1+1)continue;const X=w.x*T+20,Y=w.y*T+20;g.fillStyle='#8a7a68';g.beginPath();g.ellipse(X,Y+4,15,10,0,0,7);g.fill();g.fillStyle='#2a5a8a';g.beginPath();g.ellipse(X,Y+3,10,6,0,0,7);g.fill();g.fillStyle='#5a3a1c';g.fillRect(X-14,Y-16,3,18);g.fillRect(X+11,Y-16,3,18);g.fillRect(X-14,Y-18,28,3);}
   for(const s of G.skins||[]){if(s.got||s.x<x0-1||s.x>x1+1||s.y<y0-1||s.y>y1+1)continue;const X=s.x*T+20,Y=s.y*T+22+Math.sin(performance.now()/300+s.x)*1.5;g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(X,Y+8,7,3,0,0,7);g.fill();g.fillStyle='#8a5a2a';g.beginPath();g.ellipse(X,Y,7,9,0,0,7);g.fill();g.fillStyle='#4fb0ff';g.beginPath();g.ellipse(X,Y+2,4,4,0,0,7);g.fill();g.fillStyle='#5a3a1c';g.fillRect(X-2,Y-12,4,4);}}
@@ -7203,26 +7203,6 @@ Object.assign(KLV,{
   logic(p,c){z53Tick(p,c);const b=G.z53&&G.z53.br;
     if(b&&b.sleep&&p.x>=30&&p.y>=24){b.sleep=0;b.alert=1;cLive('mob','WHO\'S IN MY SEWER?!',2.2);}
     if(G.cp.kkey&&!c.open&&p.y<=4&&p.x>=34&&p.x<=38){c.open=1;zExit(36,0);note(36,1,'The outflow opens!','#7dffa8');}}},
-55:{name:'The Executioner',
-  intro:['BOSS: THE EXECUTIONER','The east road out of the city runs through the '+B+'#ff8a6b">gallows yard'+E+', and the '+B+'#ff8a6b">Executioner'+E+' has been waiting for you. He\'s huge, and his axe hits HARD.<br><br>When a '+B+'#ff8a6b">red ring'+E+' grows around him he is about to SLAM: get out of the ring! Bring him down, and the road to the mountains is yours.'],
-  open:[['ally','Is that... an AXE? For US?'],['you','He\'ll have to catch us first.']],
-  win:'The Executioner fell, and the road to the mountains lay open. Far behind you, the Commander swore revenge.',
-  steps:[['PREPARE','Restock and heal, then step into the yard.'],['DEFEAT THE EXECUTIONER','Bring him down. Get out of the red ring before he slams!'],['THE MOUNTAIN ROAD','Take the exit east!']],
-  adv:[(p,c)=>c.kf,(p,c)=>c.dead],
-  b(){zField(55,{w:34,h:28,s:[3,14],f:[1,0],ex:[33,14],night:1,amb:.55,ally:'Skrrt',edges:[[1,2],[1,2],[0,1],[0,1]],
-    pre(M,r){kOpen(M,8,4,29,24,1);for(const[x,y]of[[12,8],[22,8],[12,19],[22,19],[17,13]])cRect(M,x,y,x+1,y+1,3);
-      for(const[x,y]of[[8,4],[29,4],[8,24],[29,24]])kFireAt(M,x,y,'braz',4.4);M.dec.push({k:'banner',x:17,y:4,c:'#5a1a1a'},{k:'banner',x:17,y:24,c:'#5a1a1a'},{k:'rack',x:10,y:4},{k:'rack',x:24,y:4});},
-    shrubs:6,ber:.5,heal:1,
-    tr:[[10,6,100],[27,6,100],[10,22,100],[27,22,100],[18,6,100]],
-    extra(M,R,u,tr,mons,p,ps){const b=cMon('wdn',22,14,tnOpts('exe',{sleep:1,home:[22,14],hp:1300,max:1300}));mons.push(b);window.ZB=b;}});
-    G.kboss=window.ZB;KHUM.wdn.sp=2.3;},
-  logic(p,c){const b=G.kboss;
-    if(b.sleep&&p.x>=8){b.sleep=0;b.alert=1;c.kf=1;c.q=[['exec','The King is dead. Someone must PAY for it.'],['ally','Not us! We were just stealing his gold!'],['exec','Close enough.']];
-      zWave([['grd',10,6],['grd',10,22],['arc',28,5],['arc',28,23]]);}
-    if(cScript(c))return 1;
-    if(!c.kf||c.dead)return;
-    kBossTalk(c,'exec',['Hold STILL.','My axe is hungry.','Run, run, little imp.'],['No...','The axe... falls...']);
-    if(!b.alive&&!c.dead){c.dead=1;zExit(33,14);c.q=[['ally','He\'s down! The road east is clear!'],['you','To the mountains. Go!']];return cScript(c);}}}
 });
 
 /* ---- 2v2 (and the Sett duel): a public-match arena inside the campaign. Your team (you + an imp you have unlocked) against bot imps; 2 revives each, as in public matches. Last team standing wins ---- */
@@ -7250,8 +7230,8 @@ function zTeamTick(){const Z=G.zteam;if(!Z||G.over||(G.camp&&G.hold))return;cons
   const p=G.ps[0];if(!inn(1)){if(!Z.won){Z.won=1;Z.t=1.2;}}if(Z.won){Z.t-=1/60;if(Z.t<=0)campWin();return;}
   if(!p.alive&&!(p.rt>0)){campFail();}}
 function zWormBar(hy){const Z=G.zwb;if(!Z||Z.hp<=0)return;const w=Math.min(300,VW-24,VW*.48),x0=(VW-w)/2,y0=hy+BOSSBAR_DY;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x0-2,y0-2,w+4,20);g.fillStyle='#2a1a0c';g.fillRect(x0,y0,w,16);g.fillStyle='#e9a23a';g.fillRect(x0,y0,w*Z.hp/Z.max,16);g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText('THE GREAT SAND WORM  '+Z.hp+' / '+Z.max,VW/2,y0+12);}
-function zTeamHud(){const Z=G.zteam;if(!Z)return;const fs=G.ps.filter(q=>q.team!==undefined);let x=VW/2-fs.length*62;const y=VH-40;g.font='bold 12px sans-serif';g.textAlign='center';
-  for(const q of fs){const out=!q.alive&&!(q.rt>0),lv=q.rl+(q.alive?1:0);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x,y,118,22);g.fillStyle=out?'#777':(q.team===0?'#7dffa8':'#ff8a6b');g.fillText((NAMES[q.i]||'?').toUpperCase()+(out?'  OUT':'  '+'\u2665'.repeat(Math.max(0,lv))),x+59,y+15);x+=124;}}
+function zTeamHud(hy){const Z=G.zteam;if(!Z)return;const fs=G.ps.filter(q=>q.team!==undefined),cw=Math.min(124,(VW-12)/fs.length);let x=VW/2-fs.length*cw/2;const y=(hy||0)+BOSSBAR_DY;g.font='bold '+(cw<110?10:12)+'px sans-serif';g.textAlign='center';
+  for(const q of fs){const out=!q.alive&&!(q.rt>0),lv=q.rl+(q.alive?1:0);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x,y,cw-6,22);g.fillStyle=out?'#777':(q.team===0?'#7dffa8':'#ff8a6b');g.fillText((NAMES[q.i]||'?').toUpperCase()+(out?'  OUT':'  '+'\u2665'.repeat(Math.max(0,lv))),x+(cw-6)/2,y+15);x+=cw;}}
 Object.assign(KLV,{
 54:{name:'Rooftop Rivals',
   intro:['2v2: ROOFTOP RIVALS','The Commander has hired two imps to hunt you down: '+B+'#ffd23f">GLUTT'+E+' and '+B+'#ff8a6b">GALVIC'+E+'. They fight like real players, with bombs and weapons.<br><br>This is a '+B+'#7dffa8">2 versus 2'+E+' match, just like the public matches: you and your teammate against them. Everyone can come back '+B+'#ffd23f">twice'+E+'. Knock both of them out for good to win. If you are knocked out for good, you lose.'],
@@ -7268,248 +7248,780 @@ function zRockTick(dt){const R=G.zrock;if(!R||!R.on||G.over)return;R.t-=dt;const
     for(const m of G.mons)if(m.alive&&m.x==f.x&&m.y==f.y){m.hp-=30;if(m.hp<=0)monKill(m,null,false);}if(G.grid[f.y][f.x]===0&&!G.ps.some(q=>q.alive&&q.x==f.x&&q.y==f.y)&&!G.mons.some(m=>m.alive&&m.x==f.x&&m.y==f.y)){G.grid[f.y][f.x]=2;G.hp[f.y][f.x]=40;}}}
   R.f=R.f.filter(f=>f.t>-.4);}
 function zRockDraw(){const R=G.zrock;if(!R)return;for(const f of R.f){const X=f.x*T+20,Y=f.y*T+20;if(f.t>0){const k=1-f.t;g.fillStyle='rgba(0,0,0,'+(.15+.35*k).toFixed(2)+')';g.beginPath();g.ellipse(X,Y+4,6+10*k,4+6*k,0,0,7);g.fill();g.fillStyle='#7a756c';g.beginPath();g.arc(X,Y-90*f.t,7+3*k,0,7);g.fill();}}}
+
+/* ======== § DESERT CREATURES (levels 55-75): 21 enemies of their own, modelled in code and baked to 3D sheets (npc/<name>/walk|attack|death).
+   No Kingdom or cave creature is reused from level 55 on. Every attack that hurts shows a red mark on the ground first ======== */
+function h3n(dir,D,st,o){return Object.assign({walk:{u:'npc/'+dir+'/walk.webp',S:128,ND:16},atk:{u:'npc/'+dir+'/attack.webp',S:160,ND:8},die:{u:'npc/'+dir+'/death.webp',S:160,ND:4},D,fb:.845,st},o||{});}
+function h3b(dir,D,st){return{walk:{u:'npc/'+dir+'/walk.webp',S:192,ND:8},atk:{u:'npc/'+dir+'/attack.webp',S:224,ND:8},die:{u:'npc/'+dir+'/death.webp',S:224,ND:4},D,fb:.845,st,ps:1.5};}/* bosses: 1.5x the pixels */
+Object.assign(H3D,{ram:h3n('ram',112,.8),stl:h3n('stalker',104,.9),hlb:h3n('halberd',98,.6),gnd:h3n('grenadier',98,.6),egl:h3n('eagle',112,1.2),vlt:h3n('vulture',118,1.2),scp:h3n('scorpion',124,.7),cob:h3n('cobra',100,.8),rdd:h3n('raider',96,.65),
+  crc:h3n('croc',150,.7),mky:h3n('monkey',88,.6),djn:h3n('djinn',112,1),cnb:h3n('cannibal',92,.6),cbp:h3n('blowpipe',92,.6),cpr:h3n('priest',98,.6),jag:h3n('jaguar',108,.9),vin:h3n('vine',116,1),stg:h3n('sentinel',150,.8),
+  exe:h3b('executioner',205,.9),cmd:h3b('commander',190,.9),idl:h3b('idol',270,1)});
+Object.assign(MON,{ram:{hp:90,rw:0,xp:5,nm:'Mountain Ram'},stl:{hp:55,rw:0,xp:2,nm:'Snow Stalker'},hlb:{hp:110,rw:0,xp:5,nm:'Halberdier'},gnd:{hp:60,rw:0,xp:5,nm:'Black Grenadier'},egl:{hp:35,rw:0,xp:5,nm:'Mountain Eagle'},vlt:{hp:40,rw:0,xp:5,nm:'Vulture'},
+  scp:{hp:85,rw:0,xp:5,nm:'Giant Scorpion'},cob:{hp:45,rw:0,xp:2,nm:'Sand Cobra'},rdd:{hp:70,rw:0,xp:5,nm:'Dune Raider'},crc:{hp:110,rw:0,xp:5,nm:'Crocodile'},mky:{hp:35,rw:0,xp:2,nm:'Thieving Monkey'},djn:{hp:80,rw:0,xp:5,nm:'Sand Djinn'},
+  cnb:{hp:60,rw:0,xp:2,nm:'Cannibal'},cbp:{hp:45,rw:0,xp:5,nm:'Blowpiper'},cpr:{hp:80,rw:0,xp:5,nm:'Cannibal Priest'},jag:{hp:60,rw:0,xp:2,nm:'Jaguar'},vin:{hp:90,rw:0,xp:10,nm:'Snapping Flytrap'},stg:{hp:220,rw:0,xp:10,nm:'Stone Sentinel'},
+  exe:{hp:1200,rw:0,xp:10,nm:'The Executioner'},cmd:{hp:1700,rw:0,xp:10,nm:'The Commander'},idl:{hp:1050,rw:0,xp:10,nm:'The Golden Idol'}});
+Object.assign(KHUM,{ram:{melee:1,reach:1,dmg:12,wu:.35,cd:1.3,sp:2.0,verb:'Horns'},stl:{melee:1,reach:1,dmg:12,wu:.3,cd:1.2,sp:3.1,verb:'Claws'},hlb:{melee:0,range:0,dmg:18,wu:.7,cd:1.9,sp:1.8,verb:'Halberd',bar:56},gnd:{melee:0,range:7,dmg:20,wu:.6,cd:3.0,sp:1.9,verb:'Grenade'},
+  egl:{melee:0,range:0,dmg:14,wu:.7,cd:3,sp:3.6,verb:'Talons',bar:60,fly:1},vlt:{melee:0,range:0,dmg:10,wu:.7,cd:3,sp:3.0,verb:'Beak',bar:60,fly:1},scp:{melee:0,range:0,dmg:14,wu:.6,cd:1.8,sp:2.0,verb:'Sting',bar:54},cob:{melee:0,range:6,dmg:10,wu:.55,cd:2.2,sp:2.6,verb:'Venom'},
+  rdd:{melee:1,reach:1,dmg:13,wu:.35,cd:1.0,sp:2.6,verb:'Scimitar'},crc:{melee:0,range:0,dmg:22,wu:.5,cd:2.0,sp:1.5,verb:'Jaws',swim:1,bar:44},mky:{melee:0,range:6,dmg:8,wu:.4,cd:2.0,sp:3.4,verb:'Coconut'},djn:{melee:0,range:7,dmg:8,wu:.7,cd:3.6,sp:2.0,verb:'Whirlwind',bar:60,fly:1},
+  cnb:{melee:1,reach:2,dmg:11,wu:.36,cd:1.1,sp:2.7,verb:'Spear'},cbp:{melee:0,range:7,dmg:7,wu:.6,cd:2.0,sp:2.0,verb:'Dart'},cpr:{melee:0,range:7,dmg:12,wu:.9,cd:3.0,sp:1.7,verb:'Curse',bar:58},jag:{melee:1,reach:1,dmg:13,wu:.26,cd:1.1,sp:3.4,verb:'Bite'},
+  vin:{melee:0,range:3,dmg:16,wu:.55,cd:1.7,sp:0,verb:'Snap',bar:58},stg:{melee:0,range:0,dmg:26,wu:.9,cd:2.2,sp:1.35,verb:'Fists',bar:76},
+  exe:{melee:0,range:0,dmg:34,wu:.8,cd:1.5,sp:2.2,verb:'Axe',boss:1},cmd:{melee:0,range:0,dmg:30,wu:.7,cd:1.4,sp:2.5,verb:'Greatsword',boss:1},idl:{melee:0,range:0,dmg:32,wu:.9,cd:1.7,sp:1.25,verb:'Fists',boss:1}});
+for(const k of['hlb','gnd','rdd','cnb','cbp','cpr'])KDODGE.add(k);
+/* ---- marked attacks (G.zaoe): a red shape fills up on the ground, then hits every imp still inside it.
+   k: 'd' disc (x,y,r) · 'r' ring (x,y, from ri to r) · 'l' line (x,y to x2,y2, half width w) · 'c' cone (x,y,r,a angle, w half angle) ---- */
+function zAoe(o){(G.zaoe=G.zaoe||[]).push(Object.assign({t:o.T,c:'255,60,30'},o));return o;}
+function zAoeHas(o,x,y){const dx=x-o.x,dy=y-o.y,d=Math.hypot(dx,dy);
+  if(o.k=='d')return d<=o.r+.25;if(o.k=='r')return d<=o.r+.2&&d>=o.ri-.2;
+  if(o.k=='c'){if(d>o.r+.25)return false;if(d<.6)return true;let a=Math.atan2(dy,dx)-o.a;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return Math.abs(a)<=o.w;}
+  const ex=o.x2-o.x,ey=o.y2-o.y,l=ex*ex+ey*ey||1,u=Math.max(0,Math.min(1,(dx*ex+dy*ey)/l));return Math.hypot(dx-ex*u,dy-ey*u)<=o.w+.25;}
+function zPx(p){return p.rx===undefined?p.x:p.rx;}function zPy(p){return p.ry===undefined?p.y:p.ry;}
+function zAoeTick(dt){const L=G.zaoe;if(!L||!L.length)return;
+  for(const o of L){if(o.dl>0){o.dl-=dt;continue;}o.t-=dt;if(o.t>0||o.done)continue;o.done=1;
+    if(o.snd!=='')try{sfx(o.snd||'boom',Math.round(o.x),Math.round(o.y),true);}catch(e){}if(o.shake)G.shake=Math.max(G.shake||0,o.shake);
+    if(o.k!='l')kPuff(o.x,o.y,o.dust||'170,150,120');
+    for(const p of G.ps)if(p.alive&&!p.ug&&zAoeHas(o,zPx(p),zPy(p))){if(o.d>0)kHit(p,o.d,o.lab);if(p.alive&&o.kb)zPush(p,zPx(p)-o.x,zPy(p)-o.y,o.kb);if(p.alive&&o.gs)p.gs=Math.max(p.gs||0,o.gs);}
+    if(o.brk)for(let y=Math.floor(o.y-o.r-1);y<=o.y+o.r+1;y++)for(let x=Math.floor(o.x-o.r-1);x<=o.x+o.r+1;x++)if(G.grid[y]&&G.grid[y][x]===2&&Math.hypot(x-o.x,y-o.y)<=o.r){G.grid[y][x]=0;G.hp[y][x]=0;if(G.mc&&G.mc[y])G.mc[y][x]=0;if(G.kber)G.kber.delete(x+','+y);}}
+  G.zaoe=L.filter(o=>o.t>-.22);}
+/* shove an imp n tiles: slides along walls, never into them */
+function zPush(p,dx,dy,n){const l=Math.hypot(dx,dy)||1;if(p.free&&p.px!==undefined){for(let i=0;i<n*8;i++){const r=fResolve(p,p.px+dx/l*.125,p.py+dy/l*.125);p.px=r[0];p.py=r[1];}p.x=Math.round(p.px);p.y=Math.round(p.py);p.rx=p.px;p.ry=p.py;}
+  else for(let i=0;i<n;i++){const x=p.x+Math.round(dx/l),y=p.y+Math.round(dy/l);if(G.grid[y]&&G.grid[y][x]===0&&!bombAt(x,y)){p.x=x;p.y=y;}}}
+function zAoeDraw(){for(const o of G.zaoe||[]){if(o.dl>0)continue;const k=Math.max(0,Math.min(1,1-o.t/o.T)),X=o.x*T+20,Y=o.y*T+22,hot=o.t<=0,c=o.c;g.save();
+  const path=s=>{g.beginPath();if(o.k=='d')g.ellipse(X,Y,o.r*T*s,o.r*T*s*.92,0,0,7);else if(o.k=='r'){g.ellipse(X,Y,o.r*T,o.r*T*.92,0,0,7);g.moveTo(X+o.ri*T,Y);g.ellipse(X,Y,o.ri*T,o.ri*T*.92,0,0,7,true);}
+    else if(o.k=='c'){g.moveTo(X,Y);g.arc(X,Y,o.r*T*s,o.a-o.w,o.a+o.w);g.closePath();}};
+  if(o.k=='l'){const a=Math.atan2(o.y2-o.y,o.x2-o.x),L=Math.hypot(o.x2-o.x,o.y2-o.y)*T,w=(o.w+.15)*T;g.translate(X,Y);g.rotate(a);g.fillStyle='rgba('+c+','+(hot?.7:.14+.14*k)+')';g.fillRect(0,-w,L,w*2);if(!hot){g.fillStyle='rgba('+c+',.34)';g.fillRect(0,-w,L*k,w*2);g.strokeStyle='rgba('+c+',.9)';g.lineWidth=2.5;g.strokeRect(0,-w,L,w*2);}}
+  else{path(1);g.fillStyle='rgba('+c+','+(hot?.65:.14+.12*k)+')';g.fill('evenodd');if(!hot){g.strokeStyle='rgba('+c+',.95)';g.lineWidth=2.5;g.stroke();if(o.k!='r'){path(k);g.fillStyle='rgba('+c+',.3)';g.fill();}}}
+  g.restore();
+  if(o.fly&&o.t>0){const u=k,bx=(o.fx+(o.x-o.fx)*u)*T+20,by=(o.fy+(o.y-o.fy)*u)*T+20-Math.sin(u*Math.PI)*80;g.save();g.translate(bx,by);g.rotate(u*9);g.fillStyle=o.fly=='nut'?'#6b4224':'#22242a';g.beginPath();g.arc(0,0,o.fly=='nut'?6:8,0,7);g.fill();g.fillStyle=o.fly=='nut'?'#a07a4a':'#ffb03a';g.fillRect(-1.5,o.fly=='nut'?-4:-13,3,o.fly=='nut'?3:5);g.restore();}}}
+/* spinning thrown axes (G.zaxe): out and back again */
+function zAxeTick(dt){const L=G.zaxe;if(!L||!L.length)return;for(const a of L){a.t+=dt;const u=Math.min(1,a.t/a.T),r=Math.sin(u*Math.PI)*a.L;a.x=a.ox+a.dx*r+-a.dy*Math.sin(u*Math.PI*2)*1.6;a.y=a.oy+a.dy*r+a.dx*Math.sin(u*Math.PI*2)*1.6;
+    for(const p of G.ps)if(p.alive&&!p.ug&&Math.hypot(zPx(p)-a.x,zPy(p)-a.y)<.8)kHit(p,a.d,'Axe');}G.zaxe=L.filter(a=>a.t<a.T);}
+function zAxeDraw(){for(const a of G.zaxe||[]){g.save();g.translate(a.x*T+20,a.y*T+20);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,14,16,6,0,0,7);g.fill();g.rotate(a.t*16);g.fillStyle='#5a3b22';g.fillRect(-2.5,-20,5,40);g.fillStyle='#c9d0da';for(const s of[-1,1]){g.beginPath();g.moveTo(0,-18);g.quadraticCurveTo(s*22,-24,s*18,-2);g.quadraticCurveTo(s*10,-8,0,-6);g.fill();}g.restore();}}
+/* ---- helpers for their brains ---- */
+function zStart(m,T0,wu){m.wu=T0;m.at=(m.cdm||1)*KHUM[m.k].cd+T0;}
+/* a flyer glides over walls and water, but stays on the map */
+function zFly(m,dt,gx,gy,sp){if(m.px===undefined){m.px=m.x;m.py=m.y;}const dx=gx-m.px,dy=gy-m.py,l=Math.hypot(dx,dy),s=Math.min(l,sp*dt);if(l>.01){m.px+=dx/l*s;m.py+=dy/l*s;m.lfx=dx/l;m.lfy=dy/l;if(Math.abs(dx)>.1)m.fx=Math.sign(dx);}
+  m.px=Math.max(1,Math.min(W-2,m.px));m.py=Math.max(1,Math.min(H-2,m.py));m.rx=m.px;m.ry=m.py;m.x=Math.round(m.px);m.y=Math.round(m.py);m.vx=m.vy=0;return l;}
+/* a leap to a marked spot */
+function zLeap(m,dt,sp){const l=zFly(m,dt,m.jx,m.jy,sp);if(l<.12||(m.jt-=dt)<=0){m.jp=0;if(G.grid[m.y][m.x]!==0||(G.water[m.y][m.x]&&!KHUM[m.k].swim)){const s=zNearOpen(m.x,m.y);m.px=m.rx=s[0];m.py=m.ry=s[1];m.x=s[0];m.y=s[1];}return true;}return false;}
+function zNearOpen(x,y){for(let d=0;d<8;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!=d)continue;const a=x+dx,b=y+dy;if(a>0&&b>0&&a<W-1&&b<H-1&&G.grid[b][a]===0&&!G.water[b][a])return[a,b];}return[x,y];}
+/* a straight charge used by rams, raiders and the Commander: cg 'wind' then 'run'. on(tx,ty) decides what a blocked tile does */
+Object.assign(KCH,{ram:{sp:11,dur:1.5,wind:.7,dmg:22,stun:2.4,cd:3.2,min:2,max:11,cry:'SNORT!',verb:'Ram'},rdd:{sp:13,dur:.42,wind:.45,dmg:16,stun:.6,cd:3.4,min:2,max:6,cry:'HAI!',verb:'Scimitar'},cmd:{sp:15,dur:1.2,wind:.75,dmg:20,stun:1.2,cd:5,cdLow:3.4,min:3,max:14,cry:'YOU ARE MINE!',verb:'Charge'}});
+Object.assign(KAI,{
+  ram(m,tg,td,dt){const was=m.cg;const r=kChRun(m,dt,KCH.ram);
+    if(was=='run'&&m.stn>0&&!m.cg){/* hit something: cracked boulders burst */const tx=Math.round(m.px+m.cdx*.9),ty=Math.round(m.py+m.cdy*.9);if(zCrack(tx,ty))m.stn=1.2;}
+    if(r)return true;if(kChTry(m,tg,td,dt,KCH.ram)){csfx('boar',m.x,m.y,{p:1.25,v:.8});return true;}return false;},
+  stl(m,tg,td,dt){/* hard to see until it pounces: crouches, marks the spot, leaps */
+    const lit=zLit(m.x,m.y);m.hid=(!m.jp&&!(m.wu>0)&&!(m.cr>0)&&!(m.stn>0)&&!lit&&!(m.fl>0)&&m.hp>=m.max*.99)?1:0;
+    if(m.jp){if(zLeap(m,dt,11)){m.at=.9;m.sw2=.3;csfx('snarl',m.x,m.y,{p:.8});}return true;}
+    if(m.cr>0){m.cr-=dt;mSteer(m,dt,0,0,0);if(m.cr<=0){m.jp=1;m.jt=1;}return true;}
+    m.pj=(m.pj===undefined?1:m.pj)-dt;
+    if(tg&&td>=2&&td<=5&&m.pj<=0&&los(m.x,m.y,tg.x,tg.y)){m.pj=3.4;m.cr=.65;m.jx=tg.x;m.jy=tg.y;kFace(m,tg);zAoe({k:'d',x:tg.x,y:tg.y,r:m.big?1.9:1.2,T:.65+Math.hypot(tg.x-m.x,tg.y-m.y)/11,d:m.big?26:18,lab:'Pounce',snd:'stone',kb:1});csfx('growl',m.x,m.y,{p:.8});return true;}
+    return false;},
+  hlb(m,tg,td,dt){/* a wide sweep: a red cone. Step behind or out of reach */
+    if(zSwing(m,dt))return true;if(tg&&td<=2&&m.at<=0){const a=Math.atan2(zPy(tg)-m.py,zPx(tg)-m.px);kFace(m,tg);zStart(m,.7);zAoe({k:'c',x:m.px,y:m.py,r:2.5,a,w:1.05,T:.7,d:18,lab:'Halberd',snd:'web'});return true;}
+    return zGo(m,tg,td,dt,1.4);},
+  gnd(m,tg,td,dt){if(zSwing(m,dt))return true;
+    if(tg&&td<=7&&m.at<=0){const lead=.7,x=Math.max(1,Math.min(W-2,Math.round(tg.x+(tg.vx||0)*lead))),y=Math.max(1,Math.min(H-2,Math.round(tg.y+(tg.vy||0)*lead)));kFace(m,tg);zStart(m,.55);zAoe({k:'d',x,y,r:1.5,T:1.35,d:22,lab:'Grenade',fly:'bomb',fx:m.px,fy:m.py,brk:1,shake:.12});csfx('fuse',m.x,m.y);return true;}
+    if(tg&&td<4)mFlee(m,tg,dt,2.0);else if(tg&&td>6)mChase(m,tg,dt,1.8);else if(!tg)mWander(m,dt,.7);else mSteer(m,dt,0,0,0);return true;},
+  egl(m,tg,td,dt){return zBird(m,tg,td,dt,3.6,14);},
+  vlt(m,tg,td,dt){/* circles, and drops rotten bones; dives when you are weak */if(tg&&tg.hp<45)return zBird(m,tg,td,dt,3.2,14);
+    m.ph=(m.ph||m.t)+dt*.9;if(m.wu>0){m.wu-=dt;return true;}const h=tg||{x:m.home?m.home[0]:m.x,y:m.home?m.home[1]:m.y};zFly(m,dt,h.x+Math.cos(m.ph)*3.6,h.y+Math.sin(m.ph)*3,3);
+    if(tg&&m.at<=0&&td<=6){zStart(m,.35);zAoe({k:'d',x:tg.x,y:tg.y,r:.9,T:1.05,d:10,lab:'Bone',fly:'nut',fx:m.px,fy:m.py,snd:'stone'});csfx('cackle',m.x,m.y,{p:1.7,v:.35});}return true;},
+  scp(m,tg,td,dt){/* its claws guard the front: get behind it or bomb it. The tail strikes a marked spot and poisons */
+    if(zSwing(m,dt))return true;if(tg&&td<=2&&m.at<=0){kFace(m,tg);zStart(m,.6);zAoe({k:'d',x:tg.x,y:tg.y,r:.8,T:.6,d:14,lab:'Sting',snd:'stone',pz:1});m.stg=[tg.x,tg.y];return true;}return zGo(m,tg,td,dt,1.2);},
+  cob(m,tg,td,dt){/* under the sand it cannot be hurt; it comes up near you, spits, and goes down again */
+    if(m.und){m.ut-=dt;if(tg&&td>3)mChase(m,tg,dt,2.8);else mWander(m,dt,1);if(m.ut<=0||(tg&&td<=3&&m.ut<1.4)){m.und=0;m.up=2.6;m.at=.35;kPuff(m.px,m.py,'200,170,110');try{sfx('dirt',m.x,m.y,true);}catch(e){}}return true;}
+    if(zSwing(m,dt))return true;mSteer(m,dt,0,0,0);m.up=(m.up===undefined?2.4:m.up)-dt;if(tg)kFace(m,tg);
+    if(tg&&td<=6&&m.at<=0&&los(m.x,m.y,tg.x,tg.y)){zStart(m,.5);m.spit=1;return true;}
+    if(m.up<=0&&tg&&!(m.wu>0)){m.und=1;m.ut=1.9+Math.random();kPuff(m.px,m.py,'200,170,110');}return true;},
+  rdd(m,tg,td,dt){const was=m.cg;if(kChRun(m,dt,KCH.rdd)){if(was=='wind'&&m.cg=='run')m.sw2=.3;return true;}if(kChTry(m,tg,td,dt,KCH.rdd))return true;return false;},
+  crc(m,tg,td,dt){/* in water: a pair of eyes. It lunges out at a marked line, and holds what it bites */
+    const wet=G.water[m.y]&&G.water[m.y][m.x];m.hid=wet&&!m.jp&&!(m.cr>0)&&!(m.fl>0)?1:0;
+    if(m.jp){if(zLeap(m,dt,10)){m.at=1.4;m.sw2=.3;}return true;}
+    if(m.cr>0){m.cr-=dt;mSteer(m,dt,0,0,0);if(m.cr<=0){m.jp=1;m.jt=.9;}return true;}
+    if(tg&&td<=(wet?4:2)&&m.at<=0&&los(m.x,m.y,tg.x,tg.y)){const dx=zPx(tg)-m.px,dy=zPy(tg)-m.py,l=Math.hypot(dx,dy)||1,L=Math.min(l+.6,wet?4.2:2.4);kFace(m,tg);m.cr=.55;m.wu=.55;m.at=2.4;m.jx=m.px+dx/l*L;m.jy=m.py+dy/l*L;zAoe({k:'l',x:m.px,y:m.py,x2:m.jx,y2:m.jy,w:.55,T:.62,d:22,lab:'Jaws',gs:.8,snd:'stone'});csfx('growl',m.x,m.y,{p:.55,v:.9});return true;}
+    if(tg)mChase(m,tg,dt,wet?3.4:1.5);else if(m.home&&(Math.hypot(m.home[0]-m.px,m.home[1]-m.py)>4||!wet&&G.water[m.home[1]][m.home[0]]))mChase(m,{x:m.home[0],y:m.home[1]},dt,1.6);else mWander(m,dt,.7);return true;},
+  mky(m,tg,td,dt){/* grabs gold from your purse, then runs; knock it down to get it back. Throws coconuts from a distance */
+    if(m.cash>0){if(tg&&td<8)mFlee(m,tg,dt,3.5);else mWander(m,dt,1.6);return true;}
+    if(zSwing(m,dt))return true;m.gr=(m.gr||0)-dt;
+    if(tg&&td<=1&&m.gr<=0){m.gr=6;const inB=(tg.bag|0)>0,n=Math.min(inB?tg.bag|0:tg.cash|0,60);/* levels without a lair bank gold at once, so take it from there */if(n>0&&tg.human){if(inB)tg.bag-=n;else tg.cash-=n;m.cash=n;note(m.x,m.y,'Snatched $'+n+'!','#ffd23f');csfx('cackle',m.x,m.y,{p:1.9,v:.6});}else kHit(tg,8,'Bite');m.sw2=.3;return true;}
+    if(tg&&td>=3&&td<=6&&m.at<=0&&los(m.x,m.y,tg.x,tg.y)){kFace(m,tg);zStart(m,.4);zAoe({k:'d',x:tg.x,y:tg.y,r:.8,T:.95,d:8,lab:'Coconut',fly:'nut',fx:m.px,fy:m.py,snd:'stone'});return true;}
+    if(tg&&td<=5&&m.gr<=0&&((tg.bag|0)>0||(tg.cash|0)>0))mChase(m,tg,dt,3.3);else if(tg&&td<3)mFlee(m,tg,dt,3);else if(tg&&td>5)mChase(m,tg,dt,2.6);else mWander(m,dt,1.4);return true;},
+  djn(m,tg,td,dt){/* floats, and sends whirlwinds that carry you off */
+    m.ph=(m.ph||m.t)+dt;if(m.wu>0){m.wu-=dt;if(m.wu<=0&&tg){m.sw2=.3;const a=Math.atan2(tg.y-m.py,tg.x-m.px);for(const o of m.big?[-.4,0,.4]:[-.22,.22])(G.zdvl=G.zdvl||[]).push({x:m.px,y:m.py,vx:Math.cos(a+o)*3.6,vy:Math.sin(a+o)*3.6,t:3.2});try{sfx('cloak',m.x,m.y,true);}catch(e){}}return true;}
+    const h=m.home||[m.x,m.y];if(tg){const s=m.sd||(m.sd=Math.random()<.5?1:-1),dx=m.px-tg.x,dy=m.py-tg.y,l=Math.hypot(dx,dy)||1;zFly(m,dt,tg.x+dx/l*4.5-dy/l*2*s,tg.y+dy/l*4.5+dx/l*2*s,2.1);kFace(m,tg);}else zFly(m,dt,h[0]+Math.cos(m.ph*.5)*2,h[1]+Math.sin(m.ph*.4)*1.5,1);
+    if(tg&&td<=7&&m.at<=0){zStart(m,.7);}return true;},
+  cbp(m,tg,td,dt){if(zSwing(m,dt))return true;if(tg&&td<=7&&m.at<=0&&los(m.x,m.y,tg.x,tg.y)){kFace(m,tg);zStart(m,.6);m.spit=2;return true;}
+    if(tg&&td<4)mFlee(m,tg,dt,2.2);else if(tg&&td>6)mChase(m,tg,dt,1.9);else if(!tg)mWander(m,dt,.7);else mSteer(m,dt,0,0,0);return true;},
+  cpr(m,tg,td,dt){/* heals and shields the others; curses the ground under you */
+    if(m.cast>0){m.cast-=dt;mSteer(m,dt,0,0,0);if(m.cast<=0){m.cast=0;if(m.cm==1){for(const o of G.mons)if(o!==m&&o.alive&&Math.hypot(o.x-m.x,o.y-m.y)<=6&&!(KHUM[o.k]&&KHUM[o.k].boss&&!m.idl)){o.hp=Math.min(o.max,o.hp+(KHUM[o.k]&&KHUM[o.k].boss?25:30));o.wrd=3;}note(m.x,m.y,'Ooga BOOGA!','#7aff5a');}}return true;}
+    m.hl=(m.hl===undefined?2:m.hl)-dt;m.cu=(m.cu===undefined?1.5:m.cu)-dt;
+    if(m.hl<=0&&!m.sleep&&G.mons.some(o=>o!==m&&o.alive&&!o.sleep&&o.hp<o.max&&Math.hypot(o.x-m.x,o.y-m.y)<=6)){m.hl=6;m.cast=.9;m.cm=1;return true;}
+    if(tg&&td<=7&&m.cu<=0&&los(m.x,m.y,tg.x,tg.y)){m.cu=3.6;m.cast=.6;m.cm=2;kFace(m,tg);for(const[ox,oy,dl]of[[0,0,0],[1,0,.25],[-1,0,.25],[0,1,.5],[0,-1,.5]])zAoe({k:'d',x:tg.x+ox*1.5,y:tg.y+oy*1.5,r:.75,T:.95,dl,d:12,lab:'Curse',c:'122,230,70',dust:'122,230,70',snd:dl?'':'cloak'});return true;}
+    if(tg&&td<5)mFlee(m,tg,dt,1.8);else if(!tg)mWander(m,dt,.6);else mSteer(m,dt,0,0,0);return true;},
+  jag(m,tg,td,dt){/* circles you, then leaps */
+    if(m.jp){if(zLeap(m,dt,12)){m.at=.8;m.sw2=.3;csfx('snarl',m.x,m.y,{p:.7});}return true;}if(m.cr>0){m.cr-=dt;mSteer(m,dt,0,0,0);if(m.cr<=0){m.jp=1;m.jt=.9;}return true;}
+    m.pj=(m.pj===undefined?1.2+Math.random():m.pj)-dt;
+    if(tg&&td>=2&&td<=6&&m.pj<=0&&los(m.x,m.y,tg.x,tg.y)){m.pj=2.8;m.cr=.5;m.jx=tg.x;m.jy=tg.y;kFace(m,tg);zAoe({k:'d',x:tg.x,y:tg.y,r:1.15,T:.5+Math.hypot(tg.x-m.x,tg.y-m.y)/12,d:16,lab:'Pounce',snd:'stone',kb:1});csfx('growl',m.x,m.y,{p:.7});return true;}
+    if(tg&&td>=2&&td<=5&&m.pj>0){const s=m.sd||(m.sd=Math.random()<.5?1:-1);mSteer(m,dt,-(tg.y-m.y)*s+(tg.x-m.x)*.25,(tg.x-m.x)*s+(tg.y-m.y)*.25,2.8);if(m.mvd!==undefined&&m.want>0&&m.mvd<m.want*.3)m.sd=-s;return true;}return false;},
+  vin(m,tg,td,dt){/* rooted to the spot: snaps along a line. Shut for a moment after it bites */
+    if(m.px===undefined){m.px=m.x;m.py=m.y;}m.vx=m.vy=0;m.px=m.rx=m.x;m.py=m.ry=m.y;if(m.wu>0){m.wu-=dt;if(m.wu<=0)m.sw2=.3;return true;}
+    if(tg)kFace(m,tg);if(tg&&td<=3&&m.at<=0){const dx=zPx(tg)-m.x,dy=zPy(tg)-m.y,l=Math.hypot(dx,dy)||1;m.wu=.55;m.at=1.9;zAoe({k:'l',x:m.x,y:m.y,x2:m.x+dx/l*3.1,y2:m.y+dy/l*3.1,w:.45,T:.55,d:16,lab:'Snap',gs:.5,snd:'web'});}return true;},
+  stg(m,tg,td,dt){/* a statue until an imp comes close. Only bombs crack stone; sunlight freezes it */
+    if(!m.wok){m.lfx=0;m.lfy=1;m.vx=m.vy=0;if(m.px===undefined){m.px=m.x;m.py=m.y;}if(tg&&td<=3||m.hp<m.max||m.alert==2){m.wok=1;m.rs=1.1;note(m.x,m.y,'The statue moves!','#4affd0');try{sfx('stone',m.x,m.y,true);}catch(e){}}return true;}
+    if(m.rs>0){m.rs-=dt;mSteer(m,dt,0,0,0);return true;}
+    if(zSwing(m,dt))return true;if(tg&&td<=2&&m.at<=0){kFace(m,tg);zStart(m,.9);const dx=zPx(tg)-m.px,dy=zPy(tg)-m.py,l=Math.hypot(dx,dy)||1;zAoe({k:'d',x:m.px+dx/l*1.2,y:m.py+dy/l*1.2,r:1.8,T:.9,d:26,lab:'Fists',shake:.2,kb:1});return true;}return zGo(m,tg,td,dt,1.4);}
+});
+/* the end of a wind-up: strike pose, and whatever it lets go of */
+function zSwing(m,dt){if(!(m.wu>0))return false;m.wu-=dt;mSteer(m,dt,0,0,0);if(m.wu<=0){m.wu=0;m.sw2=.3;if(m.spit){const[t]=monNear(m,9);if(t){if(m.spit==1)kOrb(m,t,6.5,10,'#c8e850','Venom');else kOrb(m,t,8.5,7,'#7aff5a','Poison dart');}m.spit=0;}}return true;}
+function zGo(m,tg,td,dt,stop){const sp=m.spd||KHUM[m.k].sp;if(tg&&Math.hypot(zPx(tg)-m.px,zPy(tg)-m.py)>stop)mChase(m,tg,dt,sp);else if(tg){mSteer(m,dt,0,0,0);kFace(m,tg);}else if(m.home&&Math.hypot(m.home[0]-m.px,m.home[1]-m.py)>2.5)mChase(m,{x:m.home[0],y:m.home[1]},dt,sp*.5);else mWander(m,dt,sp*.3);return true;}
+/* eagles (and vultures on a weak imp): circle high, mark a spot, dive through it, climb away */
+function zBird(m,tg,td,dt,sp,d){m.ph=(m.ph||m.t)+dt;if(m.px===undefined){m.px=m.x;m.py=m.y;}
+  if(m.jp){if(zFly(m,dt,m.jx,m.jy,11)<.15||(m.jt-=dt)<=0){m.jp=0;m.sw2=.3;m.low=1.1;}return true;}
+  if(m.low>0){m.low-=dt;return true;}/* on the ground for a moment after a dive: hit it now */
+  if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.jp=1;m.jt=1.2;}return true;}
+  const h=tg||{x:m.home?m.home[0]:m.x,y:m.home?m.home[1]:m.y};zFly(m,dt,h.x+Math.cos(m.ph*.9)*4,h.y+Math.sin(m.ph*.9)*3.2,sp);
+  if(tg&&td<=6&&m.at<=0){m.at=3+Math.random();m.wu=.6;m.jx=tg.x;m.jy=tg.y;kFace(m,tg);zAoe({k:'d',x:tg.x,y:tg.y,r:1,T:.6+Math.hypot(tg.x-m.px,tg.y-m.py)/11,d,lab:'Talons',snd:'web',kb:1});csfx('cackle',m.x,m.y,{p:2.1,v:.4});}return true;}
+/* is a tile lit by a fire, a lit beacon, a light beam or an imp carrying a flame */
+function zLit(x,y){for(const f of G.kfire||[])if(Math.hypot(f.x-x,f.y-y)<=(f.r||3)+.6)return true;for(const o of G.zp||[])if(o.k=='bcn'&&o.on&&Math.hypot(o.x-x,o.y-y)<=5.5)return true;for(const p of G.ps)if(p.alive&&p.zfl>0&&Math.hypot(p.x-x,p.y-y)<=3.2)return true;return false;}
+/* dust devils (G.zdvl): carry an imp along for a moment */
+function zDvlTick(dt){const L=G.zdvl;if(!L||!L.length)return;for(const v of L){v.t-=dt;if(v.pt){/* one that patrols for ever */v.t=9;const q=v.pt[v.i||0],dx=q[0]-v.x,dy=q[1]-v.y,l=Math.hypot(dx,dy);if(l<.15)v.i=((v.i||0)+1)%v.pt.length;else{v.vx=dx/l*(v.s||2.4);v.vy=dy/l*(v.s||2.4);}}
+    const nx=v.x+v.vx*dt,ny=v.y+v.vy*dt,gx=Math.round(nx),gy=Math.round(ny);if(!v.pt&&(gx<1||gy<1||gx>=W-1||gy>=H-1||G.grid[gy][gx]===1)){v.t=0;continue;}v.x=nx;v.y=ny;
+    for(const p of G.ps)if(p.alive&&!p.ug&&Math.hypot(zPx(p)-v.x,zPy(p)-v.y)<.9){zPush(p,v.vx,v.vy,1);if(!(p.zdv>0)){p.zdv=.8;kHit(p,8,'Whirlwind');}}}
+  for(const p of G.ps)if(p.zdv>0)p.zdv-=dt;G.zdvl=L.filter(v=>v.t>0);}
+function zDvlDraw(){const t=performance.now()/1000;for(const v of G.zdvl||[]){const X=v.x*T+20,Y=v.y*T+26;g.save();g.lineCap='round';for(let k=0;k<7;k++){const h=k*7,r=5+k*3.2;g.strokeStyle='rgba('+(k%2?'214,178,112':'240,214,160')+','+(.75-k*.06).toFixed(2)+')';g.lineWidth=3.5;g.beginPath();g.ellipse(X+Math.sin(t*6+k*.7)*3,Y-h,r,r*.38,0,t*11+k,t*11+k+4.6);g.stroke();}g.restore();}}
+/* ---- damage rules ---- */
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(m&&m.alive&&G&&G.kz&&H3D[m.k]&&KHUM[m.k]){const fire=G.fl.some(q=>q.x==m.x&&q.y==m.y),say=(s,c)=>{const n=performance.now();if(n-(m.bln||0)>800){m.bln=n;note(m.x,m.y,s,c);}};
+    if(m.k=='cob'&&m.und)return;
+    if(m.wrd>0)d*=.5;
+    if((m.k=='egl'||m.k=='vlt')){if(m.sleep)m.sleep=0;}
+    if(m.k=='ram'){kb=0;if(m.stn>0)d*=1.6;}
+    if(m.k=='scp'){kb=(kb===undefined?1:kb)*.3;if(!fire&&!KBYP&&by&&by.x!==undefined&&!(m.stn>0)){const dx=by.x-m.x,dy=by.y-m.y,l=Math.hypot(dx,dy)||1;if((dx*(m.lfx||0)+dy*(m.lfy===undefined?1:m.lfy))/l>.35){d=Math.max(1,Math.round(d*.25));say('Claws!','#e8b860');}}}
+    if(m.k=='vin'||m.k=='crc')kb=0;
+    if(m.k=='stg'){kb=0;if(!m.wok){m.hp-=.01;m.alert=2;}if(!fire){d=Math.max(1,Math.round(d*.15));say('Only bombs crack stone!','#c8c0a8');}else if(m.stn>0)d*=1.5;}
+    if(m.k=='exe'||m.k=='cmd'||m.k=='idl')kb=0;
+    if(m.k=='exe'){if(m.arm>0){d=Math.max(1,Math.round(d*.2));say('ARMOUR!','#cfd4dc');}else if(m.stn>0)d*=1.5;}
+    if(m.k=='cmd'){if(m.stn>0)d*=1.6;else if(!((G.zcut|0)>=3)&&!fire&&!KBYP&&by&&by.x!==undefined){const dx=by.x-m.x,dy=by.y-m.y,l=Math.hypot(dx,dy)||1;if((dx*(m.lfx||0)+dy*(m.lfy===undefined?1:m.lfy))/l>.3){d=Math.max(1,Math.round(d*.2));say('PARRIED!','#cfd4dc');}}
+      if(m.flr!==undefined&&m.hp-d<m.flr){d=Math.max(0,m.hp-m.flr);if(d<1){m.fl=.1;say('Break his footing: cut a rope!','#ffd23f');return;}}}
+    if(m.k=='idl'){if(!(m.opn>0)){say('SOLID GOLD! It needs sunlight','#ffd23f');m.fl=.05;return;}if(m.stn>0)d*=1.3;}}
+  return _mh.call(this,m,d,by,kb);};}
+/* a monkey drops what it stole; a scorpion's sting and darts poison */
+{const _mk=monKill;monKill=function(m,by){const was=m&&m.alive,c=was&&m.k=='mky'?m.cash|0:0;const r=_mk.apply(this,arguments);if(c>0){m.cash=0;const p=by&&by.bag!==undefined?by:G.ps[0];if(p){if(G.cbank)p.cash=(p.cash||0)+c;else p.bag=(p.bag||0)+c;note(m.x,m.y,'Got it back! +$'+c,'#ffd23f');}}return r;};}
+{const _kh=kHit;kHit=function(p,d,lab){const h=p&&p.hp;_kh.apply(this,arguments);if(p&&p.alive&&p.hp<h&&(lab=='Sting'||lab=='Poison dart'||lab=='Venom')){p.zpz=3;p.zpt=1;}};}
+function zPzTick(dt){for(const p of G.ps)if(p.zpz>0&&p.alive){p.zpz-=dt;p.zpt-=dt;if(p.zpt<=0){p.zpt=1;p.hp-=3;note(p.x,p.y,'-3 Poison','#9fe870');if(p.hp<=0)kill(p,null);}}for(const m of G.mons)if(m.wrd>0)m.wrd-=dt;}
+/* flyers cross walls: only a fire on their own tile, or a blow while they are low, can reach them (as before). Rooted things do not get pushed */
+/* first sightings */
+{const b=(c,s)=>'<b style="display:inline;color:'+c+'">'+s+'</b>',R='#ff8a6b';Object.assign(KMT,{
+  ram:['MOUNTAIN RAMS','A ram lowers its head and '+b(R,'CHARGES')+' along the red line. Step aside and it knocks itself silly on the wall. Better still: stand in front of a '+b('#ffd23f','cracked boulder')+' and let it smash the way open for you!'],
+  stl:['SNOW STALKERS','White on white: a stalker is '+b('#cfe2ff','almost invisible')+' until it crouches. When a red circle appears under you, move! '+b('#ff9a3c','Firelight')+' shows them.'],
+  hlb:['HALBERDIERS','The Commander\'s own men sweep a wide '+b(R,'red arc')+' in front of them. Get behind one, or bait the swing and hit back.'],
+  gnd:['BLACK GRENADIERS','They lob bombs over walls. A '+b(R,'red circle')+' shows where each one lands. The blast clears shrubs, too: that can help you.'],
+  egl:['MOUNTAIN EAGLES','Eagles circle out of reach, then dive at the red circle. For a moment after a dive they sit '+b('#ffd23f','on the ground')+': hit them then!'],
+  vlt:['VULTURES','Vultures circle above you and drop bones. They smell weakness: when you are badly hurt they '+b(R,'dive')+'.'],
+  scp:['GIANT SCORPIONS','Its '+b('#e8b860','claws block')+' everything from the front. Hit it from behind, or bomb it. The tail strikes the red circle and '+b('#9fe870','poisons')+' you.'],
+  cob:['SAND COBRAS','A moving mound of sand is a cobra: under there nothing can hurt it. It pops up beside you, spits venom, and dives again. Strike while it is up.'],
+  rdd:['DUNE RAIDERS','Raiders dash through you with their scimitars. Watch for the short '+b(R,'red line')+', side-step, and hit them as they skid.'],
+  crc:['CROCODILES','Two yellow eyes in the water: that is a crocodile. It lunges along the red line and '+b(R,'holds')+' what it bites. On dry land it is slow.'],
+  mky:['THIEVING MONKEYS','They snatch gold right out of your purse and run. Knock one down to '+b('#ffd23f','get it all back')+'.'],
+  djn:['SAND DJINNS','A djinn sends '+b('#e9c27a','whirlwinds')+' that carry you off, often into something worse. It floats over quicksand and walls.'],
+  cnb:['CANNIBALS','Small, green, masked and hungry. Their spears reach 2 tiles in a straight line, and they never come alone.'],
+  cbp:['BLOWPIPERS','Their darts '+b('#9fe870','poison')+' you. They back away when you come close: corner them.'],
+  cpr:['THE PRIESTS','A priest '+b('#7dffa8','heals and shields')+' everyone around it, and curses the ground under your feet. Take the priest out first!'],
+  jag:['JAGUARS','A jaguar circles you, then pounces on the red circle. Keep moving, and hit it when it lands.'],
+  vin:['SNAPPING FLYTRAPS','Rooted to the spot, with a very long neck. It snaps along the red line, 3 tiles far. Shoot it from further away, or bomb it.'],
+  stg:['STONE SENTINELS','Just a statue... until you come close. '+b('#ffd23f','Only bombs')+' crack stone. A '+b('#fff2a0','sunbeam')+' freezes one on the spot.']});}
+/* simple code-drawn stand-ins while a sheet loads (or if it cannot) */
+{const Z=(c1,c2,kind)=>(m,fl,sw)=>{const C=c=>fl?'#fff':c;ell(0,11,13,4.5,'rgba(0,0,0,.35)');if(m.fx<0)g.scale(-1,1);
+    if(kind=='q'){g.fillStyle=C(c2);for(const x of[-9,-5,5,9])g.fillRect(x-1.5,2+(x%2?sw*2:-sw*2),3,9);g.fillStyle=C(c1);g.beginPath();g.ellipse(0,-3,14,7,0,0,7);g.fill();g.beginPath();g.arc(13,-9,6,0,7);g.fill();g.fillStyle=C(c2);g.fillRect(-20,-8,8,3);g.fillStyle='#111';g.fillRect(14,-11,2,2);}
+    else if(kind=='b'){g.fillStyle=C(c1);const f=Math.sin(performance.now()/110)*9;for(const s of[-1,1]){g.beginPath();g.moveTo(s*3,-20);g.lineTo(s*26,-20-f);g.lineTo(s*20,-10-f*.5);g.lineTo(s*3,-12);g.fill();}g.beginPath();g.ellipse(0,-16,6,9,0,0,7);g.fill();g.fillStyle=C(c2);g.beginPath();g.arc(0,-25,5,0,7);g.fill();g.fillStyle='#f0a81e';g.fillRect(-1,-24,2,5);}
+    else if(kind=='s'){g.fillStyle=C(c1);g.beginPath();g.ellipse(0,4,14,8,0,0,7);g.fill();g.strokeStyle=C(c1);g.lineWidth=5;g.beginPath();g.moveTo(-10,2);g.quadraticCurveTo(-18,-22,4,-22);g.stroke();g.fillStyle=C(c2);g.beginPath();g.arc(7,-20,5,0,7);g.fill();g.fillStyle='#111';g.fillRect(8,-22,2,2);}
+    else{const s=kind=='B'?2:1;g.scale(s,s);g.fillStyle=C(c2);g.fillRect(-6+sw*2,0,5,11);g.fillRect(1-sw*2,0,5,11);g.fillStyle=C(c1);g.beginPath();g.moveTo(-9,3);g.lineTo(-7,-15);g.lineTo(7,-15);g.lineTo(9,3);g.closePath();g.fill();g.beginPath();g.arc(0,-20,6,0,7);g.fill();g.fillStyle=C(c2);g.fillRect(-6,-24,12,4);g.fillRect(8,-22,3,26);}};
+  Object.assign(KBEAST,{ram:Z('#d8d0c0','#5a4a3c','q'),stl:Z('#eef2f8','#8a93a0','q'),hlb:Z('#3c4354','#6a1f3a'),gnd:Z('#7a3a1e','#3a2a1c'),egl:Z('#5a3c22','#f4efe4','b'),vlt:Z('#3a302c','#d8867a','b'),scp:Z('#c98a34','#5a2a10','s'),cob:Z('#caa05a','#b07a34','s'),rdd:Z('#e4d2a4','#9a2f24'),crc:Z('#566b34','#3c4c26','q'),mky:Z('#7a4a26','#e2b48a'),djn:Z('#3a8ec8','#7fd8ff'),
+    cnb:Z('#5f8a52','#b58a48'),cbp:Z('#5f8a52','#d8c8a0'),cpr:Z('#5f8a52','#1f8a7a'),jag:Z('#e0962e','#6a3a10','q'),vin:Z('#4a7a26','#c8326a','s'),stg:Z('#8a8672','#4f7a34'),exe:Z('#c89470','#20181a','B'),cmd:Z('#474b5a','#5a1470','B'),idl:Z('#f0b428','#20a890','B')});}
+
+/* ======== § PUZZLE PIECES (levels 55-75). Everything lives in plain lists (G.zp, G.zpk, G.zwd, G.zbm), so online players see the same thing.
+   G.zp items by k: plt weight plate · tlv timed lever · pad stone/drum you hit in an order · ctl the order (memory or clue) · mir mirror · src light source · tgt crystal · bcn beacon ·
+   flm flame bowl · slu water wheel · cag cage · thm thumper · snr snare · tab clue tablet · pst rope post · gal gallows lever ======== */
+const ZSOL={tlv:1,pad:1,mir:1,src:1,tgt:1,bcn:1,flm:1,slu:1,cag:1,thm:1,tab:1,pst:1,gal:1,drm:1};
+function zpAt(x,y){return G&&G.zp?G.zp.find(o=>ZSOL[o.k]&&!o.gone&&o.x==x&&o.y==y):null;}
+function zpSolid(o,on){G.grid[o.y][o.x]=on?1:0;G.hp[o.y][o.x]=0;if(G.mc&&G.mc[o.y])G.mc[o.y][o.x]=G.grid[o.y][o.x];if(G.k1)G.k1[o.y][o.x]=on?3:0;G.water[o.y][o.x]=0;}
+function zSnd(k,x,y){try{sfx(k,x,y,true);}catch(e){}}
+function zOpen(g,msg,x,y){let n=0;for(const q of G.kgate)if(q.g==g&&!q.open){kGateSet(q,true);n++;}if(n&&msg){const q=G.kgate.find(o=>o.g==g);note(x===undefined?q.x:x,(y===undefined?q.y:y)-1,msg,'#7dffa8');}return n;}
+function zShut(g){for(const q of G.kgate)if(q.g==g&&q.open)kGateSet(q,false);}
+function zIsOpen(g){const L=G.kgate.filter(q=>q.g==g);return L.length&&L.every(q=>q.open);}
+/* what happens when an imp hits (or walks into) a piece */
+const ZUSE={
+  tlv(o){o.t=o.tm;zOpen(o.g,'');note(o.x,o.y-1,'Tick, tock... '+o.tm+' seconds!','#ffd23f');zSnd('stone',o.x,o.y);},
+  mir(o){o.d=o.d?0:1;zSnd('stone',o.x,o.y);G.zbt=0;},
+  drm(o){const c=G.zp.find(q=>q.k=='ctl'&&q.grp==o.grp);if(c&&!c.ok)zPlay(c);},
+  pad(o){const c=G.zp.find(q=>q.k=='ctl'&&q.grp==o.grp);if(!c||c.ok||c.st==1)return;o.lit=.5;zTone(o);
+    if(c.mode=='mem'&&c.st!=2){note(o.x,o.y-1,'Listen to the big drum first','#cfc6be');return;}
+    const want=c.mode=='mem'?c.seq[c.i]:c.seq[c.i];
+    if(want===o.i){c.i++;if(c.mode=='ord')o.on=1;if(c.i>=(c.mode=='mem'?c.len:c.seq.length)){if(c.mode=='mem'&&c.len<c.seq.length){c.len++;c.st=0;c.w=.9;c.auto=1;note(o.x,o.y-1,'Yes! And the next one...','#7dffa8');}else{c.ok=1;for(const q of G.zp)if(q.k=='pad'&&q.grp==c.grp)q.on=1;zOpen(c.g,'It opens!');note(o.x,o.y-1,'RIGHT!','#7dffa8');zSnd('coin',o.x,o.y);}}}
+    else{c.i=0;c.st=0;c.miss=(c.miss||0)+1;for(const q of G.zp)if(q.k=='pad'&&q.grp==c.grp)q.on=0;note(o.x,o.y-1,'Wrong!','#ff5a4a');zSnd('stone',o.x,o.y);if(c.bad)zWave(zNearSpots(o,c.bad));}},
+  bcn(o,p){if(o.on)return;if(p&&p.zfl>0){o.on=1;p.zfl=Math.max(p.zfl,6);note(o.x,o.y-1,'The beacon is lit!','#ffb03a');zSnd('web',o.x,o.y);const L=G.zp.filter(q=>q.k=='bcn'&&q.g==o.g);if(L.every(q=>q.on))zOpen(o.g,'The way opens!');}else note(o.x,o.y-1,'It needs a flame','#cfc6be');},
+  flm(o,p){if(!p)return;p.zfl=o.tm||14;note(p.x,p.y-1,'You carry a flame! '+Math.round(p.zfl)+' s','#ffb03a');zSnd('web',o.x,o.y);},
+  slu(o){if(o.on)return;if(o.need&&G.zp.some(q=>q.k=='slu'&&!q.need&&!q.dn)){note(o.x,o.y-1,'Stuck! Too much water: drain the other ponds first','#ff9a3c');return;}o.on=1;o.t=0;note(o.x,o.y-1,'Clank! The water drains...','#7fd0ff');zSnd('stone',o.x,o.y);},
+  cag(o,p){if(o.free)return;o.hp=(o.hp===undefined?3:o.hp)-1;o.sh=.3;zSnd('stone',o.x,o.y);if(o.hp<=0){o.free=1;o.ft=0;note(o.x,o.y-1,'FREE!','#7dffa8');zSnd('coin',o.x,o.y);G.zfree=(G.zfree||0)+1;}else note(o.x,o.y-1,'Crack! '+(3-o.hp)+'/3','#ffd23f');},
+  thm(o){if(o.t>0||G.worm){note(o.x,o.y-1,G.worm?'The worm is already here!':'THUMP...','#e9c27a');return;}o.t=3;o.call=1;note(o.x,o.y-1,'THUMP. THUMP. THUMP.','#e9c27a');zSnd('boom',o.x,o.y);},
+  tab(o){if(o.txt)cLive('you',o.txt,3.4);},
+  pst(o){if(!o.cut)note(o.x,o.y-1,'Too tough for you. Not for his sword...','#cfc6be');},
+  gal(o){if(o.t>0){note(o.x,o.y-1,'Winding up... '+Math.ceil(o.t)+' s','#cfc6be');return;}o.t=6;o.f=.5;zAoe({k:'d',x:o.wx,y:o.wy,r:1.9,T:.5,d:30,lab:'Weight',shake:.3,wg:1});note(o.x,o.y-1,'CLANK!','#ffd23f');zSnd('stone',o.x,o.y);}
+};
+function zNearSpots(o,ks){return ks.map((k,i)=>[k,o.x+[2,-2,2,-2][i%4],o.y+[2,2,-2,-2][i%4]]);}
+function zTone(o){try{sfx(o.sty=='drum'?'boom':'stone',o.x,o.y,false);}catch(e){}}
+function zPlay(c){c.st=1;c.i=0;c.pt=.5;c.pi=0;c.len=c.len||c.start||2;}
+function zUse(o,p){const n=performance.now(),l=o.ut||0;if(n-l<380)return true;o.ut=n;const f=ZUSE[o.k];if(f)f(o,p);return true;}
+{const _sh=slapHit;slapHit=function(p){if(G&&G.zp&&p&&(p.fx||p.fy)){const o=zpAt(p.x+p.fx,p.y+p.fy);if(o){zUse(o,p);return true;}}return _sh.apply(this,arguments);};}
+/* tiles that are blocked but drawn flat (no wall block): chasms, puzzle pieces, gates with their own look */
+var ZFL={t:0,s:null,g:null};
+function zFlat(){if(!G||!(G.zp||G.zpit||G.zpk))return null;const n=performance.now();if(ZFL.g===G&&n-ZFL.t<120)return ZFL.s;const s=new Set();for(const o of G.zp||[])if(ZSOL[o.k]&&!o.gone)s.add(o.y*W+o.x);for(const q of G.kgate||[])if(q.skin)s.add(q.y*W+q.x);for(const q of G.zpk||[])s.add(q.y*W+q.x);
+  if(G.zpit)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.k1[y]&&G.k1[y][x]===4)s.add(y*W+x);ZFL={t:n,s,g:G};return s;}
+/* the piece an imp could slap right now shows a little hand */
+const ZHINT={tlv:1,pad:1,mir:1,bcn:1,flm:1,slu:1,cag:1,thm:1,tab:1,drm:1,gal:1};
+function zHint(t){for(const p of G.ps){if(!p.alive||!p.human||(ONM.host||ONM.guest)&&p!==MYP())continue;let o=zpAt(p.x+(p.fx||0),p.y+(p.fy||0));if(!o||!ZHINT[o.k]||o.on&&o.k!='tlv'||o.free)continue;const X=o.x*T+20,Y=o.y*T-34+Math.sin(t*6)*3;g.save();g.fillStyle='rgba(0,0,0,.72)';g.beginPath();g.arc(X,Y,12,0,7);g.fill();g.strokeStyle='#ffd23f';g.lineWidth=2;g.stroke();g.font='14px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('\u270B',X,Y+1);g.restore();}}
+/* a cracked boulder: only something huge breaks it. The whole group goes at once */
+function zCrack(x,y){let g=null;for(const q of G.kgate)if(q.skin=='crk'&&!q.open&&Math.abs(q.x-x)<=1&&Math.abs(q.y-y)<=1&&(g===null||q.x==x&&q.y==y))g=q.g;if(g===null)return false;for(const q of G.kgate)if(q.g==g){kGateSet(q,true);kPuff(q.x,q.y,'150,140,125');}note(x,y-1,'CRACK! It shatters!','#7dffa8');zSnd('boom',x,y);G.shake=Math.max(G.shake||0,.25);return true;}
+{const _wc=wormCarve;wormCarve=function(w,a,c){const r=_wc.apply(this,arguments);if(G&&G.kgate&&a>=1&&a<=w.amax)for(let k=-2;k<=1;k++){const[x,y]=wormTile(w,a,c+k);if(G.kgate.some(q=>q.skin=='crk'&&!q.open&&q.x==x&&q.y==y))zCrack(x,y);}return r;};}
+/* the worm comes straight down the thumper's column (or along its row) */
+function zWormTo(x,y,v){wormStart();const w=G.worm;w.v=v;w.s=Math.random()<.5?1:-1;w.amax=(v?H:W)-2;w.lmax=(v?W:H)-2;w.a=w.s>0?1:w.amax;w.c=Math.max(3,Math.min(w.lmax-1,(v?x:y)+1));w.D=null;w.e=[[w.a,w.c]];w.dc=0;w.lat=0;w.ghost=0;w.aim=1;w.one=1;}
+{const _wu=wormUpdate;wormUpdate=function(dt){const w=G&&G.worm;if(w&&w.one&&w.state=='gap'){G.worm=null;return;}return _wu.call(this,w&&G.wfast?dt*G.wfast:dt);};}
+/* ---- light: a beam runs in a straight line, turns on mirrors, lights crystals, freezes stone sentinels ---- */
+function zBeams(){const out=[];for(const t of G.zp)if(t.k=='tgt')t.now=0;for(const s of G.zp){if(s.k!='src'||s.off)continue;let x=s.x,y=s.y,dx=s.dx,dy=s.dy,x0=x,y0=y,n=0;const seen=new Set();
+    while(n++<240){x+=dx;y+=dy;if(x<0||y<0||x>=W||y>=H)break;const o=zpAt(x,y);
+      if(o&&o.k=='mir'){out.push([x0,y0,x,y]);x0=x;y0=y;if(o.d)[dx,dy]=[dy,dx];else[dx,dy]=[-dy,-dx];const key=x+','+y+','+dx+','+dy;if(seen.has(key))break;seen.add(key);continue;}
+      if(o&&o.k=='tgt'){o.now=1;break;}
+      if(G.grid[y][x]!==0){break;}
+      for(const m of G.mons)if(m.alive&&m.x==x&&m.y==y){if(m.k=='stg'){m.stn=Math.max(m.stn||0,.4);if(!m.bms){m.bms=1;note(x,y,'Frozen in the light!','#fff2a0');}}}
+      {const b=G.kboss;if(b&&b.k=='idl'&&b.alive&&!b.sleep&&Math.abs(b.x-x)<=1&&Math.abs(b.y-y)<=1){b.sun=.4;x=b.x;y=b.y;break;}}
+    }out.push([x0,y0,x,y]);}
+  G.zbm=out;for(const t of G.zp)if(t.k=='tgt'){if(t.now&&!t.on){t.on=1;note(t.x,t.y-1,'It glows!','#fff2a0');zSnd('coin',t.x,t.y);}else if(!t.now&&t.on&&!t.latch)t.on=0;}
+  for(const g of new Set(G.zp.filter(t=>t.k=='tgt'&&t.g).map(t=>t.g)))if(!zIsOpen(g)&&G.zp.filter(t=>t.k=='tgt'&&t.g==g).every(t=>t.on)){for(const t of G.zp)if(t.k=='tgt'&&t.g==g)t.latch=1;zOpen(g,'The light opens the way!');}}
+/* ---- bridges that crumble: a plank falls soon after you step on it, and comes back later. Fall with it and you climb out where you last stood safely ---- */
+function zPlankAt(x,y){return G.zpk&&G.zpk.find(q=>q.x==x&&q.y==y);}
+function zPlankTick(dt){if(!G.zpk)return;for(const p of G.ps)if(p.alive&&!p.ug&&G.grid[p.y][p.x]===0){const q=zPlankAt(p.x,p.y);if(!q){p.zsf=[p.x,p.y];}else if(!q.s&&(p.human||G.camp==0)){q.s=1;q.t=q.d||.75;zSnd('stone',q.x,q.y);}}
+  for(const q of G.zpk){if(!q.s)continue;q.t-=dt;if(q.t>0)continue;if(q.s==1){q.s=2;q.t=q.b||4;G.grid[q.y][q.x]=1;G.hp[q.y][q.x]=0;if(G.mc&&G.mc[q.y])G.mc[q.y][q.x]=1;kPuff(q.x,q.y,'150,130,100');
+      for(const p of G.ps)if(p.alive&&p.x==q.x&&p.y==q.y)zFall(p);for(const m of G.mons)if(m.alive&&m.x==q.x&&m.y==q.y&&!(KHUM[m.k]&&KHUM[m.k].fly))monKill(m,null,false);G.bombs=G.bombs.filter(b=>{if(b.x==q.x&&b.y==q.y){if(!b.free&&b.o)b.o.bombs=Math.max(0,b.o.bombs-1);return false;}return true;});}
+    else{q.s=0;G.grid[q.y][q.x]=0;G.hp[q.y][q.x]=0;if(G.mc&&G.mc[q.y])G.mc[q.y][q.x]=0;}}}
+function zFall(p){const s=p.zsf||[p.x,p.y];if(p.human){note(p.x,p.y,'You fell! -20','#ff9a3c');p.hp-=20;if(p.hp<=0){kill(p,null);return;}hurtSfx(p);}p.x=s[0];p.y=s[1];p.px=p.rx=s[0];p.py=p.ry=s[1];p.vx=p.vy=0;p.inv=Math.max(p.inv||0,1);p.zfl=0;}
+/* ---- wind: gusts push every imp that is not sheltered by something solid on the windward side ---- */
+function zShelter(p){const w=G.zwd;for(let k=1;k<=2;k++){const x=p.x-w.dx*k,y=p.y-w.dy*k;if(!G.grid[y]||G.grid[y][x]===undefined||G.grid[y][x]!==0)return true;}return false;}
+function zWindTick(dt){const w=G.zwd;if(!w)return;w.t-=dt;if(w.t<=0){w.on=w.on?0:1;w.t=w.on?w.dur:w.gap;if(w.on){zSnd('cloak',G.ps[0].x,G.ps[0].y);if(w.alt){w.dx=-w.dx;w.dy=-w.dy;}}else w.warned=0;}
+  if(!w.on&&w.t<1.6&&!w.warned){w.warned=1;note(G.ps[0].x,G.ps[0].y-1,w.sand?'A sandstorm! Get behind a rock!':'A gust is coming! Take cover!','#dfe8f4');}
+  if(!w.on)return;for(const p of G.ps){if(!p.alive||p.ug||zShelter(p))continue;if(p.zfl>0&&p.human){p.zfl-=dt*4;}
+    if(p.free&&p.px!==undefined){const r=fResolve(p,p.px+w.dx*w.f*dt,p.py+w.dy*w.f*dt);p.px=r[0];p.py=r[1];p.x=Math.round(p.px);p.y=Math.round(p.py);p.rx=p.px;p.ry=p.py;}
+    if(w.sand&&G.thirst&&p===G.ps[0])G.thirst.v=Math.max(0,G.thirst.v-dt*7);}}
+/* ---- one tick for all of it ---- */
+function zpTick(dt){zAoeTick(dt);zAxeTick(dt);zDvlTick(dt);zPzTick(dt);zPlankTick(dt);zWindTick(dt);
+  for(const p of G.ps)if(p.zfl>0){p.zfl-=dt;if(p.zfl<=0||(G.water[p.y]&&G.water[p.y][p.x])){p.zfl=0;note(p.x,p.y-1,'The flame went out','#cfc6be');}}
+  if(!G.zp)return;const by={};
+  for(const o of G.zp){if(o.lit>0)o.lit-=dt;if(o.sh>0)o.sh-=dt;
+    if(o.k=='plt'){const on=G.ps.some(p=>p.alive&&!p.ug&&p.x==o.x&&p.y==o.y)||!!kCrateAt(o.x,o.y)||G.mons.some(m=>m.alive&&m.x==o.x&&m.y==o.y&&m.k=='stg');if(on&&!o.on){zSnd('stone',o.x,o.y);}o.on=on?1:0;(by[o.g]=by[o.g]||[]).push(o);}
+    else if(o.k=='tlv'){if(o.t>0){o.t-=dt;if(Math.ceil(o.t)!=o.lt){o.lt=Math.ceil(o.t);try{sfx('stone',o.x,o.y,false);}catch(e){}}if(o.t<=0){o.t=0;const L=G.kgate.filter(q=>q.g==o.g&&q.open);if(L.some(q=>!kGateSet(q,false))){o.t=.5;}else note(o.x,o.y-1,'Too late: it shuts again','#ff9a3c');}}}
+    else if(o.k=='ctl'&&!o.ok){if(o.auto&&o.st==0){o.w-=dt;if(o.w<=0){o.auto=0;zPlay(o);}}
+      if(o.st==1){o.pt-=dt;if(o.pt<=0){if(o.pi<o.len){const pd=G.zp.find(q=>q.k=='pad'&&q.grp==o.grp&&q.i==o.seq[o.pi]);if(pd){pd.lit=.45;zTone(pd);note(pd.x,pd.y-1,'\u266a','#ffd23f');}o.pi++;o.pt=.7;}else{o.st=2;o.i=0;const d=G.zp.find(q=>q.k=='drm'&&q.grp==o.grp);if(d)note(d.x,d.y-1,'Your turn!','#7dffa8');}}}}
+    else if(o.k=='slu'&&o.on&&!o.dn){o.t+=dt;let left=0;const r=o.t*4;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(G.water[y][x]&&zIn(o,x,y)){if(Math.hypot(x-o.x,y-o.y)<=r)G.water[y][x]=0;else left++;}if(!left){o.dn=1;for(const m of G.mons)if(m.alive&&m.k=='crc'&&zIn(o,m.x,m.y)){m.sleep=0;m.alert=1;note(m.x,m.y,'Stranded!','#ffd23f');}}}
+    else if(o.k=='cag'&&o.free&&!o.gone){o.ft+=dt;if(o.ft>.6){o.gone=1;zpSolid(o,0);}}
+    else if(o.k=='thm'&&o.t>0){o.t-=dt;if(o.t<=0&&o.call){o.call=0;if(!G.worm)zWormTo(o.x,o.y,o.v!==0);}}
+    else if(o.k=='snr'){if(o.t>0)o.t-=dt;else for(const p of G.ps)if(p.alive&&p.human&&!p.ug&&p.x==o.x&&p.y==o.y){o.t=5;p.gs=Math.max(p.gs||0,1.4);kHit(p,6,'Snare');note(p.x,p.y-1,'A snare! It rattles...','#ff9a3c');for(const m of G.mons)if(m.alive&&Math.hypot(m.x-o.x,m.y-o.y)<=8){m.sleep=0;m.alert=1;}}}
+    else if(o.k=='gal'){if(o.f>0)o.f-=dt;if(o.t>0)o.t-=dt;}}
+  for(const g in by){const L=by[g],all=L.every(o=>o.on);if(all){zOpen(g,'The gate grinds open!');if(L[0].hold)for(const o of L)o.held=.6;else for(const o of L)o.ok=1;}else if(L[0].hold&&zIsOpen(g)){const h=L[0];h.held=(h.held||0)-dt;if(h.held<=0)zShut(g);}}
+  G.zbt=(G.zbt||0)-dt;if(G.zbt<=0&&G.zp.some(o=>o.k=='src')){G.zbt=.12;zBeams();}}
+/* is a tile inside a water wheel's pond: list of boxes */
+function zIn(o,x,y){return(o.b||[]).some(b=>x>=b[0]&&y>=b[1]&&x<=b[2]&&y<=b[3]);}
+{const _t=kTick;kTick=function(dt){_t.apply(this,arguments);if(G&&G.camp>=55&&G.camp<=75||G&&(G.zp||G.zaoe))zpTick(dt);};}
+/* ---- drawing ---- */
+const ZCOL=['#4fc3f7','#ffd23f','#ff6b8a','#7dffa8','#c084fc','#ff9a3c'];
+function zGlyph(i,X,Y,s,c){g.save();g.translate(X,Y);g.scale(s,s);g.fillStyle=g.strokeStyle=c;g.lineWidth=2;g.beginPath();
+  if(i==0){g.arc(0,0,4,0,7);g.fill();for(let k=0;k<8;k++){const a=k*.785;g.beginPath();g.moveTo(Math.cos(a)*5.5,Math.sin(a)*5.5);g.lineTo(Math.cos(a)*9,Math.sin(a)*9);g.stroke();}}
+  else if(i==1){g.arc(0,0,8,.7,5.6);g.arc(4,0,6,5.2,1.1,true);g.fill();}
+  else if(i==2){g.ellipse(0,0,9,5,0,0,7);g.stroke();g.beginPath();g.arc(0,0,3,0,7);g.fill();}
+  else if(i==3){g.moveTo(-8,5);g.bezierCurveTo(-4,-9,0,11,4,-2);g.quadraticCurveTo(6,-8,8,-4);g.stroke();g.beginPath();g.arc(8,-4,2.2,0,7);g.fill();}
+  else if(i==4){g.moveTo(-9,-3);g.quadraticCurveTo(-4,-7,0,0);g.quadraticCurveTo(4,-7,9,-3);g.stroke();g.beginPath();g.arc(0,2,2.4,0,7);g.fill();}
+  else{g.arc(0,-2,6,0,7);g.fill();g.fillRect(-3.5,2,7,5);g.fillStyle='rgba(0,0,0,.75)';g.fillRect(-4,-4,3,3);g.fillRect(1,-4,3,3);}
+  g.restore();}
+function zStone(X,Y,w,h,c1,c2){g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(X,Y+14,w*.62,7,0,0,7);g.fill();g.fillStyle=c2;g.beginPath();g.moveTo(X-w/2,Y+14);g.lineTo(X-w/2+3,Y+14-h);g.lineTo(X+w/2-3,Y+14-h);g.lineTo(X+w/2,Y+14);g.closePath();g.fill();g.fillStyle=c1;g.fillRect(X-w/2+3,Y+12-h,w-6,5);g.fillStyle='rgba(255,255,255,.14)';g.fillRect(X-w/2+4,Y+18-h,3,h-9);}
+const ZDRAW={
+  plt(o,X,Y){const on=o.on;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(X-17,Y-15,34,34);g.fillStyle=on?'#8fae7a':'#8d8270';g.fillRect(X-15,Y-14+(on?2:-2),30,30);g.fillStyle=on?'#b4d49c':'#aea28c';g.fillRect(X-15,Y-14+(on?2:-2),30,4);g.strokeStyle=ZCOL[o.c||0];g.lineWidth=2.5;g.strokeRect(X-9,Y-8+(on?2:-2),18,18);if(on){g.save();g.globalAlpha=.3;g.fillStyle=ZCOL[o.c||0];g.fillRect(X-15,Y-12,30,30);g.restore();}},
+  tlv(o,X,Y,t){zStone(X,Y,24,14,'#8a8f98','#4a4f5a');g.save();g.translate(X,Y);g.rotate(o.t>0?.7:-.7);g.strokeStyle='#b7bdc8';g.lineWidth=4;g.beginPath();g.moveTo(0,0);g.lineTo(0,-24);g.stroke();g.fillStyle=ZCOL[o.c||1];g.beginPath();g.arc(0,-25,5.5,0,7);g.fill();g.restore();
+    g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=5;g.beginPath();g.arc(X,Y-34,9,0,7);g.stroke();g.strokeStyle=o.t>0&&o.t<3?'#ff6b4a':'#ffd23f';g.lineWidth=3.5;g.beginPath();g.arc(X,Y-34,9,-1.57,-1.57+6.283*(o.t>0?o.t/o.tm:1));g.stroke();},
+  drm(o,X,Y,t){const c=G.zp.find(q=>q.k=='ctl'&&q.grp==o.grp),a=c&&c.st==1;g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(X,Y+13,20,8,0,0,7);g.fill();g.fillStyle='#6b3a1e';g.fillRect(X-16,Y-12,32,24);g.beginPath();g.ellipse(X,Y+12,16,6,0,0,7);g.fill();g.fillStyle='#c0322a';for(let k=0;k<5;k++){g.beginPath();g.moveTo(X-16+k*6.4,Y+10);g.lineTo(X-12.8+k*6.4,Y-8);g.lineTo(X-9.6+k*6.4,Y+10);g.fill();}g.fillStyle=a?'#fff0c0':'#e6d3a8';g.beginPath();g.ellipse(X,Y-13,17,7,0,0,7);g.fill();g.strokeStyle='#8a5a2a';g.lineWidth=2;g.stroke();if(!(c&&c.ok)){g.fillStyle='#ffd23f';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText('\u266b',X,Y-26+Math.sin(t*4)*2);}},
+  pad(o,X,Y,t){const c=ZCOL[o.c===undefined?o.i:o.c],l=o.lit>0||o.on;if(o.sty=='drum'){g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(X,Y+12,15,6,0,0,7);g.fill();g.fillStyle='#5a3219';g.fillRect(X-12,Y-7,24,18);g.beginPath();g.ellipse(X,Y+11,12,5,0,0,7);g.fill();g.fillStyle=c;g.fillRect(X-12,Y-1,24,5);g.fillStyle=l?'#fff':'#d9c49a';g.beginPath();g.ellipse(X,Y-8,13,5.5,0,0,7);g.fill();zGlyph(o.i,X,Y-8,.55,l?c:'#5a3a1a');}
+    else{zStone(X,Y,28,34,o.sty=='sun'?'#d9b679':'#a29a84',o.sty=='sun'?'#a8783e':'#6c6552');g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(X,Y-5,11,0,7);g.fill();zGlyph(o.i,X,Y-5,1,l?'#fff':c);}
+    if(l){g.save();g.globalCompositeOperation='lighter';g.fillStyle=c;g.globalAlpha=o.lit>0?.5:.2;g.beginPath();g.arc(X,Y-6,22,0,7);g.fill();g.restore();}},
+  mir(o,X,Y){zStone(X,Y,26,10,'#9a8a66','#5e5238');g.save();g.translate(X,Y-8);g.rotate(o.d?.785:-.785);g.fillStyle='#b8860b';g.fillRect(-17,-4.5,34,9);g.fillStyle='#dff4ff';g.fillRect(-15,-2.5,30,5);g.fillStyle='rgba(255,255,255,.9)';g.fillRect(-10,-2,8,2);g.restore();},
+  src(o,X,Y,t){zStone(X,Y,28,30,'#d9b679','#9a6a34');g.save();g.shadowColor=o.moon?'#a8d8ff':'#ffe27a';g.shadowBlur=14;g.fillStyle=o.moon?'#d8eeff':'#fff2a0';g.beginPath();g.arc(X,Y-7,8+Math.sin(t*3),0,7);g.fill();g.restore();},
+  tgt(o,X,Y,t){zStone(X,Y,24,14,'#8a8270','#554f40');const on=o.on;g.save();if(on){g.shadowColor='#fff2a0';g.shadowBlur=18;}g.fillStyle=on?'#fff6c0':'#5a7a94';g.beginPath();g.moveTo(X,Y-26);g.lineTo(X+9,Y-10);g.lineTo(X,Y+4);g.lineTo(X-9,Y-10);g.closePath();g.fill();g.fillStyle=on?'#fff':'#8fb4cc';g.beginPath();g.moveTo(X,Y-26);g.lineTo(X+3,Y-10);g.lineTo(X,Y+4);g.lineTo(X-9,Y-10);g.closePath();g.fill();g.restore();},
+  bcn(o,X,Y,t){zStone(X,Y,28,24,'#9aa0a8','#5a5f68');g.fillStyle='#2b2b30';g.beginPath();g.ellipse(X,Y-11,14,5,0,0,7);g.fill();if(o.on)zFlame(X,Y-10,1.3,t+o.x);else{g.fillStyle='#4a3a28';g.fillRect(X-9,Y-15,18,3);g.fillRect(X-6,Y-18,14,3);}},
+  flm(o,X,Y,t){zStone(X,Y,24,16,'#b8860b','#6a4a10');zFlame(X,Y-3,1.15,t+o.x*2);g.strokeStyle='rgba(255,190,80,.55)';g.lineWidth=2;g.beginPath();g.arc(X,Y-10,17+Math.sin(t*4)*2,0,7);g.stroke();},
+  slu(o,X,Y,t){zStone(X,Y,26,14,'#7a6a4c','#4a3e28');g.save();g.translate(X,Y-12);g.rotate(o.on?o.t*3:0);g.strokeStyle=o.on?'#7dffa8':'#c9d0da';g.lineWidth=3.5;g.beginPath();g.arc(0,0,13,0,7);g.stroke();for(let k=0;k<3;k++){g.rotate(1.047);g.beginPath();g.moveTo(-17,0);g.lineTo(17,0);g.stroke();}g.restore();},
+  cag(o,X,Y,t){const s=o.sh>0?Math.sin(t*60)*2:0;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(X-17,Y-12,34,30);if(!o.free||o.ft<.6){g.save();g.translate(X,Y+(o.free?-14*Math.sin(Math.min(1,o.ft/.6)*3.14):0));g.fillStyle=['#7ab04a','#c8703a','#6a8ad0','#b070c0'][(o.x+o.y)%4];g.beginPath();g.ellipse(0,5,8,9,0,0,7);g.fill();g.beginPath();g.arc(0,-6,7,0,7);g.fill();g.beginPath();g.moveTo(-6,-9);g.lineTo(-13,-15);g.lineTo(-4,-12);g.moveTo(6,-9);g.lineTo(13,-15);g.lineTo(4,-12);g.fill();g.fillStyle='#fff';g.fillRect(-4,-8,3,3);g.fillRect(1,-8,3,3);g.fillStyle='#111';g.fillRect(-3,-7,1.5,1.5);g.fillRect(2,-7,1.5,1.5);g.restore();}
+    if(!o.free){g.strokeStyle='#7a5230';g.lineWidth=3.5;for(let k=0;k<5;k++){g.beginPath();g.moveTo(X-16+k*8+s,Y-20);g.lineTo(X-16+k*8+s,Y+16);g.stroke();}g.lineWidth=4;g.beginPath();g.moveTo(X-18+s,Y-19);g.lineTo(X+18+s,Y-19);g.moveTo(X-18+s,Y+15);g.lineTo(X+18+s,Y+15);g.stroke();}},
+  thm(o,X,Y,t){const b=o.t>0?Math.abs(Math.sin(t*9))*14:0;zStone(X,Y,30,10,'#a07a4a','#5e4424');g.fillStyle='#4a3420';g.fillRect(X-14,Y-34,4,42);g.fillRect(X+10,Y-34,4,42);g.fillRect(X-14,Y-36,28,4);g.fillStyle='#8a6a40';g.fillRect(X-7,Y-24-b,14,22);g.fillStyle='#c9d0da';g.fillRect(X-9,Y-5-b,18,6);if(o.t>0){g.strokeStyle='rgba(233,194,122,.7)';g.lineWidth=2;for(let k=0;k<3;k++){const r=((t*30+k*14)%42);g.globalAlpha=1-r/42;g.beginPath();g.ellipse(X,Y+8,r,r*.5,0,0,7);g.stroke();}g.globalAlpha=1;}},
+  snr(o,X,Y,t){g.strokeStyle=o.t>0?'#8a6a3a':'rgba(200,170,110,.75)';g.lineWidth=2;g.beginPath();g.ellipse(X,Y+3,12,7,0,0,7);g.stroke();g.beginPath();g.moveTo(X+12,Y+3);g.lineTo(X+18,Y-6);g.stroke();},
+  tab(o,X,Y){zStone(X,Y,38,38,'#b8a888','#6e6048');const n=(o.sy||[]).length;(o.sy||[]).forEach((i,k)=>{zGlyph(i,X+(k%3-1)*11.5*(n<3?.8:1)+(n==2?5:0),Y-13+Math.floor(k/3)*14,.62,'#2a2014');});if(o.nm){g.font='bold 9px sans-serif';g.textAlign='center';g.fillStyle='#2a2014';g.fillText(o.nm,X,Y+9);}},
+  pst(o,X,Y,t){g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(X,Y+14,17,7,0,0,7);g.fill();g.fillStyle='#5a3b22';g.fillRect(X-8,Y-(o.cut?4:34),16,(o.cut?18:48));g.fillStyle='#7a5530';g.fillRect(X-8,Y-(o.cut?4:34),5,(o.cut?18:48));if(!o.cut){g.strokeStyle='#d9c49a';g.lineWidth=4;for(let k=0;k<3;k++){g.beginPath();g.moveTo(X-10,Y-22+k*7);g.lineTo(X+10,Y-19+k*7);g.stroke();}g.lineWidth=3;g.beginPath();g.moveTo(X,Y-20);g.quadraticCurveTo(X+(o.sx||1)*26,Y-24,X+(o.sx||1)*46,Y-4);g.stroke();}else{g.fillStyle='#caa36a';g.beginPath();g.moveTo(X-8,Y-4);g.lineTo(X-3,Y-11);g.lineTo(X+1,Y-5);g.lineTo(X+5,Y-12);g.lineTo(X+8,Y-4);g.fill();}},
+  gal(o,X,Y,t){ZDRAW.tlv({t:o.t,tm:6,c:1},X,Y,t);}
+};
+function zFlame(X,Y,s,t){const f=.5+.5*Math.sin(t*9)*Math.sin(t*5.3);g.save();g.translate(X,Y);g.scale(s,s);g.fillStyle='rgba(255,110,25,.92)';g.beginPath();g.moveTo(-7,0);g.quadraticCurveTo(-9,-11-3*f,0,-20-5*f);g.quadraticCurveTo(9,-11-3*f,7,0);g.closePath();g.fill();g.fillStyle='#ffd45a';g.beginPath();g.moveTo(-3.5,0);g.quadraticCurveTo(-4,-7,0,-12-3*f);g.quadraticCurveTo(4,-7,3.5,0);g.closePath();g.fill();g.restore();}
+/* gates with their own look */
+const ZSKIN={
+  crk(q,X,Y){if(q.open){g.fillStyle='rgba(60,54,46,.45)';for(const[a,b,r]of[[8,28,5],[20,33,4],[31,26,5]]){g.beginPath();g.ellipse(X+a,Y+b,r,r*.6,0,0,7);g.fill();}return;}
+    g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(X+20,Y+33,21,8,0,0,7);g.fill();const c=G.kzt=='des'?['#b98a52','#8a5f32']:G.kzt=='jun'?['#8a8f72','#5c6248']:['#9a948a','#6a655c'];g.fillStyle=c[1];g.beginPath();g.ellipse(X+20,Y+17,21,20,0,0,7);g.fill();g.fillStyle=c[0];g.beginPath();g.ellipse(X+16,Y+11,14,12,0,0,7);g.fill();
+    g.strokeStyle='rgba(20,14,8,.85)';g.lineWidth=2.4;g.beginPath();g.moveTo(X+20,Y-2);g.lineTo(X+16,Y+9);g.lineTo(X+24,Y+16);g.lineTo(X+18,Y+26);g.lineTo(X+22,Y+36);g.moveTo(X+16,Y+9);g.lineTo(X+5,Y+14);g.moveTo(X+24,Y+16);g.lineTo(X+36,Y+13);g.moveTo(X+18,Y+26);g.lineTo(X+8,Y+30);g.stroke();},
+  brg(q,X,Y){if(!q.open){zPit(q.x,q.y);return;}zPit(q.x,q.y);zPlank(X,Y,q.v,0);},
+  sto(q,X,Y,t){if(q.open){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(X,Y,T,6);return;}g.fillStyle='#6c6552';g.fillRect(X,Y-8,T,T+6);g.fillStyle='#948c74';g.fillRect(X+1,Y-8,T-2,9);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(X,Y+12,T,2);g.fillRect(X,Y+27,T,2);const c=q.c===undefined?null:ZCOL[q.c]||C16[q.c];if(c){g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(X+20,Y+17,10,0,7);g.fill();g.fillStyle=c;g.globalAlpha=.65+.3*Math.sin(t*3);g.beginPath();g.arc(X+20,Y+17,6,0,7);g.fill();g.globalAlpha=1;}},
+  ice(q,X,Y,t){if(q.open)return;g.fillStyle='rgba(150,205,240,.92)';g.beginPath();g.moveTo(X,Y+T);g.lineTo(X+3,Y-10);g.lineTo(X+12,Y+2);g.lineTo(X+20,Y-14);g.lineTo(X+28,Y);g.lineTo(X+37,Y-9);g.lineTo(X+T,Y+T);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.moveTo(X+6,Y+30);g.lineTo(X+8,Y);g.lineTo(X+13,Y+30);g.moveTo(X+20,Y+32);g.lineTo(X+22,Y-4);g.lineTo(X+26,Y+32);g.fill();}
+};
+/* a chasm tile: rock lip on its north side, darkness below */
+function zPit(x,y){const X=x*T,Y=y*T,up=zPitAt(x,y-1);g.fillStyle='#0b0d12';g.fillRect(X-.5,Y-.5,T+1,T+1);if(!up){const gr=g.createLinearGradient(0,Y,0,Y+30);gr.addColorStop(0,'#5e564a');gr.addColorStop(.35,'#3a352e');gr.addColorStop(1,'rgba(11,13,18,0)');g.fillStyle=gr;g.fillRect(X-.5,Y,T+1,30);g.fillStyle='#857a68';g.fillRect(X-.5,Y,T+1,3);}
+  const h=(x*7+y*13)%5;if(h==0){g.fillStyle='rgba(150,175,205,.10)';g.beginPath();g.ellipse(X+20+Math.sin(performance.now()/1900+x)*9,Y+24,24,9,0,0,7);g.fill();}
+  for(const[a,s]of[[x-1,0],[x+1,1]])if(!zPitAt(a,y)){g.fillStyle='rgba(110,100,84,.55)';g.fillRect(s?X+T-4:X,Y,4,T);}}
+function zPitAt(x,y){return!!((G.k1&&G.k1[y]&&G.k1[y][x]===4)||(G.kgate||[]).some(q=>q.skin=='brg'&&q.x==x&&q.y==y)||(zPlankAt(x,y)));}
+function zPlank(X,Y,v,sh){g.save();if(sh)g.translate(Math.sin(performance.now()/22)*sh,0);g.fillStyle='#7a5530';g.strokeStyle='#4a2f18';g.lineWidth=1.5;for(let k=0;k<4;k++){if(v){g.fillRect(X+3,Y+1+k*10,T-6,8);g.strokeRect(X+3,Y+1+k*10,T-6,8);}else{g.fillRect(X+1+k*10,Y+3,8,T-6);g.strokeRect(X+1+k*10,Y+3,8,T-6);}}g.strokeStyle='#d0b888';g.lineWidth=2.5;g.beginPath();if(v){g.moveTo(X+3,Y);g.lineTo(X+3,Y+T);g.moveTo(X+T-3,Y);g.lineTo(X+T-3,Y+T);}else{g.moveTo(X,Y+3);g.lineTo(X+T,Y+3);g.moveTo(X,Y+T-3);g.lineTo(X+T,Y+T-3);}g.stroke();g.restore();}
+{const _kd=kDecor;kDecor=function(x0,x1,y0,y1){const t=performance.now()/1000,all=G.kgate,sk=(all||[]).filter(q=>q.skin);
+  if(G.zpit)for(let y=Math.max(0,y0-1);y<=Math.min(H-1,y1+1);y++)for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++)if(G.k1[y]&&G.k1[y][x]===4)zPit(x,y);
+  for(const q of G.zpk||[]){if(q.x<x0-1||q.x>x1+1||q.y<y0-1||q.y>y1+1)continue;zPit(q.x,q.y);if(q.s<2)zPlank(q.x*T,q.y*T,q.v,q.s==1?2.2:0);}
+  if(sk.length){G.kgate=all.filter(q=>!q.skin);}
+  try{_kd.apply(this,arguments);}finally{G.kgate=all;}
+  for(const q of sk)if(q.x>=x0-1&&q.x<=x1+1&&q.y>=y0-1&&q.y<=y1+1)ZSKIN[q.skin](q,q.x*T,q.y*T,t);
+  for(const o of G.zp||[]){if(o.gone||!ZDRAW[o.k]||o.x<x0-1||o.x>x1+1||o.y<y0-1||o.y>y1+2)continue;ZDRAW[o.k](o,o.x*T+20,o.y*T+20,t);}
+  for(const o of G.zp||[])if(o.k=='gal'){const X=o.wx*T+20,Y=o.wy*T+20,u=o.f>0?1-o.f/.5:o.t>0?1-Math.min(1,(6-o.t-.5)/3):0,up=o.f>0?(1-u*u)*70:(o.t>0?Math.min(1,Math.max(0,(5.5-o.t)/5))*70:70);g.save();g.strokeStyle='rgba(255,210,63,.5)';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.ellipse(X,Y,T*1.9,T*1.75,0,0,7);g.stroke();g.setLineDash([]);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(X,Y+4,18-up*.08,9,0,0,7);g.fill();g.strokeStyle='#caa36a';g.lineWidth=3;g.beginPath();g.moveTo(X,Y-14-up);g.lineTo(X,Y-120);g.stroke();g.fillStyle='#3a3f4a';g.beginPath();g.moveTo(X-16,Y-up);g.lineTo(X-11,Y-22-up);g.lineTo(X+11,Y-22-up);g.lineTo(X+16,Y-up);g.closePath();g.fill();g.fillStyle='#6a7180';g.fillRect(X-11,Y-22-up,22,4);g.restore();}
+  if(G.zaoe)zAoeDraw();};}
+/* over everything: beams, axes, dust devils, wind, carried flames */
+{const _dl=drawLighting;drawLighting=function(cx,cy){_dl.apply(this,arguments);if(!G||!G.kz||!(G.zbm||G.zaxe||G.zdvl||G.zwd||G.zp))return;const t=performance.now()/1000;g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);
+  if(G.zbm&&G.zbm.length){const moon=(G.zp||[]).some(o=>o.moon);g.save();g.globalCompositeOperation='lighter';g.lineCap='round';for(const[w,a]of[[13,.16],[7,.32],[2.6,.95]]){g.strokeStyle=moon?'rgba(170,215,255,'+a+')':'rgba(255,226,120,'+a+')';g.lineWidth=w+Math.sin(t*6)*.6;for(const[a0,b0,a1,b1]of G.zbm){g.beginPath();g.moveTo(a0*T+20,b0*T+12);g.lineTo(a1*T+20,b1*T+12);g.stroke();}}g.restore();}
+  if(G.zaxe)zAxeDraw();if(G.zdvl)zDvlDraw();
+  for(const p of G.ps)if(p.alive&&p.zfl>0){const X=zPx(p)*T+31,Y=zPy(p)*T-2;g.fillStyle='#5a3b22';g.fillRect(X-1.5,Y,3,15);zFlame(X,Y+1,.62,t+p.i);if(p.zfl<4&&Math.floor(t*6)%2){g.strokeStyle='#ff6b4a';g.lineWidth=2;g.beginPath();g.arc(X,Y-5,12,0,7);g.stroke();}}
+  if(G.zp)zHint(t);
+  const w=G.zwd;if(w&&(w.on||w.t<1.6)){const k=w.on?1:.35,L=w.on?46:20;g.strokeStyle=w.sand?'rgba(226,190,120,'+(.5*k)+')':'rgba(240,246,255,'+(.55*k)+')';g.lineWidth=2;const vx=cx,vy=cy,vw=VW/Z,vh=VH/(Z*TYS);g.beginPath();for(let i=0;i<46;i++){const s=(i*97.13)%1,sp=520+((i*53)%7)*70,a=((i*137.5+t*sp*(w.dx||0))%(vw+90)+vw+90)%(vw+90),b=((i*211.7+t*sp*(w.dy||0))%(vh+90)+vh+90)%(vh+90);const X=vx+a-45,Y=vy+b-45;g.moveTo(X,Y);g.lineTo(X-w.dx*L,Y-w.dy*L);}g.stroke();if(w.sand&&w.on){g.fillStyle='rgba(214,170,96,.22)';g.fillRect(vx,vy,vw,vh);}}
+  g.restore();};}
+/* extra lights in the dark: beacons, flame bowls, crystals, lit pads, carried flames */
+function zLites(){for(const o of G.zp||[]){if(o.k=='bcn'&&o.on)G.klite.push({x:o.x,y:o.y-.4,r:5.4});else if(o.k=='flm')G.klite.push({x:o.x,y:o.y-.4,r:3.2});else if(o.k=='tgt'&&o.on||o.k=='src'&&!o.off)G.klite.push({x:o.x,y:o.y-.4,r:2.6});else if(o.k=='pad'&&(o.on||o.lit>0))G.klite.push({x:o.x,y:o.y-.4,r:2});}
+  for(const p of G.ps)if(p.alive&&p.zfl>0)G.klite.push({x:zPx(p),y:zPy(p),r:4.2});for(const[a,b,c,d]of G.zbm||[]){const n=Math.max(Math.abs(c-a),Math.abs(d-b));for(let k=0;k<=n;k+=2)G.klite.push({x:a+(c-a)*k/(n||1),y:b+(d-b)*k/(n||1),r:1.3});}
+  for(const m of G.mons)if(m.alive&&(m.k=='djn'||m.k=='idl'))G.klite.push({x:zPx(m),y:zPy(m)-.3,r:m.k=='idl'?4:2.2});}
+/* ---- how the new creatures are drawn: hidden, buried, warded, armoured, shining, flying ---- */
+{const _gs=grdSpr;grdSpr=function(m,fl){const K=KHUM[m.k];if(!K||!H3D[m.k]||!H3D[m.k].walk.u.startsWith('npc/'))return _gs.apply(this,arguments);const t=performance.now()/1000,ga=g.globalAlpha;
+  if(m.alive&&m.k=='cob'&&m.und){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(0,8,17,7,0,0,7);g.fill();g.fillStyle='#d8b070';g.beginPath();g.ellipse(0,3+Math.sin(t*14),15,8,0,0,7);g.fill();g.fillStyle='#b08040';for(let k=0;k<4;k++){g.beginPath();g.arc(-12+k*8,8+Math.sin(t*9+k)*2,2,0,7);g.fill();}if(!H3D.cob.walk.img)grdLoad(H3D.cob);return true;}
+  if(m.alive&&m.hid){if(m.k=='crc'){g.strokeStyle='rgba(220,240,235,.5)';g.lineWidth=1.5;g.beginPath();g.ellipse(0,6,16+Math.sin(t*2)*2,6,0,0,7);g.stroke();g.fillStyle='#4a5e2c';g.beginPath();g.ellipse(-6,2,5,4,0,0,7);g.ellipse(6,2,5,4,0,0,7);g.fill();g.fillStyle='#ffd84a';g.fillRect(-7,0,3,3);g.fillRect(5,0,3,3);if(!H3D.crc.walk.img)grdLoad(H3D.crc);return true;}g.globalAlpha=ga*.13;}
+  g.save();if(m.big)g.scale(m.big,m.big);let up=0;if(K.fly&&m.alive){up=m.k=='djn'?6+Math.sin(t*2.4+m.t)*4:(m.low>0?2:m.jp?8:26);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(0,12,13,5,0,0,7);g.fill();g.translate(0,-up);}
+  if(m.k=='egl'||m.k=='vlt'){/* always flapping while in the air */m._fw=1;const i=monIdx(m),st=i>=0&&NMS[i];if(st&&m.alive&&!(m.low>0)){st.dph=t*1.9+m.t;st.mvT=performance.now();}}
+  if(m.k=='vin'&&m.alive){const i=monIdx(m),st=i>=0&&NMS[i];if(st){st.dph=t*.45+m.t;st.mvT=performance.now();}}
+  const sw=m.sw2;let r;const ell0=ell;if(K.fly)ell=()=>{};try{r=_gs.apply(this,arguments);}finally{ell=ell0;}
+  if(r&&m.alive){if(m.wrd>0){g.strokeStyle='rgba(122,255,90,'+(.5+.3*Math.sin(t*8)).toFixed(2)+')';g.lineWidth=2.5;g.beginPath();g.ellipse(0,-14,20,28,0,0,7);g.stroke();}
+    if(m.k=='idl'){const o=m.opn>0;g.save();g.globalCompositeOperation='lighter';g.strokeStyle=o?'rgba(255,90,40,.5)':'rgba(255,226,120,'+(.45+.2*Math.sin(t*3)).toFixed(2)+')';g.lineWidth=o?2:5;g.beginPath();g.ellipse(0,-42,48,66,0,0,7);g.stroke();g.restore();}
+    if(m.k=='exe'&&m.arm>0){g.save();g.globalCompositeOperation='lighter';g.strokeStyle='rgba(190,210,235,'+(.35+.2*Math.sin(t*5)).toFixed(2)+')';g.lineWidth=4;g.beginPath();g.ellipse(0,-38,36,54,0,0,7);g.stroke();g.restore();}
+    if(m.cash>0){g.fillStyle='#8a5a2a';g.beginPath();g.ellipse(-11,-12,8,9,0,0,7);g.fill();g.fillStyle='#ffd23f';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText('$',-11,-8);}}
+  g.restore();g.globalAlpha=ga;return r;};}
+
+/* ======== § BIG PUZZLE MAPS (levels 55-75): everything starts as solid wall, and rooms (rough edges) and halls (exact) are carved out of it, so a closed door really is closed.
+   C.rooms/C.halls [x0,y0,x1,y1] · C.doors {g,x,y,n,v,skin,c} a line of n gate tiles (v: stacked north-south) · C.pits boxes of chasm · C.planks {x0,y0,x1,y1,v} crumbling · C.zp puzzle pieces ·
+   C.crates · C.clumps number of tree/rock clumps (never block a way) · C.keep boxes kept clear ======== */
+function zClumps(M,r,n,rooms,av,t){for(let k=0,i=0;k<n&&i<n*40;i++){const b=rooms[Math.floor(r()*rooms.length)],w=1+Math.floor(r()*3),h=1+Math.floor(r()*2),x=b[0]+1+Math.floor(r()*Math.max(1,b[2]-b[0]-w-1)),y=b[1]+1+Math.floor(r()*Math.max(1,b[3]-b[1]-h-1));
+  let ok=1;for(let q=y-1;q<=y+h&&ok;q++)for(let p=x-1;p<=x+w;p++)if(!M.grid[q]||M.grid[q][p]!==0||M.water[q][p]||av(p,q)){ok=0;break;}if(!ok)continue;k++;for(let q=y;q<y+h;q++)for(let p=x;p<x+w;p++)k1Set(M,p,q,t||0);}}
+function zBuild(lv,C){const in_=(b,x,y,m)=>x>=b[0]-m&&y>=b[1]-m&&x<=b[2]+m&&y<=b[3]+m,doors=C.doors||[],zp=C.zp||[],gates=[];
+  for(const d of doors)for(let k=0;k<(d.n||3);k++)gates.push(Object.assign({x:d.v?d.x:d.x+k,y:d.v?d.y+k:d.y,g:d.g,skin:d.skin||'sto'},d.c===undefined?{}:{c:d.c},d.pv?{v:1}:{}));
+  const beams=[];/* keep light paths clear: every straight line between a source, mirrors and crystals */
+  const L=zp.filter(o=>o.k=='src'||o.k=='mir'||o.k=='tgt');for(const a of L)for(const b of L)if(a!==b&&(a.x==b.x||a.y==b.y))beams.push([Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y)]);
+  const keep=(C.keep||[]).concat(beams),av=(x,y)=>Math.abs(x-C.s[0])<=2&&Math.abs(y-C.s[1])<=2||zp.some(o=>Math.abs(o.x-x)<=1&&Math.abs(o.y-y)<=1)||(C.crates||[]).some(o=>Math.abs(o[0]-x)<=2&&Math.abs(o[1]-y)<=2)||keep.some(b=>in_(b,x,y,0))||
+    gates.some(q=>Math.abs(q.x-x)<=2&&Math.abs(q.y-y)<=2)||(C.halls||[]).some(b=>in_(b,x,y,1))||(C.planks||[]).some(b=>in_(b,x,y,2));
+  const pre0=C.pre,post0=C.post,done0=C.done;
+  return zField(lv,Object.assign({},C,{edges:[[0,0],[0,0],[0,0],[0,0]],gates,trees:0,av,
+    pre(M,r,a){kRectK(M,0,0,C.w-1,C.h-1,C.fill||0);const cut=C.fill?0:1.6;
+      for(const b of C.rooms||[])for(let y=b[1];y<=b[3];y++)for(let x=b[0];x<=b[2];x++){const dx=Math.min(x-b[0],b[2]-x),dy=Math.min(y-b[1],b[3]-y);if(cut&&!av(x,y)&&(dx+dy<cut+r()*1.4||(Math.min(dx,dy)==0&&r()<.3)))continue;kOpen(M,x,y,x,y);}
+      for(const b of C.halls||[])kOpen(M,b[0],b[1],b[2],b[3],1);
+      for(const b of C.pits||[])for(let y=b[1];y<=b[3];y++)for(let x=b[0];x<=b[2];x++)k1Set(M,x,y,4);
+      for(const b of C.planks||[])kOpen(M,b[0],b[1],b[2],b[3]);
+      for(const d of doors){const n=d.n||3,W1=(x,y)=>{if(M.k1[y][x]!==4)k1Set(M,x,y,C.fill||0);};if(d.v){if(!d.free){W1(d.x,d.y-1);W1(d.x,d.y+n);}}else if(!d.free){W1(d.x-1,d.y);W1(d.x+n,d.y);}}
+      for(const q of gates){cSet(M,q.x,q.y,0);M.k1[q.y][q.x]=q.skin=='brg'?4:3;}
+      if(pre0)pre0(M,r,av);if(C.clumps)zClumps(M,r,C.clumps,C.rooms,av,C.fill?2:0);},
+    post(M,r,a){for(const o of zp){for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=o.x+dx,y=o.y+dy;if(M.grid[y]&&M.grid[y][x]>1){cSet(M,x,y,0);M.ber.delete(x+','+y);}if(M.qs&&M.qs[y])M.qs[y][x]=0;}if(ZSOL[o.k]){cSet(M,o.x,o.y,1);M.k1[o.y][o.x]=3;M.water[o.y][o.x]=0;}}if(post0)post0(M,r,av);},
+    done(M,p){G.zp=zp;if(C.pits)G.zpit=1;if(C.planks){G.zpk=[];for(const b of C.planks)for(let y=b[1];y<=b[3];y++)for(let x=b[0];x<=b[2];x++)G.zpk.push({x,y,v:b[4]?1:0,s:0,t:0,d:b[5]||.8,b:4});}
+      if(C.crates)kPushCrates(C.crates);if(C.wind)G.zwd=Object.assign({t:5,on:0},C.wind);for(const q of G.kgate)if(q.skin=='brg')G.k1[q.y][q.x]=4;if(done0)done0(M,p);}}));}
+function zKey(x,y,txt){G.kdec.push({k:'key',x,y,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you',txt,2.4);}});}
+/* rams come back as long as a boulder nearby still needs breaking: the way on can never be lost */
+function zRamKeep(p,c,list){const dt=1/60;for(const[i,q]of list.entries()){if(q.gs.every(zIsOpen)||Math.max(Math.abs(p.x-q.x)*.6,Math.abs(p.y-q.y))>13)continue;if(G.mons.some(m=>m.alive&&m.k=='ram'&&Math.hypot(m.x-q.x,m.y-q.y)<18)){c['rk'+i]=5;continue;}c['rk'+i]=(c['rk'+i]===undefined?5:c['rk'+i])-dt;if(c['rk'+i]<=0){c['rk'+i]=5;zWave([['ram',q.x,q.y]]);note(q.x,q.y,'Another ram!','#ffd23f');}}}
+function zShuf(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(G&&G.kz&&G.camp>=55){const at=o=>({x:o.rx===undefined?o.x:o.rx,y:o.ry===undefined?o.y:o.ry});if((who=='exec'||who=='cmdr'||who=='idol')&&G.kboss)return at(G.kboss);
+  if(who=='priest'){const m=G.mons.find(q=>q.k=='cpr'&&q.alive);if(m)return at(m);}if(who=='sett'&&G.camp==67){const z=(G.zcr||[]).find(q=>q.alive);if(z)return at(z);}}return _sa.apply(this,arguments);};}
+
+/* ---- the bosses' brains ---- */
+const zRage=m=>m.hp<=m.max/3?2:m.hp<=m.max*2/3?1:0;
+function zTo(m,t){const dx=zPx(t)-m.px,dy=zPy(t)-m.py,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l,l];}
+function zClip(x,y,dx,dy,L){let l=0;for(;l<L;l+=.5){const a=Math.round(x+dx*(l+.5)),b=Math.round(y+dy*(l+.5));if(!G.grid[b]||G.grid[b][a]===undefined||(G.grid[b][a]===1&&G.k1[b][a]!==4))break;}return[x+dx*l,y+dy*l];}
+Object.assign(KAI,{
+  /* the Executioner: armoured. Drop a gallows weight on him: the armour cracks for 10 s. Cleaves (lines), a spin (ring), a leap, a thrown axe; faster in each third of his health */
+  exe(m,tg,td,dt){const R=zRage(m);if(!(m.arm>0)&&m.abr!==undefined){m.abr-=dt;if(m.abr<=0){m.arm=1;note(m.x,m.y-1,'His armour closes again!','#cfd4dc');zSnd('stone',m.x,m.y);}}
+    if(m.jp){if(zLeap(m,dt,13)){m.at=.7;m.sw2=.3;}return true;}
+    if(m.wu>0){m.wu-=dt;mSteer(m,dt,0,0,0);if(m.wu<=0){m.sw2=.3;if(m.nx=='leap'){m.jp=1;m.jt=1.2;}else if(m.nx=='axe'){const[a,b,l]=zTo(m,tg||{x:m.jx,y:m.jy});(G.zaxe=G.zaxe||[]).push({ox:m.px,oy:m.py,dx:a,dy:b,L:Math.min(12,l+2.5),t:0,T:1.7,d:22,x:m.px,y:m.py});zSnd('web',m.x,m.y);}
+        if(m.cmb>0&&tg){m.cmb--;zCleave(m,tg,.5);}}return true;}
+    if(!tg)return zGo(m,tg,td,dt,1.4);
+    if(m.at<=0){m.nx='';const q=Math.random();if(td<=2&&q<.45){m.wu=.95-R*.12;m.at=m.wu+.8;zAoe({k:'d',x:m.px,y:m.py,r:2.7,T:m.wu,d:15,lab:'Spin',shake:.15,kb:2});if(R)zAoe({k:'r',x:m.px,y:m.py,ri:2.7,r:4.6,T:m.wu+.55,d:15,lab:'Shockwave',shake:.15});return true;}
+      if(td<=5&&q<.8){zCleave(m,tg,.88-R*.12);m.cmb=R;return true;}
+      if(td>=4){m.nx=q<.5?'axe':'leap';m.wu=.8;m.at=2;kFace(m,tg);m.jx=tg.x;m.jy=tg.y;if(m.nx=='leap')zAoe({k:'d',x:tg.x,y:tg.y,r:2.2,T:.8+Math.hypot(tg.x-m.px,tg.y-m.py)/13,d:14,lab:'Leap',shake:.3,kb:1,brk:1});return true;}}
+    return zGo(m,tg,td,dt,1.6);},
+  /* the Commander: parries from the front. A dash that ends at a rope post cuts it and leaves him reeling */
+  cmd(m,tg,td,dt){const R=zRage(m),was=m.cg;const run=kChRun(m,dt,KCH.cmd);
+    /* brushing past a post is enough: a near miss that did not count felt unfair */if(m.cg=='run'&&(G.zp||[]).some(q=>q.k=='pst'&&!q.cut&&Math.hypot(q.x-m.px,q.y-m.py)<1.6)){kChStop(m,1.2,'STUNNED!');m.cdl=KCH.cmd.cd;}
+    if(was=='run'&&!m.cg){const o=(G.zp||[]).find(q=>q.k=='pst'&&!q.cut&&Math.hypot(q.x-m.px,q.y-m.py)<2.1);
+      if(o){o.cut=1;m.stn=6;G.zcut=(G.zcut||0)+1;m.flr=G.zcut>=3?1:Math.max(1,m.max*(1-(G.zcut+1)/3));m.hp=Math.max(m.flr,m.hp-m.max*.12);note(o.x,o.y-1,'THE ROPE SNAPS!','#ffd23f');zSnd('chop',o.x,o.y);zSnd('boom',o.x,o.y);G.shake=Math.max(G.shake||0,.5);}else{m.stn=1.8;note(m.x,m.y-1,'Off balance!','#7dffa8');}}
+    if(run)return true;
+    if(m.wu>0){m.wu-=dt;mSteer(m,dt,0,0,0);if(m.wu<=0){m.sw2=.3;if(m.cmb>0&&tg){m.cmb--;zWaveCut(m,tg,.5,0);}}return true;}
+    /* at the bottom of a third of his health only a cut rope hurts him: then he dashes often, even from close by */const hold=m.flr>1&&m.hp<=m.flr+1;if(hold){m.cdl=Math.min(m.cdl===undefined?1:m.cdl,1.8);m.hn=(m.hn||0)-dt;if(m.hn<=0){m.hn=7;note(m.x,m.y-2,'HIS GUARD HOLDS! MAKE HIM DASH INTO A ROPE POST!','#ffd23f');}}
+    if(kChTry(m,tg,td,dt,hold?Object.assign({},KCH.cmd,{min:1.2}):KCH.cmd))return true;if(!tg)return zGo(m,tg,td,dt,1.4);
+    if(m.at<=0){const q=Math.random();if(Math.hypot(zPx(tg)-m.px,zPy(tg)-m.py)<1.5&&(hold||q<.6)){/* hugging him must not be a safe spot */kFace(m,tg);m.wu=.6;m.at=1.3;m.cdl=Math.min(m.cdl,.7);zAoe({k:'d',x:m.px,y:m.py,r:2,T:.6,d:10,lab:'Shoulder charge',shake:.2,kb:4,snd:'boom'});return true;}
+      if(td<=2){const[a,b]=zTo(m,tg);kFace(m,tg);m.wu=.82-R*.1;m.at=m.wu+.95;zAoe({k:'c',x:m.px,y:m.py,r:3.1,a:Math.atan2(b,a),w:1.15,T:m.wu,d:18,lab:'Greatsword',snd:'web',kb:2});return true;}
+      if(td<=10&&q<.6){zWaveCut(m,tg,.8-R*.1,R);m.cmb=R==2?1:0;return true;}
+      if(R&&q<.85){m.cast=0;m.wu=.8;m.at=2;for(let k=0;k<4+R*2;k++){const t=G.ps[Math.floor(Math.random()*G.ps.length)]||tg;zAoe({k:'d',x:Math.max(2,Math.min(W-3,t.x+Math.round((Math.random()-.5)*7))),y:Math.max(2,Math.min(H-3,t.y+Math.round((Math.random()-.5)*7))),r:1.25,T:.95,dl:k*.16,d:12,lab:'Falling stone',snd:k%2?'':'boom'});}cLive('cmdr','The mountain itself obeys me!',1.4);return true;}
+      m.at=.3;}
+    return zGo(m,tg,td,dt,1.5);},
+  /* the Golden Idol: solid gold until a sunbeam touches it; then it is soft for 8 seconds */
+  idl(m,tg,td,dt){const R=zRage(m);if(m.sun>0)m.sun-=dt;if(m.oc>0)m.oc-=dt;
+    if(m.opn>0){m.opn-=dt;if(m.opn<=0){m.opn=0;m.oc=4;note(m.x,m.y-2,'The gold hardens!','#ffd23f');cLive('idol','MY LIGHT! TURN... AWAY!',1.6);for(const o of G.zp||[])if(o.k=='mir'&&Math.random()<.6)o.d=o.d?0:1;zSnd('stone',m.x,m.y);}}
+    else if(m.sun>0&&!(m.oc>0)){m.opn=8;m.stn=1.6;m.wu=0;note(m.x,m.y-2,'THE SUN MELTS ITS SHELL! ATTACK!','#ff9a3c');zSnd('boom',m.x,m.y);G.shake=Math.max(G.shake||0,.4);}
+    if(m.wu>0){m.wu-=dt;mSteer(m,dt,0,0,0);if(m.wu<=0)m.sw2=.3;return true;}if(!tg)return zGo(m,tg,td,dt,1.4);
+    if(m.at<=0){const q=Math.random();kFace(m,tg);
+      if(td<=2&&q<.5){const[a,b]=zTo(m,tg);m.wu=.95-R*.12;m.at=m.wu+.9;zAoe({k:'d',x:m.px+a*1.4,y:m.py+b*1.4,r:2.3,T:m.wu,d:22,lab:'Golden fists',shake:.35,kb:2});return true;}
+      if(q<.72){m.wu=1;m.at=2.5-R*.3;for(let k=0;k<3+(R==2?1:0);k++)zAoe({k:'r',x:m.px,y:m.py,ri:k?k*2.1:0,r:(k+1)*2.1,T:1,dl:k*.5,d:13,lab:'Stomp',shake:.2,kb:1});return true;}
+      if(td<=14){m.cast=0;m.wu=.9;m.at=2.4-R*.35;const[a,b]=zTo(m,tg),A=Math.atan2(b,a),fan=R==2?[-.7,-.35,0,.35,.7]:R?[-.4,0,.4]:[-.16,.16];fan.forEach((o,i)=>{const[x2,y2]=zClip(m.px,m.py-.6,Math.cos(A+o),Math.sin(A+o),16);zAoe({k:'l',x:m.px,y:m.py-.6,x2,y2,w:.42,T:.9,dl:R==2?i*.14:0,d:16,lab:'Eye beam',c:'40,235,200',snd:i?'':'cloak'});});return true;}}
+    return zGo(m,tg,td,dt,1.7);}
+});
+function zCleave(m,tg,T0){const[a,b]=zTo(m,tg);kFace(m,tg);m.wu=T0;m.at=T0+1.25;m.nx='';zAoe({k:'l',x:m.px,y:m.py,x2:m.px+a*5,y2:m.py+b*5,w:.95,T:T0,d:14,lab:'Axe',shake:.2,kb:1,snd:'chop'});}
+function zWaveCut(m,tg,T0,R){const[a,b]=zTo(m,tg),A=Math.atan2(b,a);kFace(m,tg);m.wu=T0;m.at=T0+1;for(const o of R?[-.45,0,.45]:[0]){const[x2,y2]=zClip(m.px,m.py,Math.cos(A+o),Math.sin(A+o),11);zAoe({k:'l',x:m.px,y:m.py,x2,y2,w:.7,T:T0,d:15,lab:'Blade wave',c:'170,90,255',snd:o?'':'web'});}}
+/* a gallows weight lands: whoever stands there feels it, most of all the Executioner */
+{const _a=zAoeTick;zAoeTick=function(dt){const L=(G.zaoe||[]).filter(o=>o.wg&&!o.done);_a(dt);for(const o of L)if(o.done)for(const m of G.mons){if(!m.alive||Math.hypot(zPx(m)-o.x,zPy(m)-o.y)>o.r+.7)continue;if(m.k=='exe'){m.arm=0;m.abr=12;m.stn=3.2;m.jp=0;m.wu=0;m.cmb=0;m.hp=Math.max(1,m.hp-120);note(m.x,m.y-2,'HIS ARMOUR IS CRACKED! HIT HIM!','#7dffa8');G.zcrk=(G.zcrk||0)+1;}else monHurt(m,120,null,0);}};}
+/* boss levels: give the bar a word about the shield */
+/* the Sand Worm's mouth (G.zmo): a maw opens in the sand, sucks in imps and bombs, and bites */
+function zMawTick(dt){const o=G.zmo;if(!o)return;o.t-=dt;const op=o.T-o.t;if(op<.9)return;
+  for(const p of G.ps)if(p.alive&&!p.ug&&p.free){const dx=o.x-p.px,dy=o.y-p.py,l=Math.hypot(dx,dy);if(l<6&&l>.2){const f=(3.4-l*.32)*dt,r=fResolve(p,p.px+dx/l*f,p.py+dy/l*f);p.px=r[0];p.py=r[1];p.x=Math.round(p.px);p.y=Math.round(p.py);p.rx=p.px;p.ry=p.py;}}
+  o.bt=(o.bt||0)-dt;if(o.bt<=0){o.bt=.28;for(const b of G.bombs){const dx=o.x-b.x,dy=o.y-b.y;if(Math.hypot(dx,dy)>6||(!dx&&!dy))continue;const sx=Math.abs(dx)>=Math.abs(dy)?Math.sign(dx):0,sy=sx?0:Math.sign(dy);if(G.grid[b.y+sy][b.x+sx]===0&&!bombAt(b.x+sx,b.y+sy)){b.x+=sx;b.y+=sy;}}}
+  if(o.t<=0){G.zmo=null;let n=0;G.bombs=G.bombs.filter(b=>{if(Math.hypot(b.x-o.x,b.y-o.y)<=2){if(!b.free&&b.o)b.o.bombs=Math.max(0,b.o.bombs-1);n++;return false;}return true;});for(const p of G.ps)if(p.alive&&!p.ug&&Math.hypot(zPx(p)-o.x,zPy(p)-o.y)<=2.1){p.inv=0;kHit(p,40,'Swallowed');zPush(p,zPx(p)-o.x||1,zPy(p)-o.y,3);}
+    zSnd('boom',o.x,o.y);G.shake=Math.max(G.shake||0,.4);kPuff(o.x,o.y,'214,170,96');const Z=G.zwb;if(n&&Z&&Z.hp>0){const d=Math.min(2,n);Z.hp=Math.max(0,Z.hp-d);note(o.x,o.y-1,'GULP... BOOM!  -'+d,'#7dffa8');}else if(Z)note(o.x,o.y-1,'SNAP!','#ff9a3c');}}
+function zMawDraw(){const o=G.zmo;if(!o)return;const t=performance.now()/1000,op=Math.min(1,(o.T-o.t)/.9),sh=o.t<.35?o.t/.35:1,X=o.x*T+20,Y=o.y*T+20,R=T*2.1*op;g.save();g.translate(X,Y);g.strokeStyle='rgba(255,60,30,.8)';g.lineWidth=2.5;g.beginPath();g.ellipse(0,0,T*2.1,T*1.95,0,0,7);g.stroke();
+  for(let k=0;k<4;k++){const r=T*(6-((t*2.2+k*1.5)%6)*.65);g.strokeStyle='rgba(120,80,35,'+(.12+.1*k)+')';g.lineWidth=3;g.beginPath();g.ellipse(0,0,r,r*.9,0,0,7);g.stroke();}
+  g.fillStyle='#b07a3c';g.beginPath();g.ellipse(0,0,R*1.12,R*1.02,0,0,7);g.fill();g.fillStyle='#4a1a14';g.beginPath();g.ellipse(0,0,R*.95,R*.86,0,0,7);g.fill();g.fillStyle='#1a0606';g.beginPath();g.ellipse(0,0,R*.5*sh,R*.45*sh,0,0,7);g.fill();
+  g.fillStyle='#f2e6c8';for(const[n,r0,r1,s]of[[18,.95,.62*sh,.6],[12,.66,.36*sh,-.9]])for(let k=0;k<n;k++){const a=k/n*6.283+t*s;g.beginPath();g.moveTo(Math.cos(a-.1)*R*r0,Math.sin(a-.1)*R*r0*.9);g.lineTo(Math.cos(a+.1)*R*r0,Math.sin(a+.1)*R*r0*.9);g.lineTo(Math.cos(a)*R*r1,Math.sin(a)*R*r1*.9);g.fill();}g.restore();}
+{const _z=zpTick;zpTick=function(dt){_z(dt);zMawTick(dt);};}{const _k=kDecor;kDecor=function(){_k.apply(this,arguments);if(G.zmo)zMawDraw();};}
+
 Object.assign(KLV,{
+55:{name:'The Executioner',
+  intro:['BOSS: THE EXECUTIONER','The east road out of the city runs through the '+B+'#ff8a6b">gallows yard'+E+', and the '+B+'#ff8a6b">Executioner'+E+' has been waiting for you.<br><br>His '+B+'#cfd4dc">armour'+E+' shrugs off nearly everything. But three great '+B+'#ffd23f">gallows weights'+E+' hang over the yard: lure him under one (the dotted circle) and '+B+'#ffd23f">slap its lever'+E+'. While his armour is cracked, give him everything you have!<br><br>Anything that glows '+B+'#ff8a6b">red'+E+' on the ground is about to hurt.'],
+  open:[['ally','Is that... an AXE? For US?'],['you','He\'ll have to catch us first.']],
+  win:'The Executioner fell, and the road to the mountains lay open. Far behind you, the Commander swore revenge.',
+  steps:[['PREPARE','Restock and heal, then step into the yard.'],['CRACK HIS ARMOUR','Lure him under a hanging weight, then slap its lever!'],['DEFEAT THE EXECUTIONER','Hit him while his armour is cracked. Then drop the next weight!'],['THE MOUNTAIN ROAD','Take the exit east!']],
+  adv:[(p,c)=>c.kf,(p,c)=>G.zcrk>0,(p,c)=>c.dead],
+  b(){zBuild(55,{w:46,h:34,s:[3,17],f:[1,0],ex:[45,17],night:1,amb:.5,ally:'Skrrt',heal:1,rooms:[[1,13,8,21],[10,3,41,30]],halls:[[8,15,10,19],[42,16,44,18]],
+    zp:[{k:'gal',x:17,y:6,wx:19,wy:11,t:0},{k:'gal',x:34,y:6,wx:32,wy:11,t:0},{k:'gal',x:26,y:28,wx:26,wy:23,t:0}],keep:[[16,8,35,26]],
+    pre(M){for(let y=5;y<=28;y++)for(let x=12;x<=39;x++)if(M.grid[y][x]===0)M.road[y][x]=1;for(const[x,y]of[[14,14],[37,14],[15,21],[36,21],[25,15]])cRect(M,x,y,x+1,y+1,3);for(const[x,y]of[[11,4],[40,4],[11,29],[40,29],[25,4]])kFireAt(M,x,y,'braz',4.8);M.dec.push({k:'banner',x:22,y:4,c:'#5a1a1a'},{k:'banner',x:29,y:4,c:'#5a1a1a'},{k:'rack',x:13,y:4},{k:'rack',x:37,y:4});},
+    shrubs:8,ber:.6,tr:[[12,7,100],[39,7,100],[12,27,100],[39,27,100],[33,28,100]],
+    extra(M,R,u,tr,mons){const b=cMon('exe',30,17,{sleep:1,home:[30,17],arm:1,kview:40});mons.push(b);window.ZB=b;}});G.kboss=window.ZB;G.zcrk=0;},
+  logic(p,c){const b=G.kboss;
+    if(!c.kf&&p.x>=12){b.sleep=0;b.alert=1;c.kf=1;c.q=[['exec','The King is dead. Someone must PAY for it.'],['ally','Not us! We were just stealing his gold!'],['exec','Close enough.'],['you','Look up! Those weights... If he stood under one...']];zWave([['hlb',13,6],['hlb',13,27]]);}
+    if(cScript(c))return 1;
+    if(!c.kf||c.dead)return;
+    if(!c.a1&&b.hp<=b.max*2/3){c.a1=1;cLive('exec','GUARDS! Hold them still for me!',2);zWave([['hlb',39,8],['gnd',39,26],['hlb',12,17]]);}
+    if(!c.a2&&b.hp<=b.max/3){c.a2=1;cLive('exec','ENOUGH! NOW I SWING FOR REAL!',2);zWave([['gnd',12,8],['gnd',39,8],['hlb',12,26],['hlb',39,26]]);}
+    kBossTalk(c,'exec',['Hold STILL.','My axe is hungry.','Run, run, little imp.'],['No...','The axe... falls...']);
+    if(!b.alive&&!c.dead){c.dead=1;G.zaoe=[];zExit(45,17);c.q=[['ally','He\'s down! The road east is clear!'],['you','To the mountains. Go!']];return cScript(c);}}},
 56:{name:'Mountain Pass',
-  intro:['THE MOUNTAIN PASS','Up into the mountains! But the new '+B+'#ff8a6b">Commander'+E+' is right behind you, and his '+B+'#ff8a6b">riders'+E+' keep coming up the pass. Don\'t stop: climb north to the summit trail.<br><br>Wolves live up here, and eagles dive from the cliffs.'],
-  open:[['ally','Hooves. Lots of hooves. Behind us.'],['you','Then we go UP. Horses hate mountains.']],
-  win:'You lost the riders in the high rocks. But the Commander knows where the pass leads.',
-  steps:[['CLIMB!','Climb the pass north. The riders are coming!'],['THE SUMMIT TRAIL','Take the summit trail north!']],
-  adv:[p=>p.y<=12],
-  b(){zField(56,{zt:'mtn',w:28,h:54,s:[14,51],ex:[14,0],exitNow:1,ally:'Skrrt',amb:.12,edges:[[0,1],[0,1],[2,5],[2,5]],
-    road:[[14,53],[14,44],[9,36],[18,26],[11,16],[14,6],[14,0]],trees:14,tr2:[1,2.4],shrubs:20,sr:[1,2.2],ber:.1,rocks:10,
-    tr:[[6,46,50],[22,44,50],[5,34,75],[22,30,75],[7,22,75],[21,18,100],[6,10,100],[20,6,100]],
-    mons:[['wlf',10,40],['wlf',18,38],['arc',20,33,'mrk'],['bat',8,30,'egl'],['wlf',15,24],['wlf',9,20],['arc',6,15,'mrk'],['bat',20,14,'egl'],['grd',14,9,'sol'],['wlf',18,8]]});},
-  logic(p,c){c.rt=(c.rt===undefined?G.time-6:c.rt);if(G.time<=c.rt&&p.y>6){c.rt=G.time-14;const y=Math.min(H-2,p.y+12);zWave([['rdr',12,y],['rdr',16,y]]);if(!c.r1){c.r1=1;cLive('ally','RIDERS! Keep climbing!',2);}}}},
+  intro:['THE MOUNTAIN PASS','The pass is choked with '+B+'#ffd23f">cracked boulders'+E+'. Bombs only scratch them, but there is something up here with a harder head than yours...<br><br>'+B+'#ff8a6b">Mountain rams'+E+' charge at anything that moves. Stand in front of a boulder, wait for the red line, and '+B+'#ffd23f">step aside'+E+'. The Commander\'s '+B+'#ff8a6b">Black Guards'+E+' are close behind you, so keep climbing!'],
+  open:[['ally','That sheep is looking at me funny.'],['you','That\'s a ram. Get ready to jump.']],
+  win:'Over the pass the wind began to howl, and small stones came rattling down the slopes.',
+  steps:[['THE FIRST BOULDER','Trick a ram into smashing the cracked boulder.'],['THE SNOWFIELD','Break the next boulder. There is loot behind the west one!'],['THE CRATES','Push a crate onto each plate to open the stone gate.'],['THE CAMP','Break through the Black Guard camp and out the top!']],
+  adv:[()=>zIsOpen('a'),()=>zIsOpen('c'),()=>zIsOpen('P')],
+  b(){zBuild(56,{zt:'mtn',w:42,h:74,s:[20,71],ex:[20,0],exitNow:1,ally:'Skrrt',amb:.12,clumps:15,shrubs:22,ber:.2,rocks:12,
+    rooms:[[6,60,35,72],[3,42,38,55],[2,32,11,38],[14,23,39,37],[5,6,36,17]],halls:[[19,56,21,59],[5,39,8,41],[19,38,21,41],[25,18,27,22],[19,3,21,5]],
+    doors:[{g:'a',x:19,y:57,skin:'crk'},{g:'b',x:5,y:40,n:4,skin:'crk'},{g:'c',x:19,y:39,skin:'crk'},{g:'P',x:25,y:20,c:1},{g:'d',x:19,y:4,skin:'crk'}],
+    keep:[[17,60,23,70],[17,42,23,53],[17,6,23,15],[4,42,9,50],[18,27,35,33]],
+    zp:[{k:'plt',x:21,y:27,g:'P',c:1},{k:'plt',x:32,y:27,g:'P',c:1}],crates:[[22,32],[31,32]],
+    tr:[[8,63,75],[33,63,75],[5,34,100],[8,34,100],[5,36,100],[33,45,75],[16,35,75],[37,25,100],[7,8,100],[34,8,100],[34,15,75]],
+    mons:[['ram',20,64],['ram',12,48],['ram',29,47],['hlb',33,51],['egl',10,45],['egl',18,30],['gnd',36,28],['hlb',27,25],['hlb',10,10],['hlb',31,10],['gnd',26,8],['ram',20,12],['egl',14,14]]});},
+  logic(p,c){zRamKeep(p,c,[{x:20,y:66,gs:['a']},{x:20,y:49,gs:['b','c']},{x:20,y:12,gs:['d']}]);
+    if(!c.g1&&zIsOpen('a')){c.g1=1;cLive('you','Good sheep! Same trick again further up.',2.2);}
+    if(!c.gd&&p.y<=48){c.gd=1;cLive('ally','Black Guards! Coming up behind us!',2.2);zWave([['hlb',19,56],['hlb',21,56],['gnd',20,58]]);}
+    if(!c.ge&&p.y<=15){c.ge=1;cLive('cmdr','THERE they are! Do not let them reach my bridge!',2.2);zWave([['hlb',7,8],['hlb',34,16],['gnd',35,8]]);}}},
 57:{name:'Avalanche Ridge',
-  intro:['AVALANCHE RIDGE','The ridge is crumbling: '+B+'#cfc6be">rocks fall'+E+' from the peaks all the time. Watch for their shadows on the ground and step aside!<br><br>The Commander\'s men have closed the ridge with '+B+'#ffd23f">gates'+E+'. Each '+B+'#ffd23f">lever'+E+' opens the gates of its colour.'],
-  open:[['ally','Did that rock just... fall UP? No, down. Definitely down.'],['you','Watch the shadows!']],
-  win:'You crossed the ridge, a little dented.',
-  steps:[['THE RIDGE','Find the levers and open the gates.'],['THE FAR SIDE','Take the exit east!']],
-  adv:[(p,c)=>G.kgate.filter(q=>q.open).length>=4],
-  b(){const gates=[{x:16,y:12,g:'A'},{x:16,y:13,g:'A'},{x:16,y:14,g:'A'},{x:32,y:12,g:'B'},{x:32,y:13,g:'B'},{x:32,y:14,g:'B'}],levers=[{x:8,y:3,c:'A',g:['A']},{x:24,y:22,c:'B',g:['B']}];
-    zField(57,{zt:'mtn',w:46,h:27,s:[3,13],f:[1,0],ex:[45,13],exitNow:1,ally:'Skrrt',amb:.15,gates,levers,edges:[[1,3],[1,3],[0,1],[0,1]],
-    pre(M){for(let y=1;y<26;y++){if(y<12||y>14){k1Set(M,16,y,0);k1Set(M,32,y,0);}}for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);},
-    post(M){zGateLand(M,gates,2);/* rocks had landed right behind gate A, sealing off the rest of the ridge */},
-    trees:12,shrubs:22,ber:.1,rocks:8,
-    tr:[[6,5,75],[10,21,75],[21,4,75],[26,20,100],[29,8,75],[37,5,100],[40,21,100],[12,13,50]],
-    mons:[['wlf',10,8],['bat',12,19,'egl'],['arc',22,10,'mrk'],['grd',27,15,'sol'],['wlf',24,5],['arc',38,8,'mrk'],['grd',38,18,'sol'],['wlf',41,13],['bat',35,22,'egl']],
-    done(){G.zrock={on:1,t:2,gap:1.1,f:[]};}});}},
-58:{name:'Wolf Den',
-  intro:['WOLF DEN','Night falls on the mountain, and you have wandered into a '+B+'#ff8a6b">wolf den'+E+'. The pack hunts together, and its leader, a huge '+B+'#ff8a6b">alpha'+E+', is somewhere in the dark.<br><br>Stay close to Skrrt. Defeat the alpha and the pack scatters.'],
-  open:[['ally','Those yellow dots... are those eyes?'],['you','Lots of eyes. Stay close.']],
-  win:'The alpha fell and the pack ran off howling. Dawn came up over the last peaks.',
-  steps:[['THE DEN','Find the pack leader in the dark.'],['THE ALPHA','Defeat the alpha wolf!'],['ONWARD','Take the exit north!']],
+  intro:['AVALANCHE RIDGE','Falling '+B+'#ff8a6b">boulders'+E+' and howling '+B+'#dfe8f4">gusts'+E+'! When the wind picks up it shoves you around: stand with something solid between you and the wind.<br><br>Over the gorge the bridges are '+B+'#c8925a">rotten'+E+': a plank falls just after you step on it, so never stop. And one gate only stays open for a few '+B+'#ffd23f">seconds'+E+'...'],
+  open:[['ally','Who builds a bridge out of BISCUITS?'],['you','Don\'t stop in the middle. Run!']],
+  win:'You slid down the far side of the ridge into a dark, silent valley.',
+  steps:[['THE CRATES','Push a crate onto each plate.'],['THE GORGE','Cross the rotten bridges. Do not stop!'],['THE CLOCK','Slap the lever and race to the gate.'],['THE ICE WALL','Carry the flame to both beacons to melt the ice. The wind eats your flame!']],
+  adv:[()=>zIsOpen('A'),p=>p.x>=35,p=>p.x>=45],
+  b(){zBuild(57,{zt:'mtn',w:66,h:36,s:[3,18],f:[1,0],ex:[65,18],exitNow:1,ally:'Skrrt',amb:.14,clumps:12,shrubs:16,ber:.25,rocks:10,wind:{dx:0,dy:1,f:3,dur:2.4,gap:4.6,alt:1},
+    rooms:[[1,8,17,28],[22,4,42,31],[47,5,60,30]],halls:[[18,17,21,19],[43,17,46,19],[61,17,64,19]],
+    doors:[{g:'A',x:19,y:17,v:1,c:0},{g:'T',x:44,y:17,v:1,c:1},{g:'I',x:62,y:17,v:1,skin:'ice'}],
+    pits:[[29,3,33,32]],planks:[[29,9,33,10,0],[29,25,33,26,0]],
+    zp:[{k:'plt',x:14,y:12,g:'A',c:0},{k:'plt',x:14,y:24,g:'A',c:0},{k:'tlv',x:38,y:28,g:'T',tm:6,t:0},{k:'flm',x:49,y:18,tm:12},{k:'bcn',x:56,y:8,g:'I'},{k:'bcn',x:56,y:27,g:'I'}],
+    crates:[[9,13],[9,23]],keep:[[7,10,16,15],[7,21,16,26],[35,16,42,29],[25,15,28,20]],
+    tr:[[4,10,50],[5,26,50],[24,6,75],[24,29,75],[36,6,100],[40,12,75],[50,7,100],[50,28,100],[59,24,75]],
+    mons:[['ram',12,18],['egl',25,13],['gnd',36,9],['hlb',39,20],['egl',37,24],['hlb',52,12],['hlb',52,24],['egl',57,18],['gnd',58,13]],
+    done(){G.zrock={on:1,t:3,gap:1.25,f:[]};}});},
+  logic(p,c){if(!c.t1&&p.x>=35){c.t1=1;cLive('ally','That gate has a CLOCK on it. I hate clocks.',2.2);}if(!c.t2&&p.x>=47){c.t2=1;cLive('you','Ice. We need fire. There, the flame bowl!',2.4);}}},
+58:{name:'The Frost Den',
+  intro:['THE FROST DEN','Night falls, and you have walked into the den of the '+B+'#cfe2ff">snow stalkers'+E+': white cats, white snow. You will not see them until they pounce... unless there is '+B+'#ff9a3c">light'+E+'.<br><br>Slap a '+B+'#ffb03a">flame bowl'+E+' to carry its fire, and light all '+B+'#ffb03a">four beacons'+E+' before the flame dies. Then their '+B+'#ff8a6b">Matriarch'+E+' will have nowhere to hide.'],
+  open:[['ally','The snow is breathing.'],['you','Get a light. NOW.']],
+  win:'The Matriarch fell, and the pack melted away into the snow. Dawn came up over the last peaks.',
+  steps:[['THE BEACONS','Carry the flame to all four beacons.'],['THE MATRIARCH','Defeat the Matriarch! Fight her in the light.'],['ONWARD','Take the exit north!']],
   adv:[(p,c)=>c.seen,(p,c)=>c.dead],
-  b(){zField(58,{zt:'mtn',w:40,h:40,s:[20,37],ex:[20,0],night:1,amb:.8,ally:'Skrrt',trees:16,tr2:[1,2.4],shrubs:24,ber:.25,rocks:8,
-    tr:[[6,30,75],[34,30,75],[8,18,75],[32,17,75],[20,22,100],[12,6,100],[28,6,100],[20,10,100]],
-    mons:[['wlf',12,30],['wlf',28,30],['wlf',10,22],['wlf',30,22],['wlf',16,16],['wlf',24,16],['wlf',14,9],['wlf',26,9]],
-    extra(M,R,u,tr,mons){const[a,b]=kSpot(M,R,20,8,true,u);const al=cMon('wlf',a,b,{sleep:1,home:[a,b],alpha:1,hp:260,max:260,nm:'Alpha Wolf'});mons.push(al);window.ZB=al;},
-    done(){G.za=window.ZB;for(let y=0;y<4;y++)G.torches=G.torches||[];}});},
-  logic(p,c){const a=G.za;if(!c.seen&&a&&Math.abs(a.x-p.x)+Math.abs(a.y-p.y)<=9){c.seen=1;a.sleep=0;a.alert=1;cLive('ally','THAT one! The big one!',2);zWave([['wlf',4,20],['wlf',36,20],['wlf',20,3]]);}
-    if(a&&!a.alive&&!c.dead){c.dead=1;for(const m of G.mons)if(m.alive&&m.k=='wlf'){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(20,0);c.q=[['ally','The pack is running!'],['you','North, before it gets dark again.']];return cScript(c);}}},
+  b(){zBuild(58,{zt:'mtn',w:50,h:52,s:[25,49],ex:[25,0],night:1,amb:.84,ally:'Skrrt',clumps:34,shrubs:22,ber:.3,rocks:10,rooms:[[3,6,46,50]],halls:[[24,1,26,6]],
+    zp:[{k:'flm',x:25,y:42,tm:13},{k:'flm',x:25,y:25,tm:13},{k:'bcn',x:8,y:38,g:'-'},{k:'bcn',x:41,y:38,g:'-'},{k:'bcn',x:8,y:14,g:'-'},{k:'bcn',x:41,y:14,g:'-'}],keep:[[20,8,30,17]],
+    tr:[[6,44,75],[43,44,75],[5,26,100],[44,26,100],[25,33,75],[14,9,100],[35,9,100]],
+    mons:[['stl',14,41],['stl',35,41],['stl',9,33],['stl',40,33],['stl',18,30],['stl',32,30],['stl',12,19],['stl',38,19],['stl',19,22],['stl',31,22]],
+    extra(M,R,u,tr,mons){const[a,b]=kSpot(M,R,25,12,true,u),al=cMon('stl',a,b,{sleep:1,home:[a,b],big:1.75,hp:900,max:900,nm:'The Matriarch',spd:3.6});mons.push(al);window.ZB=al;},
+    done(){G.za=window.ZB;}});},
+  logic(p,c){const a=G.za,n=G.zp.filter(o=>o.k=='bcn'&&o.on).length;if(a&&!c.seen){if(a.hp<a.max)a.hp=a.max;a.sleep=1;}
+    if(n!==(c.n|0)){c.n=n;if(n<4){cLive('ally',['','One! I can see... EYES.','Two lit! They hate it!','Three! One more!'][n],1.8);zWave([['stl',n%2?6:44,n<2?44:26]]);}}
+    if(!c.seen&&n>=4){c.seen=1;a.sleep=0;a.alert=1;G.kboss=a;csfx('growl',a.x,a.y,{p:.45,v:1});cLive('ally','THAT one! The BIG one!',2);zWave([['stl',20,9],['stl',30,9]]);}
+    if(c.seen&&!c.half&&a.hp<a.max*.5){c.half=1;zWave([['stl',a.x-3,a.y],['stl',a.x+3,a.y],['stl',a.x,a.y+3]]);note(a.x,a.y-1,'She calls the pack!','#cfe2ff');for(const o of G.zp)if(o.k=='bcn'&&o.y<20)o.on=0;cLive('you','She put two beacons out! Light them again, or fight in the dark!',2.6);}
+    if(a&&!a.alive&&!c.dead){c.dead=1;for(const m of G.mons)if(m.alive&&m.k=='stl'){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(25,0);c.q=[['ally','The pack is running!'],['you','North, before it gets dark again.']];return cScript(c);}}},
 59:{name:'The Rope Bridges',
-  intro:['THE ROPE BRIDGES','Deep '+B+'#9fb0c0">chasms'+E+' split the high pass. The rope bridges are pulled up, and each '+B+'#ffd23f">lever'+E+' lowers the bridges of its colour.<br><br>Mountain archers watch the crossings. Find the levers and cross all three chasms.'],
+  intro:['THE ROPE BRIDGES','Four '+B+'#9fb0c0">chasms'+E+' split the high pass, and every crossing is different.<br><br>'+B+'#c8925a">Rotten planks'+E+' drop a moment after you step on them. A '+B+'#ffd23f">clock lever'+E+' lowers its bridge for a few seconds only. '+B+'#ffd23f">Plates'+E+' need something heavy. And the '+B+'#ff8a6b">Black Grenadiers'+E+' have been waiting for you to stand still.'],
   open:[['ally','I don\'t like heights.'],['you','You FLY. Sort of.'],['ally','Sort of is the problem!']],
   win:'Across the last chasm the path ran down towards the Commander\'s great bridge.',
-  steps:[['THE CHASMS','Lower the bridges with the levers.'],['THE FAR PASS','Take the exit north!']],
-  adv:[(p,c)=>G.kgate.filter(q=>q.open).length>=6],
-  b(){const gates=[],levers=[{x:5,y:36,c:'A',g:['A']},{x:31,y:26,c:'B',g:['B']},{x:6,y:15,c:'C',g:['C']}];
-    for(const[y,x0,g]of[[32,18,'A'],[21,9,'B'],[10,24,'C']])for(let x=x0;x<x0+2;x++)gates.push({x,y,g});
-    zField(59,{zt:'mtn',w:36,h:44,s:[18,41],ex:[18,0],exitNow:1,ally:'Skrrt',amb:.15,gates,levers,
-    pre(M){for(const y of[32,21,10])for(let x=1;x<35;x++){k1Set(M,x,y,0);k1Set(M,x,y+1,0);}for(const q of gates){cSet(M,q.x,q.y,0);cSet(M,q.x,q.y+1,0);M.k1[q.y+1][q.x]=0;}for(const l of levers)cSet(M,l.x,l.y,0);},
-    post(M){/* each bridge spans two rows: clear two tiles beyond both ends (trees had blocked the north end of bridge C) */for(const q of gates)for(const y of[q.y-1,q.y-2,q.y+2,q.y+3]){cSet(M,q.x,y,0);M.k1[y][q.x]=0;M.ber.delete(q.x+','+y);}},
-    trees:10,shrubs:20,ber:.1,rocks:8,
-    tr:[[8,39,50],[29,38,75],[9,27,75],[27,24,75],[12,16,100],[30,14,100],[10,5,100],[26,5,100]],
-    mons:[['arc',24,35,'mrk',{post:1}],['wlf',8,26],['arc',20,24,'mrk',{post:1}],['bat',28,28,'egl'],['grd',14,16,'sol'],['arc',28,13,'mrk',{post:1}],['bat',8,12,'egl'],['grd',18,5,'sol'],['arc',12,7,'mrk',{post:1}]],
-    done(){for(const q of G.kgate){const y=q.y+1;G.grid[y][q.x]=1;G.hp[y][q.x]=0;G.mc[y][q.x]=1;}}});},
-  logic(p,c){for(const q of G.kgate){const y=q.y+1;const v=q.open?0:1;if(G.grid[y][q.x]!==v&&!(v&&G.ps.some(o=>o.alive&&o.x==q.x&&o.y==y))){G.grid[y][q.x]=v;G.hp[y][q.x]=0;G.mc[y][q.x]=v;}}}},
+  steps:[['ROTTEN PLANKS','Cross the first chasm. Keep moving!'],['THE CLOCK BRIDGE','Slap the lever and run for the bridge.'],['THE HEAVY PLATES','Push crates onto both plates.'],['THE LAST CHASM','Cross the long rotten bridge and get out!']],
+  adv:[p=>p.y<=48,p=>p.y<=32,()=>zIsOpen('C')],
+  b(){zBuild(59,{zt:'mtn',w:48,h:66,s:[24,63],ex:[24,0],exitNow:1,ally:'Skrrt',amb:.14,clumps:16,shrubs:18,ber:.25,rocks:8,wind:{dx:1,dy:0,f:2.2,dur:2,gap:7,alt:1},
+    rooms:[[4,2,43,64]],pits:[[1,50,46,53],[1,34,46,37],[1,18,46,22],[1,7,46,12]],planks:[[11,50,12,53,1],[35,50,36,53,1],[9,7,10,12,1,.75],[37,7,38,12,1,.75]],
+    doors:[{g:'B',x:36,y:34,n:2,skin:'brg',pv:1,free:1},{g:'B',x:36,y:35,n:2,skin:'brg',pv:1,free:1},{g:'B',x:36,y:36,n:2,skin:'brg',pv:1,free:1},{g:'B',x:36,y:37,n:2,skin:'brg',pv:1,free:1}].concat([18,19,20,21,22].map(y=>({g:'C',x:23,y,n:2,skin:'brg',pv:1,free:1}))),
+    zp:[{k:'tlv',x:9,y:42,g:'B',tm:9,t:0},{k:'plt',x:13,y:25,g:'C',c:1},{k:'plt',x:34,y:25,g:'C',c:1}],crates:[[18,30],[29,30]],keep:[[12,24,20,31],[28,24,35,31],[10,40,38,43]],
+    tr:[[8,60,50],[40,60,75],[6,46,75],[42,41,100],[7,28,75],[41,28,100],[24,15,75],[6,15,100],[42,15,100],[14,4,100],[34,4,100]],
+    mons:[['gnd',24,47],['hlb',14,45],['egl',30,44],['egl',18,39],['gnd',24,27],['hlb',38,30],['ram',9,30],['egl',28,16],['gnd',12,15],['gnd',36,15],['hlb',24,4],['egl',24,9]]});},
+  logic(p,c){if(!c.t1&&p.y<=48){c.t1=1;cLive('ally','That bridge is on a TIMER?!',2);}}},
 60:{name:'The Commander',
-  intro:['BOSS: THE COMMANDER','The great bridge over the gorge. The '+B+'#9a8ad0">Commander'+E+' himself, the Black Knight, blocks the way, and he is far too strong to beat.<br><br>One hit from his greatsword and you are out: when the ground turns '+B+'#ff6b4a">red'+E+', get away! Cut the bridge: hit the '+B+'#ffd23f">three rope posts'+E+' (levers) and the bridge will fall... with all of you on it.'],
+  intro:['BOSS: THE COMMANDER','The great bridge over the gorge. The '+B+'#9a8ad0">Commander'+E+' himself blocks the way. He '+B+'#cfd4dc">parries'+E+' everything from the front, and his guard never drops... unless you break his footing.<br><br>Three '+B+'#ffd23f">rope posts'+E+' hold the bridge up. Only his own sword is strong enough to cut them: stand '+B+'#ffd23f">in front of a post'+E+', wait for his '+B+'#ff6b4a">dash'+E+', and dive aside. While he reels, hit him with everything!'],
   open:[['cmdr','So. The imps who killed my King.'],['you','We did NOT kill the King!'],['cmdr','Tell it to my sword.']],
   win:'The bridge fell into the gorge, and the imps with it, down and down to the desert far below. Somehow, they lived.',
-  steps:[['CUT THE ROPES','Hit the three rope posts while you dodge the Commander!']],adv:[],
-  b(){const levers=[{x:4,y:6,c:'A',g:['A']},{x:31,y:6,c:'B',g:['B']},{x:17,y:3,c:'C',g:['C']}];
-    zField(60,{zt:'mtn',w:36,h:26,s:[17,22],ally:'Skrrt',amb:.2,levers,heal:1,
-    pre(M){kOpen(M,3,3,32,23,0);for(let y=8;y<=23;y++){k1Set(M,2,y,0);k1Set(M,33,y,0);}for(let x=12;x<=23;x++)for(let y=9;y<=17;y++)M.road[y][x]=1;for(const l of levers)cSet(M,l.x,l.y,0);
-      for(const[x,y]of[[8,12],[27,12],[8,19],[27,19]])cRect(M,x,y,x,y,3);M.dec.push({k:'banner',x:12,y:3,c:'#2a2240'},{k:'banner',x:23,y:3,c:'#2a2240'});},
-    shrubs:10,ber:.3,tr:[[6,20,75],[29,20,75],[6,10,75],[29,10,75]],
-    done(){G.bosses=[{x:17,y:10,rx:17,ry:10,hp:99999,max:99999,fx:0,fy:1,drop:2.2,alive:true,inv:0,sw:0,sc:0,mv:.6,ban:0,hit:true,chop:false,fl:0,last:null,dead:0,t:0,skin:1,big:1.3}];}});},
-  logic(p,c){for(const l of G.klev)if(!l.cut&&l.t){/* a lever was hit (kLever stamps l.t): that rope is cut */l.cut=1;try{sfx('chop',l.x,l.y,true);}catch(e){}note(l.x,l.y,'Rope cut!','#ffd23f');}
-    const cut=G.klev.filter(l=>l.cut).length;if(cut==1&&!c.c1){c.c1=1;cLive('cmdr','What are you doing?! STOP THEM!',2.2);zWave([['grd',4,20,'sol'],['grd',31,20,'sol']]);}
-    if(cut==2&&!c.c2){c.c2=1;cLive('ally','One more rope! The bridge is shaking!',2.2);zWave([['grd',4,12,'sol'],['grd',31,12,'sol'],['arc',17,22,'mrk']]);}
-    if(cut>=3&&!c.fall){c.fall=1;for(const b of G.bosses){b.sw=0;b.mv=99;}c.q=[['cmdr','NO! The bridge!'],['you','Hold on to something!'],['ally','There\'s NOTHING to hold on tooooo...!']];c.end=1;}
+  steps:[['THE ROPE POSTS','Bait his dash into all three rope posts, and wear him down!']],adv:[],
+  b(){zBuild(60,{zt:'mtn',w:46,h:34,s:[23,30],ally:'Skrrt',amb:.18,heal:1,rooms:[[5,3,40,32]],pits:[[1,9,4,31],[41,9,44,31]],
+    zp:[{k:'pst',x:9,y:9,sx:-1},{k:'pst',x:36,y:9,sx:1},{k:'pst',x:23,y:6,sx:1}],keep:[[5,7,40,31]],
+    pre(M){for(let x=5;x<=40;x++)for(let y=11;y<=25;y++)M.road[y][x]=1;for(const[x,y]of[[13,17],[32,17],[13,25],[32,25]])cRect(M,x,y,x,y,3);M.dec.push({k:'banner',x:17,y:4,c:'#2a2240'},{k:'banner',x:28,y:4,c:'#2a2240'});},
+    tr:[[7,27,75],[38,27,75],[7,14,75],[38,14,75]],extra(M,R,u,tr,mons){const b=cMon('cmd',23,14,{sleep:0,alert:1,home:[23,14],kview:50,cdl:2.5});b.flr=b.max*2/3;mons.push(b);window.ZB=b;}});G.kboss=window.ZB;G.zcut=0;},
+  logic(p,c){const b=G.kboss,cut=G.zcut|0;kBossTalk(c,'cmdr',['Stand and fight!','For the King!','You call that a slap?'],['This... cannot be...','I will drag you down with me!']);
+    if(cut>=1&&!c.c1){c.c1=1;cLive('cmdr','What have you DONE?! STOP THEM!',2.2);zWave([['hlb',7,28],['hlb',38,28],['gnd',38,12]]);}
+    if(cut>=2&&!c.c2){c.c2=1;cLive('ally','One more rope! The bridge is shaking!',2.2);zWave([['hlb',7,14],['hlb',38,14],['gnd',7,28],['gnd',38,28],['egl',23,30]]);}
+    if(cut>=3&&b.hp<=2&&!c.fall){c.fall=1;b.stn=99;G.zaoe=[];c.q=[['cmdr','NO! The bridge!'],['you','Hold on to something!'],['ally','There\'s NOTHING to hold on tooooo...!']];c.end=1;}
     if(cScript(c))return 1;if(c.end&&!G.over){campWin();return 1;}}},
-});
-Object.assign(KLV,{
 61:{name:'Lost in the Sand',
-  intro:['THE DESERT','You fell all the way down into the '+B+'#e9c27a">desert'+E+'. It is burning hot, and your '+B+'#4fb0ff">WATER'+E+' meter (at the bottom of the screen) drains all the time. When it runs out you start losing health.<br><br>Drink at '+B+'#4fb0ff">wells'+E+', and grab every '+B+'#4fb0ff">water skin'+E+' you find. Somewhere north there is said to be a way through. Scorpions and vultures live here.'],
+  intro:['THE DESERT','You fell all the way down into the '+B+'#e9c27a">desert'+E+'. Your '+B+'#4fb0ff">WATER'+E+' drains all the time: drink at '+B+'#4fb0ff">wells'+E+' and grab '+B+'#4fb0ff">water skins'+E+'.<br><br>An old '+B+'#ffd23f">sun gate'+E+' in the north has four sign stones in front of it. Slap them in the right order. The order is carved on '+B+'#ffd23f">four tablets'+E+' lost in the dunes, 1st to 4th.<br><br>When a '+B+'#e9c27a">sandstorm'+E+' blows, hide behind a rock!'],
   open:[['ally','We\'re alive! We\'re... very thirsty.'],['you','Find water. Then find the way out.']],
   win:'You reached the edge of the great dunes, barely alive.',
-  steps:[['WATER','Find water: wells and water skins.'],['NORTH','Find the way north and take the exit!']],
-  adv:[(p,c)=>c.drank],
-  b(){zField(61,{zt:'des',w:44,h:44,s:[22,41],ex:[22,0],exitNow:1,ally:'Skrrt',amb:.04,thirst:2.2,heal:0,
-    trees:10,tr2:[.6,1.4],shrubs:30,sr:[1,2.6],ber:0,rocks:10,
-    wells:[[10,32],[33,22],[14,12]],skins:[[30,38],[6,24],[38,30],[24,18],[8,6],[35,9],[20,28],[28,4]],
-    tr:[[6,38,50],[37,38,50],[4,16,75],[39,14,75],[22,24,100],[12,4,100],[33,4,100],[26,12,75]],
-    mons:[['spi',12,36,'scp'],['spi',30,32,'scp'],['bat',20,30,'vlt'],['rat',8,26,'snk'],['spi',34,24,'scp'],['bat',10,18,'vlt'],['thg',28,16,'dbn'],['thg',16,8,'dbn'],['spi',30,8,'scp'],['rat',36,16,'snk']]});},
-  logic(p,c){if(!c.drank&&G.thirst&&G.thirst.v>=99&&(G.wells||[]).some(w=>Math.abs(w.x-p.x)+Math.abs(w.y-p.y)<=1)){c.drank=1;cLive('ally','WATER! Real water!',2);}}},
+  steps:[['WATER','Find water: wells and water skins.'],['THE FOUR TABLETS','Find the tablets and remember their signs.'],['THE SUN GATE','Slap the four stones in the order of the tablets, 1st to 4th.'],['NORTH','Through the gate!']],
+  adv:[(p,c)=>c.drank,(p,c)=>(c.tb|0)>=4||zIsOpen('N'),()=>zIsOpen('N')],
+  b(){const r=cRng(Date.now()%99991),sq=zShuf(r,[0,1,2,3]),nm=['1st','2nd','3rd','4th'],at=zShuf(r,[[8,47],[56,44],[9,23],[54,20]]);
+    zBuild(61,{zt:'des',w:64,h:56,s:[32,53],ex:[32,0],exitNow:1,ally:'Skrrt',amb:.04,thirst:1.5,heal:0,clumps:46,shrubs:34,sr:[1,2.4],ber:0,rocks:14,wind:{dx:-1,dy:0,f:2.7,dur:4.5,gap:15,sand:1,t:14},
+    rooms:[[3,11,60,54]],halls:[[31,4,33,11]],doors:[{g:'N',x:31,y:7,c:1}],
+    zp:at.map(([x,y],i)=>({k:'tab',x,y,sy:[sq[i]],nm:nm[i],txt:'A sign: this one comes '+['FIRST','SECOND','THIRD','LAST'][i]+'.'})).concat([24,29,35,40].map((x,i)=>({k:'pad',x,y:14,i,sty:'sun',grp:1})),[{k:'ctl',x:0,y:0,grp:1,mode:'ord',seq:sq,i:0,st:0,g:'N',bad:['cob','cob']}]),
+    wells:[[14,38],[48,30],[20,17],[46,49]],skins:[[42,45],[7,30],[57,35],[33,27],[10,14],[52,13],[27,40],[36,20]],
+    tr:[[5,51,50],[58,51,50],[5,38,75],[58,28,75],[32,33,100],[15,13,100],[49,13,100],[22,46,75]],
+    mons:[['scp',18,43],['scp',44,38],['vlt',28,38],['cob',12,30],['cob',50,24],['vlt',16,24],['rdd',40,24],['rdd',24,22],['scp',10,18],['cob',36,30],['rdd',55,38],['vlt',46,16]]});},
+  logic(p,c){if(!c.drank&&G.thirst&&G.thirst.v>=99&&(G.wells||[]).some(w=>Math.abs(w.x-p.x)+Math.abs(w.y-p.y)<=1)){c.drank=1;cLive('ally','WATER! Real water!',2);}
+    for(const o of G.zp)if(o.k=='tab'&&!o.seen&&Math.max(Math.abs(o.x-p.x),Math.abs(o.y-p.y))<=2){o.seen=1;c.tb=(c.tb|0)+1;note(o.x,o.y-1,o.nm+' tablet found: '+c.tb+'/4','#ffd23f');}}},
 62:{name:'Dune Duel',
-  intro:['2v2: DUNE DUEL','Glutt and Galvic are back, and they followed you into the dunes, hunting the reward on your heads.<br><br>Another '+B+'#7dffa8">2 versus 2'+E+' match: knock them out for good. Watch out for '+B+'#e0b060">quicksand'+E+': standing in it slows you down, and then you start to sink.'],
+  intro:['2v2: DUNE DUEL','Glutt and Galvic followed you into the dunes, and this time they have been '+B+'#ff8a6b">training'+E+': more bombs, bigger blasts, quicker feet.<br><br>Another '+B+'#7dffa8">2 versus 2'+E+': knock them out for good. '+B+'#e9c27a">Whirlwinds'+E+' roam the arena and throw anyone they catch, and '+B+'#e0b060">quicksand'+E+' swallows the slow. Use both against them!'],
   open:[['you','You again?'],['ally','Didn\'t you two learn ANYTHING last time?']],
   win:'Glutt and Galvic stumbled off into the dunes, empty-handed again.',
   steps:[['2 VERSUS 2','Knock out Glutt and Galvic for good. Last team standing wins!']],adv:[],
-  b(){zArena(62,{zt:'des',amb:.05,soft:.55,pre(M,r){zQs(M,r,7,[7,3,23,21],[.8,1.6]);}});}},
+  b(){zArena(62,{zt:'des',w:37,h:29,amb:.05,soft:.5,ntr:18,pre(M,r){zQs(M,r,10,[9,3,27,25],[.8,1.7]);}});zTough(2,4,.148,2);
+    G.zdvl=[{x:18,y:3,vx:0,vy:0,t:9,s:2.6,pt:[[18,3],[18,25]]},{x:10,y:14,vx:0,vy:0,t:9,s:2.6,pt:[[10,14],[26,14]]},{x:10,y:5,vx:0,vy:0,t:9,s:3,pt:[[10,5],[26,5],[26,23],[10,23]]}];}},
 63:{name:'Quicksand Flats',
-  intro:['QUICKSAND FLATS','The flats are full of '+B+'#e0b060">quicksand'+E+'. Watch for the swirling patches and find the safe path between them.<br><br>Something huge moves under the sand here: when the ground shakes, the '+B+'#e9c27a">SAND WORM'+E+' is coming. It swallows everything in its path, so get out of the way! Find the '+B+'#ffd23f">key'+E+' to the old gate in the north.'],
-  open:[['ally','The sand is... moving.'],['you','Then don\'t stand on the moving bits.']],
+  intro:['QUICKSAND FLATS','Walls of rock cut these flats in three, and nothing you carry can break the '+B+'#ffd23f">cracked'+E+' parts. But something under the sand can.<br><br>A '+B+'#e9c27a">thumper'+E+' calls the '+B+'#ff8a6b">SAND WORM'+E+'. It comes straight through the spot where the thumper stands, north to south, and smashes everything in its way. Slap it, then '+B+'#ff8a6b">RUN'+E+' out of its path! The key to the old gate lies beyond.'],
+  open:[['ally','You want to call the giant worm. ON PURPOSE.'],['you','Got a better hammer?']],
   win:'The old gate creaked open onto a dry canyon.',
-  steps:[['THE FLATS','Find the key to the old gate.'],['THE OLD GATE','Open the gate in the north and go through!']],
-  adv:[(p,c)=>G.cp.kkey],
-  b(){zField(63,{zt:'des',w:46,h:40,s:[23,37],ex:[23,0],ally:'Skrrt',amb:.04,thirst:1.2,heal:0,trees:8,shrubs:20,ber:0,rocks:8,qs:18,qr:[1,2.4],
-    wells:[[23,30],[8,14],[38,14]],skins:[[12,34],[36,34],[6,24],[40,24],[23,10]],
-    tr:[[5,34,75],[41,34,75],[16,24,75],[30,24,75],[10,6,100],[36,6,100],[23,18,100]],
-    mons:[['spi',14,30,'scp'],['spi',32,30,'scp'],['rat',10,20,'snk'],['rat',36,20,'snk'],['bat',23,22,'vlt'],['thg',12,8,'dbn'],['thg',34,8,'dbn'],['spi',23,6,'scp']],
-    done(){G.kdec.push({k:'key',x:40,y:6,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The gate key! Back to the north gate.',2.4);}});}});},
-  logic(p,c){c.wt=c.wt===undefined?G.time-25:c.wt;if(!G.worm&&G.time<=c.wt){c.wt=G.time-30;wormStart();}
-    if(G.cp.kkey&&!c.open&&p.y<=4&&Math.abs(p.x-23)<=3){c.open=1;zExit(23,0);note(23,1,'The gate opens!','#7dffa8');}}},
+  steps:[['THE THUMPER','Slap the thumper, then get out of the way!'],['THE SECOND WALL','Find the second thumper.'],['THE KEY','Find the key to the old gate.'],['THE OLD GATE','Open the gate in the north and go through!']],
+  adv:[()=>zIsOpen('a'),()=>zIsOpen('b'),(p,c)=>G.cp.kkey],
+  b(){zBuild(63,{zt:'des',w:60,h:54,s:[30,51],ex:[30,0],exitNow:1,ally:'Skrrt',amb:.04,thirst:1.1,heal:0,clumps:18,shrubs:18,ber:0,rocks:8,qs:26,qr:[1,2.6],
+    rooms:[[4,37,55,52],[4,19,55,32],[4,5,55,14]],halls:[[18,33,21,36],[40,15,43,18],[29,1,31,5]],doors:[{g:'a',x:18,y:34,n:4,skin:'crk'},{g:'b',x:40,y:16,n:4,skin:'crk'},{g:'K',x:29,y:3,c:1}],
+    zp:[{k:'thm',x:19,y:43,t:0},{k:'thm',x:41,y:26,t:0}],keep:[[25,46,34,52]],wells:[[33,44],[10,28],[50,8]],skins:[[12,49],[48,49],[6,22],[53,30],[16,8]],
+    tr:[[6,40,75],[52,40,75],[43,48,75],[30,28,75],[7,30,100],[52,21,100],[24,22,75],[8,8,100],[36,11,100]],
+    mons:[['scp',12,44],['scp',44,42],['vlt',30,40],['cob',26,42],['cob',14,25],['cob',34,23],['rdd',48,25],['scp',28,30],['djn',20,10],['djn',44,8],['scp',9,11],['rdd',28,9]],
+    done(){zKey(9,7,'The gate key! Now to the gate in the north.');}});},
+  logic(p,c){for(const o of G.zp)if(o.t>0&&!c['w'+o.x]){c['w'+o.x]=1;cLive('ally','It heard you! OUT of the way!',2);}
+    if(G.cp.kkey&&!c.open&&p.y<=8&&Math.abs(p.x-30)<=4){c.open=1;zOpen('K','The gate opens!');}
+    if(!c.km&&G.cp.kkey){c.km=1;zWave([['rdd',30,12],['rdd',34,12],['djn',26,12]]);}}},
 64:{name:'Scorpion Canyon',
-  intro:['SCORPION CANYON','Night in a deep canyon. It is cooler, so your water lasts longer, but this is where the '+B+'#e8b860">giant scorpions'+E+' hunt, and the '+B+'#f0d098">desert raiders'+E+' make camp.<br><br>Follow the canyon floor and get out the far end.'],
+  intro:['SCORPION CANYON','Night in a deep canyon, full of '+B+'#e8b860">giant scorpions'+E+'. Their claws stop anything from the front, so get behind them.<br><br>An old people lived here. Their '+B+'#ffd23f">sign stones'+E+' still open doors, if you slap them in the right order. Wrong guesses wake the nests! Look for a carved '+B+'#ffd23f">tablet'+E+' off the beaten path.'],
   open:[['ally','At least it\'s not hot anymore.'],['you','No. Now it\'s dark AND full of scorpions.']],
   win:'At the canyon mouth, the dunes stretched out silver under the moon. Something huge was waiting in them.',
-  steps:[['THE CANYON','Follow the canyon floor east.'],['THE CANYON MOUTH','Take the exit east!']],
-  adv:[p=>p.x>=40],
-  b(){zField(64,{zt:'des',w:54,h:24,s:[2,12],f:[1,0],ex:[53,12],exitNow:1,ally:'Skrrt',night:1,amb:.75,thirst:.8,heal:0,edges:[[2,6],[2,6],[0,1],[0,1]],
-    road:[[0,12],[12,12],[18,7],[28,7],[34,16],[44,16],[53,12]],trees:10,shrubs:22,ber:0,rocks:10,wells:[[20,9],[38,15]],skins:[[10,8],[30,12],[46,10]],
-    pre(M){for(const[x,y]of[[16,10],[32,14],[46,13]])kFireAt(M,x,y,'fire',3.5);kTent(M,30,9,'#8a6a3a');kTent(M,45,9,'#8a6a3a');},
-    tr:[[6,8,75],[12,16,75],[22,5,75],[26,14,100],[33,10,100],[40,18,100],[48,8,100],[50,16,75]],
-    mons:[['spi',10,10,'scp'],['spi',16,15,'scp'],['spi',22,9,'scp'],['thg',29,8,'dbn'],['hnt',31,11,'dbn'],['spi',35,17,'scp'],['spi',40,12,'scp'],['thg',44,8,'dbn'],['hnt',46,11,'dbn'],['spi',49,15,'scp'],['thg',26,16,'dbn']]});}},
+  steps:[['THE SIGN STONES','Find the tablet in a side cave, then slap the stones in its order.'],['THE THREE FIRES','Carry the flame to all three beacons.'],['THE RAIDERS\' CAMP','Fight through the camp to the canyon mouth!']],
+  adv:[()=>zIsOpen('S'),()=>zIsOpen('F')],
+  b(){const sq=zShuf(cRng(Date.now()%99991),[0,1,3,4,5]);zBuild(64,{zt:'des',w:88,h:38,s:[3,20],f:[1,0],ex:[87,19],exitNow:1,ally:'Skrrt',night:1,amb:.78,thirst:.6,heal:0,clumps:20,shrubs:24,ber:0,rocks:12,
+    rooms:[[1,12,16,28],[4,2,15,8],[21,5,40,32],[47,4,66,33],[72,6,86,32]],halls:[[9,9,11,11],[17,18,20,20],[41,18,46,20],[67,18,71,20]],
+    doors:[{g:'S',x:43,y:18,v:1,c:1},{g:'F',x:69,y:18,v:1,c:5}],
+    zp:[{k:'tab',x:6,y:5,sy:sq,txt:'Five signs, left to right. Got it.'},{k:'pad',x:30,y:9,i:0,sty:'sun',grp:1},{k:'pad',x:37,y:15,i:1,sty:'sun',grp:1},{k:'pad',x:35,y:26,i:3,sty:'sun',grp:1},{k:'pad',x:26,y:26,i:4,sty:'sun',grp:1},{k:'pad',x:24,y:14,i:5,sty:'sun',grp:1},{k:'ctl',x:0,y:0,grp:1,mode:'ord',seq:sq,i:0,st:0,g:'S',bad:['scp','cob']},
+      {k:'flm',x:49,y:19,tm:11},{k:'bcn',x:62,y:8,g:'F'},{k:'bcn',x:62,y:29,g:'F'},{k:'bcn',x:57,y:19,g:'F'}],
+    pre(M){for(const[x,y]of[[13,24],[78,12],[78,26]])kFireAt(M,x,y,'fire',3.6);kTent(M,75,9,'#8a6a3a');kTent(M,82,9,'#8a6a3a');kTent(M,75,29,'#8a6a3a');kTent(M,82,28,'#8a6a3a');},
+    wells:[[14,14],[51,30],[80,19]],skins:[[31,19],[55,7],[74,20]],
+    tr:[[4,26,75],[12,4,100],[23,7,75],[38,29,100],[23,30,75],[50,6,100],[65,18,75],[54,31,75],[84,30,100],[84,8,100],[79,29,100]],
+    mons:[['scp',12,15],['scp',13,6],['scp',28,18],['cob',33,21],['scp',38,8],['cob',24,22],['scp',53,12],['scp',55,26],['vlt',60,16],['cob',64,24],['rdd',76,14],['rdd',80,14],['rdd',76,24],['rdd',81,24],['djn',84,19]]});},
+  logic(p,c){if(!c.t1&&p.x>=21&&!zIsOpen('S')){c.t1=1;cLive('ally','Five stones. Is there an instruction manual?',2.2);}if(!c.t2&&p.x>=73){c.t2=1;cLive('ally','Raiders! And they\'re awake!',2);for(const m of G.mons)if(m.alive&&m.k=='rdd'){m.sleep=0;m.alert=1;}}}},
 65:{name:'The Great Sand Worm',
-  intro:['BOSS: THE GREAT SAND WORM','The '+B+'#e9c27a">GREAT SAND WORM'+E+' lives under these dunes, and it is hungry. It tunnels across again and again, swallowing everything in its path.<br><br>You can\'t hit it with weapons. But it swallows '+B+'#ff8a6b">BOMBS'+E+' too, and a bomb in its belly HURTS. When the ground shakes, guess where it will go and leave bombs in its path. Feed it six bombs!'],
+  intro:['BOSS: THE GREAT SAND WORM','The '+B+'#e9c27a">GREAT SAND WORM'+E+'. Weapons bounce off it, but a '+B+'#ff8a6b">BOMB'+E+' in its belly hurts.<br><br>It hunts in two ways. It '+B+'#ff8a6b">tunnels'+E+' across, swallowing everything in its path: leave bombs there. And it opens its '+B+'#ff8a6b">MOUTH'+E+' under you and sucks you in: '+B+'#ffd23f">drop a bomb and run'+E+' against the pull! The bomb gets sucked in instead. It gets faster the more it hurts.'],
   open:[['ally','The ground is shaking again.'],['you','Good. It\'s hungry. Let\'s feed it.']],
   win:'The Great Sand Worm burst in a shower of sand. Beyond the dunes: palm trees. An OASIS!',
-  steps:[['FEED THE WORM','Leave bombs in the worm\'s path. Six bombs will finish it!'],['THE OASIS','Take the exit north!']],
+  steps:[['FEED THE WORM','Get twelve bombs into it: in its path, or down its throat!'],['THE OASIS','Take the exit north!']],
   adv:[(p,c)=>c.dead],
-  b(){zField(65,{zt:'des',w:44,h:36,s:[22,33],ex:[22,0],ally:'Skrrt',amb:.05,heal:1,trees:4,shrubs:24,sr:[.8,2],ber:0,rocks:6,
-    tr:[[8,28,75],[36,28,75],[8,10,75],[36,10,75],[22,18,100]],
-    mons:[['spi',10,22,'scp'],['spi',34,22,'scp'],['bat',22,12,'vlt']],
-    done(){G.zwb={hp:6,max:6};}});},
-  logic(p,c){const Z=G.zwb;c.wt=c.wt===undefined?G.time-4:c.wt;if(!c.dead&&!G.worm&&G.time<=c.wt){c.wt=G.time-6;wormStart();}
-    if(Z&&Z.hp<=0&&!c.dead){c.dead=1;G.worm=null;zExit(22,0);c.q=[['ally','It BURST! There\'s sand in my ears!'],['you','And palm trees up north. Go!']];return cScript(c);}}},
-});
-
-Object.assign(KLV,{
+  b(){zBuild(65,{zt:'des',w:52,h:44,s:[26,41],ex:[26,0],ally:'Skrrt',amb:.05,heal:1,clumps:8,shrubs:34,sr:[.8,2.2],ber:.12,rocks:8,rooms:[[3,5,48,42]],halls:[[25,1,27,5]],
+    tr:[[8,34,75],[43,34,75],[8,10,75],[43,10,75],[26,20,100]],mons:[['cob',12,26],['cob',40,26],['vlt',26,14]],
+    done(){G.zwb={hp:12,max:12};G.wfast=1;}});},
+  logic(p,c){const Z=G.zwb;if(!Z)return;const R=Z.hp<=4?2:Z.hp<=8?1:0;G.wfast=1+R*.22;c.wt=c.wt===undefined?G.time-4:c.wt;
+    if(!c.dead&&!G.worm&&!G.zmo&&G.time<=c.wt){c.tn=(c.tn|0)+1;if(c.tn%2){wormStart();G.worm.one=1;c.wt=G.time-2;}
+      else{const T0=3.8-R*.5;G.zmo={x:Math.max(4,Math.min(W-5,p.x)),y:Math.max(7,Math.min(H-5,p.y)),t:T0,T:T0};note(p.x,p.y-1,'IT\'S RIGHT UNDER YOU! BOMB AND RUN!','#ff6b4a');zSnd('dirt',p.x,p.y);c.wt=G.time-T0-(R==2?.8:1.6);if(R==2&&!c.dbl)c.dbl=1;}}
+    if(!c.a1&&R>=1){c.a1=1;cLive('ally','You made it ANGRY!',1.8);zWave([['scp',8,12],['scp',43,12],['cob',26,30]]);}
+    if(!c.a2&&R>=2){c.a2=1;cLive('you','It\'s getting faster. Four more!',2);zWave([['scp',8,34],['scp',43,34],['vlt',26,10],['cob',18,22],['cob',34,22]]);}
+    if(Z.hp<=0&&!c.dead){c.dead=1;G.worm=null;G.zmo=null;zExit(26,0);c.q=[['ally','It BURST! There\'s sand in my ears!'],['you','And palm trees up north. Go!']];return cScript(c);}}},
 66:{name:'The Oasis',
-  intro:['THE OASIS','Water! Palm trees! Shade! The '+B+'#7dffa8">oasis'+E+' is beautiful, and your water meter is gone for good.<br><br>But the pond is full of '+B+'#9ab88a">crocodiles'+E+' that swim fast, and '+B+'#9aa8e8">oasis thieves'+E+' rob anyone passing through. Palm brush with '+B+'#ff6b8a">red dates'+E+' heals you when you dig it.'],
+  intro:['THE OASIS','Water! Palm trees! Shade! And three ponds full of '+B+'#9ab88a">crocodiles'+E+': a pair of yellow eyes is all you see of one.<br><br>The north gate is held shut by water pressure. Each '+B+'#7fd0ff">water wheel'+E+' drains one pond, and strands its crocodiles on dry land. The last wheel stands on an island, and it will not budge until the other two ponds are empty.'],
   open:[['ally','I\'m going to drink the WHOLE pond.'],['you','Watch for the logs. The logs with teeth.']],
   win:'Beyond the pond, someone had left fresh footprints. Small ones. Imp-sized.',
-  steps:[['THE POND','Cross the oasis and take back the stolen loot.'],['ONWARD','Take the exit north!']],
-  adv:[p=>p.y<=12],
-  b(){zField(66,{zt:'oas',w:42,h:40,s:[21,37],ex:[21,0],exitNow:1,ally:'Skrrt',amb:.06,trees:14,tr2:[1,2],shrubs:26,ber:.35,rocks:4,
-    pre(M){for(let y=12;y<=26;y++)for(let x=10;x<=32;x++)if(((x-21)/9.5)**2+((y-19)/6.5)**2<=1)M.water[y][x]=1;},
-    tr:[[6,32,75],[36,32,75],[8,20,75],[34,20,75],[21,30,100],[14,8,100],[28,8,100],[21,5,100]],
-    mons:[['tod',16,18,'crc'],['tod',26,20,'crc'],['tod',21,15,'crc'],['thg',8,28,'oth'],['thg',34,28,'oth'],['thg',10,12,'oth'],['thg',32,12,'oth'],['rat',21,9,'snk'],['tod',14,22,'crc']]});}},
+  steps:[['THE WATER WHEELS','Slap the wheels by the two lower ponds.'],['THE ISLAND WHEEL','Reach the wheel on the island in the big pond.'],['ONWARD','The water gate is open. North!']],
+  adv:[()=>G.zp.filter(o=>o.k=='slu'&&!o.need).every(o=>o.dn),()=>zIsOpen('W')],
+  b(){const P=[[14,40,9,6],[45,37,9,7],[30,20,13,8]];zBuild(66,{zt:'oas',w:60,h:56,s:[30,53],ex:[30,0],exitNow:1,ally:'Skrrt',amb:.06,clumps:24,shrubs:26,ber:.35,rocks:5,rooms:[[3,8,56,54]],halls:[[29,3,31,8]],doors:[{g:'W',x:29,y:5,c:0}],
+    zp:[{k:'slu',x:22,y:46,b:[[4,33,24,47]]},{k:'slu',x:45,y:37,b:[[35,29,55,45]]},{k:'slu',x:30,y:20,need:1,b:[[16,11,44,29]]}],
+    pre(M){for(const[cx,cy,a,b]of P)for(let y=9;y<54;y++)for(let x=4;x<56;x++)if(M.grid[y][x]===0&&((x-cx)/a)**2+((y-cy)/b)**2<=1)M.water[y][x]=1;for(const[cx,cy]of[[45,37],[30,20]])for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++){M.water[y][x]=0;M.grid[y][x]=0;}},
+    tr:[[6,51,75],[54,51,75],[14,40,100],[10,42,100],[40,34,100],[50,40,100],[23,18,100],[37,22,100],[6,26,75],[54,24,75],[10,11,100],[50,11,100]],
+    mons:[['crc',10,38,0,{sleep:0}],['crc',18,41,0,{sleep:0}],['crc',40,39,0,{sleep:0}],['crc',49,34,0,{sleep:0}],['crc',22,22,0,{sleep:0}],['crc',37,17,0,{sleep:0}],['crc',31,25,0,{sleep:0}],['mky',28,44],['mky',8,29],['mky',52,28],['mky',46,12],['vlt',14,14]],
+    done(){const L=[[10,39],[18,41],[40,39],[50,35],[22,22],[38,17],[31,26]];G.mons.filter(m=>m.k=='crc').forEach((m,i)=>{let[x,y]=L[i],bd=99;const X0=x,Y0=y;for(let v=Y0-6;v<=Y0+6;v++)for(let u=X0-6;u<=X0+6;u++)if(G.water[v]&&G.water[v][u]&&G.grid[v][u]===0){const d=Math.hypot(u-X0,v-Y0);if(d<bd){bd=d;x=u;y=v;}}if(bd>90)return;m.x=m.rx=x;m.y=m.ry=y;m.px=x;m.py=y;m.home=[x,y];});}});},
+  logic(p,c){const n=G.zp.filter(o=>o.k=='slu'&&o.dn).length;if(n!==(c.n|0)){c.n=n;if(n==1)cLive('ally','The pond went GLUG! And now they\'re walking...',2);if(n==2)cLive('you','Now the big one. The island.',2);if(n==3){zOpen('W');cLive('ally','The gate! It\'s open!',2);zWave([['mky',26,10],['mky',34,10]]);}}}},
 67:{name:'Treasure Thief',
-  intro:['TREASURE THIEF','Somebody is following you through the palms: you keep seeing a small shape slip away with any gold you leave lying around. And the '+B+'#9aa8e8">oasis thieves'+E+' have hidden their whole hoard in these groves.<br><br>Find all the hidden loot before the strange little thief does, and follow the tracks east.'],
+  intro:['TREASURE THIEF','A little '+B+'#b4a8ff">hooded thief'+E+' has the keys to every gate in these groves, and it thinks this is very funny.<br><br>You cannot outrun it for long. '+B+'#ffd23f">Corner it'+E+', block its way with bombs, or let your friend drive it towards you. Slap it to catch it: it drops the key to the next gate. '+B+'#c8925a">Monkeys'+E+' will pick your pockets while you try.'],
   open:[['ally','Did you see that? Something with ears!'],['you','Probably a rabbit. A rabbit that steals gold.']],
   win:'The tracks led east, towards an old ring of standing stones.',
-  steps:[['THE GROVES','Gather the hidden loot in the palm groves.'],['THE TRACKS','Follow the tracks east!']],
-  adv:[(p,c)=>G.tr.filter(t=>!t.c&&!t.m).length<=2],
-  b(){zField(67,{zt:'oas',w:48,h:30,s:[2,15],f:[1,0],ex:[47,15],exitNow:1,ally:'Skrrt',amb:.06,trees:22,tr2:[1,2.2],shrubs:30,ber:.3,water:4,wr:[1,2],edges:[[1,3],[1,3],[0,1],[0,1]],
-    tr:[[8,5,75],[9,25,75],[16,12,75],[20,22,75],[26,6,100],[29,18,100],[35,10,100],[37,24,100],[42,6,100],[43,20,75]],
-    mons:[['thg',12,8,'oth'],['thg',14,20,'oth'],['hnt',22,14,'oth'],['tod',24,24,'crc'],['thg',30,8,'oth'],['hnt',33,20,'oth'],['thg',40,12,'oth'],['rat',38,22,'snk'],['rat',20,4,'snk']]});},
-  logic(p,c){if(!c.s1&&p.x>=30){c.s1=1;cLive('sett','Hee hee! Too slow!',2);}}},
+  steps:[['THE FIRST GROVE','Catch the little thief!'],['THE PALM ROWS','Catch it again. It got faster.'],['THE LAST GROVE','One more time!'],['THE TRACKS','Follow the tracks east!']],
+  adv:[()=>zIsOpen('A'),()=>zIsOpen('B'),()=>zIsOpen('C')],
+  b(){zBuild(67,{zt:'oas',w:74,h:44,s:[3,22],f:[1,0],ex:[73,22],exitNow:1,ally:'Skrrt',amb:.06,clumps:16,shrubs:24,ber:.3,rocks:4,rooms:[[1,11,20,33],[26,6,45,38],[51,9,67,35]],halls:[[21,21,25,23],[46,21,50,23],[68,21,72,23]],
+    doors:[{g:'A',x:23,y:21,v:1,c:0},{g:'B',x:48,y:21,v:1,c:1},{g:'C',x:70,y:21,v:1,c:2}],
+    pre(M){for(let y=9;y<=35;y+=5)for(let x=29;x<=42;x++)if(x<34||x>37)k1Set(M,x,y,0);for(const x of[55,59,63])for(let y=12;y<=32;y++)if(y<20||y>24)k1Set(M,x,y,0);for(const[x,y]of[[8,17],[13,17],[8,27],[13,27]])cRect(M,x,y,x+1,y+1,1);},
+    zp:[{k:'snr',x:23,y:20,t:0,off:1}],
+    tr:[[5,13,75],[17,13,75],[5,31,75],[17,31,75],[28,7,100],[43,7,100],[28,37,100],[43,37,100],[36,22,75],[53,11,100],[65,11,100],[53,33,100],[65,33,100]],
+    mons:[['mky',11,14],['mky',11,30],['mky',35,12],['mky',35,30],['cob',30,20],['vlt',40,24],['djn',58,16],['mky',61,22],['cob',61,30],['scp',57,28]],
+    done(){G.zp=G.zp.filter(o=>!o.off);const T3=[[15,22,.2,'A'],[41,22,.185,'B'],[61,14,.172,'C']];T3.forEach(([x,y,sp,g],i)=>{const s=zNearOpen(x,y);zcNew({k:'thief',x:s[0],y:s[1],sp,mode:'idle',gi:i,wat:false,onDie:q=>{zOpen(g,'');note(q.x,q.y-1,'It dropped a key and vanished!','#ffd23f');G.cp['th'+i]=1;zSnd('coin',q.x,q.y);const pl=G.ps[0];pl.bag=(pl.bag||0)+75;note(pl.x,pl.y-1,'+$75','#ffd23f');}});});}});},
+  logic(p,c){for(const z of G.zcr||[])if(z.alive&&z.mode=='idle'&&Math.max(Math.abs(z.x-p.x),Math.abs(z.y-p.y))<=8&&(z.gi==0||G.cp['th'+(z.gi-1)])){z.mode='flee';cLive('sett',['Hee hee! Catch me!','You again? Too slow!','Fine! Last one! You\'ll NEVER get me!'][z.gi],1.8);}
+    if(G.cp.th2&&!c.t){c.t=1;cLive('sett','Ow! OK, OK! I\'ll be at the standing stones...',2.4);}}},
 68:{name:'Palm Maze',
-  intro:['PALM MAZE','The palms grow so thick here that they make a '+B+'#7dffa8">maze'+E+'. Old stone gates close some paths: each '+B+'#ffd23f">lever'+E+' opens the gates of its colour, and a '+B+'#ffd23f">key'+E+' opens the last gate to the standing stones.'],
-  open:[['ally','Left? Right? Left again?'],['you','Follow the levers.']],
+  intro:['PALM MAZE','The palms grow so thick here that they make a real '+B+'#7dffa8">maze'+E+'. Coloured '+B+'#ffd23f">stone gates'+E+' block the way: each lever opens the gates of its colour, and it is always hidden somewhere '+B+'#ffd23f">before'+E+' its gate.<br><br>Look for the '+B+'#ffd23f">key'+E+' to the last gate, too. Slap a carved '+B+'#ffd23f">tablet'+E+' to hear where the palms whisper.'],
+  open:[['ally','Left? Right? Left again?'],['you','Remember the colours.']],
   win:'The last gate opened onto the ring of standing stones... and someone was already there.',
-  steps:[['THE MAZE','Open the gates with the levers.'],['THE KEY','Find the key to the last gate.'],['THE STONES','Open the last gate in the north!']],
-  adv:[(p,c)=>G.kgate.some(q=>q.open),(p,c)=>G.cp.kkey],
-  b(){const gates=[{x:10,y:24,g:'A'},{x:11,y:24,g:'A'},{x:30,y:24,g:'B'},{x:31,y:24,g:'B'},{x:20,y:13,g:'C'},{x:21,y:13,g:'C'}],levers=[{x:3,y:33,c:'A',g:['A']},{x:38,y:30,c:'B',g:['B']},{x:6,y:16,c:'C',g:['C']}];
-    zField(68,{zt:'oas',w:42,h:38,s:[20,35],ex:[20,0],ally:'Skrrt',amb:.08,gates,levers,
-    pre(M,r){for(let y=2;y<=34;y+=4)for(let x=2;x<=39;x++)if(r()<.78)k1Set(M,x,y,0);for(let x=2;x<=39;x+=5)for(let y=2;y<=34;y++)if(r()<.55)k1Set(M,x,y,0);
-      for(let x=1;x<41;x++){if(x<10||x>11){if(x<30||x>31)k1Set(M,x,24,0);}if(x<20||x>21)k1Set(M,x,13,0);}for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);
-      kOpen(M,1,26,40,34);kOpen(M,18,25,23,34);for(let y=14;y<=23;y++){if(M.grid[y][3]===1)cSet(M,3,y,0);if(M.grid[y][38]===1)cSet(M,38,y,0);}for(let x=3;x<=38;x++){if(M.grid[18][x]===1)cSet(M,x,18,0);if(M.grid[7][x]===1)cSet(M,x,7,0);}},
-    post(M){zGateLand(M,gates,2);/* a maze wall stood right behind gate C */},
-    shrubs:20,ber:.3,
-    tr:[[6,30,75],[34,32,75],[8,20,75],[33,19,100],[14,9,100],[28,9,100],[20,4,100]],
-    mons:[['thg',8,28,'oth'],['tod',34,28,'crc'],['rat',14,20,'snk'],['rat',28,20,'snk'],['thg',20,17,'oth'],['hnt',10,8,'oth'],['thg',32,8,'oth'],['tod',22,5,'crc']],
-    done(){G.kdec.push({k:'key',x:36,y:16,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The stone key! The last gate is north.',2.4);}});}});},
-  logic(p,c){if(G.cp.kkey&&!c.open&&p.y<=3&&Math.abs(p.x-20)<=3){c.open=1;zExit(20,0);note(20,1,'The gate opens!','#7dffa8');}}},
+  steps:[['THE MAZE','Find the lever for each coloured gate.'],['THE KEY','Find the key to the last gate.'],['THE STONES','Open the last gate in the north!']],
+  adv:[()=>zIsOpen('A')&&zIsOpen('B')&&zIsOpen('C'),(p,c)=>G.cp.kkey],
+  b(){let Q;for(let k=0;k<400;k++){Q=zMaze(cRng(68*7919+11+k*977),15,13);if(Q.ok)break;}zBuild(68,Object.assign({zt:'oas',w:62,h:58,s:Q.s,ex:Q.ex,exitNow:1,ally:'Skrrt',amb:.08,shrubs:0,ber:.3,rooms:[],halls:Q.halls,doors:Q.doors,levers:Q.levers,zp:Q.zp,pre(M,r){for(const[x,y]of Q.brush){cSet(M,x,y,2);if(r()<.3)M.ber.add(x+','+y);}for(const l of Q.levers)cSet(M,l.x,l.y,0);},
+    tr:Q.tr,mons:Q.mons,done(){zKey(Q.key[0],Q.key[1],'The stone key! The last gate is north.');}}));},
+  logic(p,c){for(const g of['A','B','C'])if(!c['o'+g]&&zIsOpen(g)){c['o'+g]=1;cLive('ally',{A:'Something opened! Somewhere!',B:'Another one! I heard it!',C:'That\'s all the colours!'}[g],1.8);zWave([['mky',G.klev.find(l=>l.c==g).x,G.klev.find(l=>l.c==g).y+1]]);}
+    if(G.cp.kkey&&!c.open&&p.y<=9&&Math.abs(p.x-G.exit.x)<=6){c.open=1;zOpen('K','The gate opens!');}}},
 69:{name:'The Mirage',
-  intro:['THE MIRAGE','Night on the edge of the oasis. Lights dance over the sand: '+B+'#9fe8ff">mirages'+E+' that lure travellers into the '+B+'#e0b060">quicksand'+E+'. Don\'t follow the lights!<br><br>Find the path to the standing stones in the east.'],
-  open:[['ally','Look! Lights! Pretty lights!'],['you','Pretty lights over quicksand. Don\'t.']],
+  intro:['THE MIRAGE','Night on the edge of the oasis. The '+B+'#7fd8ff">djinns'+E+' play with travellers here: their whirlwinds carry you straight into the '+B+'#e0b060">quicksand'+E+'.<br><br>Their gates answer only to '+B+'#d8eeff">moonlight'+E+'. Slap a '+B+'#ffd23f">mirror'+E+' to turn it, and lead each moonbeam to its crystal.'],
+  open:[['ally','Look! Lights! Pretty lights!'],['you','Moonbeams. And mirrors. Hmm.']],
   win:'At the standing stones, a strange imp sat on a pile of gold, waiting for you.',
-  steps:[['THE MIRAGE','Cross the sands without following the lights.'],['THE STONES','Take the exit east!']],
-  adv:[p=>p.x>=34],
-  b(){zField(69,{zt:'des',w:48,h:30,s:[2,15],f:[1,0],ex:[47,15],exitNow:1,ally:'Skrrt',night:1,amb:.78,trees:10,shrubs:22,ber:.2,rocks:6,qs:22,qr:[1,2.4],edges:[[1,3],[1,3],[0,1],[0,1]],
-    tr:[[8,6,75],[9,24,75],[18,12,75],[22,22,100],[28,6,100],[32,18,100],[40,8,100],[42,22,75]],
-    mons:[['wsp',12,10],['wsp',18,20],['wsp',26,12],['wsp',30,22],['wsp',38,14],['rat',16,8,'snk'],['rat',34,24,'snk'],['spi',24,16,'scp'],['spi',40,20,'scp']]});}},
+  steps:[['THE FIRST BEAM','Turn the mirror and light the crystal.'],['TWO BEAMS','Light both crystals at the same time.'],['THE ELDER DJINN','Defeat the Elder Djinn!'],['THE STONES','Take the exit east!']],
+  adv:[()=>zIsOpen('A'),()=>zIsOpen('B'),()=>zIsOpen('C')],
+  b(){zBuild(69,{zt:'des',w:74,h:48,s:[3,24],f:[1,0],ex:[73,24],exitNow:1,ally:'Skrrt',night:1,amb:.76,clumps:14,shrubs:14,ber:.2,rocks:6,qs:26,qr:[1,2.4],rooms:[[1,14,20,36],[26,4,48,44],[54,10,68,38]],halls:[[21,23,25,25],[49,23,53,25],[69,23,72,25]],
+    doors:[{g:'A',x:23,y:23,v:1,c:0},{g:'B',x:51,y:23,v:1,c:1},{g:'C',x:70,y:23,v:1,c:2}],
+    zp:[{k:'src',x:4,y:17,dx:1,dy:0,moon:1},{k:'mir',x:15,y:17,d:0},{k:'tgt',x:15,y:33,g:'A'},
+      {k:'src',x:29,y:8,dx:1,dy:0,moon:1},{k:'mir',x:45,y:8,d:0},{k:'mir',x:45,y:40,d:1},{k:'mir',x:32,y:40,d:0},{k:'tgt',x:32,y:14,g:'B'},
+      {k:'src',x:28,y:28,dx:1,dy:0,moon:1},{k:'mir',x:39,y:28,d:1},{k:'mir',x:39,y:12,d:1},{k:'tgt',x:42,y:12,g:'B'}],
+    tr:[[5,34,75],[18,16,75],[10,28,75],[28,42,100],[47,42,100],[28,6,100],[36,20,75],[56,12,100],[56,36,100],[66,12,100],[66,36,100]],
+    mons:[['djn',11,22],['cob',9,31],['djn',36,16],['djn',36,34],['cob',42,24],['scp',34,24],['cob',30,33],['djn',58,30]],
+    extra(M,R,u,tr,mons){const b=cMon('djn',62,24,{sleep:1,home:[62,24],big:1.6,hp:650,max:650,nm:'Elder Djinn'});mons.push(b);window.ZB=b;}});G.za=window.ZB;},
+  logic(p,c){const b=G.za;if(!c.e&&p.x>=54){c.e=1;b.sleep=0;b.alert=1;G.kboss=b;cLive('ally','That is a BIG lamp ghost!',2);zWave([['cob',58,18],['cob',58,32]]);}
+    if(c.e&&!c.h&&b.hp<b.max*.5){c.h=1;zWave([['djn',60,14],['djn',60,34]]);}
+    if(!b.alive&&!c.d){c.d=1;zOpen('C','The last gate opens!');for(const m of G.mons)if(m.alive&&m.k=='djn'){m.alive=false;m.dead=.6;}}}},
 70:{name:'Sett',
-  intro:['BOSS: SETT','At the standing stones you meet a strange imp sitting on a heap of gold: '+B+'#b4a8ff">SETT'+E+'. He has been stealing your treasure all the way through the oasis, and now he wants to fight for it.<br><br>An imp '+B+'#7dffa8">duel'+E+', one against one, like a public match: you each come back '+B+'#ffd23f">twice'+E+'. Knock him out for good!'],
+  intro:['BOSS: SETT','At the standing stones sits a strange imp on a heap of gold: '+B+'#b4a8ff">SETT'+E+'. The little hooded thief was his all along!<br><br>An imp '+B+'#7dffa8">duel'+E+', one against one. You come back '+B+'#ffd23f">twice'+E+'; he comes back '+B+'#ff8a6b">three times'+E+', with more bombs, bigger blasts and faster feet than you. And every time he gets up again, he whistles for his '+B+'#c8925a">monkeys'+E+'.'],
   open:[['sett','Hee! You\'re the imps everyone\'s chasing. Bet you can\'t beat me!'],['you','Give back our gold, and we\'ll see.']],
   win:'Sett grinned. "Fine, you win. But listen: I can HEAR treasure. And there\'s a mountain of it in the jungle ruins. Want to come?" <b style="display:inline;color:#7dffa8">Sett joins your team!</b>',
   steps:[['THE DUEL','Knock Sett out for good!']],adv:[],
-  b(){zArena(70,{zt:'oas',amb:.06,solo:1,foes:['Sett'],soft:.5});}},
+  b(){zArena(70,{zt:'oas',w:35,h:27,amb:.06,solo:1,foes:['Sett'],soft:.5,ntr:18});zTough(3,4,.142,3);},
+  logic(p,c){const s=G.ps[1];if(!s)return;const l=s.rl+(s.alive?1:0);if(c.l===undefined)c.l=l;if(l<c.l){c.l=l;if(l>0){cLive('sett',['','LAST ONE! Everybody, GET THEM!','Hee! Monkeys! Lunch is here!','That tickled! MONKEYS!'][Math.min(3,l)],2.2);zWave([['mky',17,4],['mky',17,22]].concat(l<3?[['mky',10,13],['mky',24,13]]:[],l<2?[['jag',17,13]]:[]));}}}},
 71:{name:'Into the Jungle',
-  intro:['THE JUNGLE','Sett leads the way into a steaming '+B+'#7dffa8">jungle'+E+'. He can hear the treasure in the ruins, somewhere ahead. '+B+'#9fe870">Vines'+E+' are the soft tiles here.<br><br>'+B+'#f0c050">Jaguars'+E+' stalk the trees, and you start to find... little skulls on sticks.'],
+  intro:['THE JUNGLE','Sett leads the way into a steaming '+B+'#7dffa8">jungle'+E+'. '+B+'#f0c050">Jaguars'+E+' circle in the ferns, '+B+'#c8326a">flytraps'+E+' snap from the bushes, and somebody has laid '+B+'#e0c890">snares'+E+'.<br><br>An ancient door listens to '+B+'#ffd23f">drums'+E+'. Slap the BIG drum to hear the rhythm, then repeat it on the four small ones. It gets longer each time!'],
   open:[['ally','I can hear it! Gold! That way! Probably!'],['you','Probably?'],['ally','Definitely probably.']],
   win:'The skulls on sticks got closer together. Drums beat somewhere in the trees.',
-  steps:[['THE JUNGLE','Follow Sett through the jungle.'],['ONWARD','Take the exit north!']],
-  adv:[p=>p.y<=12],
-  b(){zField(71,{zt:'jun',w:40,h:46,s:[20,43],ex:[20,0],exitNow:1,ally:'Sett',amb:.2,trees:22,tr2:[1,2.4],shrubs:34,sr:[1,2.6],ber:.2,water:3,wr:[1,2],
-    tr:[[6,38,75],[34,38,75],[8,26,75],[32,26,100],[20,30,100],[10,12,100],[30,12,100],[20,6,100]],
-    mons:[['wlf',12,36,'jag'],['wlf',28,34,'jag'],['trn',8,28,'vin'],['thg',20,24,'cnb'],['hnt',30,22,'cbp'],['wlf',14,18,'jag'],['thg',26,16,'cnb'],['thg',12,8,'cnb'],['hnt',28,8,'cbp'],['trn',32,30,'vin']]});}},
+  steps:[['THE FERNS','Follow Sett north. Mind the snares!'],['THE DRUM DOOR','Slap the big drum, then repeat its rhythm.'],['THE GORGE','Cross the rotten log bridges.'],['ONWARD','Take the exit north!']],
+  adv:[p=>p.y<=46,()=>zIsOpen('M'),p=>p.y<=17],
+  b(){const r=cRng(Date.now()%99991),sq=[];while(sq.length<5){const k=Math.floor(r()*4);if(k!==sq[sq.length-1])sq.push(k);}
+    zBuild(71,{zt:'jun',w:60,h:68,s:[30,65],ex:[30,0],exitNow:1,ally:'Sett',amb:.2,clumps:30,shrubs:32,sr:[1,2.4],ber:.25,rocks:5,rooms:[[12,51,48,66],[8,34,52,46],[6,15,54,29],[16,4,44,11]],halls:[[29,47,31,50],[29,30,31,33],[29,12,31,14],[29,1,31,3]],
+    doors:[{g:'M',x:29,y:31,c:1}],pits:[[2,20,57,23]],planks:[[13,20,14,23,1],[45,20,46,23,1]],
+    zp:[{k:'drm',x:30,y:39,grp:2},{k:'pad',x:22,y:37,i:0,sty:'drum',grp:2},{k:'pad',x:38,y:37,i:1,sty:'drum',grp:2},{k:'pad',x:38,y:43,i:2,sty:'drum',grp:2},{k:'pad',x:22,y:43,i:3,sty:'drum',grp:2},{k:'ctl',x:0,y:0,grp:2,mode:'mem',seq:sq,len:2,start:2,i:0,st:0,g:'M',bad:['cnb']},
+      ...[[27,54],[34,55],[30,52],[22,57],[38,59],[30,13],[29,48],[31,10]].map(([x,y])=>({k:'snr',x,y,t:0}))],
+    tr:[[14,64,75],[46,64,75],[14,53,75],[10,44,100],[50,44,100],[10,36,75],[8,27,100],[52,27,100],[30,17,100],[8,17,100],[52,17,100],[18,6,100],[42,6,100]],
+    mons:[['jag',20,60],['jag',40,56],['vin',30,57],['vin',16,56],['vin',44,40],['vin',16,40],['jag',12,41],['cnb',34,35],['cbp',26,26],['jag',38,26],['vin',30,27],['cbp',20,17],['cbp',40,17],['cnb',30,16],['jag',24,8],['jag',36,8],['vin',30,8]]});},
+  logic(p,c){if(!c.t1&&p.y<=45){c.t1=1;cLive('ally','Boom boom ba-boom! I LOVE this door!',2.2);}}},
 72:{name:'Temple Steps',
-  intro:['2v2: TEMPLE STEPS','Glutt and Galvic have followed the smell of gold all the way to the jungle temple. Galvic is drawn to precious metal, and Glutt just wants ALL of it.<br><br>The last '+B+'#7dffa8">2 versus 2'+E+': on the temple steps, last team standing wins. Sett can be your teammate now.'],
+  intro:['2v2: TEMPLE STEPS','Glutt and Galvic have followed the smell of gold all the way to the jungle temple. This is their '+B+'#ff8a6b">last chance'+E+' and they know it: triple bombs, huge blasts, no mercy.<br><br>The last '+B+'#7dffa8">2 versus 2'+E+'. Steel '+B+'#ff6b4a">spikes'+E+' shoot out of the old steps in turns. Watch them glow, and push your enemies onto them!'],
   open:[['you','You two. Again.'],['ally','Three times? These guys never give up!']],
   win:'Glutt and Galvic fled into the jungle for good. The temple doors stood open.',
   steps:[['2 VERSUS 2','Knock out Glutt and Galvic for good. Last team standing wins!']],adv:[],
-  b(){zArena(72,{zt:'jun',amb:.18,soft:.6});}},
+  b(){zArena(72,{zt:'jun',w:39,h:29,amb:.18,soft:.55,ntr:18});zTough(3,4,.142,2);const g=[[],[],[],[]];for(let y=3;y<26;y++)for(let x=10;x<29;x++)if(G.grid[y][x]===0&&(x+y)%2==0)g[(x>19?1:0)+(y>14?2:0)].push([x,y]);kSpikes(g);if(G.kspike)G.kspike.on=1;}},
 73:{name:'Cannibal Village',
-  intro:['CANNIBAL VILLAGE','Night. Drums. Cooking pots bubbling over the fires. This is the '+B+'#d09060">cannibals\''+E+' village, and they cook ANYTHING they catch, imps included.<br><br>Sneak through: sleeping cannibals wake when you get close, and their '+B+'#d09060">priest'+E+' rings the alarm. Grab their stolen gold and get out the north side.'],
-  open:[['ally','What\'s in the pots?'],['you','I really don\'t want to know.']],
+  intro:['CANNIBAL VILLAGE','Night. Drums. Cooking pots. The '+B+'#d09060">cannibals'+E+' have caught four other imps, and they are on tonight\'s menu.<br><br>Sneak in past the '+B+'#ffd23f">patrols'+E+' (stay out of the light in front of them), slap open the four '+B+'#ffd23f">cages'+E+', and get out the north gate: it takes all four prisoners to lift it. If the '+B+'#d09060">priest'+E+' sees you, the whole village wakes up.'],
+  open:[['ally','What\'s in the pots?'],['you','I really don\'t want to know. Let\'s get them out.']],
   win:'Past the village, a stone road led up to the ruins of an ancient temple.',
-  steps:[['THE VILLAGE','Sneak through the village and take their gold.'],['ONWARD','Take the exit north!']],
-  adv:[p=>p.y<=10],
-  b(){zField(73,{zt:'jun',w:42,h:40,s:[21,37],ex:[21,0],exitNow:1,ally:'Sett',night:1,amb:.8,trees:16,shrubs:26,ber:.2,
-    pre(M){kOpen(M,10,10,32,28,1);for(const[x,y,c]of[[12,12,'#6a4a2a'],[28,12,'#6a4a2a'],[12,24,'#6a4a2a'],[28,24,'#6a4a2a'],[20,11,'#8a5a2a']])kTent(M,x,y,c);
-      for(const[x,y]of[[16,18],[26,18],[21,22],[21,14]])kFireAt(M,x,y,'fire',3.4);},
-    tr:[[13,15,100],[29,15,100],[13,27,100],[29,27,100],[21,18,100],[6,30,75],[36,30,75],[21,5,75]],
-    mons:[['thg',14,18,'cnb'],['thg',28,18,'cnb'],['thg',18,24,'cnb'],['thg',24,24,'cnb'],['hnt',21,12,'cbp'],['hnt',12,20,'cbp'],['hnt',30,20,'cbp'],['tsh',21,16,'cpr'],['wlf',8,10,'jag'],['wlf',34,10,'jag'],['thg',21,26,'cnb']]});},
-  logic(p,c){const pr=G.mons.find(m=>m.tn=='cpr');if(!c.al&&pr&&!pr.sleep&&pr.alive){c.al=1;cLive('priest','INTRUDERS! Into the pot with them!',2.4);for(const m of G.mons)if(m.alive&&(m.tn=='cnb'||m.tn=='cbp')){m.sleep=0;m.alert=1;}}}},
+  steps:[['THE FOUR CAGES','Free all four prisoners. Three slaps each!'],['ONWARD','The north gate is up. Run!']],
+  adv:[()=>zIsOpen('V')],
+  b(){const F=[[22,24],[38,24],[30,31],[30,17]];zBuild(73,{zt:'jun',w:60,h:52,s:[30,49],ex:[30,0],exitNow:1,ally:'Sett',night:1,amb:.44,keep:[[28,14,32,19],[20,22,24,26],[36,22,40,26],[28,29,32,33]],clumps:12,shrubs:26,ber:.25,rooms:[[20,43,40,50],[13,13,47,37],[4,6,10,47],[49,6,55,47]],halls:[[29,38,31,42],[11,44,19,46],[41,44,48,46],[11,24,12,26],[48,24,48,26],[11,7,48,9],[29,1,31,6],[29,10,31,12]],
+    doors:[{g:'V',x:29,y:4,c:5}],zp:[{k:'cag',x:16,y:17},{k:'cag',x:44,y:17},{k:'cag',x:16,y:33},{k:'cag',x:44,y:33},{k:'snr',x:15,y:45,t:0},{k:'snr',x:45,y:45,t:0},{k:'snr',x:7,y:30,t:0},{k:'snr',x:52,y:30,t:0},{k:'snr',x:20,y:8,t:0},{k:'snr',x:40,y:8,t:0}],
+    pre(M){for(const[x,y,c]of[[19,14,'#6a4a2a'],[40,14,'#6a4a2a'],[19,35,'#6a4a2a'],[40,35,'#6a4a2a'],[29,14,'#8a5a2a'],[25,20,'#6a4a2a'],[34,20,'#6a4a2a'],[25,28,'#6a4a2a'],[34,28,'#6a4a2a']])kTent(M,x,y,c);for(const[x,y]of F)kFireAt(M,x,y,'fire',3.6);},
+    tr:[[22,15,100],[37,15,100],[22,34,100],[37,34,100],[30,24,100],[6,10,75],[53,10,75],[6,42,75],[53,42,75]],
+    mons:[['cnb',18,21,0,{sleep:0,route:[[18,21],[18,30]],kview:4}],['cnb',42,30,0,{sleep:0,route:[[42,30],[42,21]],kview:4}],['cnb',22,27,0,{sleep:0,route:[[21,27],[39,27]],kview:4}],['cnb',38,22,0,{sleep:0,route:[[38,21],[22,21]],kview:4}],['cnb',28,34,0,{sleep:0,route:[[24,34],[36,34]],kview:4}],
+      ['cnb',27,18],['cnb',33,18],['cbp',20,17],['cbp',40,17],['cbp',20,32],['cbp',40,32],['cpr',30,21],['cpr',30,27],['jag',7,20],['jag',52,20],['vin',7,38],['vin',52,38]]});},
+  wake:3,
+  logic(p,c){const pr=G.mons.some(m=>m.k=='cpr'&&m.alive&&!m.sleep);if(!c.al&&(pr||(G.zfree|0)>=3)){c.al=1;cLive('priest','INTRUDERS! Into the pot with them!',2.4);for(const m of G.mons)if(m.alive&&(m.k=='cnb'||m.k=='cbp'||m.k=='cpr')){m.sleep=0;m.alert=1;}}
+    const n=G.zfree|0;if(n!==(c.n|0)){c.n=n;if(n<4)cLive('ally',['','One out! Three to go!','Two! They smell like soup!','One more! And they\'re all AWAKE!'][n],1.8);else{zOpen('V');cLive('ally','They lifted the gate! NORTH!',2.2);zWave([['cnb',14,35],['cnb',45,35],['cbp',30,36]]);}}}},
 74:{name:'The Ruins',
-  intro:['THE RUINS','The ancient temple ruins, full of '+B+'#ff6b4a">traps'+E+'. Steel plates glow red before '+B+'#ff6b4a">spikes'+E+' shoot up out of them. Stone gates block the halls: each '+B+'#ffd23f">lever'+E+' opens the gates of its colour.<br><br>Find the '+B+'#ffd23f">key'+E+' to the inner sanctum, where the Golden Idol waits.'],
-  open:[['ally','The treasure is RIGHT THERE. Behind all the... spiky bits.'],['you','Watch the plates.']],
+  intro:['THE RUINS','The temple of the Golden Idol. Those '+B+'#c8c0a8">statues'+E+' are not all statues: only '+B+'#ffd23f">bombs'+E+' crack them.<br><br>The great door in the north opens to '+B+'#fff2a0">sunlight'+E+'. But first the light must be woken. West: '+B+'#ffd23f">plates'+E+' and a hidden carving. East: the '+B+'#ffd23f">sign stones'+E+' it belongs to. Then turn the '+B+'#ffd23f">mirrors'+E+' in the great hall. And watch the floor for '+B+'#ff6b4a">spikes'+E+'!'],
+  open:[['ally','The treasure is RIGHT THERE. Behind all the... spiky bits.'],['you','West first. Then east.']],
   win:'The sanctum door ground open. Inside, gold shone in the torchlight... and the idol\'s eyes began to glow.',
-  steps:[['THE HALLS','Open the gates with the levers.'],['THE KEY','Find the key to the sanctum.'],['THE SANCTUM','Open the sanctum door in the north!']],
-  adv:[(p,c)=>G.kgate.some(q=>q.open),(p,c)=>G.cp.kkey],
-  b(){const gates=[{x:12,y:22,g:'A'},{x:13,y:22,g:'A'},{x:28,y:22,g:'B'},{x:29,y:22,g:'B'},{x:20,y:10,g:'C'},{x:21,y:10,g:'C'}],levers=[{x:4,y:30,c:'A',g:['A']},{x:37,y:16,c:'B',g:['B']},{x:5,y:13,c:'C',g:['C']}];
-    zField(74,{zt:'jun',w:42,h:36,s:[20,33],ex:[20,0],ally:'Sett',amb:.4,gates,levers,
-    pre(M){for(let x=1;x<41;x++){if((x<12||x>13)&&(x<28||x>29))kRectK(M,x,22,x,22,2);if(x<20||x>21)kRectK(M,x,10,x,10,2);}for(let y=11;y<=21;y++){kRectK(M,20,y,21,y,2);}kOpen(M,18,11,23,13);
-      for(const q of gates)cSet(M,q.x,q.y,0);for(const l of levers)cSet(M,l.x,l.y,0);for(const[x,y]of[[8,26],[32,26],[8,16],[32,14],[20,4]])kFireAt(M,x,y,'braz',3.6);},
-    shrubs:24,ber:.15,trees:6,
-    tr:[[6,32,75],[34,32,75],[8,18,100],[34,18,100],[14,6,100],[28,6,100],[20,16,100]],
-    mons:[['rat',10,28,'snk'],['rat',30,28,'snk'],['hnt',8,14,'cbp'],['thg',32,16,'cnb'],['tsh',20,6,'cpr'],['thg',12,5,'cnb'],['thg',30,5,'cnb']],
-    done(){G.kdec.push({k:'key',x:35,y:4,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('pick',q.x,q.y,true);}catch(e){}cLive('you','The sanctum key! The door is north.',2.4);}});
-      kSpikes([[[6,26],[7,26],[9,26],[10,26],[30,26],[31,26],[33,26],[34,26]],[[8,19],[9,19],[10,19],[31,19],[32,19],[33,19]],[[13,15],[14,15],[27,15],[28,15]],[[10,7],[11,7],[12,7],[29,7],[30,7],[31,7]]]);if(G.kspike)G.kspike.on=1;}});},
-  logic(p,c){if(G.cp.kkey&&!c.open&&p.y<=3&&Math.abs(p.x-20)<=3){c.open=1;zExit(20,0);note(20,1,'The sanctum opens!','#7dffa8');}}},
+  steps:[['THE WEST HALL','Push the crates onto the plates, and read the hidden carving.'],['THE EAST HALL','Slap the sign stones in the order of the carving.'],['THE SUNBEAM','Turn the mirrors: lead the light to the crystal.'],['THE SANCTUM','Fight through to the north!']],
+  adv:[()=>zIsOpen('P'),()=>{const c=G.zp.find(o=>o.k=='ctl');return c&&c.ok;},()=>zIsOpen('Z')],
+  b(){const sq=zShuf(cRng(Date.now()%99991),[0,1,2,3,4,5]).slice(0,5);const pd=[[53,29],[58,31],[59,37],[55,40],[51,38],[51,33]];
+    zBuild(74,{zt:'jun',fill:2,w:64,h:60,s:[32,57],ex:[32,0],exitNow:1,ally:'Sett',amb:.4,shrubs:18,sr:[.6,1.4],ber:.25,rooms:[[22,48,42,58],[20,27,44,44],[3,27,14,43],[3,18,14,22],[49,27,61,43],[17,6,47,21]],halls:[[31,45,33,47],[15,34,19,36],[7,23,9,26],[45,34,48,36],[31,22,33,26],[31,1,33,5]],
+    doors:[{g:'P',x:7,y:24,c:0},{g:'Z',x:31,y:24,c:1}],
+    zp:[{k:'plt',x:5,y:30,g:'P',c:0},{k:'plt',x:12,y:30,g:'P',c:0},{k:'tab',x:8,y:19,sy:sq,txt:'Five signs. The stones in the east hall!'},...pd.map(([x,y],i)=>({k:'pad',x,y,i,grp:1})),{k:'ctl',x:0,y:0,grp:1,mode:'ord',seq:sq,i:0,st:0,g:'-',bad:['cnb','cbp']},
+      {k:'src',x:21,y:29,dx:1,dy:0,off:1},{k:'mir',x:42,y:29,d:0},{k:'mir',x:42,y:42,d:1},{k:'mir',x:23,y:42,d:0},{k:'tgt',x:23,y:32,g:'Z'}],
+    crates:[[6,36],[11,36]],keep:[[4,28,13,41]],
+    pre(M){for(const[x,y]of[[27,33],[37,33],[27,38],[37,38],[22,10],[42,10],[22,17],[42,17],[28,13],[36,13]])kRectK(M,x,y,x,y,2);for(const[x,y]of[[24,50],[40,50],[4,28],[13,42],[50,28],[60,42],[21,44],[43,27],[18,7],[46,7],[18,20],[46,20],[4,21]])kFireAt(M,x,y,'braz',3.8);},
+    tr:[[24,56,75],[40,56,75],[13,28,75],[4,42,75],[5,21,100],[13,19,100],[60,28,100],[50,42,75],[32,36,75],[19,13,100],[45,13,100],[32,9,100]],
+    mons:[['cob',28,51],['cob',37,52],['stg',30,31],['stg',34,31],['stg',8,28],['cbp',12,40],['stg',55,34],['cnb',57,29],['cbp',60,40],['stg',29,20],['stg',35,20],['cpr',32,10],['cnb',26,10],['cnb',38,10],['cbp',20,8],['cbp',44,8],['jag',10,21]],
+    done(){kSpikes([[[31,45],[32,45],[33,45],[31,47],[32,47],[33,47]],[[16,34],[16,35],[16,36],[18,34],[18,35],[18,36],[46,34],[46,35],[46,36],[48,34],[48,35],[48,36]],[[31,33],[32,33],[33,33],[31,38],[32,38],[33,38]],[[24,14],[25,14],[26,14],[30,14],[31,14],[32,14],[33,14],[34,14],[38,14],[39,14],[40,14]]]);if(G.kspike)G.kspike.on=1;}});},
+  logic(p,c){const q=G.zp.find(o=>o.k=='ctl');if(q&&q.ok&&!c.sun){c.sun=1;for(const o of G.zp)if(o.k=='src')o.off=0;evBanner('THE LIGHT AWAKES!','A sunbeam falls into the great hall. Turn the mirrors!','#fff2a0');}
+    if(!c.t1&&zIsOpen('P')){c.t1=1;cLive('ally','A secret room! With homework on the wall!',2.2);}}},
 75:{name:'The Golden Idol',
-  intro:['BOSS: THE GOLDEN IDOL','The inner sanctum. The cannibals\' '+B+'#ffd23f">GOLDEN IDOL'+E+' has come to life, a giant of solid gold, and their priests chant it on.<br><br>It is slow, but it SLAMS the ground hard. Keep moving, use every weapon you have, and bring it down. All that gold is waiting!'],
+  intro:['BOSS: THE GOLDEN IDOL','The inner sanctum. The '+B+'#ffd23f">GOLDEN IDOL'+E+' has come to life, a giant of solid gold. Nothing can scratch it.<br><br>But gold gets soft in the '+B+'#fff2a0">SUN'+E+'. Slap the four '+B+'#ffd23f">mirrors'+E+' to steer the sunbeams, or lure the idol into one: then you have '+B+'#ff9a3c">8 seconds'+E+' to hurt it before the shell hardens and it knocks the mirrors round.<br><br>Jump the '+B+'#ff6b4a">stomp rings'+E+' by standing in the ring that has just gone off, and get behind a pillar when its eyes glow.'],
   open:[['idol','WHO... DISTURBS... MY TEMPLE?'],['ally','It TALKS! The gold TALKS!'],['you','Then let\'s make it stop talking.']],
   win:'The Golden Idol crumbled into a mountain of gold coins. Sett was right: the biggest treasure in the world. The Desert is conquered!',
-  steps:[['THE IDOL','Bring down the Golden Idol!'],['THE TREASURE','Take the exit north with your treasure!']],
-  adv:[(p,c)=>c.dead],
-  b(){zField(75,{zt:'jun',w:34,h:30,s:[17,27],ex:[17,0],ally:'Sett',amb:.35,heal:1,
-    pre(M){kOpen(M,3,3,30,25,1);for(const[x,y]of[[8,8],[25,8],[8,19],[25,19]])cRect(M,x,y,x+1,y+1,3);for(const[x,y]of[[4,4],[29,4],[4,24],[29,24],[12,3],[21,3]])kFireAt(M,x,y,'braz',4);M.dec.push({k:'banner',x:14,y:2,c:'#c9a227'},{k:'banner',x:19,y:2,c:'#c9a227'});},
-    shrubs:8,ber:.4,bgold:600,tr:[[5,22,100],[28,22,100],[5,6,100],[28,6,100]],
-    extra(M,R,u,tr,mons){const b=cMon('gol',17,10,tnOpts('idl',{sleep:1,home:[17,10],hp:1600,max:1600}));mons.push(b);window.ZB=b;}});G.kboss=window.ZB;},
+  steps:[['SUNLIGHT','Get a sunbeam onto the idol. Slap the mirrors!'],['THE IDOL','While its shell is soft, bring it down!'],['THE TREASURE','Take the exit north with your treasure!']],
+  adv:[(p,c)=>G.kboss&&G.kboss.hp<G.kboss.max,(p,c)=>c.dead],
+  b(){zBuild(75,{zt:'jun',fill:2,w:48,h:42,s:[24,39],ex:[24,0],ally:'Sett',amb:.35,heal:1,bgold:600,rooms:[[2,4,45,40]],halls:[[23,1,25,3]],
+    zp:[{k:'src',x:3,y:13,dx:1,dy:0},{k:'src',x:44,y:28,dx:-1,dy:0},{k:'mir',x:14,y:13,d:0},{k:'mir',x:33,y:13,d:1},{k:'mir',x:14,y:28,d:1},{k:'mir',x:33,y:28,d:0}],keep:[[8,8,39,34]],
+    pre(M){for(let y=7;y<=36;y++)for(let x=6;x<=41;x++)if(M.grid[y][x]===0&&(x+y*3)%11)M.road[y][x]=1;for(const[x,y]of[[9,8],[37,8],[9,33],[37,33],[23,35]])kRectK(M,x,y,x+1,y+1,2);for(const[x,y]of[[3,5],[44,5],[3,39],[44,39],[18,5],[29,5],[3,21],[44,21]])kFireAt(M,x,y,'braz',4.4);M.dec.push({k:'banner',x:21,y:3,c:'#c9a227'},{k:'banner',x:26,y:3,c:'#c9a227'});},
+    shrubs:8,ber:.6,tr:[[5,36,100],[42,36,100],[5,8,100],[42,8,100]],
+    extra(M,R,u,tr,mons){const b=cMon('idl',24,16,{sleep:1,home:[24,16],kview:50});mons.push(b);window.ZB=b;}});G.kboss=window.ZB;},
   logic(p,c){const b=G.kboss;
-    if(b.sleep&&p.y<=21){b.sleep=0;b.alert=1;c.kf=1;c.q=[['idol','YOU... WILL... FEED... MY PRIESTS!'],['you','Not today!']];zWave([['tsh',5,5,'cpr'],['tsh',28,5,'cpr'],['thg',5,20,'cnb'],['thg',28,20,'cnb']]);}
+    if(!c.kf&&p.y<=34){b.sleep=0;b.alert=1;c.kf=1;c.q=[['idol','YOU... WILL... FEED... MY PRIESTS!'],['you','Not today! Turn those mirrors!']];zWave([['cpr',6,7],['cnb',7,30],['cnb',40,30]]);}
     if(cScript(c))return 1;if(!c.kf||c.dead)return;
-    if(!c.a1&&b.hp<=b.max*.66){c.a1=1;cLive('priest','PROTECT THE IDOL!',2.2);zWave([['thg',4,12,'cnb'],['thg',29,12,'cnb'],['hnt',17,25,'cbp'],['wlf',4,24,'jag']]);}
-    if(!c.a2&&b.hp<=b.max*.33){c.a2=1;cLive('idol','I... AM... ETERNAL!',2.2);zWave([['thg',4,8,'cnb'],['thg',29,8,'cnb'],['tsh',17,4,'cpr'],['wlf',29,24,'jag'],['hnt',4,16,'cbp']]);}
-    if(!b.alive&&!c.dead){c.dead=1;for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(17,0);c.q=[['ally','GOLD! A MOUNTAIN of it!'],['you','Grab what you can carry. North!']];return cScript(c);}}},
+    if(!c.a1&&b.hp<=b.max*2/3){c.a1=1;cLive('priest','PROTECT THE IDOL!',2.2);zWave([['cpr',41,7],['cnb',4,18],['cnb',43,18],['cbp',24,38],['jag',5,34]]);}
+    if(!c.a2&&b.hp<=b.max/3){c.a2=1;cLive('idol','I... AM... ETERNAL!',2.2);zWave([['stg',20,6],['stg',28,6],['cpr',6,7],['cbp',42,34],['jag',42,10]]);}
+    if(!b.alive&&!c.dead){c.dead=1;G.zaoe=[];for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(24,0);c.q=[['ally','GOLD! A MOUNTAIN of it!'],['you','Grab what you can carry. North!']];return cScript(c);}}},
 });
+/* stronger rival imps in the later 2v2 arenas and the Sett duel */
+function zTough(mx,r,sp,rl){for(const q of G.ps)if(q.team===1)Object.assign(q,{max:mx,r,sp,rl});}
+/* a real maze (no loops): corridors 2 wide, gates on the only way to the exit, every lever and the key in a dead end that can be reached before its gate */
+function zMaze(r,nx,ny){const X=i=>2+i*4,Y=j=>8+(j-0)*4-3+0,N=nx*ny,par=new Array(N).fill(-1),ord=[],seen=new Set(),s0=Math.floor(nx/2)+(ny-1)*nx,st=[s0];seen.add(s0);const kids=par.map(()=>[]);
+  while(st.length){const c=st[st.length-1],x=c%nx,y=(c-x)/nx,o=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>=0&&b>=0&&a<nx&&b<ny&&!seen.has(a+b*nx));if(!o.length){st.pop();continue;}const[a,b]=o[Math.floor(r()*o.length)],n=a+b*nx;seen.add(n);par[n]=c;kids[c].push(n);ord.push(n);st.push(n);}
+  const e0=Math.floor(nx/2),path=[];for(let c=e0;c!==-1;c=par[c])path.unshift(c);const P=c=>[X(c%nx),Y(Math.floor(c/nx))],halls=[],box=c=>{const[x,y]=P(c);return[x,y,x+1,y+1];};
+  for(let c=0;c<N;c++){halls.push(box(c));if(par[c]>=0){const a=box(c),b=box(par[c]);halls.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]);}}
+  const cut=[.25,.5,.76].map(f=>Math.max(1,Math.round(path.length*f))),doors=[],levers=[],zone=new Array(N).fill(0),gs=['A','B','C'];
+  const reg=(c,z)=>{const q=[[c,z]];while(q.length){const[a,b]=q.pop();const i=path.indexOf(a),k=cut.indexOf(i);const zz=k>=0?k+1:b;zone[a]=zz;for(const d of kids[a])q.push([d,zz]);}};reg(s0,0);
+  cut.forEach((i,k)=>{const[ax,ay]=P(path[i-1]),[bx,by]=P(path[i]);if(ax!=bx)doors.push({g:gs[k],x:Math.min(ax,bx)+2,y:ay,n:2,v:1,c:k,free:1});else doors.push({g:gs[k],x:ax,y:Math.min(ay,by)+2,n:2,c:k,free:1});});
+  const dead=ord.filter(c=>!kids[c].length&&c!==e0),dep=c=>{let n=0;for(let a=c;a>=0&&!path.includes(a);a=par[a])n++;return n;},used=new Set();
+  const take=(z,skip)=>{const L=dead.filter(c=>zone[c]===z&&!used.has(c)).sort((a,b)=>dep(b)-dep(a));const c=L[Math.min(skip|0,L.length-1)];if(c!==undefined)used.add(c);return c===undefined?null:P(c);};
+  gs.forEach((g,k)=>{const q=take(k,0)||take(k,1);if(q)levers.push({x:q[0],y:q[1],c:['A','B','C'][k],g:[g]});});const key=take(3,0)||take(2,0)||take(1,0);
+  const ex=X(nx>>1)+0,rest=dead.filter(c=>!used.has(c)),tr=rest.slice(0,14).map((c,i)=>[...P(c),[75,100,100][i%3]]),bodies=ord.filter(c=>kids[c].length&&dep(c)>=1),ks=['mky','cob','crc','mky','djn','cob','mky','scp','vlt','cob','mky','djn'],mons=[];
+  for(let k=0;k<ks.length&&bodies.length;k++){const c=bodies.splice(Math.floor(r()*bodies.length),1)[0],[x,y]=P(c);mons.push([ks[k],x+1,y+1]);}
+  const brush=[];for(const c of ord)if(r()<.28&&!path.slice(0,3).includes(c)&&!used.has(c)){const[x,y]=P(c);brush.push([x+Math.floor(r()*2),y+Math.floor(r()*2)]);}
+  const tb=path[2]!==undefined?P(path[1]):[0,0],w=q=>(q[1]<18?'north':q[1]<38?'the middle':'south')+(q[0]<20?', far west':q[0]>42?', far east':', near the centre');
+  halls.push([ex,1,ex+1,5]);doors.push({g:'K',x:ex,y:3,n:2,c:1,free:1});
+  return{ok:levers.length==3&&key&&[0,1,2,3].every(z=>dead.filter(c=>zone[c]===z&&dep(c)>=2).length>=(z?2:1))&&path.length>=26,s:[P(s0)[0],P(s0)[1]+1],ex:[ex,0],halls,doors,levers,key,tr,mons,brush,zp:[{k:'tab',x:tb[0]+2,y:tb[1]-1,sy:[2],off:0,txt:'The palms whisper: blue lever '+(levers[0]?w([levers[0].x,levers[0].y]):'?')+'. Yellow '+(levers[1]?w([levers[1].x,levers[1].y]):'?')+'. Red '+(levers[2]?w([levers[2].x,levers[2].y]):'?')+'. The key: '+w(key)+'.'}]};}
+
+
 for(let lv=51;lv<=75;lv++){const L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=L.name;}
 /* ---- 53 The Sewers: the surge in the main channel, sewer gas (poison; fire makes it explode), rat nests (bomb them) ---- */
 function z53Tick(p,c){const Z=G.z53;if(!Z||G.over)return;const dt=1/60,S=Z.sg;
@@ -8513,7 +9025,7 @@ zsHook(58,function(p,c){const s=G.s58;if(!s)return 0;const dt=1/60;
       while(D[y*W+x]>0&&n++<400){s.path.push([x,y]);let b=null;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,bb=y+dy;if(a<0||bb<0||a>=W||bb>=H)continue;const d=D[bb*W+a];if(d>=0&&d<D[y*W+x]){b=[a,bb];break;}}if(!b)break;[x,y]=b;}
       s.st=2;s.wt=6;cLive('you','Pawprints... glowing in the snow. Where do they go?',2.6);}
     s.al=Math.max(0,Math.min(1,(s.al||0)+(s.still>2.5?dt*1.5:-dt*.8)));
-    if(s.st==2){s.wt-=dt;if(s.wt<=0){s.wt=9;const sp=[[3,4],[W-4,4],[3,H-6],[W-4,H-6],[s.bk[0]+2,s.bk[1]]].filter(([x,y])=>zsOpen(x,y,true));if(G.mons.filter(m=>m.alive&&m.k=='wlf').length<9&&sp.length){const q=sp[Math.floor(Math.random()*sp.length)];zWave([['wlf',q[0],q[1],'frz']]);note(p.x,p.y-1,'A howl...','#cfe2ff');}}
+    if(s.st==2){s.wt-=dt;if(s.wt<=0){s.wt=9;const sp=[[3,4],[W-4,4],[3,H-6],[W-4,H-6],[s.bk[0]+2,s.bk[1]]].filter(([x,y])=>zsOpen(x,y,true));if(G.mons.filter(m=>m.alive&&m.k=='stl').length<9&&sp.length){const q=sp[Math.floor(Math.random()*sp.length)];zWave([['stl',q[0],q[1]]]);note(p.x,p.y-1,'A growl...','#cfe2ff');}}
       if(!(s.ht>0)&&zsNear(s.bk[0],s.bk[1],1)){s.ht=.8;s.hp--;try{sfx('boom',s.bk[0],s.bk[1],true);smokePuff(s.bk[0],s.bk[1],.7);}catch(e){}note(s.bk[0],s.bk[1]-1,s.hp>0?'The snow cracks! ('+(3-s.hp)+'/3)':'THE SNOWBANK COLLAPSES!','#cfe2ff');
         if(s.hp<=0){s.st=3;zsStair(s.bk[0],s.bk[1],58);evBanner('AN ICE CAVE!','Behind the snow, an old stair climbs into the mountain...','#c084fc');}}
       if(s.ht>0)s.ht-=dt;}}
@@ -8538,7 +9050,7 @@ zsHook(63,function(p,c){const s=G.s63;if(!s)return 0;const dt=1/60,o=s.o;
   if(s.st==3){s.t-=dt;if(p.alive&&p.x==o[0]&&p.y==o[1]){s.sk+=dt;if(s.sk>=3){cSecFound(63);return 1;}}else s.sk=Math.max(0,s.sk-dt*2);
     if(s.t<=0){s.st=0;s.sk=0;note(o[0],o[1]-1,'The pit closes, and the stone rises again.','#e0b060');}}
   return 0;},function(){const st=G.ps[0],D=zsDist(st.x,st.y,true);let best=null;
-  for(let y=6;y<H-6;y++)for(let x=6;x<W-6;x++){const d=D[y*W+x];if(d<0||!(G.qs&&G.qs[y][x]))continue;if(Math.abs(x-23)<5&&y<12)continue;const s0=d+(x<12||x>W-13?8:0);if(!best||s0>best.s)best={x,y,s:s0};}
+  for(let y=6;y<H-6;y++)for(let x=6;x<W-6;x++){const d=D[y*W+x];if(d<0||!(G.qs&&G.qs[y][x])||G.tr.some(t=>Math.abs(t.x-x)<=1&&Math.abs(t.y-y)<=1))continue;if(Math.abs(x-30)<5&&y<12)continue;const s0=d+(x<12||x>W-13?8:0);if(!best||s0>best.s)best={x,y,s:s0};}
   if(!best){G.s63=null;return;}for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=best.x+dx,y=best.y+dy;if(G.grid[y][x]===0)G.qs[y][x]=1;}
   const ox=best.x,oy=best.y;G.grid[oy][ox]=1;G.hp[oy][ox]=0;G.s63={st:0,o:[ox,oy]};});
 {const _sh=slapHit;slapHit=function(pl){try{const s=G&&G.camp==63&&G.s63;if(s&&s.st==0&&pl&&pl.human&&(pl.fx||pl.fy)&&pl.x+pl.fx==s.o[0]&&pl.y+pl.fy==s.o[1]){s.st=1;s.t=G.worm?0:4;try{sfx('stone',s.o[0],s.o[1],true);}catch(e){}note(s.o[0],s.o[1]-1,'Hmmmmmm...','#e0b060');cLive('you','The stone is humming. And the ground... is shaking.',2.6);return true;}}catch(e){}return _sh.apply(this,arguments);};}
@@ -8558,7 +9070,7 @@ zsHook(68,function(p,c){const s=G.s68;if(!s)return 0;const dt=1/60;
   for(const pc of s.pcs)if(!pc.got&&p.x==pc.x&&p.y==pc.y){pc.got=1;s.got++;s.show=8;try{sfx('pick',p.x,p.y,true);}catch(e){}note(p.x,p.y-1,'Map scrap '+s.got+'/3','#ffd27a');if(s.got==3)cLive('you','All three scraps! There\'s an X on it...',2.6);}
   if(s.show>0)s.show-=dt;if(s.got==3){const still=p.x==s.px&&p.y==s.py;s.px=p.x;s.py=p.y;s.still=still?(s.still||0)+dt:0;if(s.still>2&&!(s.show>0))s.show=6;}
   if(s.got==3&&!s.open){if(!(s.ht>0)&&zsNear(s.X[0],s.X[1],1)){s.ht=.8;s.hp--;try{sfx('boom',s.X[0],s.X[1],true);}catch(e){}if(s.hp<=0){s.open=1;zsStair(s.X[0],s.X[1],68);evBanner('A HIDDEN SPRING!','The old wall crumbles, and cool air rises from a stair below...','#c084fc');}else note(s.X[0],s.X[1]-1,'It sounds hollow!','#7dffa8');}if(s.ht>0)s.ht-=dt;}
-  return 0;},function(){const st=G.ps[0],skip=(x,y)=>Math.abs(x-st.x)+Math.abs(y-st.y)<10||(y<3&&Math.abs(x-20)<4);const de=zsDeadEnds(st.x,st.y,skip,2).sort((a,b)=>(a.n-b.n)||(b.d-a.d)),pick=[];/* real dead ends first, then the quietest corners */
+  return 0;},function(){const st=G.ps[0],skip=(x,y)=>Math.abs(x-st.x)+Math.abs(y-st.y)<10||(y<8&&Math.abs(x-30)<5);const de=zsDeadEnds(st.x,st.y,skip,2).sort((a,b)=>(a.n-b.n)||(b.d-a.d)),pick=[];/* real dead ends first, then the quietest corners */
   for(const sp of[9,7,5])for(const d of de){if(pick.length>=6)break;if(!pick.includes(d)&&pick.every(q=>Math.abs(q.x-d.x)+Math.abs(q.y-d.y)>=sp))pick.push(d);}
   if(pick.length<6){G.s68=null;return;}
   const s={th:[],holes:pick.slice(3,5),pcs:[],got:0,hp:2};
@@ -8581,12 +9093,12 @@ function zsMapHud(){const s=G.s68;if(!s||!(s.show>0)||G.camp!=68)return;const w=
    the village opens. Run out of time and the idol vanishes back to its place. */
 zsHook(73,function(p,c){const s=G.s73;if(!s)return 0;const dt=1/60;
   if(s.st==0&&p.alive&&p.x==s.ix&&p.y==s.iy){s.st=1;s.t=45;s.lit=[0,0,0,0];for(const m of G.mons)if(m.alive){m.sleep=0;m.alert=1;}cLive('priest','THE SKULL! THE SPIRIT WILL EAT YOU, THIEF!',2.6);evBanner('THE JAGUAR SPIRIT WAKES!','Carry the skull to all four fires, fast!','#a080ff');
-    const sp=[[21,18],[21,26],[15,22]].find(([x,y])=>zsOpen(x,y,true))||[s.ix,s.iy+2];s.sp=zcNew({k:'spirit',x:sp[0],y:sp[1],sp:.27,mode:'chase',fire:false,onTouch:(q,pl)=>{pl.inv=0;kHit(pl,15,'Spirit');}});}
+    const sp=[[30,24],[30,35],[21,27]].find(([x,y])=>zsOpen(x,y,true))||[s.ix,s.iy+2];s.sp=zcNew({k:'spirit',x:sp[0],y:sp[1],sp:.27,mode:'chase',fire:false,onTouch:(q,pl)=>{pl.inv=0;kHit(pl,15,'Spirit');}});}
   if(s.st==1){s.t-=dt;s.F.forEach(([x,y],i)=>{if(!s.lit[i]&&Math.max(Math.abs(p.x-x),Math.abs(p.y-y))<=1){s.lit[i]=1;const n=s.lit.filter(Boolean).length;note(x,y-1,'The fire flares! '+n+'/4','#c8ff5a');try{sfx('coin',x,y,true);smokePuff(x,y,.6);}catch(e){}s.t=Math.min(45,s.t+4);}});
     if(s.lit.every(Boolean)){s.st=2;s.sp.alive=false;zsStair(s.cx,s.cy,73);evBanner('THE SPIRIT BOWS!','The skull crumbles, and the ground in the heart of the village opens...','#c084fc');}
     else if(s.t<=0||!p.alive){s.st=0;s.sp.alive=false;note(p.x,p.y-1,'The skull is gone...','#a080ff');cLive('you','The skull vanished! It must be back behind the tent.',2.6);}}
-  return 0;},function(){const D=zsDist(G.ps[0].x,G.ps[0].y,true);let best=null;for(let y=6;y<=11;y++)for(let x=17;x<=24;x++){if(D[y*W+x]<0)continue;const s0=Math.abs(x-20)+Math.abs(y-8);if(!best||s0<best.s)best={x,y,s:s0};}
-  if(!best){G.s73=null;return;}G.s73={st:0,ix:best.x,iy:best.y,F:[[16,18],[26,18],[21,22],[21,14]],cx:21,cy:18};});
+  return 0;},function(){const D=zsDist(G.ps[0].x,G.ps[0].y,true);let best=null;for(let y=6;y<=12;y++)for(let x=25;x<=35;x++){if(D[y*W+x]<0)continue;const s0=Math.abs(x-28)+Math.abs(y-8);if(!best||s0<best.s)best={x,y,s:s0};}
+  if(!best){G.s73=null;return;}G.s73={st:0,ix:best.x,iy:best.y,F:[[22,24],[38,24],[30,31],[30,17]],cx:30,cy:24};});
 function d73(){const s=G.s73;if(!s)return;const t=performance.now()/1000,p=G.ps[0];
   if(s.st==0&&vs(s.ix,s.iy)&&Math.max(Math.abs(p.x-s.ix),Math.abs(p.y-s.iy))<=2){const X=s.ix*T+20,Y=s.iy*T+22;g.save();g.fillStyle='#e8e0d0';g.beginPath();g.arc(X,Y-4,7,0,7);g.fill();g.fillRect(X-4,Y,8,5);g.fillStyle='#200';g.fillRect(X-4,Y-6,3,3);g.fillRect(X+1,Y-6,3,3);g.globalCompositeOperation='lighter';g.fillStyle='rgba(160,128,255,'+(.15+.15*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(X,Y-2,16,0,7);g.fill();g.restore();}
   if(s.st==1){const X=p.rx*T+20,Y=p.ry*T-14;g.save();g.fillStyle='#e8e0d0';g.beginPath();g.arc(X,Y,5,0,7);g.fill();g.fillStyle='#200';g.fillRect(X-3,Y-2,2,2);g.fillRect(X+1,Y-2,2,2);g.restore();
