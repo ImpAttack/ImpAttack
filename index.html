@@ -4058,7 +4058,7 @@ function slapHit(p){const fx=p.fx,fy=p.fy,x0=p.x,y0=p.y;
   if(G.tr&&(!G.camp||G.cnpc))for(let i=G.tr.length-1;i>=0;i--){const t=G.tr[i];if(t.m&&inC(t.x,t.y)){G.tr.splice(i,1);mimicSmackOut(t.x,t.y,p);hitAny=true;}}
   for(const m of (G.mimics||[]).slice())if(m.alive&&inC(m.x,m.y)){mimicHurt(m,D,p);hitAny=true;}
   for(const b of (G.gobs||[]).slice())if(b.alive&&inC(Math.round(b.rx),Math.round(b.ry))){gobHurt(b,D,p);hitAny=true;}
-  for(const v of G.ps.slice()){if(!v.alive||v.ug||v===p||!inC(v.x,v.y))continue;hitAny=true;
+  for(const v of G.ps.slice()){if(!v.alive||v.ug||v.tun||v===p||!inC(v.x,v.y))continue;/* travelling through a burrow: a slap on the hole does not reach them */hitAny=true;
     if(v.sh>0){v.sh--;v.inv=1;continue;}
     v.hp-=D;v.inv=.4;if(v.hp<=0){kill(v,p);continue;}hurtSfx(v);
     const kbn=Math.random()<.5?2:1;for(let k=0;k<kbn;k++){const x=v.x+fx,y=v.y+fy;if(!free(x,y)||G.ps.some(q=>q.alive&&!q.ug&&q!==v&&q.x==x&&q.y==y)||(fx&&fy&&!diagOK(v.x,v.y,fx,fy)))break;v.x=x;v.y=y;}
@@ -4280,7 +4280,7 @@ function pnavMove(d){const cs=pnavCands(),cur=pnavFind(cs);if(!cur){return;}if(c
     const ov=h?Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top):Math.min(a.right,b.right)-Math.max(a.left,b.left),perp=ov>0?0:Math.abs(h?by-ay:bx-ax);
     const s=Math.max(gap,0)+along*.25+perp*2.2;if(s<bs){bs=s;best=c.el;}}
   if(best){pnavSet(best);padRumble(0,.15,25);}
-  else if(d==='u'||d==='d'){const box=pnavScrollBox(cur);if(box)box.scrollBy({top:(d==='d'?1:-1)*innerHeight*.45,behavior:'smooth'});}}
+  else if((d==='u'||d==='d')&&!(typeof resEl!='undefined'&&resEl&&resEl.classList.contains('on'))){const box=pnavScrollBox(cur);if(box)box.scrollBy({top:(d==='d'?1:-1)*innerHeight*.45,behavior:'smooth'});}}/* the match results never scroll with the sticks */
 function pnavDown(el){const b=pnavRect(el),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:1,pointerId:9,pointerType:'mouse',isPrimary:true};
   try{el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new MouseEvent('mousedown',o));}catch(e){}}
 function pnavUp(el,click){const b=pnavRect(el),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:0,pointerId:9,pointerType:'mouse',isPrimary:true};
@@ -4317,7 +4317,7 @@ function padNav(g,bt,edge,playing){
   if(!bt[0]&&PNAV.aEl){const el=PNAV.aEl;PNAV.aEl=null;pnavUp(el,true);}
   if(edge(1)){pnavBack();}
   if((edge(4)||edge(5))&&PNAV.on&&PNAV.el)pnavStep(PNAV.el,edge(5)?1:-1);
-  const ry=ax[3]||0,rx=ax[2]||0;if(Math.abs(ry)>.25||Math.abs(rx)>.25){const box=pnavScrollBox(PNAV.el||pnavRoot());if(box)box.scrollBy(Math.abs(rx)>.25?rx*22:0,Math.abs(ry)>.25?ry*22:0);}
+  const ry=ax[3]||0,rx=ax[2]||0;if((Math.abs(ry)>.25||Math.abs(rx)>.25)&&!(typeof resEl!='undefined'&&resEl&&resEl.classList.contains('on'))){const box=pnavScrollBox(PNAV.el||pnavRoot());if(box)box.scrollBy(Math.abs(rx)>.25?rx*22:0,Math.abs(ry)>.25?ry*22:0);}
   if(PNAV.on)pnavPlace();}
 addEventListener('mousemove',e=>{if(PNAV.on&&PNAV.mx&&Math.abs(e.screenX-PNAV.mx)+Math.abs(e.screenY-PNAV.my)>6)pnavOff();PNAV.mx=e.screenX;PNAV.my=e.screenY;},true);
 addEventListener('pointerdown',e=>{if(e.isTrusted&&PNAV.on)pnavOff();},true);
@@ -11682,6 +11682,8 @@ function exFx(c,x,y,p,draw){const u=(p.exM||1.7)-p.exT,FL=1.15,t=Math.max(0,(u-F
   {const DG=typeof dgOf=='function'?dgOf(i):null;if(DG&&DG.ok)return _sp.apply(this,arguments);}
   const o=IMPO[i]||(IMPO[i]={}),me=this;g.save();g.translate(x,y);
   try{sprC(o,'i'+CHR[i]+'|'+Math.round(Math.atan2(fy||0,fx||1)*12)+'|'+(mv?1:0),()=>_sp.call(me,g,0,0,i,fx,fy,tm,mv),SPW.i[0],SPW.i[1],SPW.i[2],SPW.i[3]);}finally{g.restore();}};}
+/* bots wait at least 1 second between slaps (players keep the 0.5 s slap cooldown) */
+{const _sh=slapHit;slapHit=function(p){if(p&&!p.human){const t=performance.now();if(p.bsl&&t-p.bsl<1000)return false;const r=_sh.apply(this,arguments);if(r)p.bsl=t;return r;}return _sh.apply(this,arguments);};}
 /* ======== § TEAM DEATHMATCH (2026-12-20): an online mode picked in Settings. Two teams of 4 imps (bots fill the empty places).
    Each team shares one big lair (11x11 inside) with 4 waypoints (one per imp: where it starts and respawns), 3 hatcheries, 2 armouries and
    4 workshops. Each imp has 3 lives. Friendly fire is on. No treasure and no gold from the match: players may wager up to $5000 before it
