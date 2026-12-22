@@ -1089,6 +1089,9 @@ ICD.mirror_image=c=>{for(const[x,a]of[[13,.35],[35,.35],[24,1]]){c.globalAlpha=a
 const ICO={};for(const k in ICD){const[cc,cx]=mk(48,48);ICD[k](cx);ICO[k]=cc.toDataURL();}
 const ICI={};for(const k in ICO){const im=new Image();im.src=ICO[k];ICI[k]=im;}
 /* ======== § LAIR TRAPS, DISTRICTS & MENU UI ======== */
+/* Mercenary Post: a district that hires one mercenary (its kind is part of the district's key, so the lair layout is all that has to be saved). Two posts at most. */
+const MERCD={merc_b:{k:'mbw',f:'bulwark',c:'70,130,255'},merc_m:{k:'mmt',f:'mortar',c:'255,130,50'},merc_n:{k:'mnb',f:'nightblade',c:'170,100,255'}},MERC_MAX=2;
+{let n=0;for(const k in MERCD){ICO[k]='npc/'+MERCD[k].f+'/face.webp';const im=new Image();im.src='npc/mercpost/'+(n++)+'.webp';ICI[k]=im;}}
 const TRAPS=[
  {k:'spike',n:'Spike Trap',c:80,d:'Hurts an enemy for 30 each time it steps here. Reusable.'},
  {k:'gas',n:'Poison Gas Trap',c:120,d:'Enemy steps here: a 3x3 cloud poisons for 3 seconds.'},
@@ -1100,11 +1103,14 @@ const DISTRICTS=[
  {k:'organ',n:'Haunting Organ',c:10000,d:'Its dirge drags at enemy imps: any other imp in your lair walks 30% slower. Upgrade its range right here in this window once it is built: 1 tile past your lair walls per upgrade (3 at most). Only one fits in a lair.'},
  {k:'wgas',n:'Propeller Root',c:300,d:'The roots spin and blow it clear: gas can never enter your lair. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
  {k:'wwat',n:'Water Mote',c:300,d:'A moat around the lair: water can never enter it. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
- {k:'wlav',n:'Bottomless Pit',c:300,d:'Lava drains away into the dark: it can never enter your lair. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'}];
+ {k:'wlav',n:'Bottomless Pit',c:300,d:'Lava drains away into the dark: it can never enter your lair. Pick only one of the Propeller Root, Water Mote and Bottomless Pit.'},
+ {k:'merc_b',n:'Bulwark',c:10000,d:'An ogre behind a tower shield. He marches at intruders, bashes them back and stuns them, and breaks through dirt to reach them. Hits on his shield barely hurt him: get behind him.'},
+ {k:'merc_m',n:'Mortar Goblin',c:10000,d:'Stays inside your lair and lobs shells over walls and dirt at anyone who comes close. A circle marks where each shell lands. Weak, and useless up close.'},
+ {k:'merc_n',n:'Nightblade',c:10000,d:'Nearly invisible. Steps out of the shadows behind an intruder, cuts deep and slows them, then has to wait in the open before vanishing again. Fast but fragile, and any hit spoils his attack.'}];
 const WK={wgas:'gas',wwat:'water',wlav:'lava'};
 const blk=(kind,x,y)=>{if(!G.wards)G.wards=G.dist.filter(q=>WK[q.k]).map(q=>({kind:WK[q.k],x:G.lairs[q.o.i].x,y:G.lairs[q.o.i].y}));return G.wards.some(w=>w.kind==kind&&Math.abs(x-w.x)<=2&&Math.abs(y-w.y)<=2);};
 const ALLP=TRAPS.concat(DISTRICTS);
-function drawDist(d,t){const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);const DI=typeof prI=='function'&&prI('d_'+d.k);if(DI){g.fillStyle='rgba('+col+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);ell(x+20,y+T-7,15,5,'rgba(0,0,0,.28)');const w=DI.width/3,h=DI.height/3;g.drawImage(DI,x+20-w/2,y+T-3-h,w,h);}else{g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);}
+function drawDist(d,t){if(MERCD[d.k]){drawMercPost(d,t);return;}const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);const DI=typeof prI=='function'&&prI('d_'+d.k);if(DI){g.fillStyle='rgba('+col+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);ell(x+20,y+T-7,15,5,'rgba(0,0,0,.28)');const w=DI.width/3,h=DI.height/3;g.drawImage(DI,x+20-w/2,y+T-3-h,w,h);}else{g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);}
   if(d.k=='heal'){const c=d.ch===undefined?3:d.ch;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+T-9,T-10,5);for(let i=0;i<3;i++){g.fillStyle=i<c?'#7dffa8':'rgba(125,255,168,.2)';g.fillRect(x+6+i*((T-12)/3),y+T-8,(T-12)/3-2,3);}if(d.pr>0){g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+3,T-10,5);g.fillStyle='#ffd23f';g.fillRect(x+6,y+4,(T-12)*d.pr,3);}}}
 const TRPC={};TRAPS.forEach(t=>{const[cc,cx]=mk(48,48);ICD[t.k](cx);TRPC[t.k]=cc;});
 const WAYI=COL.map(col=>{const[cc,cx]=mk(48,48);drawWay(cx,24,26,col,0);return cc.toDataURL();});
@@ -1459,7 +1465,7 @@ function placeLairs(grid,hp,n){
     if(Math.max(Math.abs(dx),Math.abs(dy))==3){grid[y][x]=4;hp[y][x]=120;own[y][x]=i;}else{grid[y][x]=0;hp[y][x]=0;}}});
   return{L,own};}
 function buildTraps(){G.traps=[];G.dist=[];
-  S.lair.forEach(lay=>{if(!lay)return;let n=0;for(const c in lay)if(TRAPS.some(x=>x.k==lay[c])&&++n>4)delete lay[c];});
+  S.lair.forEach(lay=>{if(!lay)return;let n=0;for(const c in lay)if(TRAPS.some(x=>x.k==lay[c])&&++n>4)delete lay[c];let q=0;for(const c in lay)if(MERCD[lay[c]]&&++q>MERC_MAX)delete lay[c];});
   S.lair.forEach((lay,i)=>{const p=G.ps[i],l=G.lairs[i];if(!p||!p.human||!l||!lay)return;
     for(const c in lay){const[dx,dy]=c.split(',').map(Number);if(DISTRICTS.some(q=>q.k==lay[c]))G.dist.push({x:l.x+dx,y:l.y+dy,k:lay[c],o:p});else G.traps.push({x:l.x+dx,y:l.y+dy,k:lay[c],o:p,cd:0});}});
   G.ps.forEach((p,i)=>{if(p.human)return;const l=G.lairs[i],used=new Set();
@@ -1747,7 +1753,7 @@ function leashRopes(){if(!G||!G.bombs)return;for(const b of G.bombs){const p=b.o
 function leashTick(dt){if(!G||!G.bombs||!G.ps||G.over)return;for(const b of G.bombs){const p=b.o;if(!p||!p.alive||p.tun||b.sl||b.hole||b.hp>0||!leashOn(p))continue;/* a bomb down a burrow hole stays there */
   const ddx=p.x-b.x,ddy=p.y-b.y;if(Math.hypot(ddx,ddy)<=LEASH_R+.01){b.lst=0;continue;}/* a round radius, not a square */if((b.lst=(b.lst||0)-dt)>0)continue;b.lst=.11;
   const sx=Math.sign(ddx),sy=Math.sign(ddy),ax=Math.abs(ddx),ay=Math.abs(ddy),tries=(sx&&sy&&Math.min(ax,ay)*2>=Math.max(ax,ay)?[[sx,sy]]:[]).concat(ax>=ay?[[sx,0],[0,sy]]:[[0,sy],[sx,0]]);/* pulled diagonally in one step when you are off on a diagonal */
-  for(const[dx,dy]of tries){if(!dx&&!dy)continue;const x=b.x+dx,y=b.y+dy;if(dx&&dy&&G.grid[b.y][x]!==0&&G.grid[y][b.x]!==0)continue;/* not through a diagonal crack */if(!G.grid[y]||G.grid[y][x]!==0||bombAt(x,y)||G.ps.some(q=>q.alive&&q.x==x&&q.y==y)||(G.mons||[]).some(m=>m.alive&&m.x==x&&m.y==y&&!(m.k=='mol'&&m.st!='up')))continue;b.x=x;b.y=y;break;}}}
+  for(const[dx,dy]of tries){if(!dx&&!dy)continue;const x=b.x+dx,y=b.y+dy;if(dx&&dy&&G.grid[b.y][x]!==0&&G.grid[y][b.x]!==0)continue;/* not through a diagonal crack */if(!G.grid[y]||G.grid[y][x]!==0||bombAt(x,y)||G.ps.some(q=>q.alive&&q.x==x&&q.y==y)||(G.mons||[]).some(m=>m.alive&&m.mo===undefined&&m.x==x&&m.y==y&&!(m.k=='mol'&&m.st!='up')))continue;b.x=x;b.y=y;break;}}}
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{leashTick(dt);}catch(e){}return r;};}
 /* Cooked Bombs: each level makes your bombs go off 0.25 s sooner (4 levels at most: 1 s) */
 function ckLvl(p){return p&&p.human?Math.max(0,Math.min(CAP.cooked_bombs||4,((S.inv&&S.inv[p.i]||{}).cooked_bombs)|0)):0;}
@@ -1938,12 +1944,12 @@ function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p
     if(CH[w.k]){p.chg=p.chg||{};p.rc=p.rc||{};p.chg[w.k]=(p.chg[w.k]===undefined?CH[w.k]:p.chg[w.k])-1;if(!(p.rc[w.k]>0))p.rc[w.k]=(typeof RCH!='undefined'&&RCH[w.k])||5;}save();}}
 /* Charge: one tile every .05s, up to 7. An enemy in the way takes 25 (through a short hidden flame, so creatures, NPCs, bosses and imps all take it the usual way);
    a wall, block, bomb or boulder in the way stuns you for 1 second. Your campaign ally just stops you. */
-function chargeFoe(p,a,b){if((G.mons||[]).some(m=>m.alive&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up')))return 1;if(bossAt(a,b)||(G.boss&&G.boss.alive&&G.boss.x==a&&G.boss.y==b))return 1;
+function chargeFoe(p,a,b){if((G.mons||[]).some(m=>m.alive&&!mAlly(p,m)&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up')))return 1;if(bossAt(a,b)||(G.boss&&G.boss.alive&&G.boss.x==a&&G.boss.y==b))return 1;
   if((G.mimics||[]).some(m=>m.alive&&m.x==a&&m.y==b))return 1;
   for(const q of G.ps)if(q!==p&&q.alive&&!q.ug&&q.x==a&&q.y==b)return G.camp&&q.cally?0:1;return null;}
 function chargeTick(p,dt){const D=p.dash;D.cd-=dt;if(D.cd>0)return;D.cd=.05;const a=p.x+D.dx,b=p.y+D.dy,end=()=>{p.dash=null;p.cd=.1;};
   const out=a<1||b<1||a>=W-1||b>=H-1,foe=out?null:chargeFoe(p,a,b);
-  if(foe===1){/* a creature or NPC takes it straight away, even asleep (it wakes up); anything else through the hidden flame */const cm=(G.mons||[]).find(m=>m.alive&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up'));if(cm){cm.sleep=0;monHurt(cm,25,p,0);}else G.fl.push({x:a,y:b,t:.15,o:p,d:25,nv:1});note(a,b,'SLAM! 25','#ffd23f');try{sfx('stone',a,b,true);}catch(e){}
+  if(foe===1){/* a creature or NPC takes it straight away, even asleep (it wakes up); anything else through the hidden flame */const cm=(G.mons||[]).find(m=>m.alive&&!mAlly(p,m)&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up'));if(cm){cm.sleep=0;monHurt(cm,25,p,0);}else G.fl.push({x:a,y:b,t:.15,o:p,d:25,nv:1});note(a,b,'SLAM! 25','#ffd23f');try{sfx('stone',a,b,true);}catch(e){}
     for(let q=0;q<5;q++)if(DUST.length<140)DUST.push({x:a-D.dx*.4+Math.random()*.6-.3,y:b-D.dy*.4+Math.random()*.6-.3,t:performance.now(),life:500,r:6,a:.6,c:'230,210,170'});end();return;}
   if(foe===0){end();return;}
   if(out||G.grid[b][a]!==0||bombAt(a,b)||G.prj.some(r=>r.x==a&&r.y==b)||(D.dx&&D.dy&&!diagOK(p.x,p.y,D.dx,D.dy))){end();p.stn=1;note(p.x,p.y,'Stunned!','#ff8a6b');try{sfx('stone',p.x,p.y,true);}catch(e){}return;}
@@ -2227,7 +2233,7 @@ function update(dt){
   for(const b of G.bombs.slice()){b.t-=dt;if(b.t<=0&&G.bombs.includes(b))explode(b);}
   fqStep(dt);G.fl=G.fl.filter(f=>(f.t-=dt)>0);G.bolts=G.bolts.filter(b=>(b.t-=dt)>0);G.notes=G.notes.filter(n=>(n.t-=dt)>0);
   for(const m of G.mines.slice()){m.arm-=dt;if(m.arm>0)continue;
-    if(G.ps.some(p=>p.alive&&!p.ug&&p!==m.o&&p.x==m.x&&p.y==m.y)||bossAt(m.x,m.y)||(G.mons||[]).some(q=>q.alive&&q.x==m.x&&q.y==m.y&&!(q.k=='mol'&&q.st!='up'))){/* creatures and NPCs set it off too */G.mines=G.mines.filter(q=>q!==m);detonate(m.x,m.y,2,60,1,m.o,true,true);try{lavaPool(m.x,m.y,m.o);}catch(e){}}}
+    if(G.ps.some(p=>p.alive&&!p.ug&&p!==m.o&&p.x==m.x&&p.y==m.y)||bossAt(m.x,m.y)||(G.mons||[]).some(q=>q.alive&&!mAlly(m.o,q)&&q.x==m.x&&q.y==m.y&&!(q.k=='mol'&&q.st!='up'))){/* creatures and NPCs set it off too */G.mines=G.mines.filter(q=>q!==m);detonate(m.x,m.y,2,60,1,m.o,true,true);try{lavaPool(m.x,m.y,m.o);}catch(e){}}}
   for(const t of G.traps.slice()){t.cd-=dt;if(t.cd>0)continue;
     const v=G.ps.find(p=>p.alive&&!p.ug&&p!==t.o&&p.x==t.x&&p.y==t.y)||(G.bosses||[]).find(b=>b.alive&&b.drop<=0&&b.x==t.x&&b.y==t.y);if(!v)continue;
     if(t.k=='spike'){G.fl.push({x:t.x,y:t.y,t:.3,o:t.o,d:30,c:'#c5ccd8'});t.cd=1;sfx('stone',t.x,t.y,true);}
@@ -2810,7 +2816,7 @@ function drawNpcs(){const t=performance.now()/1000;
 const MON={rat:{hp:25,rw:10,xp:2,nm:'Cave Rat'},bee:{hp:25,rw:15,xp:2,nm:'Bomb Beetle'},spi:{hp:25,rw:25,xp:5,nm:'Spitter Spider'},bat:{hp:25,rw:25,xp:5,nm:'Gas Bat'},mol:{hp:25,rw:60,xp:5,nm:'Mole Digger'},gol:{hp:150,rw:150,xp:10,nm:'Rock Golem'},grd:{hp:60,rw:0,xp:5,nm:'Guard'},arc:{hp:30,rw:0,xp:5,nm:'Archer'},thg:{hp:35,rw:0,xp:2,nm:'Bandit'},shf:{hp:500,rw:0,xp:10,nm:'The Sheriff'},wdn:{hp:700,rw:0,xp:10,nm:'The Warden'}};
 /* XP earned in a match is kept on the imp (p.xpe) and paid out when the match ends */
 function xpAdd(p,n){if(!p||!(n>0))return;p.xpe=(p.xpe|0)+n;if(p.human)try{note(p.x,p.y,'+'+n+' XP','#7dd3ff');}catch(e){}}/* bots collect it too, only so the results screen can compare; only humans are paid */
-const monAt=(x,y)=>G&&G.mons&&G.mons.some(m=>m.alive&&m.k!='bat'&&!(m.k=='mol'&&m.st!='up')&&m.x==x&&m.y==y);
+const monAt=(x,y)=>G&&G.mons&&G.mons.some(m=>m.alive&&m.mo===undefined&&m.k!='bat'&&!(m.k=='mol'&&m.st!='up')&&m.x==x&&m.y==y);/* mercenaries (m.mo = owner) never block a step or a bomb */
 function monInit(){G.mons=[];const c=W*H/1435,N={rat:Math.round(6*c),bee:Math.round(4*c),spi:Math.round(3*c),bat:Math.round(3*c),mol:Math.max(2,Math.round(2*c)),gol:Math.max(1,Math.round(1.5*c))},taken=[];
   for(const k in N)for(let n=0;n<N[k];n++){let sp=null;
     for(let tr=0;tr<200&&!sp;tr++){const x=1+Math.floor(Math.random()*(W-2)),y=1+Math.floor(Math.random()*(H-2));
@@ -3164,8 +3170,12 @@ function renderLair(){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={});
   lairEl.innerHTML=h+'</div>'+lwHtml(i);walletUpd();}/* the Haunting Organ range upgrade lives in the organ's card in the lair tile window */
 function placeInfo(c,k){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={}),cur=lay[c];if(k=='erase')return{ok:!!cur,cur};
   const t=ALLP.find(x=>x.k==k),refund=cur?ALLP.find(x=>x.k==cur).c:0;let rm=null,extra=0;if(WK[k])for(const key in lay)if(key!==c&&WK[lay[key]]){rm=key;extra=ALLP.find(x=>x.k==lay[key]).c;}
-  const isT=TRAPS.some(x=>x.k==k),wasT=cur&&TRAPS.some(x=>x.k==cur),nT=Object.values(lay).filter(v=>TRAPS.some(x=>x.k==v)).length,full=isT&&!wasT&&nT>=4,dupA=(k=='armoury'||k=='organ')&&Object.keys(lay).some(z=>z!==c&&lay[z]==k);
+  const isT=TRAPS.some(x=>x.k==k),wasT=cur&&TRAPS.some(x=>x.k==cur),nT=Object.values(lay).filter(v=>TRAPS.some(x=>x.k==v)).length,full=isT&&!wasT&&nT>=4,dupA=((k=='armoury'||k=='organ')&&Object.keys(lay).some(z=>z!==c&&lay[z]==k))||(!!MERCD[k]&&Object.keys(lay).filter(z=>z!==c&&MERCD[lay[z]]).length>=MERC_MAX);
   return{ok:cur!==k&&!full&&!dupA&&S.w[i]+refund+extra>=t.c,cur,t,refund,extra,rm,full,dupA};}
+/* the Mercenary Post in the lair tile window: one card per mercenary; a post that is already on this tile switches for free */
+function mercHtml(i,cur,cell,card){const lay=S.lair[i]||{},n=Object.values(lay).filter(v=>MERCD[v]).length,here=!!MERCD[cur];
+  return '<h3>Mercenary Post <small style="font-weight:normal;color:#a39a93">$10,000 each, '+MERC_MAX+' per lair at most ('+n+'/'+MERC_MAX+' built). Each post hires one mercenary, who guards your lair and 6 tiles around its walls. If one falls, a new one arrives after '+MERC_BACK+' seconds.'+(here?' You already own this post: switching its mercenary is free.':'')+'</small></h3><div class="row">'
+    +DISTRICTS.filter(t=>MERCD[t.k]).map(t=>{const q=placeInfo(cell,t.k),on=cur==t.k;return card(t,'<span>'+(here?'Post owned':'$'+t.c.toLocaleString())+'</span><button data-pl="'+t.k+'"'+(on||!q.ok?' disabled':'')+'>'+(on?'Hired here':q.dupA?'Only '+MERC_MAX+' posts':here?'Switch (free)':'Hire')+'</button>',on);}).join('')+'</div>';}
 function placeCell(c,k){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={}),q=placeInfo(c,k);if(!q.ok)return;
   if(k=='erase'){S.w[i]+=ALLP.find(t=>t.k==q.cur).c;delete lay[c];}
   else{S.w[i]+=q.refund+q.extra-q.t.c;lay[c]=k;if(q.rm)delete lay[q.rm];}
@@ -3179,7 +3189,7 @@ function renderPick(){if(!PK)return;const i=+spEl.value,own=k=>S.inv[i][k]||0;le
   if(PK.kind=='cell'){const lay=S.lair[i]||{},cur=lay[PK.arg],ct=cur&&ALLP.find(x=>x.k==cur);
     title='Lair tile';sub=ct?'Now: '+ct.n+'. Pick something else to swap it (you get the old one refunded).':'This tile is empty. You pay when you build, and the layout is kept for every match.';
     const pc=t=>{const q=placeInfo(PK.arg,t.k),on=cur==t.k;return card(t,'<span>'+(t.c?'$'+t.c:'FREE')+'</span><button data-pl="'+t.k+'"'+(on||!q.ok?' disabled':'')+'>'+(on?'Built here':q.dupA?'Only 1 allowed':'Build')+'</button>'+(t.k=='organ'?orgCardUp(i):''),on);};
-    body='<h3>Traps <small style="font-weight:normal;color:#a39a93">Max 4 per lair ('+Object.values(S.lair[i]||{}).filter(v=>TRAPS.some(x=>x.k==v)).length+'/4 used)</small></h3><div class="row">'+TRAPS.map(pc).join('')+'</div><h3>Districts <small style="font-weight:normal;color:#a39a93">Propeller Root, Water Mote and Bottomless Pit: only one of them per lair.</small></h3><div class="row">'+DISTRICTS.map(pc).join('')+'</div>'
+    body='<h3>Traps <small style="font-weight:normal;color:#a39a93">Max 4 per lair ('+Object.values(S.lair[i]||{}).filter(v=>TRAPS.some(x=>x.k==v)).length+'/4 used)</small></h3><div class="row">'+TRAPS.map(pc).join('')+'</div><h3>Districts <small style="font-weight:normal;color:#a39a93">Propeller Root, Water Mote and Bottomless Pit: only one of them per lair.</small></h3><div class="row">'+DISTRICTS.filter(t=>!MERCD[t.k]).map(pc).join('')+'</div>'+mercHtml(i,cur,PK.arg,card)
       +(ct?'<div class="row" style="margin-top:10px"><button data-rm="1">Remove '+ct.n+' (refund $'+ct.c+')</button></div>':'');}
   else if(PK.kind=='upg'){title='Equipment';const fr=ptsFree(i);sub=BDI+'Level points: '+fr+' to spend. Spend a point with + and take it back with - at any time. Shield is still bought with gold. '+accText();
     const al=(ty,k,cur,max,mn)=>'<span>Points: <b>'+cur+'</b> / '+max+(pcost(k)>1?' <small>(costs '+pcost(k)+' points)</small>':'')+'</span>'+dia(cur,max,FREE1.has(k))+'<span class="alc"><button data-al="'+ty+':'+k+':-1"'+(cur<=(mn||0)?' disabled':'')+'>-</button> <button data-al="'+ty+':'+k+':1"'+(fr<pneed(k,cur)||cur>=max?' disabled':'')+'>+</button></span>';
@@ -9633,7 +9643,7 @@ function freeStep(p,dt){
   p.vx+=(ix*mag*sp-p.vx)*a;p.vy+=(iy*mag*sp-p.vy)*a;
   const ox=p.px,oy=p.py,n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.12)),sd=dt/n;
   for(let i=0;i<n;i++){const r=fResolve(p,p.px+p.vx*sd,p.py+p.vy*sd),ax=(r[0]-p.px)/sd,ay=(r[1]-p.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(p.vx,p.vy)){p.vx=ax;p.vy=ay;}p.px=r[0];p.py=r[1];}
-  for(const m of G.mons||[]){if(!m.alive||(m.k=='mol'&&m.st!='up'))continue;if(m.k!='chicken'&&Math.round(m.rx)==Math.round(p.px)&&Math.round(m.ry)==Math.round(p.py))continue;const dx=p.px-m.rx,dy=p.py-m.ry,d=Math.hypot(dx,dy),R=FR+.3;if(d<R&&d>.001){const nx=p.px+dx/d*(R-d),ny=p.py+dy/d*(R-d);if(!fBlocked(p,nx,p.py))p.px=nx;if(!fBlocked(p,p.px,ny))p.py=ny;}}
+  for(const m of G.mons||[]){if(!m.alive||(m.k=='mol'&&m.st!='up')||mAlly(p,m))continue;if(m.k!='chicken'&&Math.round(m.rx)==Math.round(p.px)&&Math.round(m.ry)==Math.round(p.py))continue;const dx=p.px-m.rx,dy=p.py-m.ry,d=Math.hypot(dx,dy),R=FR+.3;if(d<R&&d>.001){const nx=p.px+dx/d*(R-d),ny=p.py+dy/d*(R-d);if(!fBlocked(p,nx,p.py))p.px=nx;if(!fBlocked(p,p.px,ny))p.py=ny;}}
   const moved=Math.hypot(p.px-ox,p.py-oy);
   const tx=Math.round(p.px),ty=Math.round(p.py);if(tx!==p.x||ty!==p.y){creep(p);p.x=tx;p.y=ty;}
   if(moved>.001){p.mt=performance.now()/1000;p.stp=(p.stp||0)+moved;if(p.stp>stepDist(p)){p.stp=0;stepSfx(p,wet);}}
@@ -9736,7 +9746,7 @@ function nwArms(p){nwInit();let n=0;
       for(const[dx,dy]of opts){if(!dx&&!dy)continue;const x=v.x+dx,y=v.y+dy;if(!nwOpen(x,y)||bombAt(x,y)||(x==p.x&&y==p.y)||G.ps.some(q=>q!==v&&q.alive&&!q.ug&&q.x==x&&q.y==y))continue;nwMove(v,x,y);done=true;break;}
       if(!done)break;}
     v.stk=Math.max(v.stk||0,1.5);v.dash=null;n++;note(v.x,v.y,'Dazed!','#ffd23f');}
-  for(const m of G.mons||[]){if(!m.alive||m.k=='bat'||m.k=='mol'||Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))>7)continue;
+  for(const m of G.mons||[]){if(!m.alive||m.k=='bat'||m.k=='mol'||mAlly(p,m)||Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))>7)continue;
     if(m.fm){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;m.vx=(m.vx||0)+dx/l*7;m.vy=(m.vy||0)+dy/l*7;n++;}}
   nwRing(p.x,p.y,'255,210,60',7.5,.55);sfx('rage',p.x,p.y,true);note(p.x,p.y,'Call to Arms!','#ffd23f');return true;}
 function nwArmag(p){nwInit();const c=[];
@@ -9745,7 +9755,7 @@ function nwArmag(p){nwInit();const c=[];
   for(let k=0;k<7&&c.length;k++){const[x,y]=c.splice(Math.floor(Math.random()*c.length),1)[0];const t=1+k*.12+Math.random()*.15;G.arm.push({x,y,t,t0:t,o:p});}
   sfx('fire',p.x,p.y,true);note(p.x,p.y,'ARMAGEDDON!','#ff5a2a');return true;}
 function nwDrain(p){const r=ray(p,6);if(!r.cells.length)return false;let tgt=r.hitP,mon=null;
-  if(!tgt){for(const[x,y]of r.cells){const m=(G.mons||[]).find(m=>m.alive&&m.k!='mol'&&m.x==x&&m.y==y);if(m){mon=m;break;}}}
+  if(!tgt){for(const[x,y]of r.cells){const m=(G.mons||[]).find(m=>m.alive&&!mAlly(p,m)&&m.k!='mol'&&m.x==x&&m.y==y);if(m){mon=m;break;}}}
   boltFx(p,mon?r.cells.slice(0,r.cells.findIndex(q=>q[0]==mon.x&&q[1]==mon.y)+1):r.cells,'rgba(150,60,200,.35)','#b57dff');
   if(tgt){if(nwHurt(tgt,25,p)){p.hp=Math.min(100,p.hp+25);note(p.x,p.y,'+25','#7dffa8');}}
   else if(mon){monHurt(mon,25,p,.5);p.hp=Math.min(100,p.hp+25);note(p.x,p.y,'+25','#7dffa8');}
@@ -9769,7 +9779,7 @@ function nwUpdate(dt){if(!G||G.over)return;nwInit();
       if(G.grid[y][x]===0){if(!G.water[y][x]){G.fl.push({x,y,t:.5,o:m.o,d:dx||dy?40:60,c:'#ff6a1f'});nwFissure(x,y,m.o);}}else hit(x,y,dx||dy?40:60,m.o);}
     sfx('boom',m.x,m.y,true);nwRing(m.x,m.y,'255,150,40',2.2,.45);}}
   for(const s of G.spk.slice()){s.t-=dt;if(s.show>0)s.show-=dt;if(s.t<=0&&!s.show){G.spk=G.spk.filter(q=>q!==s);continue;}if(s.hit)continue;if(s.arm>0){s.arm-=dt;continue;}
-    const v=G.ps.find(q=>q.alive&&!q.ug&&q!==s.o&&q.x==s.x&&q.y==s.y&&!(gearLv(q,'spike_treads')>0))||null,m=v?null:((G.mons||[]).find(q=>q.alive&&q.k!='bat'&&q.k!='mol'&&q.x==s.x&&q.y==s.y)||(G.bosses||[]).find(q=>q.alive&&q.drop<=0&&q.x==s.x&&q.y==s.y));
+    const v=G.ps.find(q=>q.alive&&!q.ug&&q!==s.o&&q.x==s.x&&q.y==s.y&&!(gearLv(q,'spike_treads')>0))||null,m=v?null:((G.mons||[]).find(q=>q.alive&&!mAlly(s.o,q)&&q.k!='bat'&&q.k!='mol'&&q.x==s.x&&q.y==s.y)||(G.bosses||[]).find(q=>q.alive&&q.drop<=0&&q.x==s.x&&q.y==s.y));
     if(v||m){s.hit=1;s.show=.6;s.t=1;if(v){v.stk=Math.max(v.stk||0,1);v.dash=null;nwHurt(v,30,s.o);}else if(m.drop!==undefined)bossHurt(m,30,s.o);else monHurt(m,30,s.o,0);sfx('slap',s.x,s.y,true);note(s.x,s.y,'Spiked!','#cfd3da');}}
   for(const q of G.rg2.slice()){q.t-=dt;if(q.t<=0)G.rg2=G.rg2.filter(z=>z!==q);}
   for(const p of G.ps){if(p.soe>0){if(!p.alive)p.soe=0;else p.soe=Math.max(0,p.soe-dt);}}}
@@ -9826,7 +9836,7 @@ function xBone(p){if(!xDirOK(p))return false;const X=xInit(),cells=[];let x=p.x,
   if(!cells.length)return false;X.bone.push({cells,sx:p.x,sy:p.y,fx:p.fx,fy:p.fy,t:.28,t0:.28,o:p});
   for(const[a,b]of cells)xHit(a,b,30,p);sfx('sword',p.x,p.y,true);return true;}
 function xGaze(p){const r=ray(p,8);let mon=null,cells=r.cells;
-  if(!r.hitP)for(let i=0;i<cells.length;i++){const m=(G.mons||[]).find(m=>m.alive&&m.k!='mol'&&m.k!='bat'&&m.x==cells[i][0]&&m.y==cells[i][1]);if(m){mon=m;cells=cells.slice(0,i+1);break;}}
+  if(!r.hitP)for(let i=0;i<cells.length;i++){const m=(G.mons||[]).find(m=>m.alive&&!mAlly(p,m)&&m.k!='mol'&&m.k!='bat'&&m.x==cells[i][0]&&m.y==cells[i][1]);if(m){mon=m;cells=cells.slice(0,i+1);break;}}
   boltFx(p,cells,'rgba(170,176,190,.35)','#e2e6f0');
   if(r.hitP){const v=r.hitP;if(v.sh>0){v.sh--;v.inv=1;note(v.x,v.y,'Shield!','#7dd3ff');}else{v.stn=2;v.stat=2;v.prt=Math.max(v.prt||0,2);v.dash=null;v.tp=0;note(v.x,v.y,'Turned to stone!','#cfd6e4');}}
   else if(mon){mon.stn=2;note(mon.x,mon.y,'Petrified!','#cfd6e4');}
@@ -9905,7 +9915,7 @@ function pebTick(dt){for(const r of G.peb.slice()){r.cd-=dt;if(r.cd>0)continue;
   const a=r.x+r.dx,b=r.y+r.dy;
   if(a<0||b<0||a>=W||b>=H||G.grid[b][a]>=1||bombAt(a,b)||G.prj.some(q=>q.x==a&&q.y==b)||(r.dx&&r.dy&&!diagOK(r.x,r.y,r.dx,r.dy))){pebEnd(r,0);try{pebSfx('h',r.x,r.y);}catch(e){}continue;}
   const f=chargeFoe(r.o,a,b);
-  if(f===1){r.x=a;r.y=b;/* a creature or NPC takes it straight away, even asleep (it wakes up); anything else through the hidden flame */const cm=(G.mons||[]).find(m=>m.alive&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up'));if(cm){cm.sleep=0;monHurt(cm,25,r.o,0);}else G.fl.push({x:a,y:b,t:.2,o:r.o,d:25,nv:1});note(a,b,'-25','#e8dccb');try{pebSfx('h',a,b);}catch(e){}pebEnd(r,1);continue;}
+  if(f===1){r.x=a;r.y=b;/* a creature or NPC takes it straight away, even asleep (it wakes up); anything else through the hidden flame */const cm=(G.mons||[]).find(m=>m.alive&&!mAlly(r.o,m)&&m.x==a&&m.y==b&&!(m.k=='mol'&&m.st!='up'));if(cm){cm.sleep=0;monHurt(cm,25,r.o,0);}else G.fl.push({x:a,y:b,t:.2,o:r.o,d:25,nv:1});note(a,b,'-25','#e8dccb');try{pebSfx('h',a,b);}catch(e){}pebEnd(r,1);continue;}
   if(f===0){pebEnd(r,0);continue;}
   r.x=a;r.y=b;r.n--;r.s++;r.cd=.15;}}
 {const _u=update;update=function(dt){_u.apply(this,arguments);if(G&&G.peb&&G.peb.length&&!G.over)pebTick(dt);};}
@@ -9954,7 +9964,7 @@ function xUpdate(dt){if(!G||G.over)return;const X=xInit();
     const nx=m.x+m.dx,ny=m.y+m.dy,c=G.grid[ny]&&G.grid[ny][nx];let boom=false;
     if(c===undefined||c===1||c===4||(m.dx&&m.dy&&!diagOK(m.x,m.y,m.dx,m.dy)))boom=true;
     else if(c>=2){if(m.melt>=3||xLair(nx,ny))boom=true;else{hit(nx,ny,9999,m.o);m.melt++;if(G.grid[ny][nx]===0){m.x=nx;m.y=ny;for(let q=0;q<3;q++)if(DUST.length<140)DUST.push({x:nx+Math.random()-.5,y:ny+Math.random()-.5,t:performance.now(),life:700,r:7,a:.6,c:'255,140,60'});}else boom=true;}}
-    else{m.x=nx;m.y=ny;if(G.water[ny][nx]||G.ps.some(v=>v!==m.o&&v.alive&&!v.ug&&v.x==nx&&v.y==ny)||(G.mons||[]).some(q=>q.alive&&q.k!='bat'&&q.k!='mol'&&q.x==nx&&q.y==ny)||(G.bosses||[]).some(q=>q.alive&&q.drop<=0&&q.x==nx&&q.y==ny))boom=true;}
+    else{m.x=nx;m.y=ny;if(G.water[ny][nx]||G.ps.some(v=>v!==m.o&&v.alive&&!v.ug&&v.x==nx&&v.y==ny)||(G.mons||[]).some(q=>q.alive&&!mAlly(m.o,q)&&q.k!='bat'&&q.k!='mol'&&q.x==nx&&q.y==ny)||(G.bosses||[]).some(q=>q.alive&&q.drop<=0&&q.x==nx&&q.y==ny))boom=true;}
     if(--m.life<=0)boom=true;
     if(boom){X.maw=X.maw.filter(q=>q!==m);if(G.grid[m.y][m.x]===0)xPool(m.x,m.y,m.o,5);nwRing(m.x,m.y,'255,140,40',2,.4);}}}
 (function(){const _u=update;update=function(dt){_u(dt);try{xUpdate(dt);}catch(e){console.error(e);}};})();
@@ -10897,7 +10907,7 @@ function onpStep(st,p,v,dt,tt){let ix=0,iy=0,mag=0;if(v&&v.m>0){const L=Math.hyp
   const a=1-Math.exp(-dt*(mag>0?15:20));st.vx+=(ix*mag*sp-st.vx)*a;st.vy+=(iy*mag*sp-st.vy)*a;
   const q={px:st.px,py:st.py},n=Math.max(1,Math.ceil(Math.hypot(st.vx,st.vy)*dt/.12)),sd=dt/n,pat=onpOpen(tt===undefined?performance.now():tt);
   try{for(let i=0;i<n;i++){const r=fResolve(q,q.px+st.vx*sd,q.py+st.vy*sd),ax=(r[0]-q.px)/sd,ay=(r[1]-q.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(st.vx,st.vy)){st.vx=ax;st.vy=ay;}q.px=r[0];q.py=r[1];}}finally{for(const[x,y,c]of pat)G.grid[y][x]=c;}
-  for(const m of G.mons||[]){if(!m||!m.alive||m.rx===undefined||(m.k=='mol'&&m.st!='up'))continue;if(m.k!='chicken'&&Math.round(m.rx)==Math.round(q.px)&&Math.round(m.ry)==Math.round(q.py))continue;
+  for(const m of G.mons||[]){if(!m||!m.alive||m.rx===undefined||(m.k=='mol'&&m.st!='up')||mAlly(p,m))continue;if(m.k!='chicken'&&Math.round(m.rx)==Math.round(q.px)&&Math.round(m.ry)==Math.round(q.py))continue;
     const dx=q.px-m.rx,dy=q.py-m.ry,d=Math.hypot(dx,dy),R=FR+.3;if(d<R&&d>.001){const nx=q.px+dx/d*(R-d),ny=q.py+dy/d*(R-d);if(!fBlocked(q,nx,q.py))q.px=nx;if(!fBlocked(q,q.px,ny))q.py=ny;}}
   st.px=q.px;st.py=q.py;st.ix=ix;st.iy=iy;st.mag=mag;}
 /* digging, predicted: count this page's own pick hits on a tile against its health, and treat the tile as open once they would break it.
@@ -11367,11 +11377,132 @@ var QS={n:0,sum:0,t0:0,good:0};
 
 (function(){const sel=document.getElementById('cam');if(sel){sel.value=String(S.cam===55?55:70);sel.onchange=()=>{S.cam=+sel.value;try{save();}catch(e){}};}})();
 
+/* ======== § MERCENARIES ======== */
+/* A Mercenary Post (merc_b / merc_m / merc_n in G.dist) keeps one mercenary alive. He lives in G.mons so every weapon can hit him, but runs on his own
+   brain here: he guards his owner's lair and MERC_R tiles around its walls, and only ever fights that owner's enemies. m.mo = owner's number, m.md = his post.
+     Bulwark (mbw)        walks up, bashes and stuns, digs through dirt; hits from the front are mostly blocked
+     Mortar Goblin (mmt)  stays in the lair and lobs shells over walls; helpless up close
+     Nightblade (mnb)     nearly invisible, steps behind an intruder, strikes, then is stuck in the open for a while */
+var MERC_R=6,MERC_BACK=45;
+Object.assign(MON,{mbw:{hp:240,rw:0,xp:0,nm:'Bulwark'},mmt:{hp:90,rw:0,xp:0,nm:'Mortar Goblin'},mnb:{hp:80,rw:0,xp:0,nm:'Nightblade'}});
+Object.assign(KHUM,{mbw:{melee:1,reach:1,dmg:14,wu:.45,cd:1.6,sp:2.7,verb:'Bash',bar:60},mmt:{melee:0,range:9,dmg:22,wu:.6,cd:3,sp:1.9,verb:'Shell',bar:44},mnb:{melee:1,reach:1,dmg:25,wu:.45,cd:4.5,sp:3.4,verb:'Blades',bar:54}});
+Object.assign(H3D,{mbw:h3n('bulwark',112,.55),mmt:h3n('mortar',112,.5),mnb:h3n('nightblade',100,.75)});
+function mAlly(p,m){if(!m||m.mo===undefined||!p)return false;if(p.i===m.mo)return true;const o=G.ps[m.mo];return !!(o&&G.tdm&&o.team!==undefined&&o.team===p.team);}
+/* his ground: the lair (walls at 3 tiles) and MERC_R tiles past the walls */
+function mercIn(m,x,y){const l=G.lairs[m.mo];return !!l&&Math.max(Math.abs(x-l.x),Math.abs(y-l.y))<=3+MERC_R;}
+/* where he can stand: open floor and his owner's own lair walls (a way through that only he knows); the Bulwark also takes dirt, slowly. 0 = no, else the cost */
+function mercCost(m,x,y){if(x<1||y<1||x>=W-1||y>=H-1||!mercIn(m,x,y))return 0;const c=G.grid[y][x];if(G.water[y][x]||(G.lava&&G.lava[y][x]))return 0;
+  if(c===0)return bombAt(x,y)?0:1;if(c===4)return ownOK(G.ps[m.mo],x,y)?1:0;return c===2&&m.k=='mbw'?4:0;}
+/* cheapest way over his small patch of map; no goal = every tile he can walk to. Returns the tiles from the first step to the goal */
+function mercPath(m,gx,gy){const D=new Map(),P=new Map(),k=(x,y)=>y*W+x,B=[[[m.x,m.y]]];D.set(k(m.x,m.y),0);
+  for(let d=0;d<B.length&&d<60;d++)for(const[x,y]of B[d]||[]){if(D.get(k(x,y))!==d)continue;if(x===gx&&y===gy){const o=[];let q=k(x,y);while(P.has(q)){o.push([q%W,Math.floor(q/W)]);q=P.get(q);}return o.reverse();}
+    for(const[dx,dy]of DIRS){const a=x+dx,b=y+dy,c=(a===gx&&b===gy)?1:mercCost(m,a,b);if(!c)continue;const n=d+c,q=k(a,b);if(D.has(q)&&D.get(q)<=n)continue;D.set(q,n);P.set(q,k(x,y));(B[n]=B[n]||[]).push([a,b]);}}
+  return gx===undefined?[...D.keys()].map(q=>[q%W,Math.floor(q/W)]):null;}
+function mercWalk(m,gx,gy,sp,dt){if(m.x===gx&&m.y===gy&&Math.hypot(m.px-gx,m.py-gy)<.06)return true;
+  m.pt-=dt;if(!m.wp&&(m.pt<=0||m.gk!==gx+','+gy)){m.pt=.3;m.gk=gx+','+gy;const q=(m.x===gx&&m.y===gy)?[[gx,gy]]:mercPath(m,gx,gy);m.wp=q&&q.length?q[0]:null;if(!q)m.np=2;/* no way there: he gives up on it for two seconds */}
+  if(!m.wp)return false;const[x,y]=m.wp,c=G.grid[y][x];
+  if(c===2){m.lfx=x-m.x;m.lfy=y-m.y;m.dg=(m.dg||0)+dt;if(m.dg>=.55){m.dg=0;m.sw2=.3;hit(x,y,9999,null,0);}return false;}
+  if(!mercCost(m,x,y)&&!(x===gx&&y===gy&&c===0)){m.wp=null;return false;}
+  const dx=x-m.px,dy=y-m.py,l=Math.hypot(dx,dy),s=sp*dt;m.dg=0;if(l>.01){m.lfx=dx/l;m.lfy=dy/l;if(Math.abs(dx)>.1)m.fx=Math.sign(dx);m.fy=Math.abs(dy)>.1?Math.sign(dy):0;}
+  if(l<=s){m.px=x;m.py=y;m.wp=null;m.pt=0;}else{m.px+=dx/l*s;m.py+=dy/l*s;}
+  m.x=Math.round(m.px);m.y=Math.round(m.py);return false;}
+/* who he goes for: an enemy imp on his ground first, then creatures and other people's mercenaries. An imp in its own lair is left alone, so overlapping
+   lairs are never a trap for whoever is just coming back to life */
+function mercFoe(m){const o=G.ps[m.mo],l=G.lairs[m.mo];let b=null,bd=1e9;
+  for(const p of G.ps){if(!p.alive||p.ug||p.tun||mAlly(p,m)||!mercIn(m,p.x,p.y))continue;const q=G.lairs[p.i];if(q&&Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))<=3)continue;
+    const d=Math.hypot(p.x-m.x,p.y-m.y)+Math.hypot(p.x-l.x,p.y-l.y)*.5;if(d<bd){bd=d;b=p;}}
+  if(b)return b;
+  for(const q of G.mons){if(!q.alive||q===m||q.k=='bat'||(q.k=='mol'&&q.st!='up')||q.clk>0||mAlly(o,q)||!mercIn(m,q.x,q.y))continue;const d=Math.hypot(q.x-m.x,q.y-m.y);if(d<bd){bd=d;b=q;}}return b;}
+/* one blow. An imp he drops counts for his owner, like a lair trap; creatures pay nothing */
+function mercHit(m,t,d,lab,by){const o=G.ps[m?m.mo:by];if(!t||!t.alive)return false;if(!G.ps.includes(t)){monHurt(t,d,null,0);return true;}
+  if(t.ug||t.tun||t.inv>0)return false;if(t.mir>0){t.mir=0;t.inv=.5;note(t.x,t.y,'Reflected!','#cfe8ff');sfx('mirror',t.x,t.y,true);if(m)monHurt(m,d,t,0);return false;}
+  const h0=t.hp,r=nwHurt(t,d,o);if(r&&t.alive&&t.hp<h0)t.inv=Math.max(t.inv||0,.35);return r;}
+/* pushed straight back, one open tile at a time */
+function mercPush(t,dx,dy,n){for(let k=0;k<n;k++){const x=Math.round(t.x)+dx,y=Math.round(t.y)+dy;if(!nwOpen(x,y)||bombAt(x,y)||G.ps.some(q=>q!==t&&q.alive&&!q.ug&&q.x==x&&q.y==y))break;nwMove(t,x,y);if(t.mo!==undefined)t.wp=null;}}
+function mercNear(m,t){return Math.max(Math.abs(t.x-m.x),Math.abs(t.y-m.y))<=1&&Math.hypot((t.px===undefined?t.x:t.px)-m.px,(t.py===undefined?t.y:t.py)-m.py)<1.6;}
+function mercIdle(m,dt){const D=KHUM[m.k],l=G.lairs[m.mo];if(G.mons.some(q=>q.mo!==undefined&&q.alive&&q.x===m.x&&q.y===m.y&&q.md<m.md)&&!(m.shy>0)){m.ig=null;m.iw=0;m.shy=3;}if(m.shy>0)m.shy-=dt;/* two on one tile: one of them walks on */m.iw=(m.iw||0)-dt;if(m.ig){if(mercWalk(m,m.ig[0],m.ig[1],D.sp*.45,dt)||m.iw<-7){m.ig=null;m.iw=1+Math.random()*2.5;}return;}if(m.iw>0)return;
+  /* a walk round the lair: the Goblin stays inside; the others also look outside where there is a way that needs no digging */
+  const c=mercPath(m).filter(([x,y])=>G.grid[y][x]===0&&Math.max(Math.abs(x-l.x),Math.abs(y-l.y))<=(m.k=='mmt'?2:6)&&!(x===m.x&&y===m.y));m.iw=0;m.ig=c.length?c[Math.floor(Math.random()*c.length)]:null;if(!m.ig)m.iw=2;}
+/* the blow follows its target while it is wound up, so walking on is not enough to dodge it: get right away, or hit him first */
+function mercLunge(m,t,sp,dt){if(!t)return;const d=Math.hypot((t.px===undefined?t.x:t.px)-m.px,(t.py===undefined?t.y:t.py)-m.py);if(d>.95)mercWalk(m,Math.round(t.x),Math.round(t.y),sp,dt);kFace(m,t);}
+function mercBulwark(m,t,dt){const D=KHUM.mbw;
+  if(m.wu>0){m.wu-=dt;if(m.wu<D.wu*.6)mercLunge(m,t,5.5,dt);if(m.wu<=0){m.wu=0;m.sw2=.3;m.at=D.cd;sfx('slap',m.x,m.y,true);if(t&&mercNear(m,t)){const dx=Math.sign(t.x-m.x)||(t.x===m.x&&t.y===m.y?Math.sign(m.lfx||1):0),dy=Math.sign(t.y-m.y);
+      if(mercHit(m,t,D.dmg,D.verb)&&t.alive){t.stn=Math.max(t.stn||0,.6);t.dash=null;mercPush(t,dx,dy,2);note(t.x,t.y,'Bashed!','#8ab4ff');}}}return;}
+  if(!t){mercIdle(m,dt);return;}
+  const nr=mercNear(m,t);if(m.at<=0&&(nr||(Math.hypot(t.x-m.x,t.y-m.y)<=2.3&&los(m.x,m.y,t.x,t.y)))){kFace(m,t);m.wu=D.wu;return;}if(nr){kFace(m,t);return;}
+  mercWalk(m,t.x,t.y,D.sp,dt);}
+function mercMortar(m,t,dt){const D=KHUM.mmt,l=G.lairs[m.mo];
+  if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.sw2=.3;m.at=D.cd;const q=m.aimT;if(q){(G.mshl=G.mshl||[]).push({x:q[0],y:q[1],sx:m.px,sy:m.py,t:1.1,T:1.1,o:m.mo});sfx('boom',m.x,m.y,true);}}return;}
+  if(!t){mercIdle(m,dt);return;}
+  const d=Math.max(Math.abs(t.x-m.x),Math.abs(t.y-m.y));
+  if(d>=2&&m.at<=0){kFace(m,t);m.wu=D.wu;m.aimT=[t.x,t.y];return;}
+  if(d<3){/* back off inside the lair: the tile furthest from the intruder */if(!m.ig||m.bk!==1){let b=null,bd=-1;for(let y=l.y-2;y<=l.y+2;y++)for(let x=l.x-2;x<=l.x+2;x++){if(!mercCost(m,x,y))continue;const e=Math.hypot(x-t.x,y-t.y);if(e>bd){bd=e;b=[x,y];}}m.ig=b;m.bk=1;m.iw=0;}
+    if(m.ig&&mercWalk(m,m.ig[0],m.ig[1],D.sp,dt))m.bk=0;return;}
+  m.bk=0;if(Math.max(Math.abs(m.x-l.x),Math.abs(m.y-l.y))>2)mercWalk(m,l.x,l.y,D.sp,dt);else kFace(m,t);}
+function mercBlade(m,t,dt){const D=KHUM.mnb;
+  if(m.wu>0){m.wu-=dt;mercLunge(m,t,5,dt);if(m.wu<=0){m.wu=0;m.sw2=.3;m.at=D.cd;m.opn=2.2;sfx('sword',m.x,m.y,true);if(t&&mercNear(m,t)&&mercHit(m,t,D.dmg,D.verb)&&t.alive){t.gs=Math.max(t.gs||0,2);note(t.x,t.y,'Slashed! Slowed','#c79aff');}}return;}
+  if(m.opn>0){/* caught in the open: he backs away and can be hit easily */m.opn-=dt;if(m.opn<=0){m.clk=1;smokePuff(m.x,m.y,.8);}else if(t){const l=G.lairs[m.mo];mercWalk(m,l.x,l.y,D.sp*.5,dt);}return;}
+  m.clk=1;
+  if(!t){mercIdle(m,dt);return;}
+  if(m.at>0){mercIdle(m,dt);return;}
+  /* out of the shadows, on the side the intruder is not looking at */
+  const fx=Math.sign(t.fx||0),fy=Math.sign(t.fy||0),ok=(x,y)=>mercCost(m,x,y)===1&&G.grid[y][x]===0&&!G.ps.some(p=>p.alive&&!p.ug&&p.x==x&&p.y==y)&&!G.mons.some(q=>q!==m&&q.alive&&q.mo!==undefined&&q.x===x&&q.y===y);
+  const s=[[-fx,-fy],[-fx,0],[0,-fy],...DIRS].find(([a,b])=>(a||b)&&ok(t.x+a,t.y+b));
+  if(s){smokePuff(m.x,m.y,.6);m.x=m.px=t.x+s[0];m.y=m.py=t.y+s[1];m.wp=null;m.ig=null;m.clk=0;m.wu=D.wu;kFace(m,t);smokePuff(m.x,m.y,1);sfx('burrow',m.x,m.y,true);}
+  else mercWalk(m,t.x,t.y,D.sp,dt);}
+function mercShells(dt){if(!G.mshl||!G.mshl.length)return;for(const s of G.mshl){s.t-=dt;if(s.t>0)continue;const D=KHUM.mmt,o=G.ps[s.o];nwRing(s.x,s.y,'255,140,50',1.6,.35);sfx('boom',s.x,s.y,true);
+    const at=q=>Math.max(Math.abs(Math.round(q.x)-s.x),Math.abs(Math.round(q.y)-s.y));
+    for(const p of G.ps)if(p.alive&&!mAlly(p,{mo:s.o})&&at(p)<=1)mercHit(null,p,at(p)?D.dmg*.6:D.dmg,D.verb,s.o);
+    for(const q of G.mons.slice())if(q.alive&&!mAlly(o,q)&&!(q.k=='mol'&&q.st!='up')&&at(q)<=1)monHurt(q,at(q)?D.dmg*.6:D.dmg,null,0);}
+  G.mshl=G.mshl.filter(s=>s.t>0);}
+function mercSpawn(d){const o=d.o,M=MERCD[d.k],l=G.lairs[o.i],T0=[[d.x,d.y],...DIRS.map(([a,b])=>[d.x+a,d.y+b]),[l.x,l.y]],s=T0.find(([x,y])=>G.grid[y]&&G.grid[y][x]===0&&!G.water[y][x]&&!(G.lava&&G.lava[y][x])&&!bombAt(x,y));if(!s)return null;
+  const h=MON[M.k].hp,m={k:M.k,mo:o.i,md:d.x+','+d.y,x:s[0],y:s[1],px:s[0],py:s[1],rx:s[0],ry:s[1],vx:0,vy:0,fm:1,hp:h,max:h,alive:true,dead:0,t:0,at:.8,wu:0,sw2:0,inv:.5,fl:0,fx:0,fy:1,lfx:0,lfy:1,pt:0,stn:0,tr:[]};
+  if(M.k=='mnb')m.clk=1;G.mons.unshift(m);/* first in the list, so the others keep their places */smokePuff(m.x,m.y,1);return m;}
+function mercTick(dt){if(!G.dist||!G.mons||!G.lairs||G.camp)return;
+  for(const d of G.dist){if(!MERCD[d.k]||!d.o||!G.lairs[d.o.i])continue;const id=d.x+','+d.y,m=G.mons.find(q=>q.md===id&&q.mo===d.o.i);
+    if(!inGame(d.o)){if(m&&m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Contract over','#cfc6be');}continue;}
+    if(m){d.up=1;continue;}
+    if(d.up){d.up=0;d.rt=MERC_BACK;}if(d.rt>0){d.rt-=dt;d.rs=Math.ceil(d.rt);if(d.rt>0)continue;}
+    d.rt=0;d.rs=0;if(mercSpawn(d))d.up=1;}
+  for(const m of G.mons.slice()){if(m.mo===undefined)continue;m.t+=dt;if(m.fl>0)m.fl-=dt;if(!m.alive){m.dead-=dt;continue;}
+    if(m.sw2>0)m.sw2-=dt;if(m.at>0)m.at-=dt;
+    /* fire and blasts: never his owner's own */
+    if(m.inv>0)m.inv-=dt;else{let f=null;for(const q of G.fl)if(q.x==m.x&&q.y==m.y&&!mAlly(q.o,m)&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){m.inv=.4;monHurt(m,f.d||40,f.o||null,0);if(!m.alive)continue;}}
+    /* a knock from a weapon */
+    if(m.vx||m.vy){const x=m.px+m.vx*dt,y=m.py+m.vy*dt,a=Math.round(x),b=Math.round(y);if(mercCost(m,a,b)===1){m.px=x;m.py=y;m.x=a;m.y=b;m.wp=null;}const q=Math.exp(-dt*9);m.vx=Math.abs(m.vx*q)<.05?0:m.vx*q;m.vy=Math.abs(m.vy*q)<.05?0:m.vy*q;}
+    if(m.stn>0){m.stn-=dt;m.wu=0;m.clk=0;}
+    else{m.ft=(m.ft||0)-dt;/* he looks for a new target a few times a second */if(m.ft<=0||(m._tg&&(!m._tg.alive||m._tg.ug||!mercIn(m,m._tg.x,m._tg.y)))){m.ft=.25;const t=mercFoe(m);Object.defineProperty(m,'_tg',{value:t,writable:true,configurable:true,enumerable:false});}
+      let t=m._tg||null;if(m.np>0){m.np-=dt;if(t&&m.k=='mbw'&&!mercNear(m,t))t=null;}if(t){if(!m.bzy){m.bzy=1;m.ig=null;}}else if(m.bzy){m.bzy=0;m.ig=null;m.iw=0;}
+      (m.k=='mbw'?mercBulwark:m.k=='mmt'?mercMortar:mercBlade)(m,t,dt);}
+    m.rx=m.px;m.ry=m.py;}
+  mercShells(dt);G.mons=G.mons.filter(m=>m.mo===undefined||m.alive||m.dead>0);}
+/* the cave creatures' own update never sees the mercenaries, and theirs runs once after it */
+{const _mu=monUpdate;monUpdate=function(dt){if(!G||!G.mons||G.camp)return _mu.apply(this,arguments);const a=G.mons.filter(m=>m.mo!==undefined);if(a.length)G.mons=G.mons.filter(m=>m.mo===undefined);let r;try{r=_mu.apply(this,arguments);}finally{if(a.length)G.mons=a.concat(G.mons);}mercTick(dt);return r;};}
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(m&&m.mo!==undefined){if(!m.alive||(by&&mAlly(by,m)))return;
+    if(m.k=='mbw'&&by&&by.x!==undefined&&!(m.stn>0)){const dx=by.x-m.x,dy=by.y-m.y,l=Math.hypot(dx,dy);if(l>.1&&(dx*(m.lfx||0)+dy*(m.lfy||0))/l>.35){d*=.25;kb=0;note(m.x,m.y,'Blocked!','#8ab4ff');}}
+    if(m.k=='mnb'){/* any hit drives him into the open and spoils his attack */if(m.wu>0){m.wu=0;m.at=2.5;note(m.x,m.y,'Interrupted!','#c79aff');}m.clk=0;m.opn=Math.max(m.opn||0,1.5);}}
+  return _mh.call(this,m,d,by,kb);};}
+/* ---- drawing ---- */
+function drawMercPost(d,t){const M=MERCD[d.k],x=d.x*T,y=d.y*T,p=.5+.5*Math.sin(t*3),im=ICI[d.k];g.fillStyle='rgba('+M.c+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+M.c+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);
+  if(im&&im.complete&&im.naturalWidth)g.drawImage(im,x-3,y+T-3-43,47,43);
+  if(d.rs>0){/* he fell: seconds until the next one */g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x+7,y+T-15,T-14,14);g.fillStyle='#ffd27a';g.font='bold 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(d.rs,x+T/2,y+T-8);g.textBaseline='alphabetic';}}
+/* the imp this screen belongs to: with two players on one screen, both count as friends of their own mercenaries */
+function mercMine(m){const v=viewImp();return v?mAlly(v,m):G.ps.some(p=>p.human&&mAlly(p,m));}
+function drawMercs(){const t=performance.now()/1000;for(const m of G.mons||[]){if(m.mo===undefined||(!m.alive&&!(m.dead>0))||!vs(m.x,m.y))continue;const mine=mercMine(m),X=(m.rx===undefined?m.x:m.rx)*T+20,Y=(m.ry===undefined?m.y:m.ry)*T+22,D=KHUM[m.k],hid=m.alive&&m.clk&&!(m.wu>0);
+    g.save();g.translate(X,Y);if(hid)g.globalAlpha=mine?.45:.09;
+    if(m.alive&&(!hid||mine)){/* a ring in his owner's colour, so it is clear whose he is */g.save();g.strokeStyle=COL[m.mo]||'#fff';g.lineWidth=2.5;g.globalAlpha*=.8;g.beginPath();g.ellipse(0,12,m.k=='mbw'?19:15,m.k=='mbw'?7.5:6,0,0,7);g.stroke();g.restore();}
+    if(!grdSpr(m,m.fl>0)){g.fillStyle='rgb('+Object.values(MERCD).find(q=>q.k==m.k).c+')';g.beginPath();g.ellipse(0,-6,10,17,0,0,7);g.fill();}
+    g.restore();if(m.alive&&!hid&&m.hp<m.max)npcBar(X,Y-D.bar,m.hp,m.max,30,mine?'#6fd86a':'#d9534f');}
+  for(const s of G.mshl||[]){const k=1-s.t/s.T,X=s.x*T+20,Y=s.y*T+20;if(vs(s.x,s.y)){g.save();g.strokeStyle='rgba(255,110,40,'+(.45+.45*k).toFixed(2)+')';g.fillStyle='rgba(255,90,30,'+(.1+.22*k).toFixed(2)+')';g.lineWidth=2.5;g.beginPath();g.arc(X,Y,T*1.5,0,7);g.fill();g.stroke();g.beginPath();g.arc(X,Y,T*1.5*k,0,7);g.stroke();g.restore();}
+    const x=s.sx+(s.x-s.sx)*k,y=s.sy+(s.y-s.sy)*k;if(vs(Math.round(x),Math.round(y))){const h=Math.sin(k*Math.PI)*90;g.save();g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x*T+20,y*T+24,6,3,0,0,7);g.fill();g.fillStyle='#23252c';g.beginPath();g.arc(x*T+20,y*T+10-h,7,0,7);g.fill();g.fillStyle='#ffb040';g.beginPath();g.arc(x*T+18,y*T+7-h,2.5,0,7);g.fill();g.restore();}}}
+{const _dm=drawMons;drawMons=function(){const a=G&&G.mons;if(!a||!a.some(m=>m.mo!==undefined)){const r=_dm.apply(this,arguments);if(G&&G.mshl&&G.mshl.length)drawMercs();return r;}G.mons=a.filter(m=>m.mo===undefined);try{_dm.apply(this,arguments);}finally{G.mons=a;}drawMercs();};}
+{const _nb=drawNpcBars;drawNpcBars=function(){const a=G&&G.mons;if(!a||!a.some(m=>m.mo!==undefined))return _nb.apply(this,arguments);G.mons=a.filter(m=>m.mo===undefined);try{_nb.apply(this,arguments);}finally{G.mons=a;}};}
+
 /* ======== § PATCHES: COMBAT RULES ======== */
 /* kicked bombs hit enemies and stun them for 1 second */
 function bombStrike(b,nx,ny){let hit=false;const ig=b.sl&&b.sl.ig,own=b.o;
   for(const q of G.ps)if(q.alive&&!q.ug&&q!==ig&&q!==own&&q.x==nx&&q.y==ny){q.stn=1;q.dash=null;hit=true;}
-  for(const m of G.mons||[])if(m.alive&&!(m.k=='mol'&&m.st!='up')&&Math.round(m.k=='bat'?(m.fz2||m.x):m.x)==nx&&Math.round(m.k=='bat'?(m.fz3||m.y):m.y)==ny){m.stn=1;hit=true;}
+  for(const m of G.mons||[])if(m.alive&&!mAlly(own,m)&&!(m.k=='mol'&&m.st!='up')&&Math.round(m.k=='bat'?(m.fz2||m.x):m.x)==nx&&Math.round(m.k=='bat'?(m.fz3||m.y):m.y)==ny){m.stn=1;hit=true;}
   for(const m of G.mimics||[])if(m.alive&&m.x==nx&&m.y==ny){m.stn=1;hit=true;}
   for(const m of G.gobs||[])if(m.alive!==false&&m.x==nx&&m.y==ny){m.stn=1;hit=true;}
   for(const m of G.bosses||[])if(m.alive&&m.drop<=0&&m.x==nx&&m.y==ny){m.stn=1;hit=true;}
