@@ -174,6 +174,9 @@ function lobbyMsg(ws, m) {
   }
   if (m.ctl === 'lb') { ctl(ws, W.view()); return; }
   if (m.ctl === 'prof') { if (need()) ctl(ws, { ctl: 'prof', prof: A.profile(ws.acct.id) }); return; }
+  if (m.ctl === 'promo') { if (!need()) return; if (ws.room && ws.room.busy) { ctl(ws, { ctl: 'promo', err: 'Redeem codes between matches.' }); return; }
+    const r = A.promoRedeem(ws.acct.id, m.code); ctl(ws, r.err ? { ctl: 'promo', err: r.err } : { ctl: 'promo', msg: r.msg, prof: r.p });
+    if (!r.err && ws.room) toHost(ws.room, ws.cid, 2, JSON.stringify({ prof: ws.cid, p: r.p })); return; }
   if (m.ctl === 'buy' || m.ctl === 'sell' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair' || m.ctl === 'alloc' || m.ctl === 'orgup') {
     if (!need()) return; if (ws.room && ws.room.busy) return; /* in a room only between matches: onClient refuses them while a match runs */
     const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'sell' ? A.sell(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : m.ctl === 'lair' ? A.lairPut(ws.acct.id, String(m.cell), String(m.put)) : m.ctl === 'alloc' ? A.alloc(ws.acct.id, String(m.t), String(m.k), +m.d) : m.ctl === 'orgup' ? A.orgUp(ws.acct.id) : A.setLook(ws.acct.id, m);
