@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS promo_dead(code TEXT PRIMARY KEY, at INTEGER);`);
 for (const c of ['unlock', 'kill']) try { db.exec('ALTER TABLE promos ADD COLUMN ' + c + ' INTEGER DEFAULT 0'); } catch (e) {}
 const ECON = JSON.parse(fs.readFileSync(path.join(__dirname, 'econ.json'), 'utf8'));
 const ITEM = new Map(ECON.items.map(t => [t.k, t])), LW = new Map(ECON.lw.map(t => [t.k, t])), LAIR = new Map(ECON.lair.map(t => [t.k, t]));
+const MERC_MAX = 2, isMerc = k => /^merc_/.test(k || '');
 const START_CASH = +process.env.START_CASH || 1000, MAX_CASH = 1e8, MAX_EARN = 20000, SESSION_DAYS = 60;
 const q = {
   byName: db.prepare('SELECT * FROM accounts WHERE name_lc=?'), byId: db.prepare('SELECT * FROM accounts WHERE id=?'),
@@ -133,7 +134,7 @@ function clean(p) {
   const own = {}; for (const [k, t] of LW) if (t.c > 0 && p.lw && p.lw.own && p.lw.own[k]) own[k] = 1;
   const ls = p.lw && p.lw.sel; o.lw = { own, sel: ls == 'slate' || own[ls] ? ls : 'slate' };
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
-  if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; o.lair[c] = t.k; } }
+  if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0, nm = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; if (isMerc(t.k) && ++nm > MERC_MAX) continue; o.lair[c] = t.k; } }
   o.og = int(p.og, 0, 3, 0); /* Haunting Organ range upgrades */
   o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) if (p.sunl && p.sunl[k]) o.sunl[k] = 1;
   if (o.inv.bomb_leash && !o.sunl.bomb_leash) delete o.inv.bomb_leash; /* Bomb Leash needs its gold unlock */ /* gear unlocked by clearing a secret level */
@@ -294,6 +295,7 @@ function orgUp(id) {
   const c = 20000 * Math.pow(2, lv); if (p.w < c) return { err: 'The next Haunting Organ upgrade costs $' + c + '.' };
   p.w -= c; p.og = lv + 1; saveProfile(id, p); return { p };
 }
+/* Mercenary Post ($10,000 each, two at most): merc_b, merc_m and merc_n are the same post with a different mercenary, so switching one costs nothing */
 function lairPut(id, cell, k) {
   if (!cellOk(cell)) return { err: 'That tile is not part of your lair.' };
   const p = profile(id), lay = p.lair, cur = lay[cell], cost = x => (LAIR.get(x) || { c: 0 }).c;
@@ -302,6 +304,7 @@ function lairPut(id, cell, k) {
   let rm = null, extra = 0; if (t.ward) for (const c in lay) if (c !== cell && LAIR.get(lay[c]).ward) { rm = c; extra = cost(lay[c]); }
   if (k === 'armoury' && Object.keys(lay).some(c => c !== cell && lay[c] === 'armoury')) return { err: 'Only one Armoury fits in a lair.' };
   if (k === 'organ' && Object.keys(lay).some(c => c !== cell && lay[c] === 'organ')) return { err: 'Only one Haunting Organ fits in a lair.' };
+  if (isMerc(k) && Object.keys(lay).filter(c => c !== cell && isMerc(lay[c])).length >= MERC_MAX) return { err: 'Only two Mercenary Posts fit in a lair.' };
   const nT = Object.values(lay).filter(v => LAIR.get(v).kind == 'trap').length, wasT = cur && LAIR.get(cur).kind == 'trap';
   if (t.kind == 'trap' && !wasT && nT >= 4) return { err: 'A lair holds at most 4 traps.' };
   const refund = cur ? cost(cur) : 0; if (p.w + refund + extra < t.c) return { err: 'Not enough money.' };
