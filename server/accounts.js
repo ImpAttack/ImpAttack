@@ -87,6 +87,11 @@ function weaponLock(p, k) { /* a reason string when a new account may not unlock
   if (k == 'lava_trap' && p.lt15) return ''; /* cleared level 15 back when it gave Lava Trap: keeps it */
   if (!CAMP_W.has(k)) return (t.n || k) + ' is coming soon.';
   return ''; }
+/* Bomb Belt: which bombs an account has, from its PUBLIC matches (bst: p played, s survived, w won). Keep in step with BOMBT in index.html */
+const BOMBN = { fire: null, poison: ['s', 1, 'survive 1 public match'], lightning: ['p', 5, 'play 5 public matches'], frost: ['w', 5, 'win 5 public matches'] };
+const bombOpen = (p, k) => Object.hasOwn(BOMBN, k) && (!BOMBN[k] || !!p.all || ((p.bst && p.bst[BOMBN[k][0]]) | 0) >= BOMBN[k][1]);
+/* one public match counted: r.pl played, r.sv survived, r.wn won */
+function matchStat(id, r) { const p = profile(id), b = p.bst; if (r.pl) b.p++; if (r.sv) b.s++; if (r.wn) b.w++; if (r.pl || r.sv || r.wn) saveProfile(id, p); return p; }
 function impLock(p, ch) { if (!p.newc || p.all) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
 function cleanCamp(c) { const o = campFresh(); if (!c || typeof c != 'object') return o;
   for (let lv = 1; lv <= 125; lv++) {
@@ -139,6 +144,7 @@ function clean(p) {
   o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) if (p.sunl && p.sunl[k]) o.sunl[k] = 1;
   if (o.inv.bomb_leash && !o.sunl.bomb_leash) delete o.inv.bomb_leash; /* Bomb Leash needs its gold unlock */ /* gear unlocked by clearing a secret level */
   o.newc = p.newc ? 1 : 0; if (p.all) o.all = 1; /* everything unlocked (a tester promo code) */ o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
+  { const b = (p.bst && typeof p.bst == 'object') ? p.bst : {}; o.bst = { p: int(b.p, 0, 1e6, 0), s: int(b.s, 0, 1e6, 0), w: int(b.w, 0, 1e6, 0) }; o.bm = bombOpen(o, p.bm) ? p.bm : 'fire'; }
   return o;
 }
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
@@ -254,9 +260,10 @@ function setLook(id, m) {
   const p = profile(id);
   if (m.ch != null && +m.ch !== p.ch) { const lk = impLock(p, int(m.ch, 0, ECON.chars - 1, 0)); if (lk) return { err: lk }; }
   if (m.sel && typeof m.sel == 'object') for (const ty in m.sel) { const lk = weaponLock(p, String(m.sel[ty])); if (lk) return { err: lk }; }
+  if (m.bm != null && !bombOpen(p, String(m.bm))) { const q = Object.hasOwn(BOMBN, String(m.bm)) && BOMBN[m.bm]; return { err: q ? 'That bomb is locked: ' + q[2] + '.' : 'Unknown bomb.' }; }
   const lc = m.lc != null ? int(m.lc, 0, 2, p.lc) : p.lc, lo = p.lo.map(x => Object.assign({}, x)); lo[lc] = Object.assign({}, lo[lc], m.sel || {});
   const ab = (p.ab || [0, 0, 0]).slice(); if (m.ab && typeof m.ab == 'object') ab[int(m.ab.i, 0, 2, 0)] = m.ab.v ? 1 : 0;
-  const n = clean(Object.assign({}, p, { lo, lc, ab, sel: lo[lc], ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
+  const n = clean(Object.assign({}, p, { lo, lc, ab, bm: m.bm != null ? String(m.bm) : p.bm, sel: lo[lc], ch: m.ch != null ? m.ch : p.ch, colr: m.colr != null ? m.colr : p.colr, fl: m.fl !== undefined ? m.fl : p.fl, lw: m.lwsel ? { own: p.lw.own, sel: m.lwsel } : p.lw }));
   saveProfile(id, n); return { p: n };
 }
 /* the Equipment tab's slots: one item worn in each, two rings. Points already in more than one (from before the slots) stay until the player swaps. */
@@ -357,4 +364,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { matchStat, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };

@@ -211,7 +211,7 @@ function onHost(ws, code) {
     const buf = Buffer.isBuffer(d) ? d : Buffer.from(d), cid = buf.readUInt16BE(0), kind = buf.readUInt8(2), payload = buf.subarray(3);
     if (kind === 3) {
       try {
-        const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; room.sbx = !!(c.busy && c.sbx); /* a sandbox runs: nothing is paid, and the room stays private */ if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
+        const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; room.sbx = !!(c.busy && c.sbx); if (c.busy && !was) room.pubM = room.pub; /* public from start to end: only those matches count for the Bomb Belt */ /* a sandbox runs: nothing is paid, and the room stays private */ if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
         if (c.tdm && typeof c.tdm == 'object') wagerHold(room, c.tdm);
         if (c.tdmwin !== undefined) wagerSettle(room, c.tdmwin);
         if (c.busy === false) wagerSettle(room, null);
@@ -220,8 +220,10 @@ function onHost(ws, code) {
         if (c.diag) LOG('room', room.code, 'ENGINE STATE', JSON.stringify(c.diag).slice(0, 400));
         if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); }
         if (c.campres && room.camp) { const r = c.campres, id = room.accts.get(r.cid); if (id) { const p = A.applyCamp(id, room.camp, r); LOG('room', room.code, 'campaign level', room.camp, r.won ? 'won' : 'lost', 'account', id, 'paid', r.paid | 0); const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p }); } }
+        if (Array.isArray(c.bmw) && pubMatch(room)) for (const cid of c.bmw) { const id = room.accts.get(cid); if (!id) continue; const p = A.matchStat(id, { wn: 1 }), w = room.clients.get(cid); toHost(room, cid, 2, JSON.stringify({ prof: cid, p })); if (w) ctl(w, { ctl: 'prof', prof: p }); }
         if (Array.isArray(c.result) && !room.sbx) for (const r of c.result) { // match finished: pay the accounts
           const id = room.accts.get(r.cid); if (!id) continue;
+          if (pubMatch(room)) A.matchStat(id, r);
           const p = A.applyResult(id, r.earn, r.inv, r.xp, r.inv0); LOG('room', room.code, 'paid account', id, r.earn, p.abuy ? 'auto-buy ' + p.abuy.n + ' for ' + p.abuy.c : '');
           toHost(room, r.cid, 2, JSON.stringify({ prof: r.cid, p })); /* the next match in this room starts from the account as it is now */
           if (room.pub && !room.camp && !room.solo) try { if (W.record(id, A.nameOf(id), r.earn, r.kills, r.bio)) { lbDirty = true; LOG('room', room.code, 'weekly board: account', id, 'gold', r.earn | 0, 'kills', r.kills | 0); } } catch (e) { LOG('weekly error', e.message); }
@@ -234,6 +236,7 @@ function onHost(ws, code) {
   });
   ws.on('close', () => { if (room.host === ws) { room.host = null; closeRoom(room, 'The match engine stopped.'); } });
 }
+const pubMatch = room => !!(room.pub && room.pubM && !room.camp && !room.solo && !room.sbx);
 function onClient(ws) {
   ws.isAlive = true; ws.lastPong = ws.lastMsg = Date.now(); ws.on('pong', () => { ws.isAlive = true; ws.lastPong = Date.now(); }); ws.msgs = 0;
   const rl = setInterval(() => { ws.msgs = 0; }, 1000);
