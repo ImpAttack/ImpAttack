@@ -463,7 +463,7 @@ WEAPONS.push(
  {k:'wrecking_ball',t:'main',n:'Wrecking Ball',c:300,d:'Swing a chained iron ball in a full circle around you, 2 tiles out, for 1.5 seconds. It smashes dirt and stone (60 a hit), hits imps and creatures for 30 and knocks imps 1 tile back. 7 second cooldown.'},
  {k:'echo_bomb',t:'main',n:'Echo Bomb',c:250,d:'Drop a bomb on your tile. 1 second later a ghostly copy of it drops on the last tile you stood on, so you can set up surprise chain reactions. 3 second cooldown.'},
  {k:'spike_wave',t:'main',n:'Spike Wave',c:240,d:'A line of stone spikes erupts ahead and races 12 tiles down the lane, hitting everything in it for 30 and shoving imps 1 tile sideways. It stops at the first block. 4 second cooldown.'},
- {k:'bone_boomerang',t:'main',n:'Bone Boomerang',c:260,d:'Throw a skull-bone that flies out 12 tiles and comes back, hitting for 25 each way, so one enemy can be hit twice. On the way back it scoops up loose gold and drops it at your feet. 3 second cooldown.'},
+ {k:'bone_boomerang',t:'main',n:'Bone Boomerang',c:260,d:'Throw a skull-bone that flies out 12 tiles, or to the first block, then flies back to you wherever you are, over walls if it has to. It hits for 25 each way, so one enemy can be hit twice. On the way back it scoops up loose gold and drops it at your feet. 3 second cooldown.'},
  {k:'fireball_volley',t:'main',n:'Fireball Volley',c:270,d:'Three fast little fireballs, 10 tiles each. The two side ones spread out until they are 4 tiles from the middle one, then fly on beside it. Each hits an enemy for 15 or a dirt block for 25, and leaves a lick of flame that sets tar, mushrooms and webs alight. 1.5 second cooldown.'});
 WEAPONS.push(
  {k:'frost_nova',t:'sec',n:'Frost Nova',c:220,d:'A ring of ice bursts out: every enemy imp within 2 tiles is frozen in place for 1.5 seconds, and frozen imps take 50% more damage. 9 second cooldown.'},
@@ -10118,10 +10118,16 @@ function zUpdate(dt){if(!G||G.over||!G.zw)return;const Z=G.zw;
     if(zBlock(nx,ny)||G.grid[ny][nx]!==0||(s.dx&&s.dy&&!diagOK(s.x,s.y,s.dx,s.dy))){s.n=0;continue;}s.x=nx;s.y=ny;s.n--;s.tr.push({x:nx,y:ny,t:.6});
     const vs0=zEnemies(s.o,nx,ny);xHit(nx,ny,30,s.o);const side=Math.random()<.5?1:-1;for(const v of vs0)if(v.alive){zShove(v,-s.dy*side,s.dx*side,1);if(v.x==nx&&v.y==ny)zShove(v,s.dy*side,-s.dx*side,1);}
     if(DUST.length<150)DUST.push({x:nx,y:ny,t:performance.now(),life:500,r:6,a:.5,c:'160,140,110'});}
-  for(const b of Z.boom.slice()){b.cd-=dt;if(b.cd>0)continue;b.cd=.06;b.i+=b.dir;
-    if(b.dir>0&&b.i>=b.path.length){b.dir=-1;b.i=b.path.length-1;b.ht={};}
-    if(b.i<0){Z.boom=Z.boom.filter(q=>q!==b);const o=b.o;for(const t of b.carry){t.x=o.x;t.y=o.y;G.tr.push(t);}if(b.carry.length)note(o.x,o.y,'Gold fetched!','#ffd23f');continue;}
-    const[x,y]=b.path[b.i];zTileHit(b,x,y,25,.01);if(b.dir<0){for(let i=G.tr.length-1;i>=0;i--){const t=G.tr[i];if(t.x==x&&t.y==y&&!t.m){b.carry.push(G.tr.splice(i,1)[0]);}}}}
+  for(const b of Z.boom.slice()){
+    if(b.dir>0){b.cd-=dt;if(b.cd>0)continue;b.cd=.06;b.i++;if(b.i<b.path.length){[b.x,b.y]=b.path[b.i];zTileHit(b,b.x,b.y,25,.01);continue;}b.dir=-1;b.i=b.path.length-1;[b.x,b.y]=b.lo=b.path[b.i];b.lt='';}
+    /* the way back: straight to its thrower's place at this moment, over anything, until it gets there. Faster than any imp, so it always does */
+    const o=b.o;let left=dt/.06,got=0;
+    while(left>0&&o.alive&&!o.off){const tx=o.rx===undefined?o.x:o.rx,ty=o.ry===undefined?o.y:o.ry,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy),s=Math.min(.4,left);left-=s;
+      const x=Math.round(b.x),y=Math.round(b.y),k=x+','+y;if(k!==b.lt){b.lt=k;if(nwOpen(x,y))b.lo=[x,y];xHit(x,y,25,o);for(let i=G.tr.length-1;i>=0;i--){const t=G.tr[i];if(t.x==x&&t.y==y&&!t.m)b.carry.push(G.tr.splice(i,1)[0]);}}
+      if(d<=s+.05){got=1;break;}b.x+=dx/d*s;b.y+=dy/d*s;}
+    if(!got&&o.alive&&!o.off)continue;
+    /* caught, or its thrower died: then the gold it carries falls where it is */
+    Z.boom=Z.boom.filter(q=>q!==b);for(const t of b.carry){t.x=got?o.x:b.lo[0];t.y=got?o.y:b.lo[1];G.tr.push(t);}if(got&&b.carry.length)note(o.x,o.y,'Gold fetched!','#ffd23f');}
   for(const f of Z.fb.slice()){f.px+=(f.x-f.px)*Math.min(1,dt*20);f.py+=(f.y-f.py)*Math.min(1,dt*20);f.cd-=dt;if(f.cd>0)continue;f.cd=.055;if(f.sp--<=0){f.dx=f.mx;f.dy=f.my;}/* 4 tiles out to the side, then straight on beside the middle one */
     const nx=f.x+f.dx,ny=f.y+f.dy;let end=false;
     if(f.n<=0||zBlock(nx,ny)||(f.dx&&f.dy&&!diagOK(f.x,f.y,f.dx,f.dy)))end=true;
@@ -10161,7 +10167,7 @@ function zDraw(){if(!G||!G.zw)return;const Z=G.zw,now=performance.now()/1000;
   for(const b of Z.ball){const o=b.o,x=(o.rx===undefined?o.x:o.rx)*T+20,y=(o.ry===undefined?o.y:o.ry)*T+20,bx=x+Math.cos(b.a)*2*T,by=y+Math.sin(b.a)*2*T;g.save();g.strokeStyle='#6b7280';g.lineWidth=3;g.setLineDash([5,3]);g.beginPath();g.moveTo(x,y);g.lineTo(bx,by);g.stroke();g.setLineDash([]);
     g.strokeStyle='rgba(200,205,215,.25)';g.lineWidth=10;g.beginPath();g.arc(x,y,2*T,b.a-.9,b.a);g.stroke();const gr=g.createRadialGradient(bx-4,by-4,1,bx,by,13);gr.addColorStop(0,'#aab1bb');gr.addColorStop(1,'#22262c');g.fillStyle=gr;g.beginPath();g.arc(bx,by,13,0,7);g.fill();g.restore();}
   for(const s of Z.spike)for(const q of s.tr){if(!vs(q.x,q.y))continue;const k=q.t/.6,h=k>.8?(1-k)*5*20:20*Math.min(1,k*2);const cx=q.x*T+20,cy=q.y*T+30;g.save();for(const[ox,sc]of[[-9,.7],[0,1],[9,.8]]){g.fillStyle='#8f8576';g.strokeStyle='#3d362e';g.lineWidth=1.1;g.beginPath();g.moveTo(cx+ox-5,cy);g.lineTo(cx+ox,cy-h*sc);g.lineTo(cx+ox+5,cy);g.closePath();g.fill();g.stroke();}g.restore();}
-  for(const b of Z.boom){if(b.i<0||b.i>=b.path.length)continue;const[x,y]=b.path[b.i];const cx=x*T+20,cy=y*T+20;g.save();g.translate(cx,cy);g.rotate(now*18+b.s);g.lineCap='round';g.strokeStyle='#5a4c38';g.lineWidth=7;g.beginPath();g.moveTo(-11,5);g.quadraticCurveTo(0,-10,11,5);g.stroke();g.strokeStyle='#f1e8cf';g.lineWidth=4.5;g.beginPath();g.moveTo(-11,5);g.quadraticCurveTo(0,-10,11,5);g.stroke();g.restore();
+  for(const b of Z.boom){if(b.x===undefined)continue;let x=b.x,y=b.y;if(b.dir>0){const n=b.path[b.i+1];if(n){const u=1-Math.max(0,Math.min(1,b.cd/.06));x+=(n[0]-x)*u;y+=(n[1]-y)*u;}}const cx=x*T+20,cy=y*T+20;g.save();g.translate(cx,cy);g.rotate(now*18+b.s);g.lineCap='round';g.strokeStyle='#5a4c38';g.lineWidth=7;g.beginPath();g.moveTo(-11,5);g.quadraticCurveTo(0,-10,11,5);g.stroke();g.strokeStyle='#f1e8cf';g.lineWidth=4.5;g.beginPath();g.moveTo(-11,5);g.quadraticCurveTo(0,-10,11,5);g.stroke();g.restore();
     if(b.carry.length){g.save();g.fillStyle='#ffd23f';g.beginPath();g.arc(cx+8,cy-8,4,0,7);g.fill();g.restore();}}
   for(const f of Z.fb){const x=f.px*T+20,y=f.py*T+20,gr=g.createRadialGradient(x,y,1,x,y,10);gr.addColorStop(0,'#fff6b0');gr.addColorStop(.45,'#ffa030');gr.addColorStop(1,'rgba(200,40,10,0)');g.save();g.fillStyle=gr;g.beginPath();g.arc(x,y,10,0,7);g.fill();g.restore();}
   for(const n of Z.nova){const q=1-n.t/.5;g.save();g.strokeStyle='rgba(220,250,255,'+(1-q).toFixed(2)+')';g.lineWidth=4;g.beginPath();g.arc(n.x*T+20,n.y*T+22,10+q*2.4*T,0,7);g.stroke();g.restore();}
