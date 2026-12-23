@@ -20,7 +20,8 @@ canvas{width:100%;max-width:600px;margin:0 auto;display:block;border:3px solid #
 .imp img{width:56px;height:56px}
 #shop{width:100%}
 .wallet{font-size:1.1rem;font-weight:bold;color:var(--lamp);margin-bottom:4px}
-.walv{text-align:left}.tkw{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:1rem;color:#ffb27a}.tkw img{width:19px;height:19px;display:block}
+.walv{text-align:left}.evg{width:100%;margin-top:10px}.evg>b{display:block;color:var(--lamp);border-bottom:1px solid #3b3431;padding-bottom:3px;margin-bottom:6px;text-align:left}.evg>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 14px}#menu #evbox .evg label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;white-space:nowrap;font-size:.92rem}
+.tkw{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:1rem;color:#ffb27a}.tkw img{width:19px;height:19px;display:block}
 #shop h3{margin:12px 0 6px;font-size:1rem}#shop h3 small{font-weight:normal;color:#a39a93}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .item{width:138px;padding:8px;border-radius:8px;background:var(--panel);border:2px solid #2a2422;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.8rem}
@@ -3636,8 +3637,10 @@ const I3={yaw:.6,drag:0,rest:0,last:0};/* the turntable of the menu imp (dgMenu 
     {const gs=gmLab.querySelector('select');gs.value=S.gm=='tdm'||S.gm=='sbx'?S.gm:'ffa';gs.onchange=()=>{S.gm=gs.value=='tdm'||gs.value=='sbx'?gs.value:'';try{save();}catch(e){}};}
   const bioLab=mkE('label','','Biome <select id="bio"><option value="c">The Caves</option><option value="k">The Kingdom</option><option value="d">The Desert</option></select>');
     const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
-    [evNote,evHd,...['kw','fs','ls','ws','ww','bw','gkw','gs','ssw','qsw','avw'].map(i=>$(i).closest('label')),subHd,$('tw').closest('label')].forEach(e=>evBox.appendChild(e));
-    {const bs=bioLab.querySelector('select'),sync=()=>{const v=bs.value;evNote.style.display=v=='c'?'none':'block';evNote.textContent=v=='k'?'The Kingdom only uses Knights, Water Spouts, Gas Veins and Goblin King (and no Tremors). The other switches are for the other biomes.':'The Desert only uses Sand Worm, Sandstorm, Quicksand, Rockslide, Water Spouts and Gas Veins (and no Tremors). Which of them can strike depends on the land you get: dunes, oasis, jungle ruins or mountain pass.';};bs.value=bioK(S.bio);sync();bs.onchange=()=>{S.bio=bioK(bs.value);try{save();}catch(e){}sync();};}
+    /* one switch per event, under the biomes that use it (EVD, KEV and the desert's lands) */
+    const evG=(t,ids)=>{const d=mkE('div','','<b>'+t+'</b><div></div>');d.className='evg';ids.forEach(i=>d.lastChild.appendChild($(i).closest('label')));return d;};
+    [evHd,evNote,evG('The Desert',['ssw','qsw','avw']),evG('The Caves',['fs','ls','bw']),evG('The Caves and The Desert',['ww']),evG('The Caves and The Kingdom',['kw','gkw']),evG('Every biome',['ws','gs']),subHd,evG('The Caves',['tw'])].forEach(e=>evBox.appendChild(e));
+    {const bs=bioLab.querySelector('select'),sync=()=>{const v=bs.value;evNote.style.display=v=='c'?'none':'block';evNote.textContent=v=='k'?'The Kingdom uses the events under The Caves and The Kingdom, and Every biome.':'The Desert uses the events under The Desert, The Caves and The Desert, and Every biome. Which of them can strike depends on the land you get: dunes, oasis, jungle ruins or mountain pass.';};bs.value=bioK(S.bio);sync();bs.onchange=()=>{S.bio=bioK(bs.value);try{save();}catch(e){}sync();};}
   const losLab=mkE('label','','Line of sight <select id="losw"><option value="0">Off</option><option value="1">On</option></select>'),losSm=mkE('small','',"<b>Line of sight</b> (a second tier of fog, needs Fog of war On): the parts of your cave you cannot see in a straight line from your imp, around corners and behind rock, are darkened, and imps, creatures and loot there are hidden.");
     {const ls=losLab.querySelector('select');ls.value=S.los?'1':'0';ls.onchange=()=>{S.los=ls.value=='1'?1:0;try{save();}catch(e){}};}
     [roster,gmLab,gmSm,nLab,hLab,fwLab,fwSm,losLab,losSm,bioLab,evBox,legend].forEach(e=>det.appendChild(e));
