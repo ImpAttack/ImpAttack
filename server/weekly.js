@@ -33,7 +33,7 @@ function put(list, id, n, v, now, b) {
 /* one player's result from one public match; true when a board changed */
 function record(id, name, gold, kills, bio) {
   if (!B) load(); const now = Date.now(); if (now >= B.ends) return false; /* the reset is about to run: it belongs to next week */
-  bio = bio == 'k' ? 'k' : 'c';
+  bio = bio == 'k' || bio == 'd' ? bio : 'c';
   const a = put(B.gold, id, name, gold, now, bio), b = put(B.kills, id, name, kills, now, bio);
   /* all-time records: only beaten by a higher number */
   let c = false; for (const [k, v] of [['gold', Math.floor(+gold)], ['kills', Math.floor(+kills)]]) if (v > 0 && (!B.all[k] || v > B.all[k].v)) { B.all[k] = { id, n: name, v, b: bio, t: now }; c = true; }
