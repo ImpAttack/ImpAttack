@@ -22,7 +22,7 @@ const T = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') +
   /* everything, on a second account */
   const c = await mk('b'); for (let i = 0; i < 300; i++) A.matchStat(c, { pl: 1, sv: 1, wn: 1, t: 1, ch: { e: 1, k: 60, h: 60, b: 60, ep: 60, el: 60, ef: 60, fz: 1 } });
   let n = 0; for (const x of E.chal) while (!A.claim(c, x.id).err) n++;
-  T('five tiers each; all 50 tiers: 170 tokens and 40 points', E.chal.every(x => x.g.length === 5 && x.g.every((v, i) => !i || v > x.g[i - 1])) && n === 50 && P(c).tk === 170 && P(c).cpt === 40, [n, P(c).tk, P(c).cpt]);
+  T('five tiers each; all 50 tiers: 150 tokens and 40 points', E.chal.every(x => x.g.length === 5 && x.g.every((v, i) => !i || v > x.g[i - 1])) && n === 50 && P(c).tk === 150 && [1, 2, 3, 4, 5].every((v, i) => E.chr.t[i] === v) && P(c).cpt === 40, [n, P(c).tk, P(c).cpt]);
   { const R3 = E.chal.filter(x => x.r3).map(x => x.r3); T('tier 3 weapons: some challenges only, and won', R3.length > 1 && R3.length < 6 && R3.every(k => P(c).won[k] === 1 && !A.weaponLock(P(c), k)), R3);
     const e = await mk('r'), q = P(e); T('they are locked before', R3.every(k => /is locked: finish tiers of/.test(A.weaponLock(q, k))), R3.map(k => A.weaponLock(q, k)));
     q.chc = { [E.chal.find(x => x.r3).id]: 3 }; A.saveProfile(e, q); T('an account that had claimed tier 3 already gets its weapon', P(e).won[R3[0]] === 1 && !P(e).won[R3[1]], P(e).won);
@@ -32,8 +32,8 @@ const T = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') +
     T('a won imp can be picked, with its buff, and stays after a save', E.wimp.every((w, i) => { const r = A.setLook(z, { ch: 8 + i }); return !r.err && r.p.ch === 8 + i && !A.weaponLock(P(z), w.b); }));
     T('the Gauntlet never gives an imp away', !Object.values(E.wpool).flat().some(k => /^imp:/.test(k))); }
   const got = [], pool = [...Object.values(E.wpool).flat(), ...E.wimp.map(w => 'imp:' + w.n)], had = new Set(Object.keys(P(c).won)); let cash = P(c).w, okc = true;
-  for (let i = 0; i < 170; i++) { const q = A.spin(c); if (q.err) { okc = false; break; } if (q.k) got.push(q.k); cash += q.gold || 0; if (q.p.w !== cash || E.wheel[q.i][0] !== q.s) okc = false; }
-  T('170 spins pay what they say, then the tokens are gone', okc && P(c).tk === 0 && !!A.spin(c).err);
+  for (let i = 0; i < 150; i++) { const q = A.spin(c); if (q.err) { okc = false; break; } if (q.k) got.push(q.k); cash += q.gold || 0; if (q.p.w !== cash || E.wheel[q.i][0] !== q.s) okc = false; }
+  T('150 spins pay what they say, then the tokens are gone', okc && P(c).tk === 0 && !!A.spin(c).err);
   T('no prize twice, nothing already owned, only from the lists', new Set(got).size === got.length && got.every(k => pool.includes(k) && !had.has(k)), got);
   T('Crypt Spider is not a prize', !pool.includes('crypt_spider') && !E.chal.some(x => x.r1 == 'crypt_spider' || x.r4 == 'crypt_spider'));
   const wp = got.find(k => A.weaponLock ? !A.weaponLock(P(c), k) : true); T('prizes are kept after a save and load', got.every(k => P(c).won[k] === 1), wp);

@@ -75,7 +75,8 @@ const dirOf = (dx, dy) => dx > 0 ? 'r' : dx < 0 ? 'l' : dy > 0 ? 'd' : 'u';
 async function step(page, nx, ny) {
   await align(page, nx, ny);
   const s0 = await st(page), d = dirOf(nx - s0.x, ny - s0.y), k = await keyOf(page, d);
-  await holdUntil(page, k, ([nx, ny]) => { const p = G.ps[0]; if (!p.alive || G.over || G.hold || (G.cp && G.cp.q && G.cp.q.length)) return true; return p.x == nx && p.y == ny && (!p.free || Math.abs(p.px - nx) < .3 && Math.abs(p.py - ny) < .3); }, [nx, ny], 6000);
+  /* only the way it walks counts: an imp a little off the middle of its row used to run on until the time was up, shoving crates away */
+  await holdUntil(page, k, ([nx, ny, ax]) => { const p = G.ps[0]; if (!p.alive || G.over || G.hold || (G.cp && G.cp.q && G.cp.q.length)) return true; return p.x == nx && p.y == ny && (!p.free || (ax ? Math.abs(p.px - nx) : Math.abs(p.py - ny)) < .3); }, [nx, ny, d == 'l' || d == 'r'], 6000);
 }
 /* free-moving imps: line up with the middle of the row (or column) first, as a player does, so a corner does not catch the imp */
 async function align(page, nx, ny) {
