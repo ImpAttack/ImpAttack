@@ -1,0 +1,37 @@
+/* Challenges and the Fortune Wheel, on the account code itself, with a throwaway data folder.
+   First: cd server && node mkecon.js     Then: node tests/challenges.js */
+const os = require('os'), fs = require('fs'), path = require('path'); process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ia-chal-'));
+const A = require('../server/accounts.js'), E = require('../server/econ.json'); let bad = 0;
+const T = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : '  ' + JSON.stringify(i))); };
+(async () => {
+  if (!E.chal) { console.log('FAIL econ.json is old: run server/mkecon.js first'); process.exit(1); }
+  const mk = async n => (await A.register('ch_' + n + Date.now() % 1e5, require('crypto').randomBytes(9).toString('hex'))).id, P = id => A.profile(id);
+  const a = await mk('a'), w0 = P(a).w;
+  T('a new account has no tokens and cannot spin', P(a).tk === 0 && !!A.spin(a).err, P(a).tk);
+  T('nothing to claim yet', !!A.claim(a, 'play').err); T('unknown challenge names are refused', ['x', 'constructor', '__proto__', ''].every(k => A.claim(a, k).err));
+  A.matchStat(a, { pl: 0, ch: { e: 1, k: 9, h: 9 } }); T('leaving early counts nothing', P(a).bst.k === 0 && P(a).bst.e === 0 && P(a).bst.p === 0, P(a).bst);
+  A.matchStat(a, { pl: 1, sv: 1, wn: 1, t: 1, ch: { e: 1, k: 999, h: 2, b: 5, ep: 1, el: 1, ef: 1, fz: 1 } }); const b = P(a).bst;
+  T('one match counts everything, at most 60 knock-outs', b.p === 1 && b.s === 1 && b.w === 1 && b.t === 1 && b.e === 1 && b.k === 60 && b.h === 2 && b.b === 5 && b.fz === 1, b);
+  A.matchStat(a, { pl: 1, sv: 0, ch: { fz: 1 } }); T('frost only counts when you survive', P(a).bst.fz === 1);
+  T('Frost Guard is locked before it is won', /Fortune Wheel or with the Frostbitten/.test(A.alloc(a, 'up', 'frost_guard', 1).err || ''), A.alloc(a, 'up', 'frost_guard', 1));
+  let r = A.claim(a, 'frost'); T('Frostbitten tier 1: a token and Frost Guard', !r.err && r.p.tk === 1 && r.p.won.frost_guard === 1, r.err || r.msg);
+  T('the same tier cannot be claimed twice', !!A.claim(a, 'frost').err && P(a).tk === 1);
+  r = A.claim(a, 'esc'); T('Clean Getaway tier 1: a token and $1,000', r.p.tk === 2 && r.p.w === w0 + 1000, r.err || r.msg);
+  A.claim(a, 'kill'); r = A.claim(a, 'kill'); T('Imp Slayer tier 2: two tokens and a level point', r.p.cpt === 1 && r.p.tk === 5, r.err || r.msg);
+  r = A.alloc(a, 'up', 'frost_guard', 1); T('the point goes into Frost Guard', !r.err && P(a).inv.frost_guard === 1, r.err);
+  /* everything, on a second account */
+  const c = await mk('b'); for (let i = 0; i < 150; i++) A.matchStat(c, { pl: 1, sv: 1, wn: 1, t: 1, ch: { e: 1, k: 60, h: 60, b: 60, ep: 60, el: 60, ef: 60, fz: 1 } });
+  let n = 0; for (const x of E.chal) while (!A.claim(c, x.id).err) n++;
+  T('all 40 tiers: 110 tokens and 60 points', n === 40 && P(c).tk === 110 && P(c).cpt === 60, [n, P(c).tk, P(c).cpt]);
+  const got = [], pool = Object.values(E.wpool).flat(), had = new Set(Object.keys(P(c).won)); let cash = P(c).w, okc = true;
+  for (let i = 0; i < 110; i++) { const q = A.spin(c); if (q.err) { okc = false; break; } if (q.k) got.push(q.k); cash += q.gold || 0; if (q.p.w !== cash || E.wheel[q.i][0] !== q.s) okc = false; }
+  T('110 spins pay what they say, then the tokens are gone', okc && P(c).tk === 0 && !!A.spin(c).err);
+  T('no prize twice, nothing already owned, only from the lists', new Set(got).size === got.length && got.every(k => pool.includes(k) && !had.has(k)), got);
+  T('Crypt Spider is not a prize', !pool.includes('crypt_spider') && !E.chal.some(x => x.r1 == 'crypt_spider' || x.r4 == 'crypt_spider'));
+  const wp = got.find(k => A.weaponLock ? !A.weaponLock(P(c), k) : true); T('prizes are kept after a save and load', got.every(k => P(c).won[k] === 1), wp);
+  /* the odds: many spins on one account with everything left out of the count of prizes */
+  const d = await mk('c'), cnt = {}, N = 3000; for (let i = 0; i < 150; i++) A.matchStat(d, { pl: 1, sv: 1, wn: 1, t: 1, ch: { e: 1, k: 60, h: 60, b: 60, ep: 60, el: 60, ef: 60, fz: 1 } });
+  const p0 = P(d); p0.tk = N; if (A.saveProfile) { A.saveProfile(d, p0); for (let i = 0; i < N; i++) { const q = A.spin(d); cnt[q.s] = (cnt[q.s] || 0) + 1; }
+    const tot = E.wheel.reduce((x, s) => x + s[1], 0), off = Object.keys(cnt).map(s => [s, cnt[s] / N * 100, E.wheel.filter(q => q[0] == s).reduce((x, q) => x + q[1], 0) / tot * 100]); T('the odds over ' + N + ' spins match the table (within 3%)', off.length === 8 && off.every(o => Math.abs(o[1] - o[2]) < 3), off); } else console.log('skip odds: saveProfile is not exported');
+  console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);
+})();

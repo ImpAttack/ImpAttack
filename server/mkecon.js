@@ -8,11 +8,12 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const b = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(); /* wait for the game's data, not for every image and sound to load (that passed 30 s on the server and the run failed) */
   await p.goto('http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1', { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await p.waitForFunction(() => typeof ITEMS !== 'undefined' && typeof capOf === 'function' && typeof LWK !== 'undefined' && typeof DISTRICTS !== 'undefined', null, { timeout: 120000 }); await p.waitForTimeout(1500);
+  await p.waitForFunction(() => typeof ITEMS !== 'undefined' && typeof capOf === 'function' && typeof LWK !== 'undefined' && typeof DISTRICTS !== 'undefined' && typeof CHAL !== 'undefined', null, { timeout: 120000 }); await p.waitForTimeout(1500);
   const econ = await p.evaluate(() => ({
     items: ITEMS.map(t => ({ k: t.k, n: t.n, c: t.c, cap: capOf(t.k), t: t.t || 'up' })),
     lw: LWK.map(w => ({ k: w.k, n: w.n, c: w.c })),
     lair: TRAPS.map(t => ({ k: t.k, n: t.n, c: t.c, kind: 'trap' })).concat(DISTRICTS.map(t => ({ k: t.k, n: t.n, c: t.c, kind: 'dist', ward: !!WK[t.k] }))),
+    chal: CHAL.map(c => ({ id: c.id, n: c.n, s: c.s, g: c.g, r1: c.r1, r4: c.r4 })), chr: CHR_R, wheel: WHEEL, wpool: WPOOL, /* challenges, their rewards and the Fortune Wheel */
     chars: CHARS.length, colors: PAL.length }));
   fs.writeFileSync(path.join(__dirname, 'econ.json'), JSON.stringify(econ, null, 1));
   console.log('econ.json:', econ.items.length, 'items,', econ.lw.length, 'lair walls');
