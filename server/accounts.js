@@ -280,14 +280,14 @@ function buy(id, k) {
   if (p.w < t.c) return { err: 'Not enough money.' };
   p.w -= t.c; p.inv[k] = have + 1; saveProfile(id, p); return { p };
 }
-/* weapons are not sold one by one (2026-12-22): taking a capacity point back refunds the charge that no longer fits, and Redeem All refunds everything, both at the full price */
+/* weapons are not sold one by one (2026-12-22): taking a capacity point back refunds the charge that no longer fits, and Reset Skills refunds everything, both at the full price */
 const goldW = t => isWeapon(t) && t.t != 'buff' && t.t != 'base' && t.c > 0;
 function redeemAll(id) {
   const p = profile(id); let pts = 0, gold = 0;
   for (const [k, t] of ITEM) { if (!isWeapon(t)) continue; if ((p.cap[k] || 0) > 0) { pts += p.cap[k]; delete p.cap[k]; } if (goldW(t) && (p.inv[k] || 0) > 0) { gold += p.inv[k] * t.c; delete p.inv[k]; } }
-  if (!pts && !gold) return { err: 'You have no weapon points or weapons to redeem.' };
+  if (!pts && !gold) return { err: 'You have no weapon points or weapons to reset.' };
   p.w = Math.min(MAX_CASH, p.w + gold); saveProfile(id, p);
-  return { p: profile(id), msg: 'Redeemed: ' + [pts ? pts + ' level point' + (pts > 1 ? 's' : '') : '', gold ? '$' + gold.toLocaleString('en-US') : ''].filter(Boolean).join(' and ') + ' back!' };
+  return { p: profile(id), msg: 'Skills reset: ' + [pts ? pts + ' level point' + (pts > 1 ? 's' : '') : '', gold ? '$' + gold.toLocaleString('en-US') : ''].filter(Boolean).join(' and ') + ' back!' };
 }
 function sell(id, k) { /* the shield: selling gives back 75% of the price */
   const t = ITEM.get(k); if (!t || isPtUp(t) || isWeapon(t) || !(t.c > 0)) return { err: 'That cannot be sold.' };
