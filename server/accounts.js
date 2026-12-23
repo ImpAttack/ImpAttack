@@ -94,7 +94,7 @@ const BOMBN = { fire: null, poison: ['s', 1, 'survive 1 public match'], lightnin
 const bombOpen = (p, k) => Object.hasOwn(BOMBN, k) && (!BOMBN[k] || !!p.all || ((p.bst && p.bst[BOMBN[k][0]]) | 0) >= BOMBN[k][1]);
 /* ---- CHALLENGES AND THE FORTUNE WHEEL (2026-12-22) ----
    econ.json carries the lists (CHAL, CHR_R, WHEEL and WPOOL in index.html). bst counts what an account did in PUBLIC matches; chc[id] = tiers already claimed;
-   tk = wheel tokens (earned only, never sold); cpt = level points won; won[k] = weapons and gear won. The server counts, pays and picks every prize. */
+   tk = wheel tokens (challenges and the daily gift, never sold); cpt = level points won; won[k] = weapons and gear won. The server counts, pays and picks every prize. */
 const CHAL = ECON.chal || [], CHR_R = ECON.chr || { t: [], p: [], g: 0, own: 0 }, WHEEL = ECON.wheel || [], WPOOL = ECON.wpool || {};
 const BST = ['p', 's', 'w', 'e', 'k', 'h', 'b', 'ep', 'el', 'ef', 'fz', 't'], wheelKs = new Set([].concat(...Object.values(WPOOL))), wonKs = new Set([...wheelKs, ...CHAL.flatMap(c => [c.r1, c.r4]).filter(k => ITEM.has(k))]);
 const chalOf = k => CHAL.find(c => c.r1 == k || c.r4 == k);
@@ -115,9 +115,18 @@ function claim(id, cid) {
   p.tk += tk; got.unshift(tk + ' token' + (tk > 1 ? 's' : '')); p.chc[c.id] = n + 1; saveProfile(id, p);
   return { p: profile(id), msg: c.n + ' tier ' + (n + 1) + ': ' + got.join(', ') + '!' };
 }
+/* the daily gift: 1 wheel token a day. The day changes at midnight Mountain Time on the SERVER's clock (the user's rule, 2026-12-22): nothing the player's device says is used.
+   mtDay: that day as a running number; dg = the last day claimed. */
+const MT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', year: 'numeric', month: 'numeric', day: 'numeric' });
+function mtDay(now) { const o = {}; for (const x of MT.formatToParts(now || Date.now())) o[x.type] = +x.value; return Math.floor(Date.UTC(o.year, o.month - 1, o.day) / 864e5); }
+function daily(id, now) {
+  const p = profile(id), day = mtDay(now);
+  if (day <= p.dg) return { err: 'You already claimed today\'s token. Come back tomorrow!' };
+  p.dg = day; p.tk++; saveProfile(id, p); return { p: profile(id), msg: 'Daily gift: 1 token for the Fortune Wheel! Come back tomorrow for another.' };
+}
 /* one spin: takes a token, picks a slice by its weight, then evenly from what the account does not have in it; an empty slice pays gold */
 function spin(id) {
-  const p = profile(id); if (!WHEEL.length) return { err: 'The Fortune Wheel is closed right now.' }; if (p.tk < 1) return { err: 'You need a token to spin. Finish challenges to earn them.' };
+  const p = profile(id); if (!WHEEL.length) return { err: 'The Fortune Wheel is closed right now.' }; if (p.tk < 1) return { err: 'You need a token to spin. Finish challenges or claim your daily gift to get them.' };
   let r = crypto.randomInt(WHEEL.reduce((a, s) => a + s[1], 0)), i = 0; while (r >= WHEEL[i][1]) r -= WHEEL[i++][1];
   const s = WHEEL[i][0], o = { i, s }; p.tk--;
   if (s == 'gold' || s == 'gold2') o.gold = s == 'gold' ? 1000 : 2500; else if (s == 'pt') { p.cpt++; o.pt = 1; }
@@ -151,7 +160,7 @@ function clean(p) {
   o.wl2 = 1; if (p.lt15) o.lt15 = 1;
   o.sfp = int(p.sfp, 0, 20, 0); /* extra level points from secret levels */
   o.ppt = int(p.ppt, 0, 100, 0); /* extra level points from promo codes */
-  o.cpt = int(p.cpt, 0, 5000, 0); o.tk = int(p.tk, 0, 99999, 0); /* level points and wheel tokens from challenges and the Fortune Wheel */
+  o.cpt = int(p.cpt, 0, 5000, 0); o.tk = int(p.tk, 0, 99999, 0); o.dg = int(p.dg, 0, 1e6, 0); /* level points and wheel tokens from challenges and the Fortune Wheel */
   o.won = {}; for (const k of wonKs) if (p.won && p.won[k]) o.won[k] = 1; o.chc = {}; for (const c of CHAL) { const n = int(p.chc && p.chc[c.id], 0, c.g.length, 0); if (n) o.chc[c.id] = n; }
   o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
@@ -406,4 +415,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
