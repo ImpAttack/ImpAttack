@@ -280,8 +280,17 @@ function buy(id, k) {
   if (p.w < t.c) return { err: 'Not enough money.' };
   p.w -= t.c; p.inv[k] = have + 1; saveProfile(id, p); return { p };
 }
-function sell(id, k) { /* selling gives back 75% of the price */
-  const t = ITEM.get(k); if (!t || isPtUp(t) || t.t == 'buff' || t.t == 'base' || !(t.c > 0)) return { err: 'That cannot be sold.' };
+/* weapons are not sold one by one (2026-12-22): taking a capacity point back refunds the charge that no longer fits, and Redeem All refunds everything, both at the full price */
+const goldW = t => isWeapon(t) && t.t != 'buff' && t.t != 'base' && t.c > 0;
+function redeemAll(id) {
+  const p = profile(id); let pts = 0, gold = 0;
+  for (const [k, t] of ITEM) { if (!isWeapon(t)) continue; if ((p.cap[k] || 0) > 0) { pts += p.cap[k]; delete p.cap[k]; } if (goldW(t) && (p.inv[k] || 0) > 0) { gold += p.inv[k] * t.c; delete p.inv[k]; } }
+  if (!pts && !gold) return { err: 'You have no weapon points or weapons to redeem.' };
+  p.w = Math.min(MAX_CASH, p.w + gold); saveProfile(id, p);
+  return { p: profile(id), msg: 'Redeemed: ' + [pts ? pts + ' level point' + (pts > 1 ? 's' : '') : '', gold ? '$' + gold.toLocaleString('en-US') : ''].filter(Boolean).join(' and ') + ' back!' };
+}
+function sell(id, k) { /* the shield: selling gives back 75% of the price */
+  const t = ITEM.get(k); if (!t || isPtUp(t) || isWeapon(t) || !(t.c > 0)) return { err: 'That cannot be sold.' };
   const p = profile(id), have = p.inv[k] || 0; if (have < 1) return { err: 'You have none to sell.' };
   p.w = Math.min(MAX_CASH, p.w + Math.floor(t.c * 0.75)); if (have == 1) delete p.inv[k]; else p.inv[k] = have - 1; saveProfile(id, p); return { p };
 }
@@ -307,7 +316,7 @@ const FUTURE_GEAR = new Set(['frost_guard', 'ring_blast', 'ring_vampire', 'ring_
 /* Bomb Leash unlock window: keep in step with LEASH_END/LEASH_C in index.html */
 const LEASH_END = 1797906714421, LEASH_C = 5000;
 function alloc(id, ty, k, d) {
-  const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1;
+  const t = ITEM.get(k); if (!t) return { err: 'Unknown item.' }; const p = profile(id); d = d > 0 ? 1 : -1; let msg;
   const avail = levelOf(p.xp) - 1 + p.fp + (p.sfp | 0) + (p.ppt | 0) + (p.cpt | 0) - spentOf(p);
   if (ty == 'cap') {
     if (!isWeapon(t)) return { err: 'That has no capacity to raise.' }; const cur = p.cap[k] || 0;
@@ -315,7 +324,7 @@ function alloc(id, ty, k, d) {
     if (d > 0 && cur < 0) { const uc = unlockCost(k); if (p.w < uc) return { err: 'Unlocking ' + (t.n || 'this weapon') + ' costs $' + uc + '.' }; p.w -= uc; delete p.cap[k]; } /* capacity 0 to 1 is bought with gold */
     else if (d > 0) { if (avail < 1) return { err: 'No level points left.' }; if (1 + cur >= t.cap) return { err: 'Already at the highest capacity.' }; p.cap[k] = cur + 1; }
     else if (cur == 0) { return { err: 'A weapon you have unlocked cannot go back to capacity 0.' }; }
-    else { if (cur < 1) return { err: 'Nothing to take back.' }; if ((p.inv[k] || 0) > cur) return { err: 'You hold more of it than that. Use some first.' }; if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }
+    else { if (cur < 1) return { err: 'Nothing to take back.' }; if (goldW(t) && (p.inv[k] || 0) > cur) { const n = p.inv[k] - cur; msg = 'Refunded: 1 level point and $' + (n * t.c).toLocaleString('en-US'); p.w = Math.min(MAX_CASH, p.w + n * t.c); p.inv[k] = cur; } if (cur == 1) delete p.cap[k]; else p.cap[k] = cur - 1; }
   } else if (ty == 'up') {
     if (!isPtUp(t)) return { err: 'That upgrade is bought with gold.' }; const cur = p.inv[k] || 0;
     if (d > 0 && SEC_GEAR[k] && !secGearOwn(p, k)) return { err: (t.n || k) + ' is locked: ' + secGearMsg(k) };
@@ -329,7 +338,7 @@ function alloc(id, ty, k, d) {
       { const sl = Object.keys(SLOTS).find(x => SLOTS[x].includes(k)); if (!cur && sl && SLOTS[sl].filter(r => (p.inv[r] || 0) > 0).length >= (sl == 'rings' ? 2 : 1)) return { err: sl == 'rings' ? 'You wear two rings. Swap one in its ring slot.' : 'Your ' + sl + ' slot is taken. Tap the slot to swap.' }; } p.inv[k] = cur + 1; }
     else { if (cur < 1) return { err: 'Nothing to take back.' }; if (cur == 1) delete p.inv[k]; else p.inv[k] = cur - 1; }
   } else return { err: 'Unknown action.' };
-  saveProfile(id, p); return { p };
+  saveProfile(id, p); return { p, msg };
 }
 /* Haunting Organ: each upgrade reaches 1 more tile past the lair walls, 3 at most; $20,000, then double each time */
 function orgUp(id) {
@@ -397,4 +406,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
