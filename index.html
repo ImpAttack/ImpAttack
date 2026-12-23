@@ -20,6 +20,7 @@ canvas{width:100%;max-width:600px;margin:0 auto;display:block;border:3px solid #
 .imp img{width:56px;height:56px}
 #shop{width:100%}
 .wallet{font-size:1.1rem;font-weight:bold;color:var(--lamp);margin-bottom:4px}
+.walv{text-align:left}.tkw{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:1rem;color:#ffb27a}.tkw img{width:19px;height:19px;display:block}
 #shop h3{margin:12px 0 6px;font-size:1rem}#shop h3 small{font-weight:normal;color:#a39a93}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .item{width:138px;padding:8px;border-radius:8px;background:var(--panel);border:2px solid #2a2422;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.8rem}
@@ -3380,7 +3381,9 @@ function showResults(rs,m){
   resEl.onclick=e=>{const a=e.target.dataset.r;if(a=='skip')t0=performance.now()-stages.length*SD*1000-10;if(a=='go'){clearInterval(resTimer);resTimer=null;resEl.classList.remove('on');showMenu(m);shop();renderLair();}};}
 /* ======== § LAIR EDITOR, PICK PANEL & IMP CARD ======== */
 const COINSVG='<svg viewBox="0 0 20 20" width="19" height="19" style="vertical-align:-4px;margin-right:5px"><circle cx="10" cy="10" r="8.6" fill="#f2b51d" stroke="#5a3a05" stroke-width="1.6"/><circle cx="10" cy="10" r="5.7" fill="none" stroke="#a8720b" stroke-width="1.2"/><path d="M6 6.2a6 6 0 0 1 5-1.4" stroke="#fff3b0" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
-function walletUpd(){const i=+spEl.value;document.querySelectorAll('.walv').forEach(e=>{e.innerHTML=COINSVG+'$'+S.w[i];e.style.color='#ffd23f';});}
+function walletUpd(){const i=+spEl.value;document.querySelectorAll('.walv').forEach(e=>{e.innerHTML=COINSVG+'$'+S.w[i]+tkLine();e.style.color='#ffd23f';});}
+/* wheel tokens under the gold on the Imp and Lair tabs. They belong to the account, so signed out there is nothing to show */
+function tkLine(){if(!acctOn()||!SRV.prof)return '';const n=SRV.prof.tk|0;return '<div class="tkw" title="Fortune Wheel tokens"><img src="'+FW.token()+'" alt="">'+n.toLocaleString('en-US')+' token'+(n==1?'':'s')+'</div>';}
 function renderLair(){const i=+spEl.value,lay=S.lair[i]||(S.lair[i]={});
   let h='<div class="lairgrid">';
   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
@@ -3573,6 +3576,8 @@ var FW=(()=>{const TAU=Math.PI*2,N=1120,R=430,SL=[];{let a=0,tot=WHEEL.reduce((s
     x.globalCompositeOperation='lighter';for(const p of parts){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.m>1.5)p.vy+=520*dt;x.globalAlpha=Math.max(0,Math.min(1,p.l/p.m*1.4));x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.s,0,TAU);x.fill();}parts=parts.filter(p=>p.l>0);x.globalAlpha=1;x.globalCompositeOperation='source-over';}
   return{mount,run,token,pic:small,busy:()=>!!sp,ok(){won=null;if(win){win.classList.remove('on');win.innerHTML='';}},at:()=>segAt(rot),won:()=>won};})();
 /* the server's answer to a spin: the token goes at once, the prize shows when the wheel stops */
+/* every change of the account (a claim, a spin, the daily gift, signing in or out) redraws the panel, and with it the count on the Imp and Lair tabs */
+{const _or=onlRender;onlRender=function(){const r=_or.apply(this,arguments);try{walletUpd();}catch(e){}return r;};}
 function spinMsg(m){SRV.prof=Object.assign({},SRV.prof,{tk:m.prof.tk});FW.run(m,()=>{SRV.prof=m.prof;onlRender();try{if(PK&&PK.kind=='chal')renderPick();}catch(e){}});onlRender();try{if(PK&&PK.kind=='chal')renderPick();}catch(e){}}
 function chalClick(d){
   if(d.ct){CHTAB=d.ct=='wheel'?'wheel':'list';if(!FW.busy())FW.ok();renderPick();const c=pickEl.querySelector('.card');if(c)c.scrollTop=0;return true;}
