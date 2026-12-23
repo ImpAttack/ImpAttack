@@ -578,7 +578,7 @@ function wopTiles(p,ok){const o=[],u=new Set(),go=(i,x,y)=>{const k=x+','+y;if(u
 const CHAL=[{id:'play',n:'Veteran',d:'Play public matches',s:'p',g:[5,25,60,150],r1:'bomb:lightning',r4:'sprint_boots'},
  {id:'win',n:'Champion',d:'Win public matches',s:'w',g:[5,15,40,100],r1:'bomb:frost',r4:'ring_echoes'},
  {id:'esc',n:'Clean Getaway',d:'Leave through your portal with $2,000 or more (Free for All)',s:'e',g:[1,10,25,60],r1:'gold',r4:'miners_mitts'},
- {id:'surv',n:'Survivor',d:'Be alive at the end, or escape',s:'s',g:[1,15,40,100],r1:'bomb:poison',r4:'spring_boots'},
+ {id:'surv',n:'Survivor',d:'Be alive when the match ends, or escape through your portal in the last 15 seconds',s:'s',g:[1,15,40,100],r1:'bomb:poison',r4:'spring_boots'},
  {id:'kill',n:'Imp Slayer',d:'Knock out imps',s:'k',g:[10,50,150,400],r1:'gold',r4:'stone_fists'},
  {id:'heart',n:'Heartbreaker',d:'Bring stolen hearts back to your lair (Free for All)',s:'h',g:[1,10,25,60],r1:'gold',r4:'storm_totem'},
  {id:'bomb',n:'Demolition',d:'Knock out imps with your bombs',s:'b',g:[5,25,75,200],r1:'gold',r4:'static_dash'},
@@ -10842,8 +10842,9 @@ function onmGuestStart(m){
   for(let i=0;i<8;i++){IMP[i]=mkImpIcon(i);const[cc,cx]=mk(48,48);drawWay(cx,24,26,COL[i],0);WAYI[i]=cc.toDataURL();}
   buildLairSpr();G=null;
   document.getElementById('menu').classList.add('hide');cv.style.display='';document.getElementById('onl').classList.remove('on');try{pnavOff();(document.scrollingElement||document.documentElement).scrollTo(0,0);}catch(e){}resizeView();musicNext();touchUpdate();}
-function onmRes(v){if(v&&typeof v=='object'){if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(x&&typeof x=='object')v[i]=onmRes(x);}return v;}
-    if(v.$p!==undefined&&Object.keys(v).length==1)return G.ps[v.$p]||null;for(const k in v){const x=v[k];if(x&&typeof x=='object')v[k]=onmRes(x);}}return v;}
+/* turns {$p:n} back into imp n. An object already gone through (seen), such as an imp that is linked already, is left alone: imps can point at each other, and following that never ended */
+function onmRes(v,seen){if(v&&typeof v=='object'){if(seen.has(v))return v;seen.add(v);if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(x&&typeof x=='object')v[i]=onmRes(x,seen);}return v;}
+    if(v.$p!==undefined&&Object.keys(v).length==1)return G.ps[v.$p]||null;for(const k in v){const x=v[k];if(x&&typeof x=='object')v[k]=onmRes(x,seen);}}return v;}
 function onmApply(m){
   const d=m.d||(m.d={});ONM.sN=(ONM.sN||0)+1;
   if(!ONM.zb)ONM.zb={};if(!ONM.zbase)ONM.zbase={};
@@ -10860,9 +10861,9 @@ function onmApply(m){
     /* snapshots arrive 15-30 times a second: glide the drawn position toward the new one every frame instead of jumping (see onmGuestTick) */
     if(ONM.guest&&pd.rx!==undefined&&ox!==undefined&&Math.abs(pd.rx-ox)<2.5&&Math.abs(pd.ry-oy)<2.5){o._tx=pd.rx;o._ty=pd.ry;o.rx=ox;o.ry=oy;}});ps.length=d.ps.length;}
   for(const k in d){if(k=='ps'||ONSKIP[k])continue;if((ONM.kq[k]||0)>m.q){ONM.skN=(ONM.skN||0)+1;continue;}ONM.kq[k]=m.q;G[k]=d[k];}
-  if(d.ps){for(const o of G.ps)onmRes(o);}
+  const seen=new Set();if(d.ps){for(const o of G.ps)onmRes(o,seen);}else for(const o of G.ps)seen.add(o);
   if(G.gas&&G.grid&&!ONM.host)try{if(!(G.gl instanceof Set)||d.gas)gasRebuild();}catch(e){}/* the gas cloud set is derived data (a Set does not travel as JSON): rebuild it on the receiving side so the gas is visible */
-  for(const k in d){if(k=='ps'||ONSKIP[k])continue;if(d[k]&&typeof d[k]=='object')G[k]=onmRes(G[k]);}
+  for(const k in d){if(k=='ps'||ONSKIP[k])continue;if(d[k]&&typeof d[k]=='object')G[k]=onmRes(G[k],seen);}
   if(G.grid&&!G.fogInit){G.fogInit=1;G.fog=S.fog&&!G.sbx?1:0;G.vis=G.grid.map(r=>r.map(()=>0));G.exp=G.grid.map(r=>r.map(()=>0));G.mc=G.grid.map(r=>r.slice());G.mh=(G.hp||G.grid).map(r=>r.slice());G.soeT=null;}
   if(!G.cam)G.cam={x:0,y:0};if(!ONM.camSet&&G.ps[ONM.me]){ONM.camSet=1;try{follow(true);}catch(e){}}
   if(m.x&&m.x.length){for(const f of m.x){try{if(f[0]=='D'){const o=f[1];DUST.push(Object.assign({},o,{t:performance.now()}));}
@@ -11129,7 +11130,7 @@ function dedStart(p,m){
   const live=ONL.peers.filter(q=>q.st=='open'&&q.prof);if(!live.length)return;
   const h=live.length,n=tdm||sbx?8:Math.max(h,Math.min(8,(m.n|0)||4));TDMON=tdm?1:0;SBXON=sbx?1:0;ONM.n=n;ONM.bak=JSON.stringify({w:[]});ONM.kbak=KEYS[1];
   ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
-  live.forEach((q,k)=>{q.slot=k;});
+  live.forEach((q,k)=>{q.slot=k;q.paidE=0;q.bmq=0;});/* nobody has been paid for the new match yet: an early pay in the last match must not swallow this one's */
   for(let i=0;i<8;i++)KEYS[i]=onFake(i);
   S.inv=[];S.sel=[];S.lw=[];S.flSel=[];S.w=[];S.lair=[];S.xp=[];S.og=[];
   live.forEach(dedKit);
