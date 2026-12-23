@@ -124,6 +124,30 @@ function daily(id, now) {
   if (day <= p.dg) return { err: 'You already claimed today\'s token. Come back tomorrow!' };
   p.dg = day; p.tk++; saveProfile(id, p); return { p: profile(id), msg: 'Daily gift: 1 token for the Fortune Wheel! Come back tomorrow for another.' };
 }
+/* THE GAUNTLET, the weekly challenge (levels 901-910 in index.html). gw on a profile: w = the week it belongs to, l = the next level (1-10, 11 = all beaten), h = lives left,
+   t = the token of level 5 was paid, u = the unlock that was won ('tk' = 3 tokens, for an account that has them all). The week starts on Monday 00:00 Mountain Time, on the SERVER's clock.
+   A life is taken when a level STARTS and given back when it is won, so leaving costs one too. Out of lives: back to level 1, or to 6 once the checkpoint (level 5) is beaten. */
+const GW_LIVES = 5, GW_CHECK = 5, GW_N = 10, GW_BASE = 900;
+const gwWeek = now => Math.floor((mtDay(now) - 4) / 7); /* day 4 of the running number was a Monday */
+/* the week's unlock: the Fortune Wheel's own list, one after the other in a mixed order, so every item comes round */
+function gwPrize(w) { const l = [...wheelKs].filter(k => ITEM.has(k)), n = l.length; if (!n) return null; let s = 7; const gcd = (a, b) => b ? gcd(b, a % b) : a; while (gcd(s, n) > 1) s++; return l[(w * s) % n]; }
+const gwClean = g => g && typeof g == 'object' ? { w: int(g.w, 0, 1e6, 0), l: int(g.l, 1, GW_N + 1, 1), h: int(g.h, 0, GW_LIVES, 0), t: g.t ? 1 : 0, u: g.u && (g.u === 'tk' || ITEM.has(g.u)) ? String(g.u) : '' } : null;
+/* this week's state, with a used-up run started again */
+function gwNow(p, now) { const w = gwWeek(now); let g = p.gw; if (!g || g.w !== w) g = { w, l: 1, h: GW_LIVES, t: 0, u: '' }; if (g.h <= 0 && g.l <= GW_N) { g.l = g.l > GW_CHECK ? GW_CHECK + 1 : 1; g.h = GW_LIVES; } return g; }
+function gwInfo(id, now) { const p = profile(id), w = gwWeek(now), k = gwPrize(w); return { w, k, own: k && ownsK(p, k) ? 1 : 0 }; }
+/* the level this account may play now (900 + 1..10), or a reason why not */
+function gwNext(id, now) { const g = gwNow(profile(id), now); return g.l > GW_N ? { err: 'You have beaten the Gauntlet this week. A new one opens on Monday.' } : { lv: GW_BASE + g.l }; }
+function gwBegin(id, lv, now) { const p = profile(id), g = gwNow(p, now); if (GW_BASE + g.l === lv) g.h--; p.gw = g; saveProfile(id, p); return profile(id); }
+/* the server's own fault (a restart, an engine that stopped): the life comes back */
+function gwRefund(id) { const p = profile(id); if (p.gw) { p.gw.h = Math.min(GW_LIVES, p.gw.h + 1); saveProfile(id, p); } return p; }
+function gwWin(id, lv) {
+  const p = profile(id), g = p.gw; if (!g || GW_BASE + g.l !== lv) return { p }; let msg = '';
+  g.l++; g.h = Math.min(GW_LIVES, g.h + 1);
+  if (lv === GW_BASE + GW_CHECK) { g.h = GW_LIVES; if (!g.t) { g.t = 1; p.tk++; msg = 'Gauntlet level 5: 1 token for the Fortune Wheel!'; } }
+  if (g.l > GW_N && !g.u) { let k = gwPrize(g.w); if (!k || ownsK(p, k)) { const l = [...wheelKs].filter(x => ITEM.has(x) && !ownsK(p, x)); k = l.length ? l[crypto.randomInt(l.length)] : null; }
+    if (k) { giveK(p, k); g.u = k; msg = 'You beat the Gauntlet! ' + (ITEM.get(k).n || k) + ' unlocked!'; } else { g.u = 'tk'; p.tk += 3; msg = 'You beat the Gauntlet! You own every unlock, so here are 3 tokens.'; } }
+  saveProfile(id, p); return { p: profile(id), msg };
+}
 /* one spin: takes a token, picks a slice by its weight, then evenly from what the account does not have in it; an empty slice pays gold */
 function spin(id) {
   const p = profile(id); if (!WHEEL.length) return { err: 'The Fortune Wheel is closed right now.' }; if (p.tk < 1) return { err: 'You need a token to spin. Finish challenges or claim your daily gift to get them.' };
@@ -161,6 +185,7 @@ function clean(p) {
   o.sfp = int(p.sfp, 0, 20, 0); /* extra level points from secret levels */
   o.ppt = int(p.ppt, 0, 100, 0); /* extra level points from promo codes */
   o.cpt = int(p.cpt, 0, 5000, 0); o.tk = int(p.tk, 0, 99999, 0); o.dg = int(p.dg, 0, 1e6, 0); /* level points and wheel tokens from challenges and the Fortune Wheel */
+  { const g = gwClean(p.gw); if (g) o.gw = g; }
   o.won = {}; for (const k of wonKs) if (p.won && p.won[k]) o.won[k] = 1; o.chc = {}; for (const c of CHAL) { const n = int(p.chc && p.chc[c.id], 0, c.g.length, 0); if (n) o.chc[c.id] = n; }
   o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
@@ -415,4 +440,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };

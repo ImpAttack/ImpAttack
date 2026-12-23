@@ -1,0 +1,63 @@
+/* The Gauntlet (weekly challenge, levels 901-910): every running level has a way through its moving hazards.
+   A search over place AND time, at the imp's real speed: rolling stones, fire jets, planks that fall, sand to dig, quicksand, water and the thing that chases you are all in it.
+   Then the puzzle levels are checked by tests/solve.js (node tests/run.js solve 904), and the account rules by tests/gauntlet-server.js.
+   Needs CHROME_PATH.   node tests/gauntlet.js [level ...]   PHONE=1 for a phone, SHOT=<folder> saves pictures */
+const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.resolve(__dirname, '..');
+const { chromium } = require(path.join(ROOT, 'server', 'node_modules', 'playwright')); const D = require('./driver.js');
+const LV = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [901, 902, 903, 904, 907, 909], MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml' };
+(async () => {
+  const s = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p == '/') p = '/index.html'; fs.readFile(path.join(ROOT, p), (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(b); }); });
+  await new Promise(r => s.listen(0, '127.0.0.1', r)); const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, /* the search trips a bug in Edge's background optimiser (the page dies with an access violation; the game alone never does) */ args: ['--mute-audio', '--js-flags=--single-threaded'] }); let bad = 0;
+  await Promise.all(LV.map(async lv => {
+    const c = await b.newContext(process.env.PHONE ? { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() == 'error' && !/404|Failed to load/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+    await p.goto('http://127.0.0.1:' + s.address().port + '/index.html?nogate=1'); await p.waitForFunction(() => typeof KLV != 'undefined' && KLV[910]); await p.evaluate(lv => { S.sel = [{}, {}]; startCampaign0(lv); }, lv); await D.sleep(900);
+    await p.evaluate(v => { window.__run = v; }, !!process.env.RUN);
+    const r = await p.evaluate(async lv => {
+      paused = true; if (G.hold) clrHold(); if (G.cp) G.cp.q = []; G.gzt = 0; const p0 = G.ps[0], sx = p0.x, sy = p0.y, ex = G.exit;
+      /* the imp's real speed, on open floor of this level */
+      const K = KEYS[0]; let V = 0; { const g = G.grid, k = [[1, 0], [-1, 0]]; const L = []; for (let y = sy - 1; y <= sy + 1; y++) { let n = 0; while (g[y][sx + n] === 0) n++; L.push(n); } const mons = G.mons, gz = G.gz, gw = G.gw; G.mons = []; G.gz = null; G.gw = null; const zp = G.zp; const x0 = p0.px || p0.x; down[K.r] = true; for (let i = 0; i < 12; i++) freeStep(p0, 1 / 60); const a = p0.px; for (let i = 0; i < 18; i++) freeStep(p0, 1 / 60); V = (p0.px - a) / .3; down[K.r] = false; p0.x = p0.px = p0.rx = sx; p0.y = p0.py = p0.ry = sy; G.mons = mons; G.gz = gz; G.gw = gw; }
+      if (window.__sp && G.gw) G.gw.sp = window.__sp;
+      const N = 4, q = 1 / V / N, dig = 120 / 45; /* time slots: a quarter of a step */
+      const cost = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return 0; if (zpAt(x, y)) return 0; const c = G.grid[y][x]; let k = N; if (c == 2) k += Math.round(1.1 / q); else if (c !== 0) return 0; if (G.water[y][x]) k *= 2; if (G.qs && G.qs[y][x]) k *= 2; return k; };
+      const wall = t => { const w = G.gw; if (!w) return 1e9; return w.p - Math.max(0, t - w.d) * w.sp; };
+      let AV = null; /* the runner also sees what a player sees: red marks on the floor, and creatures next to its way */
+      const hot = (t, x, y) => { if (AV) { for (const [o, h] of AV.a) if (Math.abs(t - h) < .09 && zAoeHas(o, x, y)) return true; if (t < AV.t + .9) for (const m of AV.m) if (Math.abs(m[0] - x) < 1.1 && Math.abs(m[1] - y) < 1.1) return true; } for (const o of G.gz || []) { if (o.k == 'rol') { const o2 = Object.assign({}, o, { r: o.r + .12 }); if (gzHot(o2, t, x, y)) return true; } else if (gzHot(o, t, x, y) || gzHot(o, t - .05, x, y)) return true; } return false; };
+      const goals = lv == 904 ? [[15, 41], [28, 30], [15, 27], [28, 18], [28, 16], [14, 5], [21, 0]] : lv == 907 ? [[42 - 2, 41], [5, 28], [22, 6]] : [[ex.x, ex.y]]; const legs = []; let from = [sx, sy], t0 = 0;
+      if (lv == 907 || lv == 904) for (const g of G.kgate) kGateSet(g, true);
+      /* the earliest arrival {t, path}, or how far north it got {my, path to there}. up: any tile that many rows further north will do */
+      const PAR = new Int32Array(W * H * 2601), NXT = new Int32Array(W * H * 2601), HEAD = new Int32Array(2602), search = (from, t0, gx, gy, T, up) => {
+        const A = W * H; PAR.fill(0, 0, A * (T + 1)); HEAD.fill(-1); let my = 1e9, bi = -1; const push = (x, y, d, pr) => { if (d > T) return; const k = d * A + y * W + x; if (PAR[k]) return; PAR[k] = pr + 2; if (y < my && !zPlankAt(x, y)) { my = y; bi = k; } NXT[k] = HEAD[d]; HEAD[d] = k; };
+        const back = k => { const P = []; while (k >= 0) { const c = k % A; P.push([c % W, (c / W) | 0, (t0 + ((k / A) | 0)) * q]); k = PAR[k] - 2; } return P.reverse(); };
+        push(from[0], from[1], 0, -1);
+        for (let d = 0; d <= T; d++) { const t = t0 + d; for (let k = HEAD[d]; k >= 0; k = NXT[k]) { const c0 = k % A, x = c0 % W, y = (c0 / W) | 0; if (x == gx && y == gy || up && y <= from[1] - up && !zPlankAt(x, y)) return { t, path: back(k) };
+          if (!zPlankAt(x, y) && !hot((t + .5) * q, x, y) && !hot((t + 1) * q, x, y) && y < wall((t + 1) * q) - 1) push(x, y, d + 1, k);
+          for (const [dx, dy] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) { const X = x + dx, Y = y + dy, c = cost(X, Y); if (!c) continue; if (zPlankAt(x, y)) { /* a plank falls behind you: no turning back on a bridge */ const pk = PAR[k] - 2; if (pk >= 0 && pk % A == Y * W + X) continue; } let ok = 1; for (let i = 1; i <= c && ok; i++) { const f = c > 2 * N ? Math.max(0, (i - (c - N)) / N) : i / c; if (hot((t + i) * q, x + dx * f, y + dy * f) || y + dy * f > wall((t + i) * q) - 1) ok = 0; } if (ok) push(X, Y, d + c, k); } } }
+        return { my, path: bi >= 0 ? back(bi) : null }; };
+      for (const [i, [gx, gy]] of goals.entries()) {
+        const door = lv == 904 && i % 2 == 1; let e = null, tm = 0;
+        if (door) { /* a clock door: it must be open to someone who slaps the lever at a good moment; how often is a moment good? */
+          tm = G.zp.filter(o => o.k == 'tlv')[i >> 1].tm; let good = 0, n = 0, best = 1e9; for (let k = 0; k < 48; k++) { const s0 = t0 + k * 4; if (hot(s0 * q, from[0], from[1])) continue; n++; const r = search(from, s0, gx, gy, Math.floor((tm - .25) / q)); if (r.t) { good++; best = Math.min(best, (r.t - s0) * q); if (!e) e = r; } } legs.push('door ' + (best < 99 ? best.toFixed(1) : '-') + ' of ' + tm + ' s, ' + good + '/' + n + ' moments'); if (!e || good < 3) { legs.push('NO WAY through door ' + (i >> 1)); break; } }
+        else { e = search(from, t0, gx, gy, 2600); if (!e.t) { legs.push('NO WAY to ' + gx + ',' + gy + ' (got to row ' + e.my + ')'); break; } legs.push(+((e.t - t0) * q).toFixed(1)); }
+        t0 = e.t; from = [gx, gy]; await new Promise(r => setTimeout(r)); }
+      if (G.gw && !legs.some(l => /NO WAY/.test(l))) { /* the chase: how much faster could it be before nobody could make it? */ const sp0 = G.gw.sp; let top = sp0; for (let f = 1.1; f < 1.6; f += .1) { G.gw.sp = sp0 * f; if (!search([sx, sy], 0, ex.x, ex.y, 2600).t) break; top = sp0 * f; await new Promise(r => setTimeout(r)); } G.gw.sp = sp0; legs.push('chase ' + sp0 + ', beatable up to ' + top.toFixed(2)); if (top < sp0 * 1.15) legs.push('NO WAY for a human: too tight'); }
+      /* the runner: really plays it, five times, with a plain imp and no weapons. Live creatures, real damage; it plans again whenever it is knocked off its line */
+      const runs = []; if (window.__run) { /* faster than real time, thousands of sounds would pile up */ sfx = () => {}; if (typeof AC != 'undefined' && AC) try { AC.suspend(); } catch (e) {} } if (window.__run) for (let n = 0; n < 5; n++) {
+        startCampaign0(lv); paused = true; const g0 = G, me = G.ps[0]; const lab = {}, _k = kHit; kHit = function (q2, d, l) { const h = q2.hp; _k.apply(this, arguments); if (q2 === me && q2.hp < h) lab[l] = (lab[l] || 0) + 1; }; let plan = null, k = 0, i = 0, gi = 0, won = 0, hits = 0, hp = 100, late = 0, lastO = 0; const _w = window.gwCard; window.gwCard = w => { won = w ? 1 : -1; };
+        for (; i < 60 * 150 && G === g0 && !G.over; i++) { if (G.hold) clrHold(); if (G.cp.q) G.cp.q = []; const t = G.gzt || 0, st = me.y > 30 ? 0 : me.y > 18 ? 1 : 2, open9 = lv == 904 && zIsOpen('abc'[st]), goal = lv == 904 ? (me.y <= 5 ? [21, 0] : open9 ? [[28, 29], [28, 17], [21, 0]][st] : [[15, 41], [15, 27], [28, 16]][st]) : lv == 907 && !(G.cp.n >= 1) ? [40, 41] : lv == 907 && G.cp.n < 2 ? [5, 28] : [G.exit.x, G.exit.y];
+          if (lv == 904 && open9 !== lastO) { lastO = open9; plan = null; } if (lv == 904 && !open9 && me.y > 5 && me.x == goal[0] && me.y == goal[1]) { zUse(G.zp.filter(o => o.k == 'tlv')[st], me); plan = null; }
+          if (lv == 907) { const o = G.zp.find(o => o.k == 'slu' && !o.on && Math.abs(o.x - me.x) + Math.abs(o.y - me.y) == 1); if (o) { zUse(o, me); plan = null; } }
+          let dng = 0; if (i % 6 == 0 || !plan) { AV = { t, a: (G.zaoe || []).filter(o => !o.done && o.d > 0).map(o => [o, t + o.t + (o.dl > 0 ? o.dl : 0)]), m: G.mons.filter(m => m.alive && !KHUM[m.k].fly && Math.hypot(m.x - me.x, m.y - me.y) < 7 && Math.hypot(m.x - me.x, m.y - me.y) > 1.6).map(m => [m.rx, m.ry]) }; if (plan) for (let z = k; z < plan.length && plan[z][2] < t + 1.3; z++) if (plan[z][2] > t && hot(plan[z][2], plan[z][0], plan[z][1])) { dng = 1; break; } }
+          if (!plan && (i % 10 == 0 || i < 2) || plan && late > 20 || me.hp < hp || dng && !zPlankAt(me.x, me.y)) { if (me.hp < hp) hits++; hp = me.hp; late = 0; const w = G.gw; if (w) { w.d0 = w.d0 === undefined ? w.d : w.d0; } const t0 = Math.floor(t / q); const wp = w && w.p, wd = w && w.d; if (w) { w.p = wp + t * w.sp; w.d = wd > 0 ? wd + t : 0; if (wd > 0) w.p = wp; }
+            const e = lv == 904 || lv == 907 && G.cp.n < 2 || lv == 907 && !G.cp.n ? search([me.x, me.y], t0, goal[0], goal[1], 330) : search([me.x, me.y], t0, goal[0], goal[1], 330, 9); if (w) { w.p = wp; w.d = wd; } plan = e.path && e.path.length > 1 ? e.path : null; k = 0; }
+          for (const c of ['l', 'r', 'u', 'd']) down[K[c]] = false;
+          if (plan) { while (k < plan.length - 1 && plan[k + 1][2] <= t + .05) k++; const a = plan[k], b = plan[Math.min(k + 1, plan.length - 1)], f = b[2] > a[2] ? Math.max(0, Math.min(1, (t + .05 - a[2]) / (b[2] - a[2]))) : 0, X = a[0] + (b[0] - a[0]) * f, Y = a[1] + (b[1] - a[1]) * f, x = me.px === undefined ? me.x : me.px, y = me.py === undefined ? me.y : me.py; if (Math.hypot(X - x, Y - y) > .8) late++; if (X - x > .09) down[K.r] = true; if (x - X > .09) down[K.l] = true; if (Y - y > .09) down[K.d] = true; if (y - Y > .09) down[K.u] = true; if (G.grid[b[1]] && G.grid[b[1]][b[0]] == 2) { down[K[b[0] > a[0] ? 'r' : b[0] < a[0] ? 'l' : b[1] > a[1] ? 'd' : 'u']] = true; } if (k >= plan.length - 1) plan = null; }
+          update(1 / 60); if (i % 60 == 59) await new Promise(r => setTimeout(r, 5)); }
+        for (const c of ['l', 'r', 'u', 'd']) down[K[c]] = false; kHit = _k; window.gwCard = _w; AV = null; runs.push((G && G.over && me.alive && won >= 0 ? 'WON' : 'died') + ' ' + (i / 60).toFixed(0) + 's row ' + me.y + ' hp ' + Math.max(0, me.hp | 0) + ' ' + JSON.stringify(lab).replace(/"/g, '')); }
+      return { runs, V: +V.toFixed(2), legs, W, H, gold: G.lvlGold, solidStart: G.grid[sy][sx] };
+    }, lv).catch(e => ({ legs: ['NO WAY ' + e.message.slice(0, 300)] }));
+    const ok = !errs.length && !r.legs.some(l => /NO WAY/.test(l)); if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', lv, JSON.stringify(r), errs.slice(0, 2).join(' | '));
+    if (process.env.SHOT) { await p.evaluate(() => { G.gzt = 1.2; paused = true; }); await p.screenshot({ path: process.env.SHOT + '/g' + lv + '.png' }); }
+    await c.close();
+  }));
+  await b.close(); s.close(); console.log(bad ? bad + ' FAILED' : 'all good'); process.exit(bad ? 1 : 0);
+})();
