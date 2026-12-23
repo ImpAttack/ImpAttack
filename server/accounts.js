@@ -72,12 +72,13 @@ const secGearMsg = k => SEC_P[SEC_GEAR[k]] === k ? 'find and beat ' + SEC_GEAR[k
 const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
 const CUNL_C = { Swoop: 15, Skrrt: 30, Sett: 70, Grudge: 90, Glutt: 100, Panzer: 110, Galvic: 125 };
 const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'spider_web', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
-const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic'];
+const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic', 'Pinch', 'Switch', 'Wick', 'Latch', 'Morbid'];
+const CSOON = new Set(['Pinch', 'Switch', 'Wick', 'Latch', 'Morbid']); /* 2026-12-23 imps: coming soon for every account ('soon' in CHARS) */
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
 const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
 const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 1000] && (p.all || (p.camp && p.camp.sf && p.camp.sf[lv - 1000]))) : lv >= 1 && lv <= CAMP_ONLINE_MAX && (p.all || lv <= campMax(p) + 1));
 const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
-const WNEW = new Set(['ice_lance','chain_lightning','black_ice','storm_totem','static_dash','thunder_hammer','plague_cloud','wrecking_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image']); /* 2026-12-18 and 2026-12-22 weapons: coming soon for every account */
+const WNEW = new Set(['ice_lance','chain_lightning','black_ice','storm_totem','static_dash','thunder_hammer','plague_cloud','wrecking_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image','sticky_fingers','swap','trigger','cling','raise']); /* 2026-12-18 and 2026-12-22 weapons: coming soon for every account */
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
   if (p.won && p.won[k]) return ''; /* won on the Fortune Wheel or with a challenge */
   if (!p.all && wheelKs.has(k) && (WNEW.has(k) || p.newc) && !(k == 'lava_trap' && p.lt15)) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is locked: win it on the Fortune Wheel' + (chalOf(k) ? ' or with the ' + chalOf(k).n + ' challenge.' : '.'); }
@@ -157,7 +158,7 @@ function spin(id) {
   else { const l = (WPOOL[s] || []).filter(k => ITEM.has(k) && !ownsK(p, k)); if (l.length) { o.k = l[crypto.randomInt(l.length)]; giveK(p, o.k); } else { o.gold = 2500; o.full = 1; } }
   if (o.gold) p.w = Math.min(MAX_CASH, p.w + o.gold); saveProfile(id, p); o.p = profile(id); return o;
 }
-function impLock(p, ch) { if (!p.newc || p.all) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
+function impLock(p, ch) { if (p.all) return ''; if (CSOON.has(CHAR_NAMES[ch])) return CHAR_NAMES[ch] + ' is coming soon.'; if (!p.newc) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
 function cleanCamp(c) { const o = campFresh(); if (!c || typeof c != 'object') return o;
   for (let lv = 1; lv <= 125; lv++) {
     if (c.done && c.done[lv] !== undefined) o.done[lv] = int(c.done[lv], 0, 1e6, 0);
