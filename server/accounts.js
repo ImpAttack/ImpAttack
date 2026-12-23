@@ -73,7 +73,7 @@ const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake
 const CUNL_C = { Swoop: 15, Skrrt: 30, Sett: 70, Grudge: 90, Glutt: 100, Panzer: 110, Galvic: 125 };
 const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'spider_web', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic', 'Pinch', 'Switch', 'Wick', 'Latch', 'Morbid'];
-const CSOON = new Set(['Pinch', 'Switch', 'Wick', 'Latch', 'Morbid']); /* 2026-12-23 imps: coming soon for every account ('soon' in CHARS) */
+const CSOON = new Set(['Pinch', 'Switch', 'Wick', 'Latch', 'Morbid']); /* 2026-12-23 imps: locked for every account ('soon' in CHARS) until won on the Fortune Wheel */
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
 const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
 const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 1000] && (p.all || (p.camp && p.camp.sf && p.camp.sf[lv - 1000]))) : lv >= 1 && lv <= CAMP_ONLINE_MAX && (p.all || lv <= campMax(p) + 1));
@@ -82,6 +82,7 @@ const WNEW = new Set(['ice_lance','chain_lightning','black_ice','storm_totem','s
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
   if (p.won && p.won[k]) return ''; /* won on the Fortune Wheel or with a challenge */
   if (!p.all && wheelKs.has(k) && (WNEW.has(k) || p.newc) && !(k == 'lava_trap' && p.lt15)) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is locked: win it on the Fortune Wheel' + (chalOf(k) ? ' or with the ' + chalOf(k).n + ' challenge.' : '.'); }
+  if (WNEW.has(k) && !p.all && (WIMP.some(q => q.b == k) || chalOf(k))) { const t0 = ITEM.get(k), q = WIMP.find(q => q.b == k); return ((t0 && t0.n) || k) + ' is locked: ' + (q ? 'win ' + q.n + ' on the Fortune Wheel.' : 'finish tiers of the ' + chalOf(k).n + ' challenge.'); }
   if (WNEW.has(k) && !p.all) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is coming soon.'; } /* a tester code (all) opens the coming-soon weapons too */
   if (!p.newc || p.all) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
   if (k == 'minion') return campStars(p) < MINION_STARS ? (t.n || k) + ' is locked: get all 3 stars on every Dirt Caves level (1-25).' : '';
@@ -94,11 +95,11 @@ function weaponLock(p, k) { /* a reason string when a new account may not unlock
 const BOMBN = { fire: null, poison: ['s', 1, 'survive 1 public match'], lightning: ['p', 5, 'play 5 public matches'], frost: ['w', 5, 'win 5 public matches'] };
 const bombOpen = (p, k) => Object.hasOwn(BOMBN, k) && (!BOMBN[k] || !!p.all || ((p.bst && p.bst[BOMBN[k][0]]) | 0) >= BOMBN[k][1]);
 /* ---- CHALLENGES AND THE FORTUNE WHEEL (2026-12-22) ----
-   econ.json carries the lists (CHAL, CHR_R, WHEEL and WPOOL in index.html). bst counts what an account did in PUBLIC matches; chc[id] = tiers already claimed;
-   tk = wheel tokens (challenges and the daily gift, never sold); cpt = level points won; won[k] = weapons and gear won. The server counts, pays and picks every prize. */
-const CHAL = ECON.chal || [], CHR_R = ECON.chr || { t: [], p: [], g: 0, own: 0 }, WHEEL = ECON.wheel || [], WPOOL = ECON.wpool || {};
-const BST = ['p', 's', 'w', 'e', 'k', 'h', 'b', 'ep', 'el', 'ef', 'fz', 't'], wheelKs = new Set([].concat(...Object.values(WPOOL))), wonKs = new Set([...wheelKs, ...CHAL.flatMap(c => [c.r1, c.r4]).filter(k => ITEM.has(k))]);
-const chalOf = k => CHAL.find(c => c.r1 == k || c.r4 == k);
+   econ.json carries the lists (CHAL, CHR_R, WHEEL, WPOOL and WIMP in index.html). bst counts what an account did in PUBLIC matches; chc[id] = tiers already claimed;
+   tk = wheel tokens (challenges and the daily gift, never sold); cpt = level points won; won[k] = weapons and gear won, won['imp:Name'] = imps won. The server counts, pays and picks every prize. */
+const CHAL = ECON.chal || [], CHR_R = ECON.chr || { t: [], p: [], g: 0, own: 0 }, WHEEL = ECON.wheel || [], WPOOL = ECON.wpool || {}, WIMP = ECON.wimp || [];
+const BST = ['p', 's', 'w', 'e', 'k', 'h', 'b', 'ep', 'el', 'ef', 'fz', 't'], wheelKs = new Set([].concat(...Object.values(WPOOL))), wonKs = new Set([...wheelKs, ...CHAL.flatMap(c => [c.r1, c.r3, c.r4]).filter(k => ITEM.has(k)), ...WIMP.flatMap(q => ['imp:' + q.n, q.b])]);
+const chalOf = k => CHAL.find(c => c.r1 == k || c.r3 == k || c.r4 == k), chRw = (c, i) => [c.r1, null, c.r3, c.r4][i] || null; /* the extra reward of tier i (from 0) */
 /* one public match counted: r.pl played, r.sv survived, r.wn won, r.t a Team Deathmatch win, r.ch what the imp did (e escaped with the gold, k knock-outs, h hearts, b with bombs, ep/el/ef by element, fz hit by frost) */
 function matchStat(id, r) { const p = profile(id), b = p.bst; if (r.pl) b.p++; if (r.sv) b.s++; if (r.wn) b.w++; if (r.wn && r.t) b.t++;
   if (r.pl && r.ch && typeof r.ch == 'object') { const c = r.ch; if (c.e) b.e++; if (c.fz && r.sv) b.fz++; for (const k of ['k', 'h', 'b', 'ep', 'el', 'ef']) b[k] += int(c[k], 0, 60, 0); }
@@ -110,7 +111,7 @@ function giveK(p, k) { p.won = p.won || {}; p.won[k] = 1; if ((p.cap[k] || 0) < 
 function claim(id, cid) {
   const c = CHAL.find(x => x.id === cid); if (!c) return { err: 'Unknown challenge.' }; const p = profile(id), n = p.chc[c.id] | 0;
   if (n >= c.g.length) return { err: 'You have finished this challenge.' }; if (chalVal(p, c) < c.g[n]) return { err: 'This tier is not finished yet.' };
-  let tk = CHR_R.t[n] | 0; const pt = CHR_R.p[n] | 0, got = [], k = n == 0 ? c.r1 : n == c.g.length - 1 ? c.r4 : null; let gold = 0;
+  let tk = CHR_R.t[n] | 0; const pt = CHR_R.p[n] | 0, got = [], k = chRw(c, n); let gold = 0;
   if (k == 'gold') gold = CHR_R.g; else if (k && ITEM.has(k)) { if (ownsK(p, k)) tk += CHR_R.own; else { giveK(p, k); got.push((ITEM.get(k).n || k) + ' unlocked'); } }
   if (gold) { p.w = Math.min(MAX_CASH, p.w + gold); got.push('$' + gold.toLocaleString('en-US')); } if (pt) { p.cpt += pt; got.push(pt + ' level point' + (pt > 1 ? 's' : '')); }
   p.tk += tk; got.unshift(tk + ' token' + (tk > 1 ? 's' : '')); p.chc[c.id] = n + 1; saveProfile(id, p);
@@ -155,10 +156,11 @@ function spin(id) {
   let r = crypto.randomInt(WHEEL.reduce((a, s) => a + s[1], 0)), i = 0; while (r >= WHEEL[i][1]) r -= WHEEL[i++][1];
   const s = WHEEL[i][0], o = { i, s }; p.tk--;
   if (s == 'gold' || s == 'gold2') o.gold = s == 'gold' ? 1000 : 2500; else if (s == 'pt') { p.cpt++; o.pt = 1; }
+  else if (s == 'imp') { const l = WIMP.filter(q => !p.all && !p.won['imp:' + q.n]); if (l.length) { const q = l[crypto.randomInt(l.length)]; o.k = 'imp:' + q.n; p.won[o.k] = 1; giveK(p, q.b); } else { o.gold = 2500; o.full = 1; } }
   else { const l = (WPOOL[s] || []).filter(k => ITEM.has(k) && !ownsK(p, k)); if (l.length) { o.k = l[crypto.randomInt(l.length)]; giveK(p, o.k); } else { o.gold = 2500; o.full = 1; } }
   if (o.gold) p.w = Math.min(MAX_CASH, p.w + o.gold); saveProfile(id, p); o.p = profile(id); return o;
 }
-function impLock(p, ch) { if (p.all) return ''; if (CSOON.has(CHAR_NAMES[ch])) return CHAR_NAMES[ch] + ' is coming soon.'; if (!p.newc) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
+function impLock(p, ch) { if (p.all) return ''; if (CSOON.has(CHAR_NAMES[ch])) return p.won && p.won['imp:' + CHAR_NAMES[ch]] ? '' : CHAR_NAMES[ch] + ' is locked: win this imp on the Fortune Wheel.'; if (!p.newc) return ''; const n = CHAR_NAMES[ch], lv = CUNL_C[n]; return lv && !cleared(p, lv) ? n + ' is locked: clear campaign level ' + lv + '.' : ''; }
 function cleanCamp(c) { const o = campFresh(); if (!c || typeof c != 'object') return o;
   for (let lv = 1; lv <= 125; lv++) {
     if (c.done && c.done[lv] !== undefined) o.done[lv] = int(c.done[lv], 0, 1e6, 0);
@@ -190,6 +192,7 @@ function clean(p) {
   o.won = {}; for (const k of wonKs) if (p.won && p.won[k]) o.won[k] = 1; o.chc = {}; for (const c of CHAL) { const n = int(p.chc && p.chc[c.id], 0, c.g.length, 0); if (n) o.chc[c.id] = n; }
   o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
   for (const [k, t] of ITEM) if (isWeapon(t)) { const e = int(p.cap && p.cap[k], t.t == 'buff' ? 0 : -1, t.cap - 1, 0); if (e && (e > 0 || p.nc)) o.cap[k] = e; }
+  /* a tier 3 weapon added after the account had already claimed tier 3 */ for (const c of CHAL) if (c.r3 && ITEM.has(c.r3) && (o.chc[c.id] | 0) > 2 && !o.won[c.r3]) giveK(o, c.r3);
   for (const [k, t] of ITEM) { const n = int(p.inv && p.inv[k], 0, isWeapon(t) ? 1 + (o.cap[k] || 0) : t.cap, 0); if (n) o.inv[k] = n; }
   o.bp = {}; for (const [k, t] of ITEM) if (isWeapon(t) && p.bp && p.bp[k] && (o.cap[k] || 0) >= 0) o.bp[k] = 1;
   { /* never more points spent than the level has earned: trim upgrades first, then capacity */
@@ -441,4 +444,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { weaponLock, gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };

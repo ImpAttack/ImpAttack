@@ -16,7 +16,7 @@ const res = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ')
   const NEW = ['Pinch', 'Switch', 'Wick', 'Latch', 'Morbid'];
   /* ---- locks and menu ---- */
   let v = await ev(NEW => { const o = {}; for (const n of NEW) { S.ch = CHARS.findIndex(c => c.n == n); renderImp(); const l = document.getElementById('implock'); o[n] = [impSoon(S.ch), impBlock(), l ? l.textContent : '', wSoon(CHARS[S.ch].buff)]; } S.ch = 0; renderImp(); return o; }, NEW);
-  res('locked as coming soon, imp and buff', NEW.every(n => v[n][0] && v[n][1] && /coming soon/.test(v[n][2]) && v[n][3]), v);
+  res('locked until won on the wheel, imp and buff', NEW.every(n => v[n][0] && v[n][1] && /Fortune Wheel/.test(v[n][2]) && v[n][3]), v);
   v = await ev(() => { const n = {}; for (let i = 0; i < 400; i++) { assignChars(true); for (let k = 1; k < 8; k++) n[CHARS[CHR[k]].n] = 1; } S.ch = 11; assignChars(true); const me = CHR[0], ok = CHR.every(x => x >= 0 && x < CHARS.length); S.ch = 0; assignChars(true); return { n: Object.keys(n).length, soon: Object.keys(n).filter(q => CHARS.find(c => c.n == q).soon), me, ok, slots: NAMES.length }; });
   res('bots never come as a locked imp; an imp past the eighth keeps its place', v.n == 8 && !v.soon.length && v.me == 11 && v.ok && v.slots == 8, v);
   v = await ev(() => { pAll = () => true; const c = CHARS.findIndex(q => q.n == 'Wick'); S.ch = c; const r = [impSoon(c), impBlock(), wSoon('trigger')]; return r; }); res('a tester account may use them', !v[0] && !v[1] && !v[2], v);
