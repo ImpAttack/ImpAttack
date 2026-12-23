@@ -2132,8 +2132,8 @@ function kickReach(p){if(!p||!(p.fx||p.fy))return null;const L=Math.hypot(p.fx,p
     let ok=true;const n=Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y));for(let i=1;i<n;i++){const tx=Math.round(p.x+(b.x-p.x)*i/n),ty=Math.round(p.y+(b.y-p.y)*i/n);if(!open(tx,ty)||bombAt(tx,ty)){ok=false;break;}}
     if(!ok)continue;const d=Math.abs(al);if(d<bd){bd=d;best=b;}}
   return best;}
-/* press again within 0.33 s of dropping a bomb (was 1 s): it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
-function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.kk||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<330))return null;
+/* press again within 0.25 s of dropping a bomb (was 1 s, then 0.33 s): it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
+function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.kk||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<250))return null;
   if(b.x!==p.x||b.y!==p.y){if(G.water[p.y][p.x]||G.grid[p.y][p.x]!==0||G.bombs.some(o=>o!==b&&o.x==p.x&&o.y==p.y))return null;b.x=p.x;b.y=p.y;b.ox=p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0;b.oy=p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0;}
   return b;}
 function kick(p){const b=kickQuick(p)||bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p&&!u.kk?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&!u.kk&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})()||kickReach(p);if(!b||!p.alive||p.ug||G.over)return false;
