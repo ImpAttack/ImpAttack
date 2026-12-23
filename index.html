@@ -10937,7 +10937,7 @@ async function onlAct(a,i,t){
   if(a=='close'){document.getElementById('onl').classList.remove('on');return;}
   if(a=='ostart'){const sel=document.getElementById('onn');ONM.n=sel?+sel.value:4;onmStart(ONM.n);return;}
   if(a=='leave'){
-    if(ONL.role=='srv'&&SRV.room){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu('You left the match.');srvSend({ctl:'leave'});srvToLobby();return;}
+    if(ONL.role=='srv'&&SRV.room){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on'))showMenu('You left the match.');const pb=SRV.pub;srvSend({ctl:'leave'});srvToLobby();if(pb)document.getElementById('onl').classList.remove('on');/* a public lobby: straight back to the main menu */return;}
     for(const p of ONL.peers){clearInterval(p.iv);try{p.pc&&p.pc.close();}catch(e){}}srvClose();SRV.err='';SRV.busy=0;ONL.peers=[];ONL.role=null;onlRender();return;}
   if(a=='srvopen'){const si=document.getElementById('onsrv');if(si&&si.value&&si.value.trim()!==srvUrl()){try{localStorage.setItem('impServer',si.value.trim());}catch(e){}}srvConnect(null);onlRender();return;}
   if(a.startsWith('srv')&&a!='srvstart'){
@@ -11382,7 +11382,7 @@ var dedSend=null;
 function dedLeader(){const o=ONL.peers.filter(p=>p.st=='open'&&p.prof);return o.length?o.reduce((a,b)=>a.n<b.n?a:b):null;}
 function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='open'),L=dedLeader();
   const players=pl.map(p=>({cid:p.n,name:p.prof?(p.prof.name||CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n):'...',acct:!!p.trusted,lv:p.trusted&&p.prof?lvlOf(p.prof.xp|0):0,imp:p.prof?CHARS[Math.min(7,Math.max(0,p.prof.ch|0))].n:'',vote:p.vote||'',size:p.size||8,wg:p.wg|0}));
-  if(DLB.pub&&!ONM.active&&pl.length){const nw=Date.now();if(!DLB.base)DLB.base=nw+DLB_MS;const vp=pl.filter(p=>p.prof),all=vp.length>0&&vp.every(p=>p.vote=='c'||p.vote=='k');
+  if(DLB.pub&&!ONM.active&&pl.length){const nw=Date.now();if(!DLB.base)DLB.base=nw+DLB_MS;const vp=pl.filter(p=>p.prof),all=vp.length>0&&vp.every(p=>BION[p.vote]);
     if(all){if(!DLB.fastAt)DLB.fastAt=nw+DLB_FAST;}else DLB.fastAt=0;DLB.until=DLB.fastAt?Math.min(DLB.base,DLB.fastAt):DLB.base;}
   else{DLB.until=0;DLB.base=0;DLB.fastAt=0;}
   const auto=DLB.until?Math.max(0,DLB.until-Date.now()):0;
