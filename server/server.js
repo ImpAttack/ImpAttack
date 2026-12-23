@@ -141,7 +141,7 @@ function signedIn(ws, who, token) {
     ctl(ws, { ctl: 'auth', name: null, err: 'You are in a match in another window. Finish or leave it there first.' }); return; }
   if (old && old !== ws) { LOG('lobby', who.name, 'signed in somewhere else: the older connection is signed out'); ctl(old, { ctl: 'err', msg: 'You signed in somewhere else.' }); try { old.close(); } catch (e) {} }
   ws.acct = who; online.set(who.id, ws);
-  ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id) });
+  ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id), day: A.mtDay() });
 }
 async function authMsg(ws, m) {
   const key = 'n|' + String(m.name || '').toLowerCase().slice(0, 40);
@@ -179,9 +179,9 @@ function lobbyMsg(ws, m) {
     if (!r.err && ws.room) toHost(ws.room, ws.cid, 2, JSON.stringify({ prof: ws.cid, p: r.p })); return; }
   if (m.ctl === 'spin') { if (!need() || (ws.room && ws.room.busy)) return; const r = A.spin(ws.acct.id); if (r.err) { ctl(ws, { ctl: 'shoperr', msg: r.err, prof: A.profile(ws.acct.id) }); return; }
     LOG('wheel: account', ws.acct.id, 'won', r.k || (r.pt ? 'a level point' : '$' + r.gold)); ctl(ws, { ctl: 'spin', i: r.i, s: r.s, k: r.k, gold: r.gold, pt: r.pt, full: r.full, prof: r.p }); if (ws.room) toHost(ws.room, ws.cid, 2, JSON.stringify({ prof: ws.cid, p: r.p })); return; }
-  if (m.ctl === 'buy' || m.ctl === 'sell' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair' || m.ctl === 'alloc' || m.ctl === 'orgup' || m.ctl === 'claim' || m.ctl === 'redeem') {
+  if (m.ctl === 'buy' || m.ctl === 'sell' || m.ctl === 'buylw' || m.ctl === 'look' || m.ctl === 'lair' || m.ctl === 'alloc' || m.ctl === 'orgup' || m.ctl === 'claim' || m.ctl === 'daily' || m.ctl === 'redeem') {
     if (!need()) return; if (ws.room && ws.room.busy) return; /* in a room only between matches: onClient refuses them while a match runs */
-    const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'sell' ? A.sell(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : m.ctl === 'lair' ? A.lairPut(ws.acct.id, String(m.cell), String(m.put)) : m.ctl === 'alloc' ? A.alloc(ws.acct.id, String(m.t), String(m.k), +m.d) : m.ctl === 'orgup' ? A.orgUp(ws.acct.id) : m.ctl === 'redeem' ? A.redeemAll(ws.acct.id) : m.ctl === 'claim' ? A.claim(ws.acct.id, String(m.id)) : A.setLook(ws.acct.id, m);
+    const r = m.ctl === 'buy' ? A.buy(ws.acct.id, String(m.k)) : m.ctl === 'sell' ? A.sell(ws.acct.id, String(m.k)) : m.ctl === 'buylw' ? A.buyLw(ws.acct.id, String(m.k)) : m.ctl === 'lair' ? A.lairPut(ws.acct.id, String(m.cell), String(m.put)) : m.ctl === 'alloc' ? A.alloc(ws.acct.id, String(m.t), String(m.k), +m.d) : m.ctl === 'orgup' ? A.orgUp(ws.acct.id) : m.ctl === 'redeem' ? A.redeemAll(ws.acct.id) : m.ctl === 'claim' ? A.claim(ws.acct.id, String(m.id)) : m.ctl === 'daily' ? A.daily(ws.acct.id) : A.setLook(ws.acct.id, m);
     ctl(ws, r.err ? { ctl: 'shoperr', msg: r.err, prof: A.profile(ws.acct.id) } : { ctl: 'prof', prof: r.p, msg: r.msg });
     if (!r.err && ws.room) toHost(ws.room, ws.cid, 2, JSON.stringify({ prof: ws.cid, p: r.p })); /* the match engine starts the next match with this */ return;
   }
@@ -278,6 +278,8 @@ function lbPay(id, gold, xp, msg) {
 }
 setInterval(() => { try { if (W.tick(lbPay)) { LOG('weekly board reset'); lbDirty = true; } } catch (e) { LOG('weekly error', e.message); } if (lbDirty) { lbDirty = false; lbPush(); } }, 5000).unref();
 try { W.tick(lbPay); } catch (e) { LOG('weekly error', e.message); }
+/* a new day (midnight Mountain Time): tell everyone who is signed in, so their daily gift button comes back */
+let dayNow = A.mtDay(); setInterval(() => { const d = A.mtDay(); if (d === dayNow) return; dayNow = d; for (const ws of wss.clients) if (ws.acct) ctl(ws, { ctl: 'day', d }); }, 5000).unref();
 setInterval(() => { const l = JSON.stringify({ ctl: 'list', rooms: roomList() }); for (const ws of wss.clients) if (ws.watch && !ws.room) send(ws, l); }, 3000).unref();
 /* heartbeat every 20 s. A player that is still sending (inputs come several times a second in a match) is alive even if its heartbeat reply is late or lost:
    those players used to be cut off mid-match, which froze their world. Only a connection with no reply and no message for 40 s is dropped. */

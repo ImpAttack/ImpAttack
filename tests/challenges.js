@@ -33,5 +33,10 @@ const T = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') +
   const d = await mk('c'), cnt = {}, N = 3000; for (let i = 0; i < 150; i++) A.matchStat(d, { pl: 1, sv: 1, wn: 1, t: 1, ch: { e: 1, k: 60, h: 60, b: 60, ep: 60, el: 60, ef: 60, fz: 1 } });
   const p0 = P(d); p0.tk = N; if (A.saveProfile) { A.saveProfile(d, p0); for (let i = 0; i < N; i++) { const q = A.spin(d); cnt[q.s] = (cnt[q.s] || 0) + 1; }
     const tot = E.wheel.reduce((x, s) => x + s[1], 0), off = Object.keys(cnt).map(s => [s, cnt[s] / N * 100, E.wheel.filter(q => q[0] == s).reduce((x, q) => x + q[1], 0) / tot * 100]); T('the odds over ' + N + ' spins match the table (within 3%)', off.length === 8 && off.every(o => Math.abs(o[1] - o[2]) < 3), off); } else console.log('skip odds: saveProfile is not exported');
+  /* the daily gift */
+  { const g = await mk('d'), at = (...a) => Date.UTC(...a); let q = A.daily(g, at(2027, 0, 10, 12)); T('daily gift: one token', !q.err && P(g).tk === 1, q.err);
+    T('daily gift: once a day, until midnight Mountain Time', !!A.daily(g, at(2027, 0, 10, 23)).err && !!A.daily(g, at(2027, 0, 11, 6, 59)).err && P(g).tk === 1);
+    T('daily gift: back at midnight Mountain Time', !A.daily(g, at(2027, 0, 11, 7, 1)).err && P(g).tk === 2 && !!A.daily(g, at(2027, 0, 11, 7, 2)).err);
+    T('daily gift: midnight in summer time as well', !A.daily(g, at(2027, 6, 1, 5, 59)).err && !!A.daily(g, at(2027, 6, 1, 5, 59, 30)).err && !A.daily(g, at(2027, 6, 1, 6, 1)).err && P(g).tk === 4); }
   console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);
 })();
