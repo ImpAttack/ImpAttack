@@ -3,7 +3,7 @@
    code (levers, plates and crates, sign stones, drums, mirrors, beacons, water wheels, cages, thumpers, boulders, keys, bosses),
    flood again, and go on until the exit can be reached. On a puzzle level the exit must NOT be reachable before any of that. */
 const D = require('./driver.js');
-const LV = [55, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 71, 73, 74, 75];
+const LV = [55, 56, 57, 58, 59, 60, 61, 63, 64, 65, 66, 67, 68, 69, 71, 73, 74, 75, 904, 906, 907, 908, 910]; /* 901-910: the Gauntlet; its running levels are in tests/gauntlet.js */
 module.exports = async (run, only) => {
   for (const lv of only ? [+only] : LV) await run('solve: level ' + lv, async (page) => {
     await D.startLevel(page, lv); await D.god(page);
@@ -47,7 +47,8 @@ module.exports = async (run, only) => {
         for (const z of G.zcr || []) if (z.alive && z.onDie && at(d, z.x, z.y) >= 0) { z.alive = false; z.onDie(z); log.push('thief'); }
         /* keyed gates and story triggers: walk around */
         const e = flood(p.x, p.y), kg = G.kgate.find(q => q.g == 'K' && !q.open && near(e, q.x, q.y)); if (kg && G.cp.kkey) { const n = near(e, kg.x, kg.y); put(n[0], n[1]); await zz(300); }
-        for (const b of [G.kboss, G.za]) if (b && b.alive && (at(e, b.x, b.y) >= 0 || lv == 55 || lv == 75)) { put(...(near(e, b.x, b.y) || home)); await zz(400); for (let i = 0; i < 40; i++) { await zz(60); if (!G.hold && !(G.cp.q && G.cp.q.length) && i > 8) break; } if (b.k == 'cmd') { G.zcut = 3; b.hp = 1; for (let i = 0; i < 60 && !G.over; i++) await zz(100); return { start, log: log.concat('commander'), bad, out: !!window.__won, end: 1 }; } b.hp = 0; monKill(b, p); log.push('boss ' + b.k); await zz(1200); }
+        if (lv == 910) for (const y of [94, 62, 30]) if (!done['st' + y] && at(e, 24, y) >= 0) { done['st' + y] = 1; put(24, y); await zz(700); }
+        for (const b of [G.kboss, G.za]) if (b && b.alive && (at(e, b.x, b.y) >= 0 || lv == 55 || lv == 75)) { put(...(near(e, b.x, b.y) || home)); await zz(400); for (let i = 0; i < 40; i++) { await zz(60); if (!G.hold && !(G.cp.q && G.cp.q.length) && i > 8) break; } if (b.k == 'cmd' && lv == 910) { G.zcut = 3; b.hp = 1; await zz(900); log.push('commander'); continue; } if (b.k == 'cmd') { G.zcut = 3; b.hp = 1; for (let i = 0; i < 60 && !G.over; i++) await zz(100); return { start, log: log.concat('commander'), bad, out: !!window.__won, end: 1 }; } b.hp = 0; monKill(b, p); log.push('boss ' + b.k); await zz(1200); }
         if (G.zwb && G.zwb.hp > 0) { G.zwb.hp = 0; log.push('worm'); await zz(600); }
         put(p.x, p.y); await zz(260); if (log.length == did && round > 4) break;
       }

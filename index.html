@@ -4778,7 +4778,7 @@ function newCampaign(lv){
   G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:grid.flat().filter(c=>c==2).length,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+t.v,0);
   evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.mons=[];G.gobs=[];G.mimics=[];G.gobT=1e9;updateFog();follow(true);}
 function startCampaign(lv){try{audio();for(let i=1;i<=4;i++)winLoad(i);}catch(e){}return startCampaign0(lv);}
-function startCampaign0(lv){try{localStorage.setItem('ia_clast',lv);}catch(e){}audio();resizeView();newCampaign(lv);campMarkClaimed(lv);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();}
+function startCampaign0(lv){try{if(lv<900||lv>1000)localStorage.setItem('ia_clast',lv);}catch(e){}audio();resizeView();newCampaign(lv);campMarkClaimed(lv);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();}
 const CSTEPS={1:[['MOVE','Move with the arrow keys / WASD, or the joystick. Walk around the room.'],['TREASURE','Walk over gold coins to pick them up. Grab 2 of them.'],['DIG','Dirt blocks your way. Walk into dirt to dig through it. Dig east, there is gold buried in the dirt! You can only see a short way ahead in the dark.'],['WATER','A cavern! Water slows you down, so wading is slower than walking on dry ground. Cross the pool, or dig around it.'],['ESCAPE','Run through the glowing arrow exit in the east wall to finish!']],
 4:[['GO FIND TREASURE!','Collect all 8 treasures. Pebble Toss (Q or its button) throws a pebble at enemies up to 5 tiles away. Gold tiles in the rock give gold when mined.'],['RETURN TO YOUR LAIR','Step on your lair waypoint to extract the treasure and win.']],
 3:[['BOMBS','Bombs blast dirt and enemies. Kick a bomb up the tunnel to clear the way.'],['WATER','Wade through the water. The flying enemies hunt you, so slap them!'],['RATS','Cave rats block the tunnel north. Slap them: it hits the tile in front of you and both corners.'],['LAIR','Reach your lair at the top of the cave. Go in through the hole in its south wall.']],
@@ -4840,7 +4840,7 @@ const _updC=update;update=function(dt){
     if(!c.h1&&rocks<c.r0){c.h1=1;setHold('buff','Double Pickaxe','You broke your first rock! Rock is tough, so pull out your Double Pickaxe: 7 seconds of double digging damage.');return;}
     }
   let st=c.step;const CS=CSTEPS[G.camp],adv=CADV[G.camp];while(st<CS.length-1&&adv[st](p,c,dug))st++;c.step=st;
-  const k=''+st;if(k!==cmLast){cmLast=k;cmEl.innerHTML='<span id="cmx" style="position:absolute;top:-9px;right:-9px;width:22px;height:22px;line-height:20px;border-radius:50%;background:#e8832f;color:#000;font-weight:bold;font-size:14px;cursor:pointer;pointer-events:auto;border:2px solid #000" onclick="this.parentNode.style.display=\'none\'">&times;</span><b>'+(G.camp>1000?(G.camp-1000)+'-SECRET':'LEVEL '+G.camp)+' - STEP '+(st+1)+' OF '+CS.length+': '+CS[st][0]+'</b>'+CS[st][1];cmEl.style.display='block';}
+  const k=''+st;if(k!==cmLast){cmLast=k;cmEl.innerHTML='<span id="cmx" style="position:absolute;top:-9px;right:-9px;width:22px;height:22px;line-height:20px;border-radius:50%;background:#e8832f;color:#000;font-weight:bold;font-size:14px;cursor:pointer;pointer-events:auto;border:2px solid #000" onclick="this.parentNode.style.display=\'none\'">&times;</span><b>'+(G.camp>1000?(G.camp-1000)+'-SECRET':gwLv(G.camp)?'GAUNTLET '+(G.camp-GWA+1)+'/'+GWN:'LEVEL '+G.camp)+' - STEP '+(st+1)+' OF '+CS.length+': '+CS[st][0]+'</b>'+CS[st][1];cmEl.style.display='block';}
   if(G.camp==4){const L=G.lairs[0];
     if(!c.h0){c.h0=1;c.lhp=p.hp;setHold('main','WELCOME to your LAIR you have a new SKILL! but it has CHARGES','Pebble Toss has <b style="display:inline;color:#7dd3ff">10 CHARGES</b>. Face an enemy and throw: a pebble flies up to 5 tiles.');return;}
     if(c.pressed=='main'&&!c.go){c.go=1;note(p.x,p.y,'GO FIND TREASURE!','#ffd23f');}
@@ -7001,7 +7001,7 @@ function kRoadTile(g,x,y,FT){const R=G.kroad,me=!!R[y][x],rd=(a,b)=>(b<0||b>=H||
 /* ======== § CAMPAIGN BOSS BARS (2026-12-15): the big health bar at the top of the screen, as the Knight has, for the campaign's creature bosses
    (Rock Golem on 10 and 25, the Marshal, the Warden, the Giant Boar, the Witch). Shown from the start of the level; the boss has no bar over its head. The Goblin King (20) has no health: it is trapped ======== */
 function cBossBars(hy){if(!G||G.over||!G.camp||G.camp%5)return;const L=[];
-  for(const m of G.mons||[])if(m.alive&&m.max>0&&((KHUM[m.k]&&KHUM[m.k].boss)||m.k=='gol'))L.push(m);if(!L.length)return;
+  for(const m of G.mons||[])if(m.alive&&m.max>0&&((KHUM[m.k]&&KHUM[m.k].boss)||m.k=='gol')&&!(G.camp==910&&m.sleep))L.push(m);if(!L.length)return;
   const w=Math.min(300,VW-24,VW*.48),x0=(VW-w)/2;let y0=hy+BOSSBAR_DY+22*(G.bosses||[]).filter(b=>b.alive).length;
   for(const m of L){const f=Math.max(0,Math.min(1,m.hp/m.max));g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x0-2,y0-2,w+4,20);g.fillStyle='#2a1519';g.fillRect(x0,y0,w,16);g.fillStyle='#c1272d';g.fillRect(x0,y0,w*f,16);g.strokeStyle='#d0883a';g.lineWidth=2;g.strokeRect(x0,y0,w,16);
     g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText((m.nm||(MON[m.k]||{}).nm||'Boss').toUpperCase()+'  '+Math.ceil(Math.max(0,m.hp))+' / '+m.max,VW/2,y0+12);y0+=22;}}
@@ -9729,6 +9729,186 @@ for(const n of[53,58,63,68,73]){const lv=1000+n,L=KLV[lv];if(!L)continue;CLOGIC[
 
 
 
+/* ======== § THE GAUNTLET (2026-12-23): the weekly challenge. Ten extremely hard levels (901-910), run in order with 5 lives; a checkpoint after level 5.
+   Level 5 pays a wheel token once a week, all ten pay the week's unlock. The SERVER keeps lives, progress and prizes (accounts.js gw*), and starts each level; no gold or XP.
+   Hazards are lists too (G.gz), and where they are is a plain function of the level's clock (G.gzt), so everyone sees the same thing and a test can prove there is a way through:
+   rol rolling stone {v:1 north-south, c the fixed coordinate, a..b the track, sp tiles/s, pp back and forth, or per: one every per s, r radius, ph} ·
+   jet fire jet {x,y, dx,dy, n tiles, per, on (seconds of fire at the end of each period), ph} · G.gw the thing that chases you north {p its edge, sp, d head start, k look} ======== */
+const GWA=901,GWN=10;
+function gwLv(lv){return lv>=GWA&&lv<GWA+GWN;}
+function gzPos(o,t){const L=Math.abs(o.b-o.a),s=Math.sign(o.b-o.a);let u;if(o.pp){const P=2*L/o.sp;u=((t+(o.ph||0))%P+P)%P*o.sp;if(u>L)u=2*L-u;}else{u=((t+(o.ph||0))%o.per+o.per)%o.per*o.sp;if(u>L)return null;}
+  const q=o.a+s*u;return o.v?[o.c,q]:[q,o.c];}
+/* 0 quiet, 0..1 about to fire, 2 firing */
+function gzJet(o,t){const u=((t+(o.ph||0))%o.per+o.per)%o.per,f=o.per-o.on;return u>=f?2:u>f-.6?(u-f+.6)/.6:0;}
+function gzHot(o,t,x,y){if(o.k=='rol'){const q=gzPos(o,t);return !!q&&Math.hypot(q[0]-x,q[1]-y)<o.r+.28;}
+  if(gzJet(o,t)<2)return false;const u=(x-o.x)*o.dx+(y-o.y)*o.dy,w=Math.abs((x-o.x)*o.dy)+Math.abs((y-o.y)*o.dx);return u>.4&&u<o.n+.45&&w<.55;}
+function gzTick(dt){const p=G.ps[0];G.gzt=(G.gzt||0)+dt;const t=G.gzt;
+  if(p&&p.alive&&!p.ug){const x=zPx(p),y=zPy(p);for(const o of G.gz||[])if(gzHot(o,t,x,y)){const h=p.hp;kHit(p,o.d||(o.k=='rol'?34:26),o.k=='rol'?'Crushed':'Burned');
+      if(p.alive&&p.hp<h&&o.k=='rol'){const q=gzPos(o,t);zPush(p,x-q[0]||.1,y-q[1]||.1,1);zSnd('boom',p.x,p.y);G.shake=Math.max(G.shake||0,.2);}break;}}
+  for(const o of G.gz||[])if(o.k=='jet'&&p){const f=gzJet(o,t)==2?1:0;if(f&&!o.f&&Math.hypot(o.x+o.dx*o.n/2-p.x,o.y+o.dy*o.n/2-p.y)<9)zSnd('web',o.x,o.y);o.f=f;}
+  const w=G.gw;if(w&&p&&p.alive){if(w.d>0)w.d-=dt;else{w.p-=w.sp*dt;if(zPy(p)>w.p-.35){p.sh=0;p.inv=0;p.hp=0;note(p.x,p.y-1,w.k=='flood'?'Swept away!':'Buried!','#ff6b4a');kill(p,null);}
+    for(const m of G.mons)if(m.alive&&m.y>w.p)monKill(m,null,false);}}}
+{const _t=kTick;kTick=function(dt){_t.apply(this,arguments);if(G&&(G.gz||G.gw)&&!G.over)gzTick(dt);};}
+/* a guest runs the hazard clock itself between snapshots, so stones roll smoothly */
+var GZC={g:null,t:0,l:0};
+function gzNow(){const n=performance.now(),s=G.gzt||0;if(!ONM.guest)return s;const d=Math.min(.1,(n-GZC.l)/1000);GZC.l=n;if(GZC.g!==G||Math.abs(GZC.t-s)>.4){GZC.g=G;GZC.t=s;}else{if(!paused&&!G.hold&&!G.over)GZC.t+=d;GZC.t+=(s-GZC.t)*Math.min(1,d*2);}return GZC.t;}
+function gzDraw(){const t=gzNow(),tm=performance.now()/1000,vis=(x,y,m)=>x*T>cam0()[0]-m*T&&y*T>cam0()[1]-m*T&&x*T<cam0()[0]+VW+m*T&&y*T<cam0()[1]+VH+m*T;
+  for(const o of G.gz||[]){if(o.k!='jet')continue;const X=o.x*T+20,Y=o.y*T+20,s=gzJet(o,t);if(!vis(o.x+o.dx*o.n/2,o.y+o.dy*o.n/2,o.n))continue;g.save();g.translate(X,Y);
+    g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,12,17,7,0,0,7);g.fill();g.fillStyle='#4a4038';g.beginPath();g.arc(0,0,16,0,7);g.fill();g.fillStyle='#6f6254';g.beginPath();g.arc(0,-3,13,0,7);g.fill();g.fillStyle=s>0?'#ff7a2a':'#2a1c14';g.beginPath();g.arc(o.dx*5,o.dy*5-2,6,0,7);g.fill();
+    g.rotate(Math.atan2(o.dy,o.dx));const L=o.n*T+18;
+    if(s>0&&s<2){g.fillStyle='rgba(255,70,30,'+(.12+.2*s).toFixed(2)+')';g.fillRect(16,-18,L-16,36);g.strokeStyle='rgba(255,90,40,.85)';g.lineWidth=2;g.strokeRect(16,-18,L-16,36);}
+    else if(s==2){g.globalCompositeOperation='lighter';for(const[w,c]of[[17,'rgba(255,80,20,.55)'],[11,'rgba(255,160,40,.7)'],[5,'rgba(255,240,170,.85)']]){g.fillStyle=c;g.beginPath();g.moveTo(10,-w*.5);for(let x=20;x<=L;x+=14)g.lineTo(x,-w-Math.sin(x*.21-tm*26)*3);g.lineTo(L+6,0);for(let x=L;x>=20;x-=14)g.lineTo(x,w+Math.sin(x*.19-tm*23)*3);g.lineTo(10,w*.5);g.fill();}}
+    g.restore();}
+  for(const o of G.gz||[]){if(o.k!='rol')continue;const q=gzPos(o,t);if(!q||!vis(q[0],q[1],4))continue;const q2=gzPos(o,t+.02)||q,R=o.r*T,X=q[0]*T+20,Y=q[1]*T+20-R*.25,a=(o.v?q[1]:q[0])*T/R;
+    g.save();g.fillStyle='rgba(0,0,0,.38)';g.beginPath();g.ellipse(X,q[1]*T+20+R*.62,R*1.02,R*.42,0,0,7);g.fill();g.translate(X,Y);const gr=g.createRadialGradient(-R*.35,-R*.4,R*.1,0,0,R);gr.addColorStop(0,'#b9ab97');gr.addColorStop(.55,'#7d7060');gr.addColorStop(1,'#3c342b');g.fillStyle=gr;g.beginPath();g.arc(0,0,R,0,7);g.fill();g.clip();
+    /* bands of cracks that roll over the ball */g.strokeStyle='rgba(30,22,16,.55)';g.lineWidth=Math.max(2,R*.07);const d=Math.sign((o.v?q2[1]-q[1]:q2[0]-q[0])||1);
+    for(let k=0;k<4;k++){const u=((a*.32+k/4)%1+1)%1*2-1,c=u*R,b=Math.sqrt(Math.max(0,1-u*u))*R;g.beginPath();if(o.v){g.moveTo(-b,c);g.quadraticCurveTo(0,c+d*R*.18+(k%2?5:-4),b,c);}else{g.moveTo(c,-b);g.quadraticCurveTo(c+d*R*.18+(k%2?5:-4),0,c,b);}g.stroke();}
+    g.restore();g.save();g.strokeStyle='rgba(20,14,10,.8)';g.lineWidth=2;g.beginPath();g.arc(X,Y,R,0,7);g.stroke();g.restore();}
+  const w=G.gw;if(w){const y=w.p*T+20;if(y<cam0()[1]+VH+60){const x0=cam0()[0]-20,ww=VW+40,hh=Math.max(0,cam0()[1]+VH-y+90),F=w.k=='flood';g.save();const gr=g.createLinearGradient(0,y-46,0,y+110);if(F){gr.addColorStop(0,'rgba(120,190,235,0)');gr.addColorStop(.3,'rgba(70,140,200,.85)');gr.addColorStop(1,'rgba(20,55,95,.98)');}else{gr.addColorStop(0,'rgba(230,190,120,0)');gr.addColorStop(.3,'rgba(205,155,85,.88)');gr.addColorStop(1,'rgba(110,74,36,.98)');}
+      g.fillStyle=gr;g.beginPath();g.moveTo(x0,y+hh);for(let x=x0;x<=x0+ww+30;x+=30)g.lineTo(x,y-30+Math.sin(x*.03+tm*5)*9+Math.sin(x*.071-tm*7)*6);g.lineTo(x0+ww+30,y+hh);g.fill();
+      g.strokeStyle=F?'rgba(225,245,255,.75)':'rgba(255,232,185,.6)';g.lineWidth=3;for(let k=0;k<3;k++){g.beginPath();for(let x=x0;x<=x0+ww+30;x+=30){const v=y-26+k*22+Math.sin(x*.03+tm*5+k)*9+Math.sin(x*.071-tm*7)*6;x==x0?g.moveTo(x,v):g.lineTo(x,v);}g.stroke();}g.restore();}}}
+function cam0(){return[G.cam.x,G.cam.y];}
+{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&(G.gz||G.gw))gzDraw();}catch(e){console.error(e);}};}
+/* the clock of level 5 */
+{const _zw=zWormBar;zWormBar=function(hy){_zw.apply(this,arguments);if(!G||!(G.gwt>0)||G.over)return;const y0=hy+BOSSBAR_DY;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(VW/2-92,y0-2,184,24);g.fillStyle=G.gwt<11?'#7dffa8':'#ffd23f';g.font='bold 15px sans-serif';g.textAlign='center';g.fillText('HOLD OUT: '+Math.ceil(G.gwt)+' s',VW/2,y0+15);};}
+const gR=(v,c,a,b,sp,ph,o)=>Object.assign({k:'rol',v,c,a,b,sp,pp:1,r:.95,ph:ph||0},o||{}),gJ=(x,y,dx,dy,n,per,on,ph)=>({k:'jet',x,y,dx,dy,n,per,on,ph:ph||0});
+/* rows of wall across a long run, each with one 3-wide opening. o: [[y, x of the opening's left tile]] */
+function gwRows(M,o,x0,x1,t){for(const[y,x]of o){kRectK(M,x0,y,x1,y,t||0);kOpen(M,x,y,x+2,y);}}
+const GWH=(n,x)=>['THE GAUNTLET '+n+'/10',x];
+Object.assign(KLV,{
+901:{name:'Rolling Thunder',intro:GWH(1,'Rolling stones, in every direction. They do not stop, and they do not care.<br><br>Watch the rhythm, then '+B+'#ffd23f">run'+E+'. In the tunnel, dive into the '+B+'#7dffa8">side pockets'+E+'!'),
+  steps:[['THE CROSSINGS','Run between the rolling stones.'],['THE TUNNEL','Hide in the side pockets when a boulder comes.'],['THE KILN','Stones and fire jets. Reach the exit!']],adv:[p=>p.y<=56,p=>p.y<=34],
+  b(){gwBuild(901,{zt:'mtn',fill:2,w:24,h:80,s:[11,76],ex:[11,0],exitNow:1,heal:0,amb:.12,halls:[[5,57,18,77],[10,35,13,56],[5,3,18,34],[8,51,9,52],[14,47,15,48],[8,43,9,44],[14,39,15,40]],
+    mons:[['egl',11,24],['egl',8,6],['ram',15,5]],
+    done(){G.gz=[gR(0,72,5.5,17.5,7,0),gR(0,68,5.5,17.5,8.5,1),gR(0,64,5.5,17.5,8,0),gR(0,64,5.5,17.5,8,1.5),gR(0,61,5.5,17.5,9.5,.4),gR(0,59,5.5,17.5,9.5,1.7),
+      {k:'rol',v:1,c:11.5,a:34,b:56,sp:8,per:3.3,r:1.9,ph:0,d:45},
+      gR(0,31,5.5,17.5,10,0),gR(0,28,5.5,17.5,10,.6),gR(0,28,5.5,17.5,10,1.8),gJ(4,25,1,0,14,2.4,1.1,0),gJ(19,22,-1,0,14,2.4,1.1,1.2),gR(0,18,5.5,17.5,11,0),gR(0,18,5.5,17.5,11,1.09),gJ(4,15,1,0,14,2.1,1.1,.5),gR(0,11,5.5,17.5,12,0),gR(0,9,5.5,17.5,12,1),gJ(19,6,-1,0,14,1.9,1,0)];}});}},
+902:{name:'Biscuit Bridges',intro:GWH(2,'A bottomless gorge, and bridges made of biscuit. Every plank falls '+B+'#ff8a6b">right behind you'+E+', so once you start there is no stopping.<br><br>Wait on an '+B+'#7dffa8">island'+E+' until the fire jets ahead line up, then go!'),
+  steps:[['THE BRIDGES','Island to island. Never stop on a plank!']],adv:[],
+  b(){const I=[[7,43,10,46],[25,37,28,40],[7,27,10,30],[25,17,28,20],[15,9,19,12]];gwBuild(902,{zt:'mtn',fill:2,w:36,h:62,s:[17,58],ex:[17,0],exitNow:1,heal:0,amb:.12,halls:[[12,54,23,59],[12,3,23,5]],pits:[[2,6,33,53]],
+    planks:[[14,45,14,53],[11,45,13,45],[11,43,27,43],[27,41,27,42],[8,38,24,38],[8,31,8,37],[11,28,27,28],[27,21,27,27],[17,18,24,18],[17,13,17,17],[17,6,17,8]].map(b=>[...b,1,.42]),
+    pre(M){for(const b of I)kOpen(M,...b);},mons:[['egl',30,46],['gnd',27,38],['egl',16,33],['gnd',26,18],['egl',10,12]],
+    done(){G.zpk=G.zpk.filter((q,i,a)=>!I.some(b=>q.x>=b[0]&&q.x<=b[2]&&q.y>=b[1]&&q.y<=b[3])&&a.findIndex(o=>o.x==q.x&&o.y==q.y)==i);for(const q of G.zpk)q.b=3;
+      G.gz=[gJ(10,50,1,0,8,2.2,1,0),gJ(16,46,0,-1,6,2.4,1.1,0),gJ(20,40,0,1,6,2.4,1.1,1.4),gJ(24,46,0,-1,6,2.4,1.1,.4),gJ(19,41,0,-1,6,2.2,1.1,0),gJ(14,35,0,1,6,2.2,1.1,1.2),gJ(5,34,1,0,6,1.9,.9,.4),gJ(15,31,0,-1,6,2,1,0),gJ(19,25,0,1,6,2,1,1),gJ(23,31,0,-1,6,2,1,.1),gJ(30,24,-1,0,6,1.9,1,0),gJ(21,21,0,-1,6,1.8,.9,.3),gJ(14,15,1,0,6,1.8,.9,.65)];}});}},
+903:{name:'The Rising Sands',intro:GWH(3,'The whole dune is '+B+'#e9c27a">coming down behind you'+E+'. If it touches you, that is that.<br><br>Run north! '+B+'#e0b060">Quicksand'+E+' slows you, and some doorways are filled with sand you must '+B+'#ffd23f">dig'+E+' through. Do not fight. RUN.'),
+  steps:[['RUN!','Do not look back.']],adv:[],
+  b(){const R=[[115,14],[106,6],[97,15],[88,9],[79,17],[70,8],[61,3],[52,12],[43,18],[34,9],[25,4],[16,14],[8,10]];gwBuild(903,{zt:'des',fill:2,w:26,h:128,s:[12,121],ex:[12,0],exitNow:1,heal:0,amb:.05,halls:[[3,3,22,124]],
+    pre(M){gwRows(M,R,3,22,2);for(const[y,x]of[R[2],R[5],R[8],R[11]])for(let k=0;k<3;k++)cSet(M,x+k,y,2);zQsBox(M,[[8,100,13,103],[11,82,15,85],[5,64,9,67],[10,46,14,49],[14,38,17,40],[6,28,9,31],[8,19,12,21]]);},
+    mons:[['cob',9,110],['scp',12,93],['cob',14,74],['rdd',8,57],['cob',15,56],['scp',12,39],['rdd',14,30],['cob',9,21],['rdd',12,12]],
+    done(){G.gw={p:127,sp:2.1,d:2.5,k:'sand'};G.gz=[gR(0,92,3.5,21.5,9,0),gR(0,75,3.5,21.5,9,1),gR(0,48,3.5,21.5,10,0),gR(0,30,3.5,21.5,10,1.4),gR(0,12,3.5,21.5,11,.3)];}});}},
+904:{name:'The Clockwork Vault',intro:GWH(4,'Three doors, three '+B+'#ffd23f">clock levers'+E+'. Slap a lever and its door opens for a few seconds: '+B+'#ff8a6b">barely enough'+E+' to get there.<br><br>The fire jets and the stones keep perfect time. Learn it, then slap the lever at the right moment.'),
+  steps:[['THE FIRST CLOCK','Slap the lever, run to the door!'],['THE SECOND CLOCK','Faster this time.'],['THE THIRD CLOCK','Everything at once.'],['OUT','The exit is north!']],adv:[p=>p.y<=30,p=>p.y<=18,p=>p.y<=5],
+  b(){gwBuild(904,{zt:'jun',fill:2,w:44,h:46,s:[21,42],ex:[21,0],exitNow:1,heal:0,amb:.3,halls:[[13,31,30,43],[13,19,30,29],[13,6,30,17],[13,3,24,4],[27,30,29,30],[27,18,29,18],[13,5,15,5]],
+    doors:[{g:'a',x:27,y:30,c:0},{g:'b',x:27,y:18,c:1},{g:'c',x:13,y:5,c:2}],
+    zp:[{k:'tlv',x:14,y:42,g:'a',tm:6.4,t:0,c:0},{k:'tlv',x:14,y:28,g:'b',tm:5.9,t:0,c:1},{k:'tlv',x:29,y:16,g:'c',tm:6.5,t:0,c:2}],
+    mons:[['jag',28,40],['cnb',28,20],['cnb',20,20],['stg',21,24],['jag',15,8],['cbp',28,8]],
+    done(){G.gz=[gJ(18,30,0,1,14,2.4,1,0),gJ(23,44,0,-1,14,2.4,1,1.2),gR(0,35,13.5,29.5,9,0),gJ(18,30,0,-1,12,2.2,1,0),gJ(23,18,0,1,12,2.2,1,1.1),gR(1,26,19.5,28.5,8,0),gJ(25,18,0,-1,13,2,1,0),gJ(20,5,0,1,13,2,1,1),gR(0,12,13.5,29.5,11,0),gR(0,9,13.5,29.5,11,1.4)];}});}},
+905:{name:'Hold Out!',intro:GWH(5,'Nowhere to run this time. '+B+'#ffd23f">Stay alive for 75 seconds'+E+' while the desert throws everything it has at you: raiders, scorpions, falling rocks and the '+B+'#ff8a6b">sand worm'+E+'.<br><br>Then the way north opens. Beat this one for a '+B+'#ffd23f">wheel token'+E+' and a checkpoint!'),
+  steps:[['HOLD OUT','Survive until the clock runs down!'],['NORTH!','The way is open. Go!']],adv:[(p,c)=>c.dn],
+  b(){gwBuild(905,{zt:'des',w:46,h:36,s:[22,19],ex:[22,0],heal:0,amb:.05,rooms:[[3,4,42,33]],halls:[[21,1,23,4]],
+    pre(M){for(const[x,y]of[[11,10],[33,10],[11,26],[33,26],[22,12],[22,27],[7,18],[37,18]])kRectK(M,x,y,x+1,y+1,2);zQsBox(M,[[14,16,16,19],[28,17,30,20]]);},
+    done(){G.gwt=75;G.zrock={on:1,t:5,gap:1.1,f:[]};}});},
+  logic(p,c){if(c.dn)return;const W5=[[74,[['rdd',5,18],['rdd',40,18],['vlt',22,6]]],[62,[['scp',6,8],['scp',39,8],['cob',22,31]]],[50,[['djn',6,30],['djn',39,30],['rdd',22,6]]],[38,[['jag',5,18],['jag',40,18],['jag',22,31],['vlt',10,6]]],[26,[['scp',6,30],['scp',39,30],['rdd',5,8],['rdd',40,8]]],[14,[['djn',22,6],['jag',6,18],['jag',39,18],['rdd',22,31]]]];
+    c.t5=(c.t5===undefined?G.gzt||0:c.t5);G.gwt=Math.max(0,75-((G.gzt||0)-c.t5));if(!G.gz)G.gz=[];
+    const w=W5[c.wn|0];if(w&&G.gwt<=w[0]){c.wn=(c.wn|0)+1;zWave(w[1]);note(p.x,p.y-1,'Wave '+c.wn+' of '+W5.length,'#ff9a3c');}
+    for(const s of[56,34,18])if(G.gwt<=s&&!c['w'+s]&&!G.worm){c['w'+s]=1;wormStart();if(G.worm)G.worm.one=1;}
+    if(G.gwt<=0){c.dn=1;G.zrock=null;G.zaoe=[];G.worm=null;for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;}zExit(22,0);evBanner('YOU HELD OUT!','The way north is open.','#7dffa8');zSnd('coin',p.x,p.y);}}},
+906:{name:'Lights Out',intro:GWH(6,'Pitch dark, and full of '+B+'#cfe2ff">snow stalkers'+E+'. Light all '+B+'#ffb03a">five beacons'+E+' to melt the ice wall in the north.<br><br>You must carry the flame from the bowl in the middle, and it only burns for '+B+'#ff8a6b">8 seconds'+E+'.'),
+  steps:[['THE FIVE BEACONS','Carry the flame from the middle to each beacon.'],['THE ICE WALL','It has melted. North!']],adv:[()=>zIsOpen('I')],
+  b(){gwBuild(906,{zt:'mtn',w:54,h:50,s:[26,44],ex:[26,0],exitNow:1,heal:0,night:1,amb:.88,clumps:26,rocks:0,rooms:[[4,7,49,46]],halls:[[25,1,27,7]],doors:[{g:'I',x:25,y:5,skin:'ice'}],
+    zp:[{k:'flm',x:26,y:27,tm:8},{k:'bcn',x:8,y:30,g:'I'},{k:'bcn',x:45,y:30,g:'I'},{k:'bcn',x:12,y:14,g:'I'},{k:'bcn',x:41,y:14,g:'I'},{k:'bcn',x:26,y:10,g:'I'}],keep:[[23,24,30,31],[23,8,29,46]],
+    mons:[['stl',14,40],['stl',38,40],['stl',12,33],['stl',40,33],['stl',18,28],['stl',35,28],['stl',15,20],['stl',38,20],['stl',20,14],['stl',33,14],['stl',22,20],['stl',31,20]],
+    done(){G.gz=[gR(0,20,20,32,8,0),gR(1,18,21,33,8,0),gR(1,35,21,33,8,1.5)];}});},
+  logic(p,c){const n=G.zp.filter(o=>o.k=='bcn'&&o.on).length;if(n!==(c.n|0)){c.n=n;if(n<5)zWave([['stl',n%2?8:45,n<3?42:22],['stl',26,n<3?36:14]]);}}},
+907:{name:'Crocodile Causeway',intro:GWH(7,'A drowned temple road, and the '+B+'#9ab88a">crocodiles'+E+' own the water. The gate at the far end is held shut by two '+B+'#7fd0ff">water wheels'+E+' out on the lake.<br><br>Stay on the stones, mind the fire, and do not swim.'),
+  steps:[['THE WATER WHEELS','Find and slap both wheels.'],['THE TEMPLE GATE','The gate is open. Run!']],adv:[()=>zIsOpen('W')],
+  b(){const C=[[21,60,23,66],[12,58,23,59],[12,46,13,59],[12,46,32,47],[31,34,32,47],[31,40,40,41],[14,34,32,35],[14,22,15,35],[5,28,15,29],[14,22,30,23],[29,10,30,23],[21,10,30,11],[21,7,23,11]];
+    gwBuild(907,{zt:'oas',w:46,h:72,s:[22,68],ex:[22,0],exitNow:1,heal:0,amb:.08,halls:[[4,65,41,69],[4,11,41,64],[4,8,41,10],[21,1,23,7]],doors:[{g:'W',x:21,y:5,c:0}],
+    zp:[{k:'slu',x:41,y:41,b:[[38,38,43,44]]},{k:'slu',x:4,y:28,b:[[2,26,7,31]]}],
+    pre(M){for(let y=9;y<=64;y++)for(let x=4;x<=41;x++)if(M.grid[y][x]===0)M.water[y][x]=1;for(const b of C)for(let y=b[1];y<=b[3];y++)for(let x=b[0];x<=b[2];x++)if(M.grid[y]&&M.grid[y][x]===0)M.water[y][x]=0;},
+    mons:[['mky',12,52],['cob',14,26],['jag',29,14]],
+    done(){for(const[x,y]of[[27,63],[9,54],[25,50],[22,38],[19,28],[34,16]]){const m=cMon('crc',x,y,{sleep:0,alert:1});G.mons.push(m);}
+      G.gz=[gR(1,12.5,46.5,58.5,8,0),gJ(18,44,0,1,5,2.2,1,0),gJ(22,49,0,-1,5,2.2,1,1),gJ(27,44,0,1,5,2.2,1,.5),gR(1,31.5,34.5,46.5,9,0),gJ(27,37,0,-1,5,2,1,0),gJ(23,32,0,1,5,2,1,.7),gJ(18,37,0,-1,5,2,1,1.3),gR(1,14.5,22.5,34.5,9,.6),gR(0,22.5,15.5,29.5,10,0),gJ(27,18,1,0,5,1.9,.9,0),gJ(32,15,-1,0,5,1.9,.9,.9),gR(1,29.5,10.5,22.5,10,1)];}});},
+  logic(p,c){const n=G.zp.filter(o=>o.k=='slu'&&o.on).length;if(n!==(c.n|0)){c.n=n;if(n==1)zWave([['mky',14,34],['cnb',31,45]]);if(n==2){zOpen('W','The gate opens!');zWave([['jag',22,9],['cnb',21,9],['cnb',23,9]]);}}}},
+908:{name:'The Memory Temple',intro:GWH(8,'Slap the '+B+'#ffd23f">great drum'+E+' and listen: the stones answer in a pattern. Slap them back in the same order. It grows to '+B+'#ff8a6b">six notes'+E+', and nobody will wait for you to finish. A wrong note wakes the jungle.<br><br>Beyond: turn the '+B+'#fff2a0">mirrors'+E+' until both crystals glow.'),
+  steps:[['THE DRUM','Repeat the pattern on the five stones.'],['THE MIRRORS','Send a sunbeam to each of the two crystals.'],['OUT','North!']],adv:[()=>zIsOpen('M'),()=>zIsOpen('L')],
+  b(){const r=cRng(Date.now()%99991),sq=[];while(sq.length<6){const k=Math.floor(r()*5);if(sq[sq.length-1]!==k)sq.push(k);}
+    gwBuild(908,{zt:'jun',fill:2,w:46,h:52,s:[22,48],ex:[22,0],exitNow:1,heal:0,amb:.36,halls:[[8,29,37,49],[6,9,39,26],[21,27,23,28],[21,1,23,8]],doors:[{g:'M',x:21,y:27,c:1},{g:'L',x:21,y:7,c:4}],
+    zp:[{k:'drm',x:22,y:38,grp:1},...[[14,34],[30,34],[12,43],[32,43],[22,32]].map(([x,y],i)=>({k:'pad',x,y,i,sty:'drum',grp:1})),{k:'ctl',x:0,y:0,grp:1,mode:'mem',seq:sq,start:3,i:0,st:0,g:'M',bad:['jag','cnb']},
+      {k:'src',x:7,y:23,dx:1,dy:0},{k:'mir',x:14,y:23,d:1},{k:'mir',x:14,y:13,d:1},{k:'mir',x:31,y:13,d:0},{k:'tgt',x:31,y:20,g:'L'},{k:'src',x:38,y:11,dx:-1,dy:0},{k:'mir',x:25,y:11,d:1},{k:'tgt',x:25,y:25,g:'L'}],
+    mons:[['cnb',12,31],['cbp',34,31],['cpr',22,12],['stg',18,18],['stg',35,17],['jag',10,12]],
+    done(){G.gz=[gR(0,40.5,8.5,36.5,9,0),gR(0,36,8.5,20,8,0),gR(0,36,36.5,24.5,8,0),gR(1,18,29.5,48.5,9,0),gR(1,26.5,29.5,48.5,9,2),gR(0,17,6.5,38.5,10,0),gJ(20,27,0,-1,17,2.4,1,0)];}});}},
+909:{name:'The Long Run',intro:GWH(9,'The flood has broken into the temple, and it is '+B+'#7fd0ff">right behind you'+E+'. Bridges, stones, fire, snares: everything you have learned, without a single second to think.<br><br>'+B+'#ffd23f">RUN.'+E),
+  steps:[['RUN!','Everything at once. Do not stop.']],adv:[],
+  b(){const R=[[134,6],[124,14],[90,12],[82,5],[74,14],[40,6],[32,14],[24,8],[8,10]];gwBuild(909,{zt:'jun',fill:2,w:24,h:150,s:[11,144],ex:[11,0],exitNow:1,heal:0,amb:.16,halls:[[4,3,19,147]],pits:[[4,96,19,116],[4,46,19,66]],
+    planks:[[6,109,6,116],[7,109,15,109],[15,102,15,108],[8,102,14,102],[8,96,8,101],[16,58,16,66],[9,58,15,58],[9,52,9,57],[10,52,13,52],[13,46,13,51]].map(b=>[...b,1,.45]),
+    pre(M){gwRows(M,R,4,19,2);for(const k of[0,1,2])cSet(M,12+k,90,2);},
+    zp:[[9,130],[12,120],[9,86],[13,78],[10,36],[12,20]].map(([x,y])=>({k:'snr',x,y,t:0})),
+    mons:[['jag',8,128],['cnb',14,87],['cbp',8,78],['cnb',14,36],['jag',12,13]],
+    done(){G.gw={p:149.5,sp:2.1,d:2.2,k:'flood'};G.gz=[gR(0,138,4.5,18.5,9,0),gR(0,129,4.5,18.5,10,.5),gR(0,120,4.5,18.5,10,1),gJ(3,105,1,0,14,2.2,.9,0),gJ(20,99,-1,0,14,2.2,.9,.8),gR(0,86,4.5,18.5,10,0),gJ(3,78,1,0,16,2.2,.9,0),gR(0,70,4.5,18.5,11,.7),gJ(20,62,-1,0,8,2,.9,0),gJ(20,49,-1,0,10,2,.9,.6),gR(0,43,4.5,18.5,10,0),gJ(20,36,-1,0,16,2.1,.9,0),gR(0,28,4.5,18.5,11,0),gJ(3,20,1,0,16,2,.9,.4),gR(0,16,4.5,18.5,12,0),gR(0,12,4.5,18.5,12,1)];}});}},
+910:{name:'The Three Tyrants',intro:GWH(10,'The last gate, and three old friends in a row, with one life between you and the prize.<br><br>'+B+'#9a8ad0">The Commander'+E+': bait his dash into the three rope posts.<br>'+B+'#cfd4dc">The Executioner'+E+': drop the hanging weights on him.<br>'+B+'#ffd23f">The Golden Idol'+E+': melt it with the mirrors.<br><br>A hatchery waits before each of them.'),
+  steps:[['THE COMMANDER','Three rope posts. Three dashes.'],['THE EXECUTIONER','Lure him under a weight, then slap its lever.'],['THE GOLDEN IDOL','Sunlight first, then everything you have.'],['THE LAST GATE','Walk out a legend.']],adv:[()=>zIsOpen('x'),()=>zIsOpen('y'),(p,c)=>c.dn],
+  b(){gwBuild(910,{zt:'jun',fill:2,w:48,h:106,s:[24,102],ex:[24,0],heal:0,amb:.22,halls:[[20,99,28,104],[5,72,42,98],[22,70,26,71],[20,66,28,69],[5,40,42,65],[22,38,26,39],[20,34,28,37],[3,5,44,33],[23,1,25,4]],doors:[{g:'x',x:22,y:70,n:5,c:4},{g:'y',x:22,y:38,n:5,c:3}],
+    zp:[{k:'pst',x:9,y:77,sx:-1},{k:'pst',x:38,y:77,sx:1},{k:'pst',x:24,y:75,sx:1},{k:'gal',x:14,y:42,wx:17,wy:48,t:0},{k:'gal',x:33,y:42,wx:30,wy:48,t:0},{k:'gal',x:24,y:63,wx:24,wy:57,t:0},
+      {k:'src',x:3,y:12,dx:1,dy:0},{k:'src',x:44,y:26,dx:-1,dy:0},{k:'mir',x:14,y:12,d:0},{k:'mir',x:33,y:12,d:1},{k:'mir',x:14,y:26,d:1},{k:'mir',x:33,y:26,d:0}],
+    pre(M){for(const[x,y]of[[13,83],[33,83],[13,92],[33,92],[12,52],[35,52],[12,60],[35,60],[9,8],[37,8],[9,30],[37,30]])kRectK(M,x,y,x+1,y+1,2);for(const[x,y]of[[21,100],[27,100],[21,67],[27,67],[21,35],[27,35]])kFireAt(M,x,y,'braz',4);},
+    extra(M,R,u,tr,mons){const a=cMon('cmd',24,82,{sleep:1,home:[24,82],kview:50,cdl:2.5}),b=cMon('exe',24,50,{sleep:1,home:[24,50],arm:1,kview:40}),d=cMon('idl',24,18,{sleep:1,home:[24,18],kview:50});a.flr=a.max*2/3;mons.push(a,b,d);window.ZB=[a,b,d];},
+    done(M,p){G.kboss=window.ZB[0];G.zcut=0;G.zcrk=0;for(const y of[102,68,36])G.dist.push({x:21,y,k:'heal',o:p},{x:27,y,k:'supply',o:p});}});},
+  logic(p,c){const bs=['cmd','exe','idl'].map(k=>G.mons.find(m=>m.k==k)),wk=(b,t,s)=>{b.sleep=0;b.alert=1;G.kboss=b;evBanner(t,s,'#ff9a3c');try{sfx('rage',b.x,b.y,true);}catch(e){}};const[a,b,d]=bs;
+    if(a&&!c.s1){if(p.y<=96){c.s1=1;wk(a,'THE COMMANDER','He wants his bridge back.');}}
+    if(a&&c.s1&&a.alive){if(!c.c2&&(G.zcut|0)>=2){c.c2=1;zWave([['hlb',7,95],['gnd',40,95]]);}if((G.zcut|0)>=3&&a.hp<=2)monKill(a,p);}
+    if(c.s1&&!c.e1&&(!a||!a.alive)){c.e1=1;G.zaoe=[];zOpen('x','The gate opens!');for(const m of G.mons)if(m.alive&&m.y>70){m.alive=false;m.dead=.6;}}
+    if(c.e1&&!c.s2&&p.y<=63){c.s2=1;wk(b,'THE EXECUTIONER','Still sharpening that axe.');zWave([['cnb',7,42],['cnb',40,42]]);}
+    if(c.s2&&!c.e2&&b&&b.alive&&b.hp<=b.max/2&&!c.h2){c.h2=1;zWave([['jag',7,62],['jag',40,62],['cbp',24,42]]);}
+    if(c.s2&&!c.e2&&(!b||!b.alive)){c.e2=1;G.zaoe=[];G.zaxe=[];zOpen('y','The gate opens!');for(const m of G.mons)if(m.alive&&m.y>38){m.alive=false;m.dead=.6;}}
+    if(c.e2&&!c.s3&&p.y<=31){c.s3=1;wk(d,'THE GOLDEN IDOL','YOU... AGAIN...');zWave([['cpr',6,8],['cnb',41,8]]);}
+    if(c.s3&&d&&d.alive&&!c.h3&&d.hp<=d.max/2){c.h3=1;zWave([['stg',18,7],['cpr',41,30],['jag',6,30]]);}
+    if(c.s3&&!c.dn&&(!d||!d.alive)){c.dn=1;G.zaoe=[];for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;}zExit(24,0);evBanner('THE GAUNTLET IS BEATEN!','Take the last gate.','#ffd23f');}}},
+});
+/* the halls are cut like the Kingdom's paved roads: here the floor shows the land's own ground */
+function gwBuild(lv,C){const f=C.pre;return zBuild(lv,Object.assign({},C,{pre(M,r,av){for(const q of M.road)q.fill(0);if(f)f(M,r,av);}}));}
+function zQsBox(M,L){M.qs=M.qs||M.grid.map(r=>r.map(()=>0));for(const[a,b,c,d]of L)for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)if(M.grid[y][x]===0&&!((x==a||x==c)&&(y==b||y==d)))M.qs[y][x]=1;}
+for(let lv=GWA;lv<GWA+GWN;lv++){const L=KLV[lv];CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;CNAME[lv]='Gauntlet '+(lv-GWA+1)+': '+L.name;}
+/* ---- winning and losing a Gauntlet level: no gold, no XP, no stars. Signed in, the server counts the lives and pays (accounts.js) ---- */
+{const _w=campWin;campWin=function(){if(!G||!gwLv(G.camp))return _w.apply(this,arguments);if(G.over)return;G.over=true;cmEl.style.display='none';if(!DED){try{winPlay();}catch(e){}gwCard(1,G.camp);}};
+ const _f=campFail;campFail=function(){if(!G||!gwLv(G.camp))return _f.apply(this,arguments);if(G.over)return;G.over=true;cmEl.style.display='none';if(G.hold)clrHold();if(!DED)gwCard(0,G.camp);};}
+const GWB=5,GWL5=5;/* lives of a run, and the level of the checkpoint: keep in step with GW_LIVES, GW_CHECK in accounts.js */
+function gwState(){const g=(acctOn()&&SRV.prof&&SRV.prof.gw)||null;return g&&(!SRV.gw||g.w===SRV.gw.w)?g:{l:1,h:GWB,t:0,u:''};}
+const gwHearts=n=>{let h='';for(let i=0;i<GWB;i++)h+='<span class="'+(i<n?'on':'')+'">&#9829;</span>';return '<div class="gwh" aria-label="'+n+' of '+GWB+' lives">'+h+'</div>';};
+function gwLeft(ms){const m=Math.max(0,Math.floor(ms/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?d+'d '+h+'h':h?h+'h '+(m%60)+'m':(m%60)+'m';}
+let GWC=null;/* the end card that is up: drawn again when the account's new state arrives */
+function gwCard(won,lv){GWC={won,lv};gwCardDraw();cwEl.classList.add('on');}
+function gwCardDraw(){if(!GWC)return;const{won,lv}=GWC,n=lv-GWA+1,on=acctOn(),s=gwState(),out=on&&!won&&s.h<=0,back=n>GWL5?GWL5+1:1,all=won&&n==GWN;
+  cwEl.innerHTML='<div class="card gwcard"><h2>'+(all?'THE GAUNTLET IS BEATEN!':won?'Level '+n+' of '+GWN+' cleared!':out?'Out of lives!':'You died!')+'</h2>'+
+    '<p>'+(all?(on&&s.u?'This week\'s unlock is yours: <b>'+(s.u=='tk'?'3 wheel tokens':chName(s.u))+'</b>!':'All ten levels in a row. Unbelievable.'):won?(n==GWL5?'<b>Checkpoint!</b> You earned a <b>wheel token</b>, your lives are full again, and a new run now starts at level '+(GWL5+1)+'.':'Next: <b>'+KLV[lv+1].name+'</b>'):out?'A new run starts at level '+back+(back>1?', your checkpoint':'')+', with '+GWB+' fresh lives.':'It is called extremely hard for a reason. Again?')+'</p>'+
+    (on&&!all?gwHearts(Math.max(0,s.h)):'')+'<div class="row">'+(all?'':'<button id="gwgo">'+(won?'Next level':out?'Start a new run':'Try again')+'</button> ')+'<button id="gwbk">'+(all?'Done':'Leave')+'</button></div></div>';
+  const off=()=>{GWC=null;cwEl.classList.remove('on');G=null;cv.style.display='none';showMenu('');try{shop();renderLair();touchUpdate();}catch(e){}},go=document.getElementById('gwgo');
+  if(go)go.onclick=()=>{off();if(acctOn())gwStart();else startCampaign(out?GWA:won?lv+1:lv);};document.getElementById('gwbk').onclick=()=>{off();gwOpen();};}
+function gwStart(){if(!acctOn()||ONM.active)return;try{if(impBlock())return;}catch(e){}audio();SRV.err='';gwShut();if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}SRV.busy=1;srvSend({ctl:'gaunt'});document.getElementById('msg').textContent='Starting the Gauntlet on the server... this can take about 10 seconds.';}
+/* the panel */
+const gwEl=document.createElement('div');gwEl.id='gwp';document.body.appendChild(gwEl);
+{const st=document.createElement('style');st.textContent='#gwp{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:12px;box-sizing:border-box}#gwp.on{display:flex}'+
+  '#gwp .gwb{width:min(620px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:linear-gradient(#2a1a14,#160e0b);border:2px solid #8a4a22;border-radius:12px;padding:16px;color:#e9dcc8;text-align:center}'+
+  '#gwp h2{margin:0;color:#ff8a4a;font-size:1.5rem}#gwp p{margin:8px 0;font-size:.95rem;line-height:1.4}#gwp .gwt{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#cdbfa9;font-size:.85rem}'+
+  '#gwp ol{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#gwp li{position:relative;background:#120b08;border:2px solid #4a3020;border-radius:8px;padding:8px 3px;font-size:.72rem;line-height:1.2;color:#a99a86;min-height:58px;box-sizing:border-box}'+
+  '#gwp li b{display:block;font-size:1.15rem;color:#e9dcc8}#gwp li.dn{border-color:#5a9a4a;color:#a8e090}#gwp li.dn b{color:#7dffa8}#gwp li.nx{border-color:#ffd23f;background:#3a2410;color:#ffe6a0;box-shadow:0 0 12px #ffd23f44}#gwp li i{display:block;font-style:normal;color:#ffd23f;font-weight:bold;margin-top:3px}'+
+  '.gwh{font-size:1.7rem;letter-spacing:5px;color:#4a2a24;margin:6px 0}.gwh .on{color:#ff4a4a}#gwp .gwz{display:flex;align-items:center;justify-content:center;gap:10px;background:#120b08;border:1px solid #8a6a2a;border-radius:10px;padding:8px;color:#ffd23f;font-weight:bold}#gwp .gwz img{width:40px;height:40px}'+
+  '#gwp button,.gwcard button{min-height:44px;min-width:110px}#gwgo2{background:#a8541c;border-color:#ffb060}.gwcard p b{display:inline;color:#ffd23f}#gwbtn{width:100%;min-height:46px;margin:2px 0 4px;background:#5a2414;border:2px solid #ff8a4a;color:#ffe0c0;font-weight:bold;border-radius:8px;cursor:pointer}@media(max-width:480px){#gwp ol{gap:5px}#gwp li{font-size:.62rem;padding:6px 2px}#gwp .gwb{padding:12px 10px}}';document.head.appendChild(st);}
+function gwShut(){gwEl.classList.remove('on');}
+function gwOpen(){gwEl.classList.add('on');if(acctOn())srvSend({ctl:'gw'});gwDraw();}
+function gwDraw(){if(!gwEl.classList.contains('on'))return;const on=acctOn(),W0=SRV.gw,s=gwState(),dn=s.l>GWN,h=s.h>0?s.h:GWB,l=s.h>0||dn?s.l:s.l>GWL5?GWL5+1:1;let z='';
+  if(W0&&W0.k){const u=s.u?s.u:W0.k,nm=u=='tk'?'3 wheel tokens':chName(u);z='<div class="gwz">'+(ICO[u]?'<img src="'+ICO[u]+'" alt="">':'')+'<span>'+(dn?'Unlocked: ':'This week\'s unlock: ')+nm+(!dn&&W0.own?'<br><small>You have it already: you will get another unlock you do not have.</small>':'')+'</span></div>';}
+  let li='';for(let i=1;i<=GWN;i++)li+='<li class="'+(i<l?'dn':i==l?'nx':'')+'"><b>'+(i<l?'&#10003;':i)+'</b>'+KLV[GWA+i-1].name+(i==GWL5?'<i>'+(s.t?'Token won':'1 token')+'</i>':i==GWN?'<i>'+(s.u?'Unlocked':'Unlock')+'</i>':'')+'</li>';
+  gwEl.innerHTML='<div class="gwb" role="dialog" aria-label="The Gauntlet"><div class="gwt"><span>WEEKLY CHALLENGE</span><span>'+(W0?'New week in '+gwLeft(W0.end-performance.now()):'')+'</span></div><h2>The Gauntlet</h2><p>Ten extremely hard levels, in order, with '+GWB+' lives. Level '+GWL5+' is a checkpoint and pays a <b style="display:inline;color:#ffd23f">wheel token</b>. Beat all ten for this week\'s unlock. Bring your best loadout.</p>'+z+'<ol>'+li+'</ol>'+
+    (dn?'<p style="color:#7dffa8;font-weight:bold">You beat it this week! Come back on Monday.</p>':gwHearts(h)+'<small>Dying or leaving a level costs a life. No gold or XP here.</small>')+
+    '<div class="row" style="margin-top:12px">'+(dn?'':on?'<button id="gwgo2">'+(l==1&&h==GWB?'Start':'Play level '+l)+'</button> ':'<p style="color:#ff9a7a">Sign in to play: the server keeps your lives and prizes.</p>')+'<button id="gwx">Close</button></div></div>';
+  const g2=document.getElementById('gwgo2');if(g2)g2.onclick=gwStart;document.getElementById('gwx').onclick=gwShut;}
+gwEl.addEventListener('click',e=>{if(e.target===gwEl)gwShut();});
+/* messages from the server: the week and its prize, and any new account state redraws what is up */
+function gwMsg(m){SRV.gw={w:m.w,k:m.k,own:m.own,end:performance.now()+(+m.left||0)};if(m.prof)SRV.prof=m.prof;gwDraw();}
+setInterval(()=>{const s=JSON.stringify((SRV.prof&&SRV.prof.gw)||0)+!!SRV.gw+acctOn();if(s===gwDraw.k)return;gwDraw.k=s;gwDraw();if(GWC&&cwEl.classList.contains('on'))gwCardDraw();},300);
+{const add=()=>{const d=document.querySelector('details.setup');if(!d){setTimeout(add,300);return;}const b=document.createElement('button');b.id='gwbtn';b.type='button';b.textContent='Weekly Challenge: The Gauntlet';b.onclick=e=>{e.preventDefault();gwOpen();};const sm=d.querySelector('summary');sm.insertAdjacentElement('afterend',b);};setTimeout(()=>{if(!DED)add();},0);}
+
 /* ======== § CAMPAIGN XP (2026-12-15): creature kills in a campaign level count as XP when you clear it, until the level has 3 stars.
    The clear that first earns the third star still pays; replays of a 3-star level give no XP. Offline it goes on the browser's imp,
    signed in the server adds it to the account (it checks the stars itself). A failed level gives none. Only kills count: a campaign win gives no XP,
@@ -11031,6 +11211,7 @@ function srvMsg(m){
     onlRender();return;}
   if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
   if(m.ctl=='prof'){SRV.rx=(SRV.rx||0)+1;SRV.prof=m.prof;SRV.shopErr='';if(m.msg)try{srvToast(m.msg,true);uiSnd('buy');}catch(e){}onlRender();return;}
+  if(m.ctl=='gw'){gwMsg(m);return;}
   if(m.ctl=='spin'){SRV.rx=(SRV.rx||0)+1;spinMsg(m);return;}
   if(m.ctl=='shoperr'){SRV.rx=(SRV.rx||0)+1;try{window.srvToast&&srvToast(m.msg);}catch(e){}SRV.shopErr=m.msg;if(m.prof)SRV.prof=m.prof;onlRender();return;}
   if(m.ctl=='promo'){SRV.rx=(SRV.rx||0)+1;try{window.promoDone&&promoDone();}catch(e){}
@@ -11488,7 +11669,7 @@ function campMirror(){try{if(SRV.prof&&SRV.prof.camp)S.camp=JSON.parse(JSON.stri
 if(!DED)(function(){
   const kfix=h=>String(h||'').replace(/\u0001([a-z])\u0002/g,(_,a)=>keyName(KEYS[0][a]));
   const offCard=()=>{cwEl.classList.remove('on');G=null;cv.style.display='none';};
-  function campEndShow(m){const lv=m.lv|0,b=minStars(),first=m.won&&!campCleared(lv);
+  function campEndShow(m){if(gwLv(m.lv|0)){cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';campMirror();if(m.won)try{winPlay();}catch(e){}gwCard(m.won,m.lv|0);return;}const lv=m.lv|0,b=minStars(),first=m.won&&!campCleared(lv);
     cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';
     campMirror();cwEl.innerHTML=kfix(m.html);cwEl.classList.add('on');if(m.won){try{winPlay();}catch(e){}try{cunlAnnounce(lv,first,b);}catch(e){}}
     const toMap=()=>{offCard();showMenu('');try{shop();renderLair();touchUpdate();}catch(e){}campMirror();document.getElementById('campb').click();};
@@ -11623,7 +11804,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
   /* Campaign: the map shows the ACCOUNT's progress, and a level runs on the server (one level at a time; the server checks it too).
      The browser's own (offline) campaign progress stays in this browser's save untouched. */
   {const LC=S.camp;const _sv=save;save=function(){const c=S.camp;S.camp=LC;try{return _sv.apply(this,arguments);}finally{S.camp=c;}};}
-  {const _sc=startCampaign;startCampaign=function(lv){if(!SRV.acct)return _sc.apply(this,arguments);if(ONM.active)return;
+  {const _sc=startCampaign;startCampaign=function(lv){if(!SRV.acct)return _sc.apply(this,arguments);if(ONM.active)return;if(gwLv(lv)){gwStart();return;}
     campMirror();if(lv>1000){if(!(SECL[lv-1000]&&S.camp&&S.camp.sf&&S.camp.sf[lv-1000]))return;audio();SRV.err='';if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}SRV.busy=1;srvSend({ctl:'camp',lv});msgEl.textContent='Starting the secret level on the server... this can take about 10 seconds.';return;}if(!(lv>=1&&lv<=CAMP_MAX))return;if(campLockedLv(lv)){cunlToast('&#128274; Level '+lv+' is locked.<br>Beat level '+(lv-1)+' first.');return;}
     if(!cLvImp(lv)&&impBlock())return;
     audio();SRV.err='';if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}
