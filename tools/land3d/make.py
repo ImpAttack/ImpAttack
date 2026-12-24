@@ -93,6 +93,25 @@ def crate():
     for a in (.075, .925):
         for b in (.075, .925): d = np.hypot(fu - a, fv - b); m = sm(.030, .024, d); c = mix(c, rgb(150, 150, 156) * (1.15 - 9 * d)[..., None], m); h = h * (1 - m) + (.8 + .2 * np.sqrt(np.clip(1 - (d / .03) ** 2, 0, 1))) * m
     c = mix(c, c * rgb(150, 120, 90), .5 * sm(.1, .9, noise(166, 2, 10))); save('crate', c, h, .055)
-ALL = ['stone', 'dirt', 'gravel', 'slab', 'ash', 'grass', 'wood', 'marsh', 'leaf', 'reed', 'brick', 'crate']
+def sand():
+    r = np.random.default_rng(171); f = noise(172, 30, 250, .5); big = noise(173, 2, 9); wv = noise(174, 2, 14, 1.2); rp = np.sin(2 * np.pi * (Y * 22 + wv * 1.1)) * sm(-.9, .5, noise(175, 2, 7)); h = rp * .16 + noise(176, 4, 24, 1) * .10 + f * .05; c = mix(rgb(176, 146, 98), rgb(206, 178, 128), sm(-.9, .9, big + rp * .25)) * (1 + f * .06)[..., None]
+    for k in range(420):
+        x, y = r.uniform(0, N, 2); R = r.uniform(1.6, 5.5) if k > 40 else r.uniform(6, 11); g = int(R * 1.5) + 2; gx, gy = np.meshgrid(np.arange(-g, g + 1), np.arange(-g, g + 1)); a = np.arctan2(gy, gx); d = np.hypot(gx, gy * r.uniform(1, 1.4)) / (R * (1 + .16 * np.sin(a * 3 + k))); m = np.clip((1 - d) * R * .8, 0, 1); col = [rgb(150, 128, 100), rgb(212, 198, 170), rgb(118, 104, 90)][r.integers(3)]; ii = (int(y) + gy) % N; jj = (int(x) + gx) % N; c[ii, jj] = c[ii, jj] * (1 - m[..., None]) + col * m[..., None]; h[ii, jj] = h[ii, jj] * (1 - m) + (.12 + .035 * R * np.sqrt(np.clip(1 - d * d, 0, 1))) * m
+    c *= (1 + np.clip(cavity(h, 7) * .8, -.3, .2))[..., None]; save('sand', c, h, .035)
+def fronds(c, h, r, n, L, cols, lo, up):
+    """palm and fern fronds: a curved rib with a row of narrow leaflets on each side"""
+    for k in range(n):
+        x, y = r.uniform(0, N, 2); l = r.uniform(*L); a = r.uniform(0, 2 * np.pi); b = r.normal(0, .7); m = 15; col = cols[r.integers(len(cols))] * r.uniform(.8, 1.15); base = lo + up * k / n; px, py = x, y
+        for i in range(m):
+            s = i / m; th = a + b * s; px += np.cos(th) * l / m; py += np.sin(th) * l / m; q = l * .36 * np.sin(np.pi * (.12 + .86 * s)) ** .8
+            for sd in (-1, 1): stroke(c, h, px, py, th + sd * (1.05 - .5 * s), q, l * .034, col * (.74 + .3 * s), base + .10 * s, r)
+        stroke(c, h, x, y, a + b * .5, l * .95, l * .016, col * 1.25, base + .14, r, b)
+def stroke(c, h, x, y, a, l, w, col, z, r, bend=0.0):
+    s = np.linspace(0, 1, max(5, int(l / 3))); th = a + bend * (s - .5); px = np.cumsum(np.cos(th)) * l / len(s); py = np.cumsum(np.sin(th)) * l / len(s); x0, x1, y0, y1 = int(px.min()) - 6, int(px.max()) + 7, int(py.min()) - 6, int(py.max()) + 7; gx, gy = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); d = np.hypot(gx[..., None] - px - x % 1, gy[..., None] - py - y % 1); i = d.argmin(-1); q = d.min(-1); t = s[i]; hw = w * np.sin(np.pi * (.15 + .83 * t)) + .3; m = np.clip(hw - q + .5, 0, 1); ii = (int(y) + gy) % N; jj = (int(x) + gx) % N; C = col[None, None] * (.86 + .22 * t + .14 * np.exp(-(q / .9) ** 2))[..., None]; Z = z - .06 * (q / np.maximum(hw, .5)) ** 2 - .05 * t; c[ii, jj] = c[ii, jj] * (1 - m[..., None]) + C * m[..., None]; h[ii, jj] = h[ii, jj] * (1 - m) + Z * m
+def frond():
+    r = np.random.default_rng(181); c, h = np.ones((N, N, 3)) * rgb(20, 28, 12), np.zeros((N, N)); lump = noise(182, 2, 7, .8) * .3; leaves(c, h, r, 1700, (30, 60), (14, 24), [rgb(48, 76, 30), rgb(58, 88, 34)], 0, .25); fronds(c, h, r, 190, (150, 290), [rgb(80, 118, 40), rgb(98, 136, 48), rgb(68, 106, 42), rgb(122, 148, 60)], .28, .6); h = h + lump; c *= (1 + np.clip(cavity(h - lump, 9), -.5, .3) + lump * .3)[..., None]; save('frond', c, h, .08)
+def broad():
+    r = np.random.default_rng(191); c, h = np.ones((N, N, 3)) * rgb(14, 22, 12), np.zeros((N, N)); lump = noise(192, 2, 7, .8) * .35; leaves(c, h, r, 900, (70, 130), (38, 66), [rgb(44, 78, 32), rgb(56, 92, 36), rgb(70, 108, 44), rgb(40, 72, 38)], 0, .9, 1.2); h = h + lump; c *= (1 + np.clip(cavity(h - lump, 13), -.5, .3) + lump * .3)[..., None]; save('broad', c, h, .10)
+ALL = ['stone', 'dirt', 'gravel', 'slab', 'ash', 'grass', 'wood', 'marsh', 'leaf', 'reed', 'brick', 'crate', 'sand', 'frond', 'broad']
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()
