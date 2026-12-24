@@ -9,8 +9,10 @@ from scipy.spatial import cKDTree
 from PIL import Image
 W = os.path.abspath(sys.argv[1]); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'land3d')
 # name: triangles, triangles on a phone, shell (0: keep the model's own surface; else grid size: one closed skin round the leaves), sway of the top, brightness, lift of the dark parts (1 = none)
-PROPS = dict(oak=[520, 220, 72, .6, 1.35, 1], snowpine=[460, 200, 72, .35, 1.15, 1], palm=[480, 240, 0, .9, 1.3, 1], saguaro=[300, 150, 0, 0, 1.25, 1], junt=[520, 240, 72, .6, 1.4, .92], boul=[220, 100, 60, 0, 1.15, 1], srock=[200, 90, 60, 0, 1.0, 1], pear=[300, 150, 0, 0, 1.3, 1],
+PROPS = dict(oak=[520, 220, 72, .6, 1.35, 1], snowpine=[460, 200, 72, .35, 1.15, 1], palm=[480, 240, 0, .9, 1.08, 1], saguaro=[300, 150, 0, 0, 1.25, 1], junt=[520, 240, 72, .6, 1.4, .92], boul=[220, 100, 60, 0, 1.15, 1], srock=[200, 90, 60, 0, 1.0, 1], pear=[300, 150, 0, 0, 1.3, 1],
     fern=[240, 110, 0, .8, 1.12, 1], mush=[130, 70, 0, 0, 1.2, 1], lily=[120, 70, 0, 0, 1.35, .95], reed=[240, 110, 0, 1, 1.3, 1], bones=[300, 140, 0, 0, 1.6, .55], stump=[160, 80, 60, 0, 1.25, 1])
+TINT = dict(palm=[.82, 1.0, .52], oak=[.55, .75, .60], junt=[.74, .92, .72])  # palms warmer than the original's mint green, the leafy trees deeper
+CROWN = dict(oak=9, junt=8)  # how wide the gaps in a crown are that get filled
 # our own small plants, drawn from strips of colour (dark at the root, light at the tip) in the 'kit' part of the picture
 STRIPS = ['#2c5a1c #8cc94a', '#24501c #6fb03c', '#8a6f3a #e2c886', '#4d6a3a #cfe0d8', '#f4f0e4 #ffffff', '#e8a818 #ffe060', '#7a4ac0 #c8a0ff', '#d84a5a #ffa0a0', '#20401a #4f8a34', '#7a5a20 #f0c040']
 def plant(kind):
@@ -32,9 +34,11 @@ def strips(size):
     h = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float); im = np.zeros((size, size, 3)); t = np.linspace(0, 1, size)[:, None]
     for i, s in enumerate(STRIPS): a, b = map(h, s.split()); x0, x1 = i * size // len(STRIPS), (i + 1) * size // len(STRIPS); im[:, x0:x1] = (a + (b - a) * t)[:, None]
     return im.astype(np.uint8)
-def shell(P, F, n, th):
+def shell(P, F, n, th, cl):
     r = np.random.default_rng(1); a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); k = r.choice(len(F), 1500000, p=ar / ar.sum()); u, v = r.random((2, len(k), 1)); f = u + v > 1; u = np.where(f, 1 - u, u); v = np.where(f, 1 - v, v); Q = a[k] + u * (b[k] - a[k]) + v * (c[k] - a[k])
-    s = np.ptp(P, axis=0).max() / n; o = P.min(0) - 5 * s; d = (np.ptp(P, axis=0) / s).astype(int) + 11; G = np.zeros(d, np.float32); i = ((Q - o) / s).astype(int); G[i[:, 0], i[:, 1], i[:, 2]] = 1; G = nd.binary_fill_holes(nd.binary_closing(G, iterations=2)).astype(np.float32); G = nd.gaussian_filter(G, .9) - th; G[0] = G[-1] = -1
+    s = np.ptp(P, axis=0).max() / n; o = P.min(0) - 12 * s; d = (np.ptp(P, axis=0) / s).astype(int) + 25; G = np.zeros(d, np.float32); i = ((Q - o) / s).astype(int); G[i[:, 0], i[:, 1], i[:, 2]] = 1; 
+    if cl > 2: top = np.zeros(d, bool); y0 = int(d[1] * .48); top[:, y0:] = nd.binary_closing(G, iterations=cl)[:, y0:]; G = (G > 0) | top  # crowns are filled, the trunk and its roots are not
+    G = nd.binary_fill_holes(nd.binary_closing(G, iterations=2)).astype(np.float32); G = nd.gaussian_filter(G, .9) - th; G[0] = G[-1] = -1
     ins = G > 0; cn = [(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)]; A = np.stack([G[x:d[0] - 1 + x, y:d[1] - 1 + y, z:d[2] - 1 + z] for x, y, z in cn]); act = (A > 0).any(0) & (A <= 0).any(0); id_ = -np.ones(act.shape, int); id_[act] = np.arange(act.sum()); cell = np.argwhere(act); g = A[:, act]; S = np.zeros((len(cell), 3)); N = np.zeros(len(cell))
     for p in range(8):
         for q in range(p + 1, 8):
@@ -48,7 +52,7 @@ def shell(P, F, n, th):
     return V.astype(np.float32), np.concatenate(T).astype(np.int32)
 def bake(name, tris, sh, size, bright, lift):
     D = os.path.join(W, name); os.chdir(D); P, UV, NO = np.load('pos.npy'), np.load('uv.npy'), np.load('nor.npy'); I = np.load('idx.npy').reshape(-1, 3).astype(int); tx = np.fromfile('tex0.bin', np.uint8).reshape(2048, 2048, 3)
-    if sh: V, F = shell(P, I, sh, .42)
+    if sh: V, F = shell(P, I, sh, .42, CROWN.get(name, 2))
     else: V, F = np.fromfile('w_pos0.bin', np.float32).reshape(-1, 3), np.fromfile('w_idx0.bin', np.int32).reshape(-1, 3)
     V.tofile('w_pos.bin'); F.astype(np.int32).tofile('w_idx.bin'); open('w_meta.txt', 'w').write(f'{len(V)} {len(F)}\n'); subprocess.run([os.path.join(W, 'qem.exe'), str(tris), 'lp_pos.bin', 'lp_idx.bin'], check=True, stdout=subprocess.DEVNULL)
     L = np.fromfile('lp_pos.bin', np.float32).reshape(-1, 3); F = np.fromfile('lp_idx.bin', np.int32).reshape(-1, 3); e = np.linalg.norm(np.cross(L[F[:, 1]] - L[F[:, 0]], L[F[:, 2]] - L[F[:, 0]]), axis=1); F = F[e > 1e-7]; n = len(F); A, B, C = L[F[:, 0]], L[F[:, 1]], L[F[:, 2]]
@@ -73,7 +77,7 @@ def bake(name, tris, sh, size, bright, lift):
         gx, gy = np.meshgrid(np.arange(ws[i]), np.arange(hs[i])); lx = (gx - PAD) / k + mn[i]; ly = (gy - PAD) / k; tt = ly / cy[i]; ss = (lx - tt * cx[i]) / max(ab[i], 1e-9); pts.append((A[i] + ss[..., None] * (B[i] - A[i]) + tt[..., None] * (C[i] - A[i])).reshape(-1, 3)); dst.append(np.stack([(gy + pos[i, 1]).ravel(), (gx + pos[i, 0]).ravel()], 1))
     pts, dst = np.concatenate(pts), np.concatenate(dst); tr = cKDTree(q); d, ix = tr.query(pts, k=2, workers=2); wg = 1 / (d + 2e-3); wg /= wg.sum(1, keepdims=True); cl = (co[ix] * wg[..., None]).sum(1); nn = (qn[ix] * wg[..., None]).sum(1); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
     fn = np.cross(B - A, C - A); fn /= np.linalg.norm(fn, axis=1, keepdims=True); fr = np.repeat(fn, ws * hs, axis=0); lit = np.clip(.80 + .45 * ((nn - fr) @ np.array([-.55, .75, .35])), .55, 1.35)  # the fine shape, as light and dark
-    im = np.zeros((size, size, 3), np.float32); im[:] = cl.mean(0); im[dst[:, 0], dst[:, 1]] = cl * (sky(pts, nn) * lit * bright)[:, None]; im = 255 * np.clip(im / 255, 0, 1) ** lift
+    im = np.zeros((size, size, 3), np.float32); im[:] = cl.mean(0); im[dst[:, 0], dst[:, 1]] = cl * (sky(pts, nn) * lit * bright)[:, None]; im = 255 * np.clip(im / 255 * TINT.get(name, 1), 0, 1) ** lift
     vn = np.zeros_like(L); [np.add.at(vn, F[:, j], np.cross(B - A, C - A)) for j in range(3)]; vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-9; vn = .75 * vn[F] + .25 * fn[:, None]; vn /= np.linalg.norm(vn, axis=2, keepdims=True)
     return im.astype(np.uint8), np.stack([A, B, C], 1) + np.array([0, .95, 0]), vn, uv
 if __name__ == '__main__':
