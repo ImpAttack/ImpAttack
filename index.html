@@ -2764,47 +2764,7 @@ function draw(){
   if(G.exit&&(!G.fogOn||G.exp[G.exit.y][G.exit.x]))drawExit();
   g.textAlign='center';g.font='bold 13px sans-serif';
   lqWater(x0,x1,y0,y1);
-  /* electrified water: the sparks go over the water (the old tile water drew them; lqWater does not) */
-  if(G.elec&&G.elecAny){const t=performance.now()/1000;for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)if(G.elec[y][x]>0&&(!G.fogOn||G.vis[y][x]))drawElec(g,x,y,t);}
-  drawEvents(x0,x1,y0,y1);drawTorches(x0,x1,y0,y1);
-  for(const l of G.lairs)if(vs(l.x,l.y)){const out=!inGame(G.ps[l.i]);drawWay3(l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
-  try{drawPxh();}catch(e){}
-  const drawHole=(x,y,glow)=>{const cx=x*T+20,cy=y*T+24,t=performance.now()/1000;ell(cx,cy+2,17,12,'#4a3320');ell(cx,cy+3,14,9,'#0a0705');ell(cx,cy+4,10,6,'#000');if(glow){g.strokeStyle='rgba(170,120,255,'+(.45+.25*Math.sin(t*4))+')';g.lineWidth=2;g.beginPath();g.ellipse(cx,cy+3,12+Math.sin(t*4)*1.5,7.5,0,0,7);g.stroke();}};
-  for(const h of G.holes){if(vs(h.a.x,h.a.y))drawHole(h.a.x,h.a.y,true);if(vs(h.b.x,h.b.y))drawHole(h.b.x,h.b.y,true);}
-  for(const p of G.ps)if(p.alive&&p.ug&&vs(p.ug.x0,p.ug.y0))drawHole(p.ug.x0,p.ug.y0,false);
-  if(G.bosses&&G.bosses.length)drawSunHole();
-  for(const q of G.dist)if(vs(q.x,q.y))drawDist(q,performance.now()/1000);
-  if(G.hold&&G.hold.hi){const hi=G.hold.hi,pu=.5+.5*Math.sin(performance.now()/130),ring=(x,y)=>{g.save();g.strokeStyle='#ffd23f';g.lineWidth=3+pu*3;g.beginPath();g.arc(x*T+20,y*T+20,26+pu*4,0,7);g.stroke();g.restore();};if(/hatch/.test(hi))G.dist.filter(q=>q.k=='heal').forEach(q=>ring(q.x,q.y));if(/work/.test(hi))G.dist.filter(q=>q.k=='supply').forEach(q=>ring(q.x,q.y));if(/lair/.test(hi))G.lairs.forEach(l=>ring(l.x,l.y));if(/gold/.test(hi)&&G.hold.hx!==undefined)ring(G.hold.hx,G.hold.hy);}
-  if(G.plates)drawPlates();
-  for(const t of G.traps)if(vs(t.x,t.y)){g.globalAlpha=t.cd>0?.35:.9;g.drawImage(TRPC[t.k],t.x*T+4,t.y*T+4,32,32);g.globalAlpha=1;}
-  for(const c of G.chests||[])if(vs(c.x,c.y))drawChest(c);
-  {g.fillStyle='rgba(0,0,0,.4)';g.beginPath();for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy,ex=tx*T+20,ey=ty*T+34;g.moveTo(ex+13,ey);g.ellipse(ex,ey,13,5,0,0,7);}g.fill();}
-  for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy;
-    /* claimed on an earlier win: drawn in silver. Still collectable and counts for the level, but pays nothing */
-    if(!lootSpr(t.v,tx*T+20,ty*T+39,47,t.c))g.drawImage(t.c?(TRSV[t.v]||TRSV[25]):(TRS[t.v]||TRS[25]),tx*T,ty*T);}
-  for(const u of G.pu){if(!vs(u.x,u.y))continue;if(u.k=='s'){const tb=performance.now()/1000,bx=u.x*T+20,by=u.y*T+22+Math.sin(tb*4)*2;ell(bx,u.y*T+34,12,4,'rgba(0,0,0,.4)');g.fillStyle='#7dd3ff';g.beginPath();g.arc(bx,by,14,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#0b2a3a';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText('RUN',bx,by+4);continue;}g.fillStyle=u.k=='b'?'#7bd88f':'#ff6b6b';g.fillRect(u.x*T+9,u.y*T+9,22,22);g.fillStyle='#111';g.fillText(u.k=='b'?'+B':'+R',u.x*T+20,u.y*T+25);}
-  for(const m of G.mines){if(!vs(m.x,m.y))continue;g.save();g.translate((m.ox||0)*T,(m.oy||0)*T);ell(m.x*T+20,m.y*T+24,13,8,'#5a1408');ell(m.x*T+20,m.y*T+24,10,5.5,'#e8431a');if(m.arm<=0&&Math.floor(performance.now()/300)%2)ell(m.x*T+17,m.y*T+23,4,2.5,'#ffd23f');g.restore();}
-  drawDust();drawWebs();drawMinions();drawNsw();if(G.slaps){const nw=performance.now();G.slaps=G.slaps.filter(q=>nw-q.t<220);for(const q of G.slaps){const pr=(nw-q.t)/220,ox=(q.p&&q.p.rx!==undefined?q.p.rx:q.ox)*T+20,oy=(q.p&&q.p.ry!==undefined?q.p.ry:q.oy)*T+20;if(!vs(Math.round(ox/T),Math.round(oy/T)))continue;
-    const e=1-Math.pow(1-pr,3),head=-1.15+2.3*e,al=Math.max(0,1-pr*pr);g.save();g.translate(ox,oy);g.rotate(q.an);g.lineCap='round';
-    for(const[rad,lw,col,a2]of[[T*1.4,14,'255,200,80',.4],[T*1.4,8,'255,240,170',.75],[T*1.4,3.2,'255,255,255',.95]]){g.strokeStyle='rgba('+col+','+(a2*al).toFixed(3)+')';g.lineWidth=lw*(1-pr*.4);g.beginPath();g.arc(0,0,rad,head-1.1,head);g.stroke();}
-    if(q.hit&&pr>.25){const k=(pr-.25)/.75;g.strokeStyle='rgba(255,230,120,'+(.9*(1-k)).toFixed(3)+')';g.lineWidth=2.5;for(let i=0;i<6;i++){const an=i*1.047+.3,r0=8+k*6,r1=14+k*16;g.beginPath();g.moveTo(T*1.15+Math.cos(an)*r0,Math.sin(an)*r0);g.lineTo(T*1.15+Math.cos(an)*r1,Math.sin(an)*r1);g.stroke();}}
-    g.restore();}}drawVials();try{leashRopes();}catch(e){}for(const b of G.bombs){if(!vs(b.x,b.y))continue;g.save();const gl0=bombGlide(b);if(gl0)g.translate(gl0[0]*T,gl0[1]*T);if(b.ox||b.oy)g.translate((b.ox||0)*T,(b.oy||0)*T);if(b.hp>0)g.translate(b.hx*b.hp*T,b.hy*b.hp*T-Math.sin((1-b.hp)*3.14159)*20);const s=1+Math.sin(b.t*14)*.08,R=(b.big?18:13)*s;ell(b.x*T+21,b.y*T+31,R*.9,R*.45,'rgba(0,0,0,.4)');{/* a kicked bomb rolls: it turns by the distance it travels (and keeps its angle when it stops) */const a=bombSpin(b,gl0,R);if(a){g.translate(b.x*T+20,b.y*T+22);g.rotate(a);g.translate(-(b.x*T+20),-(b.y*T+22));}}ell(b.x*T+20,b.y*T+22,R,R,b.sg?'#4f9f26':b.big?'#4a0e0e':b.free?'#2a1050':'#0b0d11');ell(b.x*T+15,b.y*T+16,R*.28,R*.2,'rgba(255,255,255,.22)');
-    if(b.sg){const cx=b.x*T+20,cy=b.y*T+22;ell(cx-3,cy+1,R*.6,R*.42,'#7fd03d');ell(cx+6,cy+7,3,2.2,'#3a7a1a');ell(cx-7,cy+8,2.4,1.8,'#3a7a1a');g.strokeStyle='#3a7a1a';g.lineWidth=2;g.beginPath();g.moveTo(cx-5,cy-6);g.lineTo(cx-8,cy-14);g.moveTo(cx+4,cy-7);g.lineTo(cx+6,cy-15);g.stroke();ell(cx-8,cy-15,3,3,'#fff');ell(cx+6,cy-16,3,3,'#fff');ell(cx-8,cy-15,1.2,1.2,'#111');ell(cx+6,cy-16,1.2,1.2,'#111');}
-    {const bt=BOMBT[b.bk]?b.bk:!b.sg&&!b.big&&!b.free?'fire':'';if(bt){bombArt(g,b.x*T+20,b.y*T+22,R,bt,performance.now()/1000+b.x*1.7,b.t);g.restore();continue;}}
-    const fx0=b.x*T+20,fy0=b.y*T+22-R,fk=.5+.5*Math.sin(performance.now()/55+b.x*3),sx=fx0+7,sy=fy0-8;
-    g.strokeStyle='#b08a4a';g.lineWidth=2.5;g.beginPath();g.moveTo(fx0,fy0+2);g.quadraticCurveTo(fx0+2,fy0-5,sx,sy);g.stroke();
-    const gl=g.createRadialGradient(sx,sy,0,sx,sy,10+fk*5);gl.addColorStop(0,'rgba(255,240,170,.95)');gl.addColorStop(.4,'rgba(255,150,30,.6)');gl.addColorStop(1,'rgba(255,100,0,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,10+fk*5,0,7);g.fill();ell(sx,sy,2.2+fk,2.2+fk,'#fff6cf');g.restore();}
-  for(const d of G.drops){if(!vs(d.x,d.y))continue;const k=Math.min(1,d.t/.9);ell(d.x*T+20,d.y*T+24,18-8*k,12-5*k,'rgba(0,0,0,.45)');const ry=d.y*T+20-k*90;ell(d.x*T+20,ry,13,13,'#7a756e');ell(d.x*T+16,ry-4,5,4,'#a39d95');}
-  for(const r of G.prj){if(!vs(r.x,r.y))continue;/* rolls smoothly between tiles (it steps a tile every 0.15 s), turning as it goes */const gl=bombGlide(r);g.save();if(gl)g.translate(gl[0]*T,gl[1]*T);{const cx=r.x*T+20,cy=r.y*T+20,vx=r.x+(gl?gl[0]:0),vy=r.y+(gl?gl[1]:0);g.translate(cx,cy);g.rotate(((r.dx||0)*vx+(r.dy||0)*vy)*1.6);g.translate(-cx,-cy);}ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();g.restore();}
-  let BL=null;for(const f of G.fl){if(!vs(f.x,f.y)||f.nv)continue;if(f.c==='rgba(110,210,80,.6)'){drawGas(f,performance.now()/1000);continue;}if(f.c==='#ff6a1f'){drawFire(f);continue;}if(!f.c){(BL=BL||[]).push(f);continue;}g.fillStyle=f.c;g.fillRect(f.x*T+3,f.y*T+3,T-6,T-6);g.fillStyle='#fff3c4';g.fillRect(f.x*T+12,f.y*T+12,T-24,T-24);}
-  if(BL){try{for(const k of BOMBK){const l=BL.filter(f=>(f.bk||'fire')==k);if(l.length)try{drawBlastFx(l,k);}catch(e){onErrRep(e,'blast '+k);}}}catch(e){}}
-  for(const b of G.bolts){if(!vs(b.sx,b.sy)&&!vs(b.tx,b.ty))continue;
-    const a=b.t/.35,L0=Math.hypot(b.x1-b.x0,b.y1-b.y0)||1,gk=b.gr?Math.max(.04,Math.min(1,((b.t0||b.t)-b.t)/b.gr)):1/* a travelling bolt grows from the imp to its end */,X1=b.x0+(b.x1-b.x0)*gk,Y1=b.y0+(b.y1-b.y0)*gk,L=L0*gk||1,n=Math.max(2,Math.round(L/16)),px=-(b.y1-b.y0)/L0,py=(b.x1-b.x0)/L0,pts=[];
-    for(let i=0;i<=n;i++){const u=i/n,j=(i==0||i==n)?0:(Math.random()-.5)*14;pts.push([b.x0+(X1-b.x0)*u+px*j,b.y0+(Y1-b.y0)*u+py*j]);}
-    g.save();g.lineJoin='round';g.lineCap='round';g.globalAlpha=Math.min(1,a*1.6);
-    for(const[w,c]of[[9,b.c1||'rgba(125,249,255,.25)'],[4,b.c2||'#7df9ff'],[1.6,'#fff']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();}
-    g.restore();}
-  for(const p of G.ps)if(p.alive&&p.ug&&(bubMine(p)||vs(p.x,p.y))){const cx=p.x*T+20,cy=p.y*T+24,t=performance.now()/1000;ell(cx,cy+4,16,9,'rgba(0,0,0,.35)');ell(cx,cy,15,10,'#6b4a2a');ell(cx,cy-3,11,7,'#8a6238');ell(cx-3,cy-5,4,2.5,'#a9783f');for(let k=0;k<3;k++)ell(cx+Math.cos(t*6+k*2.1)*13,cy+Math.sin(t*6+k*2.1)*6,2,2,'#b88a50');ell(cx+10,cy+6,3.4,3.4,COL[p.i]);}
+  drawFx(x0,x1,y0,y1);
   try{dgDeaths();}catch(e){}
   for(const p of G.ps){if(!p.alive||p.ug||(p.inv>0&&Math.floor(p.inv*10)%2)||(!bubMine(p)&&!vs(p.x,p.y)))continue;/* other players hide in the fog like bots do */
     {const hid=p.cn>0&&!cnSee(p);if(!hid&&!(p.cn>0))try{lbFx(p,0,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1));}catch(e){}g.globalAlpha=p.cn>0?(cnSee(p)?.35:.08):1;if(p.chk>0)drawChicken(p);else drawImp(g,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),p.i,(p.free&&p.fvx!==undefined?p.fvx:p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[0]:p.fx),(p.free&&p.fvy!==undefined?p.fvy:(p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[1]:p.fy)),undefined,performance.now()/1000-(p.mt||-9)<.22);g.globalAlpha=1;if(hid)continue;fxRings(p);}
@@ -2829,6 +2789,54 @@ function draw(){
   if(G.fogOn){g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);fogLayer(x0,x1,y0,y1);g.restore();}
   /* out of bounds is pure black, like the fog of war (drawn after the ambient light tint, which would otherwise colour it) */
   {g.save();g.scale(Z,Z*TYS);g.translate(-cx,-cy);g.fillStyle='#000';const M_=W*T,N_=H*T,B_=6000;g.fillRect(-B_,-B_,M_+2*B_,B_);g.fillRect(-B_,N_,M_+2*B_,B_);g.fillRect(-B_,0,B_,N_);g.fillRect(M_,0,B_,N_);g.restore();}
+  drawHud(cx,cy);}
+/* everything on the ground between the terrain and the creatures: events, lairs, workshops, traps, treasure, weapons, bombs, blasts. The 3D test view (third-person.js) paints it
+   on its floor with TPV on, which leaves out what it draws in 3D itself */
+var TPV=0,FROT=0;/* FROT: how far the 3D view is turned, so creatures show the right side */
+function drawFx(x0,x1,y0,y1){
+  /* electrified water: the sparks go over the water (the old tile water drew them; lqWater does not) */
+  if(G.elec&&G.elecAny){const t=performance.now()/1000;for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)if(G.elec[y][x]>0&&(!G.fogOn||G.vis[y][x]))drawElec(g,x,y,t);}
+  drawEvents(x0,x1,y0,y1);if(!TPV)drawTorches(x0,x1,y0,y1);
+  for(const l of G.lairs)if(vs(l.x,l.y)){const out=!inGame(G.ps[l.i]);drawWay3(l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
+  try{drawPxh();}catch(e){}
+  const drawHole=(x,y,glow)=>{const cx=x*T+20,cy=y*T+24,t=performance.now()/1000;ell(cx,cy+2,17,12,'#4a3320');ell(cx,cy+3,14,9,'#0a0705');ell(cx,cy+4,10,6,'#000');if(glow){g.strokeStyle='rgba(170,120,255,'+(.45+.25*Math.sin(t*4))+')';g.lineWidth=2;g.beginPath();g.ellipse(cx,cy+3,12+Math.sin(t*4)*1.5,7.5,0,0,7);g.stroke();}};
+  for(const h of G.holes){if(vs(h.a.x,h.a.y))drawHole(h.a.x,h.a.y,true);if(vs(h.b.x,h.b.y))drawHole(h.b.x,h.b.y,true);}
+  for(const p of G.ps)if(p.alive&&p.ug&&vs(p.ug.x0,p.ug.y0))drawHole(p.ug.x0,p.ug.y0,false);
+  if(G.bosses&&G.bosses.length)drawSunHole();
+  for(const q of G.dist)if(vs(q.x,q.y))drawDist(q,performance.now()/1000);
+  if(G.hold&&G.hold.hi){const hi=G.hold.hi,pu=.5+.5*Math.sin(performance.now()/130),ring=(x,y)=>{g.save();g.strokeStyle='#ffd23f';g.lineWidth=3+pu*3;g.beginPath();g.arc(x*T+20,y*T+20,26+pu*4,0,7);g.stroke();g.restore();};if(/hatch/.test(hi))G.dist.filter(q=>q.k=='heal').forEach(q=>ring(q.x,q.y));if(/work/.test(hi))G.dist.filter(q=>q.k=='supply').forEach(q=>ring(q.x,q.y));if(/lair/.test(hi))G.lairs.forEach(l=>ring(l.x,l.y));if(/gold/.test(hi)&&G.hold.hx!==undefined)ring(G.hold.hx,G.hold.hy);}
+  if(G.plates)drawPlates();
+  for(const t of G.traps)if(vs(t.x,t.y)){g.globalAlpha=t.cd>0?.35:.9;g.drawImage(TRPC[t.k],t.x*T+4,t.y*T+4,32,32);g.globalAlpha=1;}
+  for(const c of G.chests||[])if(vs(c.x,c.y))drawChest(c);
+  if(!TPV){g.fillStyle='rgba(0,0,0,.4)';g.beginPath();for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy,ex=tx*T+20,ey=ty*T+34;g.moveTo(ex+13,ey);g.ellipse(ex,ey,13,5,0,0,7);}g.fill();}
+  if(!TPV)for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy;
+    /* claimed on an earlier win: drawn in silver. Still collectable and counts for the level, but pays nothing */
+    if(!lootSpr(t.v,tx*T+20,ty*T+39,47,t.c))g.drawImage(t.c?(TRSV[t.v]||TRSV[25]):(TRS[t.v]||TRS[25]),tx*T,ty*T);}
+  for(const u of G.pu){if(!vs(u.x,u.y))continue;if(u.k=='s'){const tb=performance.now()/1000,bx=u.x*T+20,by=u.y*T+22+Math.sin(tb*4)*2;ell(bx,u.y*T+34,12,4,'rgba(0,0,0,.4)');g.fillStyle='#7dd3ff';g.beginPath();g.arc(bx,by,14,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#0b2a3a';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText('RUN',bx,by+4);continue;}g.fillStyle=u.k=='b'?'#7bd88f':'#ff6b6b';g.fillRect(u.x*T+9,u.y*T+9,22,22);g.fillStyle='#111';g.fillText(u.k=='b'?'+B':'+R',u.x*T+20,u.y*T+25);}
+  for(const m of G.mines){if(!vs(m.x,m.y))continue;g.save();g.translate((m.ox||0)*T,(m.oy||0)*T);ell(m.x*T+20,m.y*T+24,13,8,'#5a1408');ell(m.x*T+20,m.y*T+24,10,5.5,'#e8431a');if(m.arm<=0&&Math.floor(performance.now()/300)%2)ell(m.x*T+17,m.y*T+23,4,2.5,'#ffd23f');g.restore();}
+  drawDust();drawWebs();drawMinions();drawNsw();if(G.slaps){const nw=performance.now();G.slaps=G.slaps.filter(q=>nw-q.t<220);for(const q of G.slaps){const pr=(nw-q.t)/220,ox=(q.p&&q.p.rx!==undefined?q.p.rx:q.ox)*T+20,oy=(q.p&&q.p.ry!==undefined?q.p.ry:q.oy)*T+20;if(!vs(Math.round(ox/T),Math.round(oy/T)))continue;
+    const e=1-Math.pow(1-pr,3),head=-1.15+2.3*e,al=Math.max(0,1-pr*pr);g.save();g.translate(ox,oy);g.rotate(q.an);g.lineCap='round';
+    for(const[rad,lw,col,a2]of[[T*1.4,14,'255,200,80',.4],[T*1.4,8,'255,240,170',.75],[T*1.4,3.2,'255,255,255',.95]]){g.strokeStyle='rgba('+col+','+(a2*al).toFixed(3)+')';g.lineWidth=lw*(1-pr*.4);g.beginPath();g.arc(0,0,rad,head-1.1,head);g.stroke();}
+    if(q.hit&&pr>.25){const k=(pr-.25)/.75;g.strokeStyle='rgba(255,230,120,'+(.9*(1-k)).toFixed(3)+')';g.lineWidth=2.5;for(let i=0;i<6;i++){const an=i*1.047+.3,r0=8+k*6,r1=14+k*16;g.beginPath();g.moveTo(T*1.15+Math.cos(an)*r0,Math.sin(an)*r0);g.lineTo(T*1.15+Math.cos(an)*r1,Math.sin(an)*r1);g.stroke();}}
+    g.restore();}}drawVials();try{leashRopes();}catch(e){}if(!TPV)for(const b of G.bombs){if(!vs(b.x,b.y))continue;g.save();const gl0=bombGlide(b);if(gl0)g.translate(gl0[0]*T,gl0[1]*T);if(b.ox||b.oy)g.translate((b.ox||0)*T,(b.oy||0)*T);if(b.hp>0)g.translate(b.hx*b.hp*T,b.hy*b.hp*T-Math.sin((1-b.hp)*3.14159)*20);const s=1+Math.sin(b.t*14)*.08,R=(b.big?18:13)*s;ell(b.x*T+21,b.y*T+31,R*.9,R*.45,'rgba(0,0,0,.4)');{/* a kicked bomb rolls: it turns by the distance it travels (and keeps its angle when it stops) */const a=bombSpin(b,gl0,R);if(a){g.translate(b.x*T+20,b.y*T+22);g.rotate(a);g.translate(-(b.x*T+20),-(b.y*T+22));}}ell(b.x*T+20,b.y*T+22,R,R,b.sg?'#4f9f26':b.big?'#4a0e0e':b.free?'#2a1050':'#0b0d11');ell(b.x*T+15,b.y*T+16,R*.28,R*.2,'rgba(255,255,255,.22)');
+    if(b.sg){const cx=b.x*T+20,cy=b.y*T+22;ell(cx-3,cy+1,R*.6,R*.42,'#7fd03d');ell(cx+6,cy+7,3,2.2,'#3a7a1a');ell(cx-7,cy+8,2.4,1.8,'#3a7a1a');g.strokeStyle='#3a7a1a';g.lineWidth=2;g.beginPath();g.moveTo(cx-5,cy-6);g.lineTo(cx-8,cy-14);g.moveTo(cx+4,cy-7);g.lineTo(cx+6,cy-15);g.stroke();ell(cx-8,cy-15,3,3,'#fff');ell(cx+6,cy-16,3,3,'#fff');ell(cx-8,cy-15,1.2,1.2,'#111');ell(cx+6,cy-16,1.2,1.2,'#111');}
+    {const bt=BOMBT[b.bk]?b.bk:!b.sg&&!b.big&&!b.free?'fire':'';if(bt){bombArt(g,b.x*T+20,b.y*T+22,R,bt,performance.now()/1000+b.x*1.7,b.t);g.restore();continue;}}
+    const fx0=b.x*T+20,fy0=b.y*T+22-R,fk=.5+.5*Math.sin(performance.now()/55+b.x*3),sx=fx0+7,sy=fy0-8;
+    g.strokeStyle='#b08a4a';g.lineWidth=2.5;g.beginPath();g.moveTo(fx0,fy0+2);g.quadraticCurveTo(fx0+2,fy0-5,sx,sy);g.stroke();
+    const gl=g.createRadialGradient(sx,sy,0,sx,sy,10+fk*5);gl.addColorStop(0,'rgba(255,240,170,.95)');gl.addColorStop(.4,'rgba(255,150,30,.6)');gl.addColorStop(1,'rgba(255,100,0,0)');g.fillStyle=gl;g.beginPath();g.arc(sx,sy,10+fk*5,0,7);g.fill();ell(sx,sy,2.2+fk,2.2+fk,'#fff6cf');g.restore();}
+  if(!TPV)for(const d of G.drops){if(!vs(d.x,d.y))continue;const k=Math.min(1,d.t/.9);ell(d.x*T+20,d.y*T+24,18-8*k,12-5*k,'rgba(0,0,0,.45)');const ry=d.y*T+20-k*90;ell(d.x*T+20,ry,13,13,'#7a756e');ell(d.x*T+16,ry-4,5,4,'#a39d95');}
+  if(!TPV)for(const r of G.prj){if(!vs(r.x,r.y))continue;/* rolls smoothly between tiles (it steps a tile every 0.15 s), turning as it goes */const gl=bombGlide(r);g.save();if(gl)g.translate(gl[0]*T,gl[1]*T);{const cx=r.x*T+20,cy=r.y*T+20,vx=r.x+(gl?gl[0]:0),vy=r.y+(gl?gl[1]:0);g.translate(cx,cy);g.rotate(((r.dx||0)*vx+(r.dy||0)*vy)*1.6);g.translate(-cx,-cy);}ell(r.x*T+20,r.y*T+20,13,13,'#6e6a66');ell(r.x*T+16,r.y*T+16,5,4,'#9b968f');g.strokeStyle='#3d3a37';g.lineWidth=1.5;g.beginPath();g.moveTo(r.x*T+22,r.y*T+10);g.lineTo(r.x*T+26,r.y*T+21);g.lineTo(r.x*T+20,r.y*T+28);g.stroke();g.restore();}
+  let BL=null;for(const f of G.fl){if(!vs(f.x,f.y)||f.nv)continue;if(f.c==='rgba(110,210,80,.6)'){drawGas(f,performance.now()/1000);continue;}if(f.c==='#ff6a1f'){if(!TPV)drawFire(f);continue;}if(!f.c){(BL=BL||[]).push(f);continue;}g.fillStyle=f.c;g.fillRect(f.x*T+3,f.y*T+3,T-6,T-6);g.fillStyle='#fff3c4';g.fillRect(f.x*T+12,f.y*T+12,T-24,T-24);}
+  if(BL&&!TPV){try{for(const k of BOMBK){const l=BL.filter(f=>(f.bk||'fire')==k);if(l.length)try{drawBlastFx(l,k);}catch(e){onErrRep(e,'blast '+k);}}}catch(e){}}
+  if(!TPV)for(const b of G.bolts){if(!vs(b.sx,b.sy)&&!vs(b.tx,b.ty))continue;
+    const a=b.t/.35,L0=Math.hypot(b.x1-b.x0,b.y1-b.y0)||1,gk=b.gr?Math.max(.04,Math.min(1,((b.t0||b.t)-b.t)/b.gr)):1/* a travelling bolt grows from the imp to its end */,X1=b.x0+(b.x1-b.x0)*gk,Y1=b.y0+(b.y1-b.y0)*gk,L=L0*gk||1,n=Math.max(2,Math.round(L/16)),px=-(b.y1-b.y0)/L0,py=(b.x1-b.x0)/L0,pts=[];
+    for(let i=0;i<=n;i++){const u=i/n,j=(i==0||i==n)?0:(Math.random()-.5)*14;pts.push([b.x0+(X1-b.x0)*u+px*j,b.y0+(Y1-b.y0)*u+py*j]);}
+    g.save();g.lineJoin='round';g.lineCap='round';g.globalAlpha=Math.min(1,a*1.6);
+    for(const[w,c]of[[9,b.c1||'rgba(125,249,255,.25)'],[4,b.c2||'#7df9ff'],[1.6,'#fff']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();}
+    g.restore();}
+  for(const p of G.ps)if(p.alive&&p.ug&&(bubMine(p)||vs(p.x,p.y))){const cx=p.x*T+20,cy=p.y*T+24,t=performance.now()/1000;ell(cx,cy+4,16,9,'rgba(0,0,0,.35)');ell(cx,cy,15,10,'#6b4a2a');ell(cx,cy-3,11,7,'#8a6238');ell(cx-3,cy-5,4,2.5,'#a9783f');for(let k=0;k<3;k++)ell(cx+Math.cos(t*6+k*2.1)*13,cy+Math.sin(t*6+k*2.1)*6,2,2,'#b88a50');ell(cx+10,cy+6,3.4,3.4,COL[p.i]);}}
+/* the panels over the picture: time, health, weapons, boss bars, messages */
+function drawHud(cx,cy){
   const hud2=8,tl=Math.max(0,Math.ceil(G.time));
   if(!G.over&&G.time>10&&G.time<=15&&G.ps.some(q=>q.human)){g.save();g.textAlign='center';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#000';g.font='bold 22px sans-serif';g.fillStyle='#9fe870';const tx='LAST 15 SECONDS: step into your portal to leave with your loot';g.strokeText(tx,VW/2,VH*.26);g.fillText(tx,VW/2,VH*.26);g.restore();}
   if(!G.over&&G.time>0&&G.time<=30&&(G.time<=10||G.time>25)){const last=G.time<=10,n=Math.ceil(G.time),pl=.5+.5*Math.sin(performance.now()/(last?90:220));
@@ -3161,14 +3169,14 @@ function npcSpr(m,fl){const c=(m.tn&&costNPS(m))||NPS[m.k];if(!c)return false;le
   else if(st.sfx===undefined){st.sfx=m.fx||1;st.sfy=m.fy||0;}
   if(m.fx<0&&!c.nf)g.scale(-1,1);/* nf: the sheet already has every facing, no mirroring */
   const moving=performance.now()-(st.mvT||0)<(m.k=='gol'?420:160);/* golems pause briefly on each tile between steps: keep the walk going through it */
-  const ND=c.ND||16,row=((Math.round(Math.atan2(st.sfx,st.sfy)/(2*Math.PI)*ND)%ND)+ND)%ND;
+  const ND=c.ND||16,row=((Math.round((Math.atan2(st.sfx,st.sfy)+FROT)/(2*Math.PI)*ND)%ND)+ND)%ND;
   let col=moving?Math.floor(((st.dph%1)+1)%1*c.nw)%c.nw:c.nw;const S=c.S,D=c.D;
   if(c.fly){col=Math.floor(performance.now()*.028+(_i>0?_i*3:0))%c.nw;}/* a flyer beats its wings all the time, each one out of step with the next */
   ell(0,c.fly?16:12,c.sh[0],c.sh[1],c.fly?'rgba(0,0,0,.25)':'rgba(0,0,0,.42)');if(c.fly)g.translate(0,Math.sin(performance.now()/333+(_i||0))*2);/* flying: a faint shadow below, and it bobs */
   const x=-D/2,y=12-c.fb*D;
   if(c.su&&m.sw>0){/* golem slam: 8 facings x 8 frames, raise then smash over the 0.7 s wind-up */
     if(!c.simg){c.simg=new Image();c.simg.onload=()=>{dcd(c.simg,()=>{c.sok=1;});};avifSrc(c.simg,c.su);}
-    if(c.sok){const sr=((Math.round(Math.atan2(st.sfx,st.sfy)/(2*Math.PI)*8)%8)+8)%8,sf=Math.min(7,Math.floor((1-m.sw/.7)*8));
+    if(c.sok){const sr=((Math.round((Math.atan2(st.sfx,st.sfy)+FROT)/(2*Math.PI)*8)%8)+8)%8,sf=Math.min(7,Math.floor((1-m.sw/.7)*8));
       if(fl){if(!NPT)NPT=document.createElement('canvas');if(NPT.width!=S||NPT.height!=S){NPT.width=S;NPT.height=S;}const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.simg,sf*S,sr*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(NPT,0,0,S,S,x,y,D,D);}
       else g.drawImage(c.simg,sf*S,sr*S,S,S,x,y,D,D);
       return true;}}
@@ -10229,7 +10237,7 @@ function drawNewW(){if(!G)return;const now=performance.now()/1000;
       g.strokeStyle='rgba(255,'+Math.round(120+90*pu)+',40,'+pu.toFixed(2)+')';g.lineWidth=2;g.stroke();}
     g.restore();}
   for(const a of(G.arm||[]).concat(G.met||[])){if(!vs(a.x,a.y))continue;const big=a.t0>1.4,q=1-a.t/a.t0,cx=a.x*T+20,cy=a.y*T+20,R=(big?1.5:.55)*T*(.7+.3*Math.sin(now*14));
-    g.save();g.strokeStyle='rgba(255,70,30,'+(.55+.4*Math.sin(now*14)).toFixed(2)+')';g.lineWidth=2.4;g.beginPath();g.ellipse(cx,cy+4,R,R*.5,0,0,7);g.stroke();g.fillStyle='rgba(255,60,20,'+(.12+.2*q).toFixed(2)+')';g.fill();
+    g.save();g.strokeStyle='rgba(255,70,30,'+(.55+.4*Math.sin(now*14)).toFixed(2)+')';g.lineWidth=2.4;g.beginPath();g.ellipse(cx,cy+4,R,R*.5,0,0,7);g.stroke();g.fillStyle='rgba(255,60,20,'+(.12+.2*q).toFixed(2)+')';g.fill();if(TPV){g.restore();continue;}
     const fy=cy-(1-q)*(big?330:260),rr=big?15:8;g.strokeStyle='rgba(255,150,40,.55)';g.lineWidth=rr*.8;g.lineCap='round';g.beginPath();g.moveTo(cx-(1-q)*60,fy-(1-q)*110);g.lineTo(cx,fy);g.stroke();
     const gr=g.createRadialGradient(cx,fy,0,cx,fy,rr);gr.addColorStop(0,'#fff6b0');gr.addColorStop(.55,big?'#c9885a':'#ff9a2a');gr.addColorStop(1,big?'#4a2a18':'#d8321a');g.fillStyle=gr;g.beginPath();g.arc(cx,fy,rr,0,7);g.fill();g.restore();}
   /* the Spike Trap looks like the level 38 bear traps: its owner always sees it, everyone else only within 2 tiles (or when it snaps) */
