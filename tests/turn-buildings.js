@@ -1,0 +1,22 @@
+/* The buildings of the levels in the 3D camera: houses, huts, tents, stalls and the throne stand in the open (never under the rock of their own solid tiles), have real roofs, are built quickly,
+   and the fog shows a building as a whole or not at all. node tests/turn-buildings.js */
+const D=require('./driver.js'),pw=require('../server/node_modules/playwright'),http=require('http'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
+const TY={html:'text/html',js:'text/javascript',webp:'image/webp',avif:'image/avif',png:'image/png',json:'application/json'};let bad=0;const ok=(c,t)=>{if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t);};
+(async()=>{const s=http.createServer((q,r)=>{const u=decodeURIComponent(new URL(q.url,'http://x').pathname),f=path.join(R,u==='/'?'index.html':u);if(!f.startsWith(R)){r.writeHead(403);r.end();return;}fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':TY[u.split('.').pop()]||'application/octet-stream'});r.end(b);});});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+const b=await pw.chromium.launch({executablePath:process.env.CHROME_PATH,args:['--mute-audio','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});
+const open=async(PH,block)=>{const p=await(await b.newContext(PH?{viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1100,height:700}})).newPage();p.er=[];p.on('pageerror',e=>p.er.push(e.message));p.on('console',m=>{if(/error|warn/.test(m.type())&&!/404|readback|Failed to load|GPU stall/.test(m.text()))p.er.push(m.text().slice(0,200));});if(block)await p.route('**/land3d/things*',r=>r.abort());
+  await p.addInitScript(()=>localStorage.setItem('impCam3','1'));await D.open(p,'http://127.0.0.1:'+s.address().port+'/index.html?nogate=1&tp=1');await p.waitForFunction(()=>window.TP&&TP.want);return p;};
+await Promise.all([0,1].map(async PH=>{const N=PH?'phone':'desktop',p=await open(PH);
+  for(const L of PH?[29,43,50,73]:[27,29,43,45,48,50,51,73]){await p.evaluate(l=>{S.kseen=S.kseen||{};for(const k in MON)S.kseen[k]=1;startCampaign0(l);},L);await D.sleep(900);await D.settle(p);
+    const r=await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),q=G.ps[0],B=G.kdec.filter(d=>/^(tent|house|hut|stall|throne)$/.test(d.k)),cs=d=>{const o=[];for(let y=d.y;y<d.y+d.h;y++)for(let x=d.x;x<d.x+d.w;x++)o.push([x,y]);return o;};let rock=0,part=0,torn=0,leak=0;for(const d of B)for(const[x,y]of cs(d))if(G.grid[y][x]===1&&!TP.lowAt(x,y))rock++;
+      /* walk past the corners of a few of them */
+      for(const d of B.slice(0,5)){let best=null,bd=99;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(G.grid[y][x]===0){const e=Math.hypot(x-d.x+1,y-d.y-d.h);if(e<bd){bd=e;best=[x,y];}}const t=setInterval(()=>{q.x=q.px=q.rx=best[0];q.y=q.py=q.ry=best[1];q.hp=1e5;q.stn=0;G.mons=[];},20);await w(500);clearInterval(t);
+        /* the game works out what you see between frames: compare right after a frame */
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(!G.fogOn)continue;for(const b of B){const c=cs(b),v=c.map(([x,y])=>G.vis[y][x]?1:0),f=c.map(([x,y])=>TP.fogAt(x,y)),any=v.includes(1);if(any&&v.includes(0))part++;if(any&&f.some(a=>!a))torn++;if(!any&&f.some(a=>a))leak++;}}
+      /* these levels are open country, so no building is ever hidden: hide the first one, and all but one tile of the second */
+      const V=G.vis.map(r=>Array.from(r)),a=B[0],b=B[1];for(const d of B.slice(0,2))for(const[x,y]of cs(d))V[y][x]=0;if(b)V[b.y][b.x]=1;for(const[k,v]of[['vis',V],['fogOn',true]])Object.defineProperty(G,k,{configurable:true,get:()=>v,set(){}});await w(200);const zero=cs(a).every(([x,y])=>TP.fogAt(x,y)===0),full=!b||cs(b).every(([x,y])=>TP.fogAt(x,y)===255);
+      const ms=[];for(let i=0;i<5;i++)ms.push(TP.rebuild());ms.sort((a,b)=>a-b);return{n:B.length,rock,part,torn,leak,tri:TP.campTri(),ms:ms[2],zero,full};});
+    ok(r.n>0&&!r.rock,N+' level '+L+': '+r.n+' buildings, '+r.rock+' of their tiles drawn as rock');ok(!r.torn&&!r.leak&&r.zero&&r.full,N+' level '+L+': partly in the fog '+r.part+' times, torn '+r.torn+'; one that is not seen stays hidden: '+r.zero+', one seen by a corner is whole: '+r.full);
+    ok(r.tri>r.n*150&&r.tri<(PH?30000:60000)&&r.ms<(PH?40:60),N+' level '+L+': '+Math.round(r.tri)+' triangles, built in '+r.ms.toFixed(1)+' ms');}
+  ok(!p.er.length,N+': '+(p.er[0]||'no errors'));}));
+await b.close();s.close();console.log(bad?bad+' FAILED':'all ok');process.exit(bad?1:0);})().catch(e=>{console.log(e);process.exit(1);});
