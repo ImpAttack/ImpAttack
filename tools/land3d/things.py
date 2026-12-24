@@ -1,0 +1,65 @@
+"""Small models of the things you use and collect (waypoints, districts, treasure, chests, fires, sandbox stations) for the turning camera.
+   python things.py <work folder>    a folder per downloaded model, as props.py wants them, with qem.exe and mesh.exe (tools/npc-baker/mesh.c) beside them
+   Writes land3d/things.webp + things.bin and, for phones, things-s.*. Same layout as props.bin (see props.py), but 1 unit = 1 tile, the floor is y = 0 and nothing sways.
+"""
+import sys, os, json, struct, subprocess, numpy as np
+import props as K
+from PIL import Image
+W, OUT = K.W, K.OUT
+# name: where from ('glb' or 'kind number' of mesh.c), triangles, triangles on a phone, width of a downloaded model (its longest side is 1.9) or scale, turn, lean back, brightness, lift of the dark parts, closed skin (see props.py)
+THINGS = dict(way=['glb', 900, 420, .50, 0, 0, 1.25, .95, 0], amu=['glb', 460, 240, .31, 0, .6, 1.25, .95, 0], bars=['glb', 260, 150, .31, 0, 0, 1.2, .95, 0], idol=['glb', 700, 340, .33, 0, 0, 1.25, .95, 0], pot=['glb', 600, 300, .31, 0, 0, 1.25, .9, 0],
+    tchest=['glb', 800, 380, .40, 0, 0, 1.25, .9, 0], bag=['glb', 460, 240, .30, 0, 0, 1.25, .9, 0], braz=['glb', 900, 420, .45, 0, 0, 1.6, .75, 130], camp=['glb', 600, 280, .44, 0, 0, 1.3, .9, 0], torch=['glb', 260, 130, .27, 0, 0, 1.4, .8, 0],
+    nest=['glb', 700, 330, .47, 0, 0, 1.3, .9, 90], wrack=['glb', 1100, 480, .52, 0, 0, 1.35, .85, 0], organ=['glb', 900, 420, .56, 0, 0, 1.4, .85, 0], anvil=['glb', 700, 330, .50, 0, 0, 1.4, .85, 0], mpool=['glb', 700, 330, .52, 0, 0, 1.0, 1, 0], lavap=['glb', 700, 330, .52, 0, 0, 1.2, .95, 0], stump=['glb', 260, 130, .40, 0, 0, 1.25, 1, 60],
+    merc0=['mercpost 0', 1100, 520, .66, 0, 0, 1, 1, 0], merc1=['mercpost 1', 1100, 520, .66, 0, 0, 1, 1, 0], merc2=['mercpost 2', 1100, 520, .66, 0, 0, 1, 1, 0], rack=['sandbox 1', 1000, 460, .84, 0, 0, 1, 1, 0], table=['sandbox 2', 1000, 460, .84, 0, 0, 1, 1, 0], lever0=['sandbox 3', 360, 200, .84, 0, 0, 1, 1, 0], lever1=['sandbox 4', 360, 200, .84, 0, 0, 1, 1, 0])
+STRIPS = ['#b8c4d0 #ffffff', '#5a3a1e #a87844', '#3c6a24 #8cc04a']  # crystal (tinted in the game), wood, leaf
+K.TINT['mpool0'] = K.TINT['mpool1'] = [.8, .62, .86]  # a quieter blue
+def code(name, kind, f):
+    D = os.path.join(W, name); os.makedirs(D, exist_ok=True); os.chdir(D); E = dict(os.environ, PSTC=f); M = os.path.join(W, 'mesh.exe'); run = lambda *a: subprocess.run([M, *map(str, a)], check=True, capture_output=True, env=E); run('solid', kind, 0, .008, 'w_pos0.bin', 'w_idx0.bin', 'w_meta.txt')
+    P = np.fromfile('w_pos0.bin', np.float32).reshape(-1, 3); F = np.fromfile('w_idx0.bin', np.int32).reshape(-1, 3); r = np.random.default_rng(3); a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); k = r.choice(len(F), 350000, p=ar / ar.sum()); u, v = r.random((2, len(k), 1)); g = u + v > 1; u = np.where(g, 1 - u, u); v = np.where(g, 1 - v, v); q = (a[k] + u * (b[k] - a[k]) + v * (c[k] - a[k])).astype(np.float32); q.tofile('q.bin'); run('shade', kind, 0, 'q.bin', 's.bin')
+    b = open('s.bin', 'rb').read(); n, w = struct.unpack_from('<2i', b); Q = np.frombuffer(b, '<f4', n * w, 8).reshape(n, w); co = 255 * np.clip(Q[:, 3:6] * 1.3, 0, 1) ** (1 / 2.2); return q, Q[:, :3].copy(), co.astype(np.float32)
+def kit(name):
+    T = []; n = len(STRIPS)
+    def tri(p, k, v): T.append((p, [((k + .5) / n, x) for x in v]))
+    def quad(a, b, c, d, k, v0, v1): tri([a, b, c], k, (v0, v0, v1)); tri([a, c, d], k, (v0, v1, v1))
+    if name == 'cry':
+        r = lambda y, q, i: np.array([np.cos(i * 1.0472) * q, y, np.sin(i * 1.0472) * q]); L = [(0, .012), (.07, .062), (.19, .07), (.30, .004)]
+        for i in range(6):
+            for j in range(3): quad(r(*L[j], i), r(*L[j + 1], i), r(*L[j + 1], i + 1), r(*L[j], i + 1), 0, .1 + .4 * (i % 2), .5 + .45 * ((i + j) % 2))
+    if name == 'rotor':
+        for b in range(4):
+            a = b * 1.5708; d = np.array([np.cos(a), 0, np.sin(a)]); s = np.array([-d[2], 0, d[0]]); up = np.array([0, 1., 0]); P = []
+            for i in range(6): t = i / 5; w = [.03, .045, .075, .09, .075, .01][i]; h = .035 * (1 - .4 * t); P.append((d * (.03 + .43 * t) + s * w + s * .05 * t * t + up * (h + .02 * np.sin(t * 3)), d * (.03 + .43 * t) - s * w + s * .05 * t * t + up * (-h + .02 * np.sin(t * 3))))
+            for i in range(5):
+                for f in (1, -1): x = (P[i][0], P[i + 1][0], P[i + 1][1], P[i][1]); quad(*(x if f > 0 else x[::-1]), 1, .25 + .1 * i, .45 + .1 * i)
+            l = d * .3; quad(l + s * .02 + up * .04, l + s * .12 + d * .06 + up * .06, l + s * .2 + up * .05, l + s * .12 - d * .06 + up * .06, 2, .3, .95)
+        for i in range(6): r = lambda y, q, i: np.array([np.cos(i * 1.0472) * q, y, np.sin(i * 1.0472) * q]); quad(r(-.32, .045, i), r(.03, .04, i), r(.03, .04, i + 1), r(-.32, .045, i + 1), 1, .2, .6); quad(r(.03, .05, i), r(.08, .01, i), r(.08, .01, i + 1), r(.03, .05, i + 1), 1, .5, .9)
+    p = np.array([t[0] for t in T], float); uv = np.array([t[1] for t in T], float); c = p.reshape(-1, 3).mean(0); fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9; fn[((p.mean(1) - c) * fn).sum(1) < 0] *= -1 if name != 'rotor' else 1
+    vn = np.repeat(fn[:, None], 3, 1)
+    return p, vn, uv
+KIT = ['cry', 'rotor']
+def make(a):
+    n, s, tile = a; src, t0, t1, sc, turn, lean, br, lift, sh = THINGS[n]; q = None
+    if src != 'glb': q = code(n + str(s), *src.split()); nm = n + str(s)
+    else:
+        nm = n + str(s); os.makedirs(f'{W}/{nm}', exist_ok=True)
+        for f in ('pos.npy', 'uv.npy', 'nor.npy', 'idx.npy', 'tex0.bin', 'w_pos0.bin', 'w_idx0.bin'):
+            o = f'{W}/{n}/{f}'; o = o if os.path.exists(o) else o.replace('0.bin', '.bin')
+            if not os.path.exists(f'{W}/{nm}/{f}'): os.link(o, f'{W}/{nm}/{f}')
+    im, p, vn, uv = K.bake(nm, (t0, t1)[s], sh, tile, br, lift, q); p = p - np.array([0, .95, 0]) * (q is not None)
+    if n == 'way':  # its own crystal is taken out: the game puts one in the player's colour there
+        x = (uv.mean(1) * tile).astype(int); c = im[x[:, 1], x[:, 0]].astype(float); m = p.mean(1); cr = (m[:, 1] > 1.2) & (np.hypot(m[:, 0], m[:, 2]) < .3) & (c.min(1) > 150); print('crystal', cr.sum(), p[cr].reshape(-1, 3).min(0), p[cr].reshape(-1, 3).max(0)); p, vn, uv = p[~cr], vn[~cr], uv[~cr]
+    c, d = np.cos(lean), np.sin(lean); R = np.array([[1, 0, 0], [0, c, d], [0, -d, c]]); p = p @ R.T; vn = vn @ R.T; p *= sc; p[..., 1] -= p[..., 1].min(); p[..., 2] -= (p[..., 2].min() + p[..., 2].max()) / 2 if q is None else 0; return im, p, vn, uv
+if __name__ == '__main__':
+    from concurrent.futures import ProcessPoolExecutor as E
+    for s, full, sfx in ((0, 2048, ''), (1, 1024, '-s')):  # the picture's sides must be a power of two
+        nm = list(THINGS); g = int(np.ceil(np.sqrt(len(nm) + 1))); tile = full // g; im = np.zeros((full, full, 3), np.uint8); head, body, at = {}, [], 0
+        with E(6) as ex: R = list(ex.map(make, [(n, s, tile) for n in nm]))
+        h = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float); T = np.zeros((tile, tile, 3)); t = np.linspace(0, 1, tile)[:, None]
+        for i, x in enumerate(STRIPS): a, b = map(h, x.split()); T[:, i * tile // len(STRIPS):(i + 1) * tile // len(STRIPS)] = (a + (b - a) * t)[:, None]
+        im[(g - 1) * tile:g * tile, (g - 1) * tile:g * tile] = T.astype(np.uint8)
+        for q in KIT: p, vn, uv = kit(q); R.append((None, p, vn, uv * (1 - 8 / tile) + 4 / tile))
+        for i, (q, (pic, p, vn, uv)) in enumerate(zip(nm + KIT, R)):
+            y, x = divmod(i if pic is not None else g * g - 1, g)
+            if pic is not None: im[y * tile:(y + 1) * tile, x * tile:(x + 1) * tile] = pic
+            uv = (uv + np.array([x, y])) * tile / full; p, vn, uv = p.reshape(-1, 3), vn.reshape(-1, 3), uv.reshape(-1, 2); rec = np.zeros(len(p), np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('s', 'i1'), ('u', '<u2', 2)])); rec['p'] = np.round(p * 8192); rec['n'] = np.round(vn * 127); rec['u'] = np.round(np.clip(uv, 0, 1) * 65535); head[q] = [at, len(p)]; at += len(p); body.append(rec.tobytes()); print(sfx, q, len(p) // 3, np.ptp(p, axis=0).round(2))
+        b = json.dumps(head).encode(); b += b' ' * (-len(b) % 4); open(f'{OUT}/things{sfx}.bin', 'wb').write(np.int32(len(b)).tobytes() + b + b''.join(body)); Image.fromarray(im).save(f'{OUT}/things{sfx}.webp', quality=84, method=6); print(sfx or 'full', im.shape, [os.path.getsize(f'{OUT}/things{sfx}.{e}') // 1024 for e in ('bin', 'webp')], 'KB')
