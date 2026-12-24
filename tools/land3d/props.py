@@ -14,7 +14,7 @@ PROPS = dict(oak=[520, 220, 72, .6, 1.35, 1], snowpine=[460, 200, 72, .35, 1.15,
 TINT = dict(palm=[.82, 1.0, .52], oak=[.55, .75, .60], junt=[.74, .92, .72])  # palms warmer than the original's mint green, the leafy trees deeper
 CROWN = dict(oak=9, junt=8)  # how wide the gaps in a crown are that get filled
 # our own small plants, drawn from strips of colour (dark at the root, light at the tip) in the 'kit' part of the picture
-STRIPS = ['#2c5a1c #8cc94a', '#24501c #6fb03c', '#8a6f3a #e2c886', '#4d6a3a #cfe0d8', '#f4f0e4 #ffffff', '#e8a818 #ffe060', '#7a4ac0 #c8a0ff', '#d84a5a #ffa0a0', '#20401a #4f8a34', '#7a5a20 #f0c040']
+STRIPS = ['#2c5a1c #8cc94a', '#24501c #6fb03c', '#8a6f3a #e2c886', '#4d6a3a #cfe0d8', '#f4f0e4 #ffffff', '#e8a818 #ffe060', '#7a4ac0 #c8a0ff', '#3f7fd0 #b4dcff', '#20401a #4f8a34', '#7a5a20 #f0c040']
 def plant(kind):
     r = np.random.default_rng(len(kind) * 7 + ord(kind[-1])); T = []
     def tri(a, b, c, ca, cb, cc): T.append(([a, b, c], [ca, cb, cc]))
@@ -59,6 +59,7 @@ def bake(name, tris, sh, size, bright, lift):
     # dense colour points on the detailed surface
     r = np.random.default_rng(2); a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); k = r.choice(len(I), 700000, p=ar / ar.sum()); u, v = r.random((2, len(k), 1)); f = u + v > 1; u = np.where(f, 1 - u, u); v = np.where(f, 1 - v, v); w = 1 - u - v; q = w * a[k] + u * b[k] + v * c[k]; t = w * UV[I[k, 0]] + u * UV[I[k, 1]] + v * UV[I[k, 2]]; qn = w * NO[I[k, 0]] + u * NO[I[k, 1]] + v * NO[I[k, 2]]; qn /= np.linalg.norm(qn, axis=1, keepdims=True) + 1e-9
     co = tx[(t[:, 1] % 1 * 2047).astype(int), (t[:, 0] % 1 * 2047).astype(int)].astype(np.float32)
+    if name == 'mush': co = co @ np.array([[.62, .34, .16], [.20, .42, .12], [.10, .10, .40]], np.float32)  # a brown cap: small red things on the ground look like berries
     # how open each point is to the sky: how much of the model is round it and above it
     s = 1.9 / 48; o = P.min(0) - .4; gd = ((np.ptp(P, axis=0) + .8) / s).astype(int) + 2; G = np.zeros(gd, np.float32); i = ((q - o) / s).astype(int); G[i[:, 0], i[:, 1], i[:, 2]] = 1; G = nd.gaussian_filter(nd.binary_fill_holes(G).astype(np.float32), 2.2)
     def sky(p, nn): x = ((p + nn * .07 + np.array([0, .07, 0]) - o) / s).T; return np.clip(1.22 - 1.05 * nd.map_coordinates(G, x, order=1, mode='nearest'), .35, 1.1)
