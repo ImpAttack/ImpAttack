@@ -112,6 +112,18 @@ def frond():
     r = np.random.default_rng(181); c, h = np.ones((N, N, 3)) * rgb(20, 28, 12), np.zeros((N, N)); lump = noise(182, 2, 7, .8) * .3; leaves(c, h, r, 1700, (30, 60), (14, 24), [rgb(48, 76, 30), rgb(58, 88, 34)], 0, .25); fronds(c, h, r, 190, (150, 290), [rgb(80, 118, 40), rgb(98, 136, 48), rgb(68, 106, 42), rgb(122, 148, 60)], .28, .6); h = h + lump; c *= (1 + np.clip(cavity(h - lump, 9), -.5, .3) + lump * .3)[..., None]; save('frond', c, h, .08)
 def broad():
     r = np.random.default_rng(191); c, h = np.ones((N, N, 3)) * rgb(14, 22, 12), np.zeros((N, N)); lump = noise(192, 2, 7, .8) * .35; leaves(c, h, r, 900, (70, 130), (38, 66), [rgb(44, 78, 32), rgb(56, 92, 36), rgb(70, 108, 44), rgb(40, 72, 38)], 0, .9, 1.2); h = h + lump; c *= (1 + np.clip(cavity(h - lump, 13), -.5, .3) + lump * .3)[..., None]; save('broad', c, h, .10)
-ALL = ['stone', 'dirt', 'gravel', 'slab', 'ash', 'grass', 'wood', 'marsh', 'leaf', 'reed', 'brick', 'crate', 'sand', 'frond', 'broad']
+def roots(c, h, r, n, L, W, cols, z0, zz):
+    """long winding roots and vines"""
+    for k in range(n): stroke(c, h, *r.uniform(0, N, 2), r.uniform(0, 2 * np.pi), r.uniform(*L), r.uniform(*W), cols[r.integers(len(cols))] * r.uniform(.8, 1.15), z0 + zz * k / n, r, r.normal(0, 1.6))
+def litter():
+    r = np.random.default_rng(201); c, h = soil((34, 30, 20), (60, 50, 32), 202); moss = sm(-.75, .15, noise(204, 2, 9)); c = mix(c, rgb(50, 66, 28), .7 * moss); blades(c, h, r, 15000, (14, 32), (3, 5.2), [rgb(62, 94, 34), rgb(80, 112, 40), rgb(54, 84, 38)], where=moss); roots(c, h, r, 16, (220, 460), (5, 9), [rgb(84, 66, 46), rgb(70, 56, 40)], .35, .15); leaves(c, h, r, 420, (44, 84), (22, 38), [rgb(92, 72, 38), rgb(76, 62, 38), rgb(66, 78, 36), rgb(112, 88, 42), rgb(58, 74, 38)], .2, .5, 1.2); leaves(c, h, r, 700, (16, 30), (9, 15), [rgb(104, 82, 40), rgb(78, 92, 40), rgb(88, 66, 38)], .6, .15, 1.0); fronds(c, h, r, 5, (80, 130), [rgb(62, 86, 38), rgb(70, 88, 40)], .75, .1); c = c * .7 + c.mean((0, 1)) * .3  # calm: traps on this floor must be easy to see
+    c *= (1 + np.clip(cavity(h, 8) * .8, -.4, .3))[..., None]; save('litter', c, h, .06)
+def vine():
+    r = np.random.default_rng(211); c, h = np.ones((N, N, 3)) * rgb(18, 24, 12), np.zeros((N, N)); lump = noise(212, 2, 7, .8) * .32; leaves(c, h, r, 1300, (40, 76), (24, 44), [rgb(46, 80, 32), rgb(58, 94, 36), rgb(40, 72, 36)], 0, .45, 1.2); fronds(c, h, r, 34, (150, 260), [rgb(74, 112, 40), rgb(90, 124, 46)], .45, .15)
+    for k in range(46): stroke(c, h, *r.uniform(0, N, 2), np.pi / 2 + r.normal(0, .18), r.uniform(200, 420), r.uniform(3.4, 6.5), [rgb(98, 76, 46), rgb(82, 92, 44), rgb(112, 88, 54)][r.integers(3)], .66, r, r.normal(0, .9))
+    leaves(c, h, r, 420, (30, 58), (20, 36), [rgb(74, 116, 42), rgb(92, 132, 50), rgb(62, 102, 40)], .62, .3, 1.2); h = h + lump
+    for k in range(9): x, y = r.uniform(0, N, 2); [flower(c, h, x + r.normal(0, 22), y + r.normal(0, 22), r.uniform(9, 14), rgb(176, 150, 214) if k % 3 else rgb(226, 220, 236), r) for _ in range(3)]
+    c *= (1 + np.clip(cavity(h - lump, 11), -.5, .3) + lump * .3)[..., None]; save('vine', c, h, .09)
+ALL = ['stone', 'dirt', 'gravel', 'slab', 'ash', 'grass', 'wood', 'marsh', 'leaf', 'reed', 'brick', 'crate', 'sand', 'frond', 'broad', 'litter', 'vine']
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()
