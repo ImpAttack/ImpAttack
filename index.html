@@ -4611,7 +4611,9 @@ requestAnimationFrame(loop);
 
 /* ======== § CAMPAIGN ======== */
 const CAMPL={1:{W:27,H:15}};
-function drawExit(){const e=G.exit,dx=e.dx===undefined?1:e.dx,dy=e.dy||0,px=-dy,py=dx,t=performance.now()/1000,X=e.x*T,Y=e.y*T;
+/* which way out: as the level says, else through the edge of the map the exit lies on */
+function exitDir(e){return e.dx!==undefined?[e.dx,e.dy||0]:e.x>=W-1?[1,0]:e.x<=0?[-1,0]:e.y<=0?[0,-1]:e.y>=H-1?[0,1]:[1,0];}
+function drawExit(){const e=G.exit,[dx,dy]=exitDir(e),px=-dy,py=dx,t=performance.now()/1000,X=e.x*T,Y=e.y*T;
   g.save();g.fillStyle='rgba(60,255,140,'+(.16+.1*Math.sin(t*4))+')';g.fillRect(X,Y,T,T);
   for(const k of[-2,-1,1,2]){const a=e.x+px*k,b=e.y+py*k;if(a<0||b<0||a>=W||b>=H)continue;g.fillStyle='#0a1a10';g.fillRect(a*T,b*T,T,T);}
   const ar=(cx,cy,vx,vy,al)=>{g.save();g.translate(cx,cy);g.rotate(Math.atan2(vy,vx));g.globalAlpha=al;g.fillStyle='#4dff9a';g.strokeStyle='#04140a';g.lineWidth=2;g.beginPath();g.moveTo(-9,-9);g.lineTo(2,-9);g.lineTo(11,0);g.lineTo(2,9);g.lineTo(-9,9);g.lineTo(0,0);g.closePath();g.fill();g.stroke();g.restore();};
