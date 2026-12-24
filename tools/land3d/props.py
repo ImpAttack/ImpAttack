@@ -50,15 +50,19 @@ def shell(P, F, n, th, cl):
         def at(a, b): Y = X.copy(); Y[:, u] -= a; Y[:, v] -= b; return id_[Y[:, 0], Y[:, 1], Y[:, 2]]
         q = np.stack([at(1, 1), at(0, 1), at(0, 0), at(1, 0)], 1); q[~up] = q[~up][:, ::-1]; T += [q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
     return V.astype(np.float32), np.concatenate(T).astype(np.int32)
-def bake(name, tris, sh, size, bright, lift):
-    D = os.path.join(W, name); os.chdir(D); P, UV, NO = np.load('pos.npy'), np.load('uv.npy'), np.load('nor.npy'); I = np.load('idx.npy').reshape(-1, 3).astype(int); tx = np.fromfile('tex0.bin', np.uint8).reshape(2048, 2048, 3)
+def bake(name, tris, sh, size, bright, lift, src=None):  # src: (points, normals, colours) on the surface, for a model that has no picture
+    D = os.path.join(W, name); os.chdir(D)
+    if src is None: P, UV, NO = np.load('pos.npy'), np.load('uv.npy'), np.load('nor.npy'); I = np.load('idx.npy').reshape(-1, 3).astype(int); tx = np.fromfile('tex0.bin', np.uint8).reshape(2048, 2048, 3)
+    else: P = src[0]
     if sh: V, F = shell(P, I, sh, .42, CROWN.get(name, 2))
     else: V, F = np.fromfile('w_pos0.bin', np.float32).reshape(-1, 3), np.fromfile('w_idx0.bin', np.int32).reshape(-1, 3)
     V.tofile('w_pos.bin'); F.astype(np.int32).tofile('w_idx.bin'); open('w_meta.txt', 'w').write(f'{len(V)} {len(F)}\n'); subprocess.run([os.path.join(W, 'qem.exe'), str(tris), 'lp_pos.bin', 'lp_idx.bin'], check=True, stdout=subprocess.DEVNULL)
     L = np.fromfile('lp_pos.bin', np.float32).reshape(-1, 3); F = np.fromfile('lp_idx.bin', np.int32).reshape(-1, 3); e = np.linalg.norm(np.cross(L[F[:, 1]] - L[F[:, 0]], L[F[:, 2]] - L[F[:, 0]]), axis=1); F = F[e > 1e-7]; n = len(F); A, B, C = L[F[:, 0]], L[F[:, 1]], L[F[:, 2]]
     # dense colour points on the detailed surface
-    r = np.random.default_rng(2); a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); k = r.choice(len(I), 700000, p=ar / ar.sum()); u, v = r.random((2, len(k), 1)); f = u + v > 1; u = np.where(f, 1 - u, u); v = np.where(f, 1 - v, v); w = 1 - u - v; q = w * a[k] + u * b[k] + v * c[k]; t = w * UV[I[k, 0]] + u * UV[I[k, 1]] + v * UV[I[k, 2]]; qn = w * NO[I[k, 0]] + u * NO[I[k, 1]] + v * NO[I[k, 2]]; qn /= np.linalg.norm(qn, axis=1, keepdims=True) + 1e-9
-    co = tx[(t[:, 1] % 1 * 2047).astype(int), (t[:, 0] % 1 * 2047).astype(int)].astype(np.float32)
+    if src is not None: q, qn, co = src
+    else:
+     r = np.random.default_rng(2); a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); k = r.choice(len(I), 700000, p=ar / ar.sum()); u, v = r.random((2, len(k), 1)); f = u + v > 1; u = np.where(f, 1 - u, u); v = np.where(f, 1 - v, v); w = 1 - u - v; q = w * a[k] + u * b[k] + v * c[k]; t = w * UV[I[k, 0]] + u * UV[I[k, 1]] + v * UV[I[k, 2]]; qn = w * NO[I[k, 0]] + u * NO[I[k, 1]] + v * NO[I[k, 2]]; qn /= np.linalg.norm(qn, axis=1, keepdims=True) + 1e-9
+     co = tx[(t[:, 1] % 1 * 2047).astype(int), (t[:, 0] % 1 * 2047).astype(int)].astype(np.float32)
     if name == 'mush': co = co @ np.array([[.62, .34, .16], [.20, .42, .12], [.10, .10, .40]], np.float32)  # a brown cap: small red things on the ground look like berries
     # how open each point is to the sky: how much of the model is round it and above it
     s = 1.9 / 48; o = P.min(0) - .4; gd = ((np.ptp(P, axis=0) + .8) / s).astype(int) + 2; G = np.zeros(gd, np.float32); i = ((q - o) / s).astype(int); G[i[:, 0], i[:, 1], i[:, 2]] = 1; G = nd.gaussian_filter(nd.binary_fill_holes(G).astype(np.float32), 2.2)
