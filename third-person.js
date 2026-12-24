@@ -18,6 +18,7 @@ var TP = { view: 'tp', hp: 1, hd: 12.5, mx: 0, my: 0, turn: 0, ft: 0, fn: 0, fps
     live = () => TP.on && G && TP.g === G, cheat = p => live() && TP.test === G && p === me(), mine_ = p => ONM.guest || p === me(),
     /* everything but two players on one keyboard */
     fits = () => !!(G && G.grid && G.ps && G.ps.length && (ONM.guest ? ONM.active : (G.camp || !ONM.active) && G.ps.filter(p => p.human).length == 1 || G.camp && ONM.active));
+  const way = o => o.av ? [o.av[0], o.av[1]] : [o.dx, o.dy]; /* the way a shot flies */
   const posOf = p => [p.rx === undefined ? p.x : p.rx, p.ry === undefined ? p.y : p.ry];
   /* low: a tile that blocks the way without being a wall (a fence, a tent, a gate, a crate, a chasm): floor, with the thing itself standing on it */
   let LOWT = new Set(); const low = (x, y) => LOWT.size > 0 && LOWT.has(y * W + x), cel = (x, y) => low(x, y) ? 0 : G.grid[y][x], brick = (x, y) => !!(G.camp && G.k1 && G.k1[y] && G.k1[y][x] === 2 && G.grid[y][x] === 1);
@@ -585,11 +586,11 @@ const hk = clamp(1 - (now - (a.ht || -999)) / 200, 0, 1); impAt(M, c, t, x, y, a
     for (const o of X.spider || none) { const m = P(o); if (near(m)) { const dx = o.x - o.px, dy = o.y - o.py; if (Math.hypot(dx, dy) > .05) FACE.set(o, hd(dx, dy)); flat(blob(), o.px, o.py, .34); put('sdr', o.px, o.py, o, '', 0, 1, FACE.get(o) || 0); } }
     for (const o of X.bats || none) if (!(o.dly > 0) && near({ x: Math.round(o.x), y: Math.round(o.y) })) { const l = FACE.get(o), a = l ? Math.hypot(o.x - l[0], o.y - l[1]) > .02 ? hd(o.x - l[0], o.y - l[1]) : l[2] : hd(o.ux, o.uy); FACE.set(o, [o.x, o.y, a]); flat(blob(), o.x, o.y, .16); put('bat', o.x, o.y, o, '', 1 + Math.sin(o.d * 3) * .1, 1, a); }
     for (const o of X.beet || none) if (near(P(o))) put('beet', o.px + Math.sin(t * 9 + o.s + o.k * 2) * .18, o.py + Math.cos(t * 11 + o.s + o.k * 3) * .13, o, '', 0, 1);
-    for (const o of G.vials || none) if (near(o)) { const k = o.cd > 0 ? 1 - clamp(o.cd / .15, 0, 1) : 1, x = o.x - o.dx * (1 - k), y = o.y - o.dy * (1 - k); flat(blob(), x, y, .2); lit(x, .45, y, [.65, .89, .18], .45, 1); put('vial', x, y, o, '', .45 * UP, 1); }
-    for (const o of G.peb || none) if (near(o)) { const k = o.cd > 0 ? clamp(1 - o.cd / .15, 0, 1) : 1, s_ = clamp((o.s - 1 + k) / 5, 0, 1), x = o.x - o.dx * (1 - k), y = o.y - o.dy * (1 - k); flat(blob(), x, y, .14); put('peb', x, y, o, '', (14 * (1 - s_) + Math.sin(s_ * Math.PI) * 8) / 40 * UP, 1); }
-    for (const o of Z.boom || none) { if (o.x === undefined) continue; let x = o.x, y = o.y; const n = o.dir > 0 && o.path[o.i + 1]; if (n) { const u = 1 - clamp(o.cd / .06, 0, 1); x += (n[0] - x) * u; y += (n[1] - y) * u; } if (near({ x: Math.round(x), y: Math.round(y) })) { flat(blob(), x, y, .26); put('boom', x, y, o, '', .42 * UP, 1, -(t * 18 + o.s)); } }
-    for (const o of Z.drill || none) if (near(P(o))) { flat(blob(), o.px, o.py, .3); put('drill', o.px, o.py, o, '', 0, 1, hd(o.dx, o.dy)); }
-    for (const o of Z.lance || none) if (near(P(o))) { const l = Math.hypot(o.dx, o.dy) || 1; flat(blob(), o.px, o.py, .22); for (let i = 0; i < 5; i++) lit(o.px - o.dx / l * i * .22, .4, o.py - o.dy / l * i * .22, [.6, .87, 1], .45 - i * .08, .7 - i * .08); put('lance', o.px, o.py, o, '', 0, 1, hd(o.dx, o.dy)); }
+    for (const o of G.vials || none) if (near(o)) { const k = o.cd > 0 ? 1 - clamp(o.cd / .15, 0, 1) : 1, [x, y] = aimGo(o, k); flat(blob(), x, y, .2); lit(x, .45, y, [.65, .89, .18], .45, 1); put('vial', x, y, o, '', .45 * UP, 1); }
+    for (const o of G.peb || none) if (near(o)) { const k = o.cd > 0 ? clamp(1 - o.cd / .15, 0, 1) : 1, s_ = clamp((o.s - 1 + k) / 5, 0, 1), [x, y] = aimGo(o, k); flat(blob(), x, y, .14); put('peb', x, y, o, '', (14 * (1 - s_) + Math.sin(s_ * Math.PI) * 8) / 40 * UP, 1); }
+    for (const o of Z.boom || none) { if (o.x === undefined) continue; let x = o.x, y = o.y; const n = o.dir > 0 && o.path[o.i + 1]; if (n) { const u = 1 - clamp(o.cd / .06, 0, 1); x += (n[0] - x) * u; y += (n[1] - y) * u; } if (o.dir > 0) [x, y] = aimOn(o, x, y); if (near({ x: Math.round(x), y: Math.round(y) })) { flat(blob(), x, y, .26); put('boom', x, y, o, '', .42 * UP, 1, -(t * 18 + o.s)); } }
+    for (const o of Z.drill || none) if (near(P(o))) { flat(blob(), o.px, o.py, .3); put('drill', o.px, o.py, o, '', 0, 1, hd(...way(o))); }
+    for (const o of Z.lance || none) if (near(P(o))) { const [wx, wy] = way(o), l = Math.hypot(wx, wy) || 1; flat(blob(), o.px, o.py, .22); for (let i = 0; i < 5; i++) lit(o.px - wx / l * i * .22, .4, o.py - wy / l * i * .22, [.6, .87, 1], .45 - i * .08, .7 - i * .08); put('lance', o.px, o.py, o, '', 0, 1, hd(wx, wy)); }
   }
   const solOf = id => SOL[id.slice(0, 3)] && id.slice(0, 3), solOK = t => !t.free && solOf(t.id) && !(t.id.startsWith('not') && sNoteHid(t.q)) && !(t.id.startsWith('zcr') && t.q.hide && t.q.hide(t.q)) && !(solOf(t.id) == 'zcr' && !/grat|rmsg|thief|spirit|fish/.test(t.q.k));
   function solidUp(now, near, mx, my, add) {
@@ -806,6 +807,9 @@ const hk = clamp(1 - (now - (a.ht || -999)) / 200, 0, 1); impAt(M, c, t, x, y, a
   function aimDir(x, y) { const d = aimDir0(x, y); if (!G.camp) return d; const a = Math.atan2(d[0], d[1]), k = Math.round(a / .785398) * .785398; return Math.abs(a - k) < .16 ? [Math.sin(k), Math.cos(k)].map(v => Math.abs(v) < 1e-9 ? 0 : v) : d; }
   function aimDir0(x, y) { if (top() && TP.tc) return touchDir(); const a = aimPoint(), sy = Math.sin(TP.yaw), cy = -Math.cos(TP.yaw); if (!a) return [sy, cy]; const dx = a[0] - x, dy = a[1] - y, l = Math.hypot(dx, dy); if (top()) { if (l > .3) return [dx / l, dy / l]; const [px, py] = posOf(me()), ex = a[0] - px, ey = a[1] - py, m = Math.hypot(ex, ey); return m > .05 ? [ex / m, ey / m] : [sy, cy]; } /* pointing at your own feet: straight ahead */ return l < .9 || (dx * sy + dy * cy) / l < .3 ? [sy, cy] : [dx / l, dy / l]; }
   function face8(p) { if (!p || !p.alive || p.ug || p.tun || p.dash || p.niC) return; if (TP.tc && !(TP.aim && TP.aim.far)) return; const [dx, dy] = aimDir(...posOf(p)), n = OCT() ? 8 : 4, a = Math.round(Math.atan2(dx, dy) / (6.28318 / n)) * 6.28318 / n; p.fx = Math.round(Math.sin(a)); p.fy = Math.round(Math.cos(a)); }
+  /* weapons go exactly where you aim (see EXACT AIM in the game): the aim holds only while the weapon is used, and online it goes along with the action */
+  function exact(p) { return p && p.alive && !p.ug && !p.tun && !p.dash && !p.niC && OCT() ? aimSet(p, ...aimDir(...posOf(p))) : null; }
+  function aimed(p, f) { const a = exact(p), o = AIM, n = ONF; if (a) { const k = Math.round(Math.atan2(a.x, a.y) / .785398) * .785398; p.fx = Math.round(Math.sin(k)); p.fy = Math.round(Math.cos(k)); } else if (top()) face8(p); TP.kd = a ? [a.x, a.y] : [p.fx || 0, p.fy || 0]; TP.wt = performance.now(); AIM = a; if (ONM.guest) ONF = a ? [p.fx, p.fy, a.x, a.y] : [p.fx, p.fy]; try { return f(); } finally { AIM = o; ONF = n; } }
   /* an online update replaces every bomb object, so a bomb is known by the moment it was dropped (pt) */
   const same = b => b && G.bombs.find(q => q === b || q.pt !== undefined && q.pt === b.pt) || null;
   function kickable(p) { const a = TP.aim; if (!p || !p.alive || p.ug) return null; if (a && a.drop && !a.b) { const [x, y] = posOf(p); a.b = G.bombs.filter(b => b.o === p && !b.kk && !a.had.has(b.pt) && Math.hypot(b.x - x, b.y - y) < 2).pop() || null; }
@@ -813,7 +817,7 @@ const hk = clamp(1 - (now - (a.ht || -999)) / 200, 0, 1); impAt(M, c, t, x, y, a
     const [x, y] = posOf(p); return frFind(p, ...(top() ? aimDir(x, y) : [Math.sin(TP.yaw), -Math.cos(TP.yaw)])); }
   /* online the server makes the kick: it is told which bomb and which way */
   function kickFree(p) { const b = kickable(p); if (!b || !p.alive || p.ug || G.over) return false; const d = TP.kd = aimDir(...frPos(b)); if (ONM.guest) { onmKick(d[0], d[1], b); return true; } FRD = [d[0], d[1], b]; try { return _kick(p); } finally { FRD = null; } }
-  const drop_ = p => { if (ONM.guest) { ONF = [p.fx, p.fy]; onmPlace(); } else place(p); }, base_ = p => { if (ONM.guest) ONF = [p.fx, p.fy]; (ONM.guest ? _base : baseUse)(p); };
+  const drop_ = p => { if (ONM.guest) { ONF = [p.fx, p.fy]; onmPlace(); } else place(p); }, base_ = p => aimed(p, () => (ONM.guest ? _base : baseUse)(p));
   const ROT = new Map(), FLA = new Map(); function rolled(id, x, y, R) { let e = ROT.get(id); if (!e) { ROT.set(id, e = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], x, y }); if (ROT.size > 400) ROT.delete(ROT.keys().next().value); } if (Math.hypot(x - e.x, y - e.y) < 1.2) spin(e.m, (x - e.x) * BR / R, (y - e.y) * BR / R); e.x = x; e.y = y; return e.m; }
   function spin(m, dx, dy) { const l = Math.hypot(dx, dy); if (l < 1e-6) return; const a = l / BR, x = dy / l, z = -dx / l, c = Math.cos(a), s = Math.sin(a), t = 1 - c, R = [t * x * x + c, -s * z, t * x * z, s * z, c, -s * x, t * x * z, s * x, t * z * z + c], o = m.slice(); for (let i = 0; i < 3; i++)for (let j = 0; j < 3; j++)m[i * 3 + j] = R[i * 3] * o[j] + R[i * 3 + 1] * o[3 + j] + R[i * 3 + 2] * o[6 + j]; }
 
@@ -902,7 +906,7 @@ const hk = clamp(1 - (now - (a.ht || -999)) / 200, 0, 1); impAt(M, c, t, x, y, a
     }
     /* boulders and falling rocks: real balls too */
     const rk = [], ball = (id, x, Y, z, R) => { const m = rolled(id, x, z, R); for (const v of sph) { const j = 1 + .12 * Math.sin(v[0] * 5 + v[1] * 7 + v[2] * 4), X = m[0] * v[0] + m[1] * v[1] + m[2] * v[2], Q1 = m[3] * v[0] + m[4] * v[1] + m[5] * v[2], Z1 = m[6] * v[0] + m[7] * v[1] + m[8] * v[2]; rk.push(x + X * R * j, Y + Q1 * R * j, z + Z1 * R * j, v[3], v[4], X, Q1, Z1, 1.1); } };
-    G.prj.forEach((q, i) => { if (!vs(q.x, q.y)) return; const gd = bombGlide(q), x = q.x + (gd ? gd[0] : 0), z = q.y + (gd ? gd[1] : 0); ball('p' + i, x, .38, z, .38); flat(blob(), x, z, .5); });
+    G.prj.forEach((q, i) => { if (!vs(q.x, q.y)) return; const gd = bombGlide(q), [x, z] = aimOn(q, q.x + (gd ? gd[0] : 0), q.y + (gd ? gd[1] : 0)); ball('p' + i, x, .38, z, .38); flat(blob(), x, z, .5); });
     G.drops.forEach((q, i) => { if (!vs(q.x, q.y)) return; const k = Math.min(1, q.t / .9); ball('d' + i, q.x, .34 + k * k * 5, q.y, .34); flat(blob(), q.x, q.y, .55 - .3 * k); });
     (G.mshl || none).forEach((q, i) => { const k = 1 - q.t / q.T, x = q.sx + (q.x - q.sx) * k, z = q.sy + (q.y - q.sy) * k; if (vs(Math.round(x), Math.round(z))) { ball('s' + i, x, .4 + Math.sin(k * 3.1416) * 2.4, z, .2); flat(blob(), x, z, .25); } });
     for (const b of G.zw && G.zw.ball || []) { const [x, y] = posOf(b.o); if (b.o && vs(b.o.x, b.o.y)) ball('z' + b.o.i, x + Math.cos(b.a) * 2, .38, y + Math.sin(b.a) * 2, .36); }
@@ -1032,7 +1036,8 @@ const hk = clamp(1 - (now - (a.ht || -999)) / 200, 0, 1); impAt(M, c, t, x, y, a
   /* online the bomb key asks the server: kick the bomb you point past, or drop one */
   const _base = baseUse; baseUse = function (p) { if (!live() || !ONM.guest) return _base.apply(this, arguments); const q = me(); if (!q || !q.alive || kickFree(q)) return; if (q.base == 'slap') base_(q); else drop_(q); };
   const _bo = bombOut; bombOut = function (p) { if (cheat(p)) return; return _bo.apply(this, arguments); }; /* your bombs never run out in the test */
-  const _slot = slot; slot = function (p) { if (!live() || !mine_(p)) return _slot.apply(this, arguments); const q = me(), f = ONF; if (top()) face8(q); TP.kd = [q.fx || 0, q.fy || 0]; TP.wt = performance.now(); if (ONM.guest) ONF = TP.kd.slice(); try { return _slot.apply(this, arguments); } finally { ONF = f; } };
+  const _slot = slot; slot = function (p) { if (!live() || !mine_(p)) return _slot.apply(this, arguments); return aimed(me(), () => _slot.apply(this, arguments)); };
+  const _pc = pxCells; pxCells = function (p) { if (!live() || p !== me()) return _pc.apply(this, arguments); const o = AIM; AIM = exact(p); try { return _pc.apply(this, arguments); } finally { AIM = o; } };
   /* while a weapon button is dragged, the ground marks show that weapon */
   const _pw = pxWhich; pxWhich = function (p) { const a = live() && TP.aim && TP.aim.cat; return a && p === me() && p.sel[a] && pxLeft(p, p.sel[a]) ? a : _pw.apply(this, arguments); };
   function can() { return live() && !paused && !pzSoft && !G.over && cv.style.display != 'none' && performance.now() > (TP.hc || 0); } /* the click that closes a speech bubble does nothing else */
