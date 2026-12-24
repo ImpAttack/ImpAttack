@@ -124,6 +124,24 @@ def vine():
     leaves(c, h, r, 420, (30, 58), (20, 36), [rgb(74, 116, 42), rgb(92, 132, 50), rgb(62, 102, 40)], .62, .3, 1.2); h = h + lump
     for k in range(9): x, y = r.uniform(0, N, 2); [flower(c, h, x + r.normal(0, 22), y + r.normal(0, 22), r.uniform(9, 14), rgb(176, 150, 214) if k % 3 else rgb(226, 220, 236), r) for _ in range(3)]
     c *= (1 + np.clip(cavity(h - lump, 11), -.5, .3) + lump * .3)[..., None]; save('vine', c, h, .09)
-ALL = ['stone', 'dirt', 'gravel', 'slab', 'ash', 'grass', 'wood', 'marsh', 'leaf', 'reed', 'brick', 'crate', 'sand', 'frond', 'broad', 'litter', 'vine']
+def stones(c, h, r, n, R, cols, z0, zz, pw=2.5):
+    """n rounded, slightly flattened stones, small ones first"""
+    S = np.sort(R[0] + (R[1] - R[0]) * r.random(n) ** pw)
+    for k in range(n):
+        x, y = r.uniform(0, N, 2); q = S[k]; g = int(q * 1.6) + 2; gx, gy = np.meshgrid(np.arange(-g, g + 1), np.arange(-g, g + 1)); b = r.uniform(0, 6.28); u = gx * np.cos(b) + gy * np.sin(b); v = (-gx * np.sin(b) + gy * np.cos(b)) * r.uniform(1, 1.5); a = np.arctan2(v, u); d = np.hypot(u, v) / (q * (1 + .07 * np.sin(a * 2 + k) + .035 * np.sin(a * 3 + k * 2.3) - .05 * np.abs(np.sin(a * 2.5 + k * 1.7)))); m = np.clip((1 - d) * q * .8, 0, 1); dome = np.clip(1 - d ** 3, 0, 1) ** .6; tl = r.normal(0, .18, 2); col = cols[r.integers(len(cols))] * r.uniform(.8, 1.18); ii = (int(y) + gy) % N; jj = (int(x) + gx) % N
+        c[ii, jj] = c[ii, jj] * (1 - m[..., None]) + col * (.72 + .32 * dome)[..., None] * m[..., None]; h[ii, jj] = h[ii, jj] * (1 - m) + (z0 + zz * q / R[1] * dome + (tl[0] * u + tl[1] * v) / q * .25 * q / R[1]) * m
+def dune():
+    wv = noise(222, 2, 10, 1.3); w2 = noise(223, 4, 30, 1.1); f = noise(224, 30, 250, .5); p = Y * 11 + wv * .95 + w2 * .12; tri = p % 1; rp = np.where(tri < .72, tri / .72, (1 - tri) / .28); rp = rp * rp * (3 - 2 * rp); am = sm(-1.1, .4, noise(225, 2, 8)); h = rp * .34 * (.35 + .65 * am) + noise(226, 2, 9, 1) * .10 + f * .04; c = mix(rgb(168, 124, 72), rgb(214, 172, 112), np.clip(.25 + .6 * rp * am + .2 * noise(227, 2, 9), 0, 1)) * (1 + f * .07)[..., None]; c *= (1 + np.clip(cavity(h, 10) * .6, -.3, .2))[..., None]; save('dune', c, h, .055)
+def sandrock():
+    r = np.random.default_rng(231); wv = noise(232, 2, 8, 1.4); w2 = noise(233, 6, 50, 1.1); p = Y * 14 + wv * .45 + w2 * .10; L = np.floor(p).astype(int) % 14; e = p % 1; lv = r.random(14); hard = lv[L]; edge = sm(0, .16, e) * sm(1, .86, e); f = noise(234, 20, 200, .8); u = X * 5 + r.random(14)[L] * 5 + w2 * .10; crack = np.exp(-(((u % 1) - .5) / .035) ** 2) * (hard > .45) * edge; pit = np.clip(noise(235, 14, 60, .7) - 1.1, 0, 1) * (hard < .5); h = edge * (.35 + .55 * hard) - crack * .35 - pit * .3 + f * .05 + noise(236, 3, 20, 1) * .12
+    c = mix(rgb(150, 92, 52), rgb(206, 150, 94), hard) * (1 + f * .09 + noise(237, 2, 12, 1.2) * .07)[..., None]; c = mix(c, rgb(120, 72, 44), .5 * (1 - edge)); c *= (1 + np.clip(cavity(h, 9) * .85, -.45, .3))[..., None]; save('sandrock', c, h, .065)
+GREY = [rgb(120, 116, 108), rgb(142, 137, 126), rgb(98, 96, 94), rgb(156, 150, 138), rgb(112, 104, 94)]
+def scree():
+    r = np.random.default_rng(241); c, h = soil((62, 58, 50), (96, 90, 78), 242); f = noise(243, 40, 250, .4); c *= (1 + f * .10)[..., None]; h += f * .05; moss = sm(.1, .8, noise(244, 2, 10)); c = mix(c, rgb(78, 84, 48), .55 * moss); stones(c, h, r, 4200, (2, 24), GREY, .12, .8, 7); blades(c, h, r, 1500, (12, 26), (2.2, 3.8), [rgb(104, 108, 58), rgb(128, 122, 72)], lo=.3, up=.2, where=moss); c = c * .8 + c.mean((0, 1)) * .2; c *= (1 + np.clip(cavity(h, 7) * .8, -.4, .3))[..., None]; save('scree', c, h, .05)
+def rubble():
+    r = np.random.default_rng(251); c, h = np.ones((N, N, 3)) * rgb(52, 48, 44), np.zeros((N, N)); stones(c, h, r, 1500, (8, 30), GREY, 0, .5, 1.5); stones(c, h, r, 520, (24, 74), GREY, .15, .85, 2); f = noise(252, 20, 200, .8); h += f * .025; c *= (1 + f * .08)[..., None] * (1 + np.clip(cavity(h, 12) * .9, -.55, .3))[..., None]; save('rubble', c, h, .10)
+def snow():
+    f = noise(262, 40, 250, .3); b = noise(263, 2, 14, 1.2); h = b * .16 + noise(264, 8, 50, 1) * .05 + f * .035; c = mix(rgb(186, 198, 216), rgb(238, 242, 246), sm(-1.2, .8, b)) * (1 + f * .035)[..., None]; save('snow', c, h, .035)
+ALL = ['stone', 'dirt', 'gravel', 'slab', 'ash', 'grass', 'wood', 'marsh', 'leaf', 'reed', 'brick', 'crate', 'sand', 'frond', 'broad', 'litter', 'vine', 'dune', 'sandrock', 'scree', 'rubble', 'snow']
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()
