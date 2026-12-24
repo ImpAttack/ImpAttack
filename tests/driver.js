@@ -71,6 +71,11 @@ async function holdUntil(page, k, cond, arg, ms) {
   finally { await page.evaluate(() => { window.__hu.done = 1; }); await page.keyboard.up(k); }
 }
 const dirOf = (dx, dy) => dx > 0 ? 'r' : dx < 0 ? 'l' : dy > 0 ? 'd' : 'u';
+/* in the 3D camera weapons go toward the pointer: point at that tile */
+async function aim(page, x, y) {
+  const s = await page.evaluate(([x, z]) => { if (!window.TP || !TP.on || TP.g !== G || !TP.vp) return null; const m = TP.vp, w = m[3] * x + m[11] * z + m[15]; return [((m[0] * x + m[8] * z + m[12]) / w * .5 + .5) * innerWidth, (.5 - (m[1] * x + m[9] * z + m[13]) / w * .5) * innerHeight]; }, [x, y]);
+  if (s) { await page.mouse.move(...s); await sleep(60); }
+}
 /* one tile: hold the direction key until the imp stands on it (digging on the way if it has to) */
 async function step(page, nx, ny) {
   await align(page, nx, ny);
@@ -102,7 +107,7 @@ async function clearMon(page, x, y) {
     const here = await page.evaluate(([x, y]) => G.mons.some(m => m.alive && m.x == x && m.y == y), [x, y]); if (!here) return;
     const s = await st(page), k = await keyOf(page, dirOf(x - s.x, y - s.y));
     await page.evaluate(() => { const p = G.ps[0]; if (p.base !== 'slap') p.base = 'slap'; });
-    await page.keyboard.down(k); await sleep(60); await page.keyboard.up(k);
+    await page.keyboard.down(k); await sleep(60); await page.keyboard.up(k); await aim(page, x, y);
     await page.keyboard.press(await keyOf(page, 'b')); await sleep(300); await settle(page, 4);
   }
 }
@@ -122,7 +127,7 @@ async function push(page, cx, cy, d, tx, ty) {
 }
 /* fire the primary weapon (Q) facing direction d from tile (x,y): walk in from the opposite side so the imp faces d */
 async function fireFrom(page, x, y, d) {
-  const [dx, dy] = DIR[d]; await goTo(page, x - dx, y - dy); await step(page, x, y); await settle(page);
+  const [dx, dy] = DIR[d]; await goTo(page, x - dx, y - dy); await step(page, x, y); await settle(page); await aim(page, x + dx * 2, y + dy * 2);
   const k = await keyOf(page, 'c'); await page.keyboard.press(k); await sleep(1500); await settle(page);
 }
 async function waitFor(page, fn, arg, ms, what) {
@@ -130,4 +135,4 @@ async function waitFor(page, fn, arg, ms, what) {
   catch (e) { throw new Error('timed out waiting for ' + (what || 'condition')); }
 }
 const reset = () => BAD.clear();
-module.exports = { reset, open, startLevel, settle, god, goTo, step, face, push, fireFrom, st, waitFor, sleep, pathTo, ANY };
+module.exports = { reset, open, startLevel, settle, god, goTo, step, face, push, aim, fireFrom, st, waitFor, sleep, pathTo, ANY };
