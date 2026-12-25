@@ -42,7 +42,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
         const m = MUS; await w(700); const r = { before, bvol: +bvol.toFixed(3), half, ms, stopped: m0 !== m && m0.paused, on: !m.paused && m === MUS, at: +m.currentTime.toFixed(1), vol: +m.volume.toFixed(3) };
         if (l == 30 || l == 10) { m.onended(); await w(400); r.next = src(); }
         clearInterval(iv); return r; }, l);
-      ok('level ' + l + ': the victory track cuts in when the last boss drops', v.ms >= 0 && v.ms < 700 && v.stopped && v.on && v.at > .2 && Math.abs(v.vol - .3 * 1.495) < .002 && Math.abs(v.bvol - .3 * 1.378) < .002 && !/victory/.test(v.before + v.half) && /boss/.test(v.before) && (v.next === undefined || /drips/.test(v.next)), v);
+      ok('level ' + l + ': the victory track cuts in when the last boss drops', v.ms >= 0 && v.ms < 700 && v.stopped && v.on && v.at > .2 && Math.abs(v.vol - .3 * 2.99) < .002 && Math.abs(v.bvol - .3 * 2.756) < .002 && !/victory/.test(v.before + v.half) && /boss/.test(v.before) && (v.next === undefined || /drips/.test(v.next)), v);
     }
     ok('no page errors', !errs.length, errs.slice(0, 2));
   } catch (e) { bad++; console.log('FAIL', String(e.message).slice(0, 400)); }
