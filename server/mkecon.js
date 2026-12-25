@@ -13,8 +13,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     items: ITEMS.map(t => ({ k: t.k, n: t.n, c: t.c, cap: capOf(t.k), t: t.t || 'up' })),
     lw: LWK.map(w => ({ k: w.k, n: w.n, c: w.c })),
     lair: TRAPS.map(t => ({ k: t.k, n: t.n, c: t.c, kind: 'trap' })).concat(DISTRICTS.map(t => ({ k: t.k, n: t.n, c: t.c, kind: 'dist', ward: !!WK[t.k] }))),
-    chal: CHAL.map(c => ({ id: c.id, n: c.n, s: c.s, g: c.g, r1: c.r1, r3: c.r3, r4: c.r4 })), chr: CHR_R, wheel: WHEEL, wpool: WPOOL, wimp: WIMP.map(n => ({ n, b: CHARS.find(c => c.n == n).buff })), /* challenges, their rewards and the Fortune Wheel */
-    chars: CHARS.length, colors: PAL.length }));
+    chal: CHAL.map(c => ({ id: c.id, n: c.n, s: c.s, g: c.g, r1: c.r1, r3: c.r3, r4: c.r4 })), chr: CHR_R, wheel: WHEEL, wsktk: WSKTK, wpool: WPOOL, wimp: WIMP.map(n => ({ n, b: CHARS.find(c => c.n == n).buff })), /* challenges, their rewards and the Fortune Wheel */
+    chars: CHARS.length, colors: PAL.length, skins: LOOKS.map(s => ({ k: s.k, i: s.i, n: s.n, c: s.c })) /* cosmetics */ }));
   fs.writeFileSync(path.join(__dirname, 'econ.json'), JSON.stringify(econ, null, 1));
   console.log('econ.json:', econ.items.length, 'items,', econ.lw.length, 'lair walls');
   await b.close(); srv.close();

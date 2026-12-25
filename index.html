@@ -144,7 +144,7 @@ body.mfit:has(#menu:not(.hide)){box-sizing:border-box;overflow:hidden;height:100
 #menu #hero{gap:10px}#menu #logo{width:44px;height:44px}#menu h1{font-size:1.25rem}#menu #msg{font-size:.78rem;max-width:none}
 #menu #home{flex-wrap:nowrap;gap:8px}#menu.stk #home{flex-direction:column;align-items:center}
 #menu #scrL,#menu #scrI{flex:1 1 0;min-width:0;max-width:none;width:100%;padding:8px;gap:4px;box-sizing:border-box}
-#menu .shd h2{font-size:1.1rem}#menu .hint{display:none}.dgtag{color:#e8c58a;font-size:.78rem;font-style:italic;text-align:center;line-height:1.2;margin:0 8px 2px;max-width:260px}
+#menu .shd h2{font-size:1.1rem}#menu .hint{display:none}.skr{display:flex;gap:6px;justify-content:center;margin:4px 0 2px}.skr button{position:relative;width:54px;height:54px;padding:2px;border-radius:9px;background:#1b130d;border:2px solid #4a3424}.skr button.on{border-color:#ffcf8a;background:#33231a}.skr img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}.skr .lk img{opacity:.75}.skr .lk.on img{opacity:1}.skr i{position:absolute;right:2px;bottom:0;font-style:normal;font-size:.8rem;line-height:1;color:#9fe870;text-shadow:0 0 3px #000,0 0 3px #000}.skn{display:flex;gap:10px;align-items:center;justify-content:center;min-height:34px;color:#ffcf8a}.skn button{margin:0;padding:6px 12px}.dgtag{color:#e8c58a;font-size:.78rem;font-style:italic;text-align:center;line-height:1.2;margin:0 8px 2px;max-width:260px}
 #menu .lairgrid{grid-template-columns:repeat(7,40px);margin:2px auto}#menu .lc{width:40px;height:40px}#menu .lc img{width:32px;height:32px}
 #menu #impw{max-width:240px}#menu #impc{height:210px;max-width:240px}
 #menu .slot{width:auto;flex:1;padding:5px}#menu .slot img{width:34px;height:34px}
@@ -431,7 +431,7 @@ const CHARS=[
  {n:'Latch',body:'#6f8a3a',buff:'cling',shape:'tiny',info:'Gets ATTACHED very quickly',tag:'Gets ATTACHED very quickly',sz:.85,bx:13,by:11,hx:11.5,hy:10.5,hl:.9,horn:.53,ear:1.1,tail:1,spikes:1,soon:1},
  {n:'Morbid',body:'#c4bca0',buff:'raise',shape:'bunny',info:'Makes friends EASILY. They are just DEAD.',tag:'Makes friends EASILY. They are just DEAD.',sz:.95,bx:12,by:10,hx:9,hy:9,hl:.6,horn:.4,ear:1.6,tail:.5,soon:1}];
 const PAL=[['#4cc9f0','Cyan'],['#f72585','Hot pink'],['#b5e48c','Lime'],['#ffd166','Gold'],['#c77dff','Violet'],['#ff7b00','Orange'],['#cfd6e0','Silver'],['#2ec4b6','Teal'],['#ff3b3b','Red'],['#3a6df0','Blue'],['#2fbf4a','Green'],['#d100d1','Magenta'],['#c08a5a','Tan'],['#ffffff','White'],['#ffb3c7','Blush']];
-const VAR=Array.from({length:8},()=>({sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0})),CHR=[0,1,2,3,4,5,6,7],BODY=CHARS.slice(0,8).map(c=>c.body),NAMES=CHARS.slice(0,8).map(c=>c.n);/* one entry per player slot, not per imp */const chIx=v=>Math.min(CHARS.length-1,Math.max(0,v|0));
+const VAR=Array.from({length:8},()=>({sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0,sk:0})),CHR=[0,1,2,3,4,5,6,7],BODY=CHARS.slice(0,8).map(c=>c.body),NAMES=CHARS.slice(0,8).map(c=>c.n);/* one entry per player slot, not per imp */const chIx=v=>Math.min(CHARS.length-1,Math.max(0,v|0));
 const SP=[[1,1],[39,33],[39,1],[1,33],[20,1],[20,33],[1,17],[39,17]];
 const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
 const KEYS=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',b:'Space',f:'KeyE',c:'KeyQ',z:'ShiftLeft',w:'Digit2',x:'KeyC',y:'KeyV'},{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',b:'Enter',f:'Slash',c:'Period',z:'ShiftRight',w:'',x:'',y:''}];
@@ -606,8 +606,9 @@ const CHAL=[{id:'play',n:'Veteran',d:'Play public matches',s:'p',g:[5,25,60,150,
  CHR_R={t:[1,2,3,4,5],p:[0,1,1,1,1],g:1000,own:3},
  WPOOL={fire:['fireball_volley','magma_geyser','hellfire_ring','echo_bomb','lava_trap','tar_pit','cluster_slug'],poison:['plague_cloud','silent_creeper'],lightning:['thunder_hammer','chain_lightning','storm_totem','static_dash'],frost:['frost_nova','ice_lance','black_ice'],
   gear:['frost_guard','ring_blast','ring_echoes','ring_lair','miners_mitts','bombers_gloves','stone_fists','fire_gauntlets','spring_boots','sprint_boots']},
- /* the 14 slices clockwise from the top, and their weights out of 10,000: the imp slice is exactly 1% */
- WHEEL=[['gold',990],['fire',594],['pt',660],['gold2',891],['lightning',594],['gold',990],['poison',594],['pt',660],['gold2',891],['gear',792],['gold',990],['frost',594],['pt',660],['imp',100]],
+ /* the 15 slices clockwise from the top, and their weights out of 10,000: the imp slice is exactly 1%, the skin slice exactly 5% */
+ WHEEL=[['gold',940],['fire',564],['pt',627],['gold2',846],['lightning',564],['gold',940],['skin',500],['poison',564],['pt',627],['gold2',846],['gear',752],['gold',940],['frost',564],['pt',626],['imp',100]],
+ WSKTK=2,/* the skin slice picks evenly from the skins the account does not have; one for an imp it does not have pays this many tokens instead */
  /* the imps of the 1% slice. Winning one unlocks its buff with it. Not in WPOOL: the Gauntlet's weekly unlock is taken from there */
  WIMP=['Pinch','Switch','Wick','Latch','Morbid'],WPOOLK=new Set([].concat(...Object.values(WPOOL)));
 var WON_DED=null;/* the engine: the account a Sandbox rack is made for */
@@ -946,7 +947,7 @@ const Pc=(c,p,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(p[0],p[1]);for(let k
 var IMPTOP={};try{IMPTOP=JSON.parse(localStorage.getItem('impTop1')||'{}')||{};}catch(e){IMPTOP={};}
 /* measuring reads pixels back (a GPU stall of ~40 ms), so inside a frame a miss returns a guess and the real measurement runs between frames */
 var IMPTQ=new Set(),IMPTB=false;
-function impTop(i,now){const V=VAR[i]||{},k=CHR[i]+'|'+V.sz+'|'+V.hl+'|'+(typeof dgOf=='function'&&dgOf(i)&&dgOf(i).ok?1:0);if(IMPTOP[k]!==undefined)return IMPTOP[k];
+function impTop(i,now){const V=VAR[i]||{},k=CHR[i]+(V.sk?'/'+V.sk:'')+'|'+V.sz+'|'+V.hl+'|'+(typeof dgOf=='function'&&dgOf(i)&&dgOf(i).ok?1:0);if(IMPTOP[k]!==undefined)return IMPTOP[k];
   if(!now){IMPTQ.add(i);if(!IMPTB){IMPTB=true;setTimeout(function run(){const n=IMPTQ.values().next();if(n.done){IMPTB=false;return;}IMPTQ.delete(n.value);try{impTop(n.value,1);}catch(e){}setTimeout(run,16);},0);}return 36;}
   let top=20;
   try{const cv=document.createElement('canvas');cv.width=cv.height=160;const c=cv.getContext('2d',{willReadFrequently:true});
@@ -1323,7 +1324,7 @@ function lootSpr(k,x,y,D,sv){const im=prI('loot');if(!im)return false;const r=LO
   return true;}
 const mkImpIcon0=i=>{const[cc,cx]=mk(80,80);cx.scale(1.2,1.2);drawImp(cx,33,35,i,0,1);return cc.toDataURL();};
 /* the roster icons are redrawn at start-up, on every new match and whenever a 3D sheet finishes loading: remember them per look so a repeat costs nothing */
-const IMPC=new Map(),mkImpIcon=i=>{let k=null;try{const D=dgOf(i),v=VAR[i];k=[CHR[i],COL[i],BODY[i],v.sz,v.hl,v.ear,v.eye,v.mk,D&&D.ok?1:0].join('|');}catch(e){}
+const IMPC=new Map(),mkImpIcon=i=>{let k=null;try{const D=dgOf(i),v=VAR[i];k=[CHR[i],COL[i],BODY[i],v.sz,v.hl,v.ear,v.eye,v.mk,v.sk,D&&D.ok?1:0].join('|');}catch(e){}
   if(k){const h=IMPC.get(k);if(h)return h;}const u=mkImpIcon0(i);if(k){if(IMPC.size>96)IMPC.clear();IMPC.set(k,u);}return u;},IMP=NAMES.map((_,i)=>mkImpIcon(i));
 function drawLogo(){const lc=document.getElementById('logo'),lx=lc.getContext('2d');lx.setTransform(1,0,0,1,0,0);lx.clearRect(0,0,96,96);lx.scale(1.2,1.2);drawImp(lx,40,40,0,1,0);}drawLogo();
 function shop(){const i=+spEl.value,card=t=>'<div class="item"><img src="'+ICO[t.k]+'" alt=""><b>'+t.n+'</b><small>'+(t.d||'')+'</small><span>You have '+(S.inv[i][t.k]||0)+' of '+capP(i,t.k)+'</span><button data-k="'+t.k+'"'+(S.w[i]<t.c||(S.inv[i][t.k]||0)>=capP(i,t.k)?' disabled':'')+'>Buy $'+t.c+'</button>'+bsBtn(i,t)+'</div>';
@@ -1444,9 +1445,23 @@ function rollBots(me,ci){const used=new Array(CHARS.length).fill(0),names=new Se
   for(let i=1;i<8;i++){const wts=used.map((u,k)=>CHARS[k].soon?0:Math.pow(1+u*2.5,-3)),tot=wts.reduce((a,b)=>a+b,0);let r=Math.random()*tot,ch=0;for(;ch<7;ch++){r-=wts[ch];if(r<=0)break;}/* never an imp that is not out yet */
     const dup=used[ch];used[ch]++;let nm;do{nm=rnd1(MP)+rnd1(MS);}while(names.has(nm));names.add(nm);
     const sgn=dup%2?1:-1,dh=dup?sgn*(28+Math.random()*22):(Math.random()-.5)*26,dl=(Math.random()-.5)*.14;
-    BOT.push({ch,col:colO[i-1],name:nm.charAt(0).toUpperCase()+nm.slice(1),body:varyHex(CHARS[ch].body,dh,dl),v:{sz:.9+Math.random()*.2,hl:.8+Math.random()*.45,ear:.85+Math.random()*.35,eye:EYES[(Math.floor(Math.random()*EYES.length)+dup*2)%EYES.length],mk:(Math.floor(Math.random()*3)+dup)%3}});}}
+    BOT.push({ch,col:colO[i-1],name:nm.charAt(0).toUpperCase()+nm.slice(1),body:varyHex(CHARS[ch].body,dh,dl),v:{sz:.9+Math.random()*.2,hl:.8+Math.random()*.45,ear:.85+Math.random()*.35,eye:EYES[(Math.floor(Math.random()*EYES.length)+dup*2)%EYES.length],mk:(Math.floor(Math.random()*3)+dup)%3,sk:0}});}}
+/* ======== § COSMETICS (2026-12-24): three looks per imp, for show only (same size, speed and hits). Bought with gold on the imp page, one worn per imp.
+   A look is a folder inside the imp's own (diggler/1): its match pictures (.avif), its pieces for the 3D model (add.txt with pc/pn.webp) and, if it recolours the skin, col.webp. Made by tools/imp-looks.
+   Its key is the imp's name and its number, for example Diggler1. S.skn = looks owned, S.skw = the one worn by each imp, VAR[i].sk = what player i wears in this match. The account server checks and stores both. */
+const SKC=[10000,10000,10000],/* the price of an imp's skins 1, 2 and 3 */SKN={Diggler:['Crystal Miner','Toadstool','Old Prospector'],Skrrt:['Road Racer','Night Runner','Rocket Skrrt'],Glutt:['Head Chef','Sundae King','Captain Greed'],Grudge:['Volcano','Soft Side','Ring Champion'],Sett:['Snow Badger','Garden Gnome','Relic Hunter'],Swoop:['Propeller Cap','Bumble','Little Angel'],Panzer:['Walking Garden','Royal Guard','Walking Castle'],Galvic:['High Voltage','Tin Can','Disco Fever'],Pinch:['Gentleman Thief','Shadow Hand','Lucky Fingers'],Switch:['Checkmate','Card Sharp','Sun and Moon'],Wick:['Birthday Boom','Fire Chief','Grand Finale'],Latch:['Prickly Bloom','Deep Sea Urchin','Big Hugs'],Morbid:['Plague Doctor','Graveyard Bloom','Frost Lich']};
+const LOOKS=[].concat(...Object.keys(SKN).map(i=>SKN[i].map((n,k)=>({k:i+(k+1),i,n,c:SKC[k]})))),SKPLAIN={Diggler3:1,Grudge3:1,Switch2:1,Wick2:1};/* looks that keep the imp's own skin colours */
+var SKP='';/* the look being tried on in the menu */
+const skNum=(n,key)=>{key=String(key||'');return key.slice(0,-1)===n&&SKN[n]&&SKN[n][+key.slice(-1)-1]?+key.slice(-1):0;},skOwn=k=>{try{if(acctOn()&&SRV.prof)return !!(SRV.prof.all||(SRV.prof.skn||{})[k]);}catch(e){/* page still starting */}if((S.skn&&S.skn[k])||pAll())return true;try{return !!DED;}catch(e){return false;/* page still starting */}},
+  skWorn=n=>{const k=n+(((S.skw||{})[n])|0);return skNum(n,k)&&skOwn(k)?k:0;};
+function skRow(n,ci){try{if(!SKN[n]||impSoon(ci)||impLockLv(ci))return '';}catch(e){return '';/* page still starting: drawn again once it is up */}const w=skNum(n,skWorn(n)),p=skNum(n,SKP),on=p||(SKP===n+'0'?0:w),d=DGDEF[n].dir,k=n+on,own=!on||skOwn(k),c=SKC[on-1];
+  return '<div class="skr" role="group" aria-label="Cosmetics">'+[0,1,2,3].map(j=>'<button data-sk="'+n+j+'" class="'+(j==on?'on':'')+(j&&!skOwn(n+j)?' lk':'')+'" title="'+(j?SKN[n][j-1]:'Original')+'" aria-label="'+(j?SKN[n][j-1]:'Original')+'"><img src="'+d+(j?'/'+j:'')+'/face.webp" alt="">'+(j&&j==w||!j&&!w?'<i>&#10003;</i>':'')+'</button>').join('')+'</div><div class="skn"><b>'+(on?SKN[n][on-1]:'Original')+'</b>'+(own?'':'<button data-skb="'+k+'"'+(S.w[0]<c?' disabled':'')+'>Buy $'+c.toLocaleString('en-US')+'</button>')+'</div>';}
+/* a tap on a look: one you own is put on, another is only tried on (with its price). Signed in, the account server does both */
+function skTap(d){if(d.sk){const n=d.sk.slice(0,-1),j=+d.sk.slice(-1);if(j&&!skOwn(d.sk)){SKP=d.sk;renderImp();return;}SKP=d.sk;if(acctOn())window.gsend({ctl:'look',skw:{i:n,n:j}});else{S.skw=S.skw||{};S.skw[n]=j;assignChars(false);save();}renderImp();renderMenu();return;}
+  const t=LOOKS.find(x=>x.k===d.skb);if(!t||skOwn(t.k)||S.w[0]<t.c)return;if(acctOn()){window.gsend({ctl:'skin',k:t.k});return;}
+  S.w[0]-=t.c;S.skn=S.skn||{};S.skn[t.k]=1;S.skw=S.skw||{};S.skw[t.i]=+t.k.slice(-1);assignChars(false);save();renderImp();renderMenu();try{shop();}catch(e){}}
 function assignChars(reroll){const me=chIx(S.ch),ci=Math.min(14,Math.max(0,S.colr|0));if(reroll!==false||!BOT)rollBots(me,ci);
-  CHR[0]=me;COL[0]=PAL[ci][0];NAMES[0]=CHARS[me].n;BODY[0]=CHARS[me].body;Object.assign(VAR[0],{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0});
+  CHR[0]=me;COL[0]=PAL[ci][0];NAMES[0]=CHARS[me].n;BODY[0]=CHARS[me].body;Object.assign(VAR[0],{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0,sk:skWorn(CHARS[me].n)});
   for(let i=1;i<8;i++){const bt=BOT[i];CHR[i]=bt.ch;COL[i]=PAL[bt.col][0];NAMES[i]=bt.name;BODY[i]=bt.body;Object.assign(VAR[i],bt.v);}
   for(let i=0;i<8;i++){IMP[i]=mkImpIcon(i);const[cc,cx]=mk(48,48);drawWay(cx,24,26,COL[i],0);WAYI[i]=cc.toDataURL();}
   buildLairSpr();drawLogo();}
@@ -1722,7 +1737,7 @@ function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioConte
 /* start the sound effects loading at the first tap or key press (the sign-in screen), not when a match starts, so decoding never competes with the first frames */
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{audio();}catch(e){}},{once:true,capture:true}));
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{if(typeof SRV!='undefined'&&SRV.away)SRV.away=0;}catch(e){}},{capture:true,passive:true}));/* using a window that another one signed out lets it reconnect */
-const IMPIMG=[];const impImg=i=>IMPIMG[i]||(IMPIMG[i]=Object.assign(new Image(),{src:IMP[i]}));/* per-imp icon image, kept outside the player object so it is never sent over the network or wiped by a snapshot */
+const IMPIMG=[];const impImg=i=>{const m=IMPIMG[i];if(m&&m.k===IMP[i])return m;/* a sheet that arrives after the match began gives a new picture */const n=new Image();n.k=IMP[i];n.src=IMP[i];return IMPIMG[i]=n;};/* per-imp icon image, kept outside the player object so it is never sent over the network or wiped by a snapshot */
 let STEPS=[],COINS=[],HURT=[],DIE=[],DIGS=[],STONES=[];
 let RESP=null;
 function loadResp(){if(RESP||!AC)return;RESP=0;fetch('spawn/respawn.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{RESP=d;}).catch(()=>{});}
@@ -3552,14 +3567,14 @@ function chalPick(){
       +'<div class="cht">'+c.g.map((g,i)=>{const x=chRw(c,i);return '<div class="'+(i<n?'got':i==n?'now':'')+'"><u>'+(i<n?'&#10003; ':'')+g+'</u><span class="tkn">'+CHR_R.t[i]+' token'+(CHR_R.t[i]>1?'s':'')+'</span>'+(CHR_R.p[i]?'<span class="cpt">'+BDI+CHR_R.p[i]+' point'+(CHR_R.p[i]>1?'s':'')+'</span>':'')+(x?chExtra(x):'')+'</div>';}).join('')+'</div>'
       +(rdy?'<button data-cl="'+c.id+'">Claim tier '+(n+1)+'</button>':'')+'</div>';}).join('')+'</div>'];}
 /* the wheel's slices: name, colours (dark, main, glow) */
-const FWK={gold:{n:'$1,000',a:'#3a2a14',b:'#86662f',g:'#d9b45e'},gold2:{n:'$2,500',a:'#40240f',b:'#93562a',g:'#e09a4c'},pt:{n:'Level point',a:'#251d2e',b:'#5b4a6b',g:'#b79ad0'},fire:{n:'Fire weapon',a:'#33110a',b:'#7d2f1a',g:'#e2703a',i:'fireball_volley'},poison:{n:'Poison weapon',a:'#1a2412',b:'#4c6130',g:'#a3c069',i:'plague_cloud'},lightning:{n:'Lightning weapon',a:'#16222c',b:'#3a5a70',g:'#8cc4dc',i:'chain_lightning'},frost:{n:'Frost weapon',a:'#29363a',b:'#71878a',g:'#cfe3e2',i:'ice_lance'},gear:{n:'Equipment',a:'#211f1c',b:'#5d564c',g:'#c9bda6',i:'frost_guard'},imp:{n:'New imp',a:'#5a1206',b:'#d4512a',g:'#ffcf5a'}};
+const FWK={gold:{n:'$1,000',a:'#3a2a14',b:'#86662f',g:'#d9b45e'},gold2:{n:'$2,500',a:'#40240f',b:'#93562a',g:'#e09a4c'},pt:{n:'Level point',a:'#251d2e',b:'#5b4a6b',g:'#b79ad0'},fire:{n:'Fire weapon',a:'#33110a',b:'#7d2f1a',g:'#e2703a',i:'fireball_volley'},poison:{n:'Poison weapon',a:'#1a2412',b:'#4c6130',g:'#a3c069',i:'plague_cloud'},lightning:{n:'Lightning weapon',a:'#16222c',b:'#3a5a70',g:'#8cc4dc',i:'chain_lightning'},frost:{n:'Frost weapon',a:'#29363a',b:'#71878a',g:'#cfe3e2',i:'ice_lance'},gear:{n:'Equipment',a:'#211f1c',b:'#5d564c',g:'#c9bda6',i:'frost_guard'},skin:{n:'Skin',a:'#0f2a26',b:'#2f7a68',g:'#7fe0c0'},imp:{n:'New imp',a:'#5a1206',b:'#d4512a',g:'#ffcf5a'}};
 /* the little portrait of an imp of the 1% slice (a file, so the wheel does not have to load five full sprite sheets) */
-const impFace=n=>DGDEF[n].dir+'/face.webp',impLeft=()=>WIMP.filter(n=>!pAll()&&!wonImp(n)).length;
+const impFace=n=>DGDEF[n].dir+'/face.webp',skFace=k=>DGDEF[k.slice(0,-1)].dir+'/'+k.slice(-1)+'/face.webp',impLeft=()=>WIMP.filter(n=>!pAll()&&!wonImp(n)).length;
 function wheelHtml(){const tk=(acctOn()&&SRV.prof&&SRV.prof.tk)|0,all=WHEEL.reduce((a,s)=>a+s[1],0);
   return '<div class="fw"><div id="fwslot"></div><div class="fws"><div class="fwt"><img src="'+FW.token()+'" alt=""><b>'+tk+'</b> token'+(tk==1?'':'s')+'</div><button data-spin="1" class="fwb"'+(tk<1||FW.busy()?' disabled':'')+'>'+(FW.busy()?'Spinning...':tk?'Spin':'No tokens')+'</button><div class="fwo">'
-    +['gold','gold2','pt','fire','poison','lightning','frost','gear','imp'].map(k=>{const pc=Math.round(WHEEL.filter(s=>s[0]==k).reduce((a,s)=>a+s[1],0)/all*100),l=k=='imp'?WIMP:WPOOL[k],left=k=='imp'?impLeft():l?l.filter(x=>!chOwn(x)).length:0;
-      return '<div><img src="'+FW.pic(k)+'" alt=""><span>'+FWK[k].n+(l?'<small>'+(left?left+' of '+l.length+' left to win':'all won: pays $2,500')+'</small>':'')+'</span><b>'+pc+'%</b></div>';}).join('')+'</div></div></div>'
-    +'<details class="fwp"><summary>Everything you can win</summary><h4 style="color:'+FWK.imp.g+'">New imps (1%)</h4><div>'+WIMP.map(n=>{const o=pAll()||wonImp(n);return '<span class="'+(o?'own':'')+'"><img src="'+impFace(n)+'" alt="">'+n+(o?' &#10003;':'')+'</span>';}).join('')+'</div>'+Object.keys(WPOOL).map(k=>'<h4 style="color:'+FWK[k].g+'">'+FWK[k].n+'</h4><div>'+WPOOL[k].map(x=>'<span class="'+(chOwn(x)?'own':'')+'"><img src="'+ICO[x]+'" alt="">'+chName(x)+(chOwn(x)?' &#10003;':'')+'</span>').join('')+'</div>').join('')+'<small>A win unlocks it for good. A weapon\'s charges are still bought with gold. An imp comes with its own buff. You never win the same thing twice.</small></details>';}
+    +['gold','gold2','pt','fire','poison','lightning','frost','gear','skin','imp'].map(k=>{const pc=Math.round(WHEEL.filter(s=>s[0]==k).reduce((a,s)=>a+s[1],0)/all*100),l=k=='imp'?WIMP:k=='skin'?LOOKS:WPOOL[k],left=k=='imp'?impLeft():k=='skin'?LOOKS.filter(s=>!skOwn(s.k)).length:l?l.filter(x=>!chOwn(x)).length:0;
+      return '<div><img src="'+FW.pic(k)+'" alt=""><span>'+FWK[k].n+(l?'<small>'+(left?left+' of '+l.length+' left to win':'all won: pays '+(k=='skin'?WSKTK+' tokens':'$2,500'))+'</small>':'')+'</span><b>'+pc+'%</b></div>';}).join('')+'</div></div></div>'
+    +'<details class="fwp"><summary>Everything you can win</summary><h4 style="color:'+FWK.imp.g+'">New imps (1%)</h4><div>'+WIMP.map(n=>{const o=pAll()||wonImp(n);return '<span class="'+(o?'own':'')+'"><img src="'+impFace(n)+'" alt="">'+n+(o?' &#10003;':'')+'</span>';}).join('')+'</div><h4 style="color:'+FWK.skin.g+'">Skins (5%)</h4><div>'+LOOKS.map(s=>{const o=skOwn(s.k);return '<span class="'+(o?'own':'')+'"><img src="'+skFace(s.k)+'" alt="" loading="lazy">'+s.n+(o?' &#10003;':'')+'</span>';}).join('')+'</div>'+Object.keys(WPOOL).map(k=>'<h4 style="color:'+FWK[k].g+'">'+FWK[k].n+'</h4><div>'+WPOOL[k].map(x=>'<span class="'+(chOwn(x)?'own':'')+'"><img src="'+ICO[x]+'" alt="">'+chName(x)+(chOwn(x)?' &#10003;':'')+'</span>').join('')+'</div>').join('')+'<small>A win unlocks it for good. A weapon\'s charges are still bought with gold. An imp comes with its own buff. A skin for an imp you do not have pays '+WSKTK+' tokens instead. You never win the same thing twice.</small></details>';}
 var FW=(()=>{const TAU=Math.PI*2,N=1120,R=430,SL=[];{let a=0,tot=WHEEL.reduce((s,q)=>s+q[1],0);for(const[k,w]of WHEEL){SL.push({k,a,w:w/tot*TAU});a+=w/tot*TAU;}}
   const mkc=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h||w;f(c.getContext('2d'));return c;},memo={},once=(k,f)=>memo[k]||(memo[k]=f());
   const icon=k=>once('i_'+k,()=>mkc(192,192,q=>{q.scale(4,4);try{ICD[k](q);}catch(e){}}));
@@ -3571,7 +3586,12 @@ var FW=(()=>{const TAU=Math.PI*2,N=1120,R=430,SL=[];{let a=0,tot=WHEEL.reduce((s
     for(const m of[-1,1]){g.fillStyle='#f3e2b4';g.beginPath();g.moveTo(m*8,-14);g.bezierCurveTo(m*20,-20,m*24,-30,m*17,-40);g.bezierCurveTo(m*34,-32,m*34,-14,m*22,-4);g.closePath();g.fill();g.stroke();g.fillStyle='#a82a14';g.beginPath();g.moveTo(m*20,-2);g.lineTo(m*41,-10);g.lineTo(m*22,13);g.closePath();g.fill();g.stroke();}
     g.fillStyle='#c8381c';g.beginPath();g.moveTo(-23,-8);g.bezierCurveTo(-22,-26,22,-26,23,-8);g.bezierCurveTo(24,12,12,24,0,33);g.bezierCurveTo(-12,24,-24,12,-23,-8);g.fill();g.stroke();
     g.fillStyle='#ffe45a';for(const m of[-1,1]){g.beginPath();g.moveTo(m*4,2);g.lineTo(m*18,-8);g.quadraticCurveTo(m*17,6,m*9,6);g.closePath();g.fill();}g.strokeStyle='#2a0a04';g.lineWidth=3;g.beginPath();g.moveTo(-11,16);g.quadraticCurveTo(0,23,11,16);g.stroke();g.restore();}
-  function pic(g,k,X,Y,s,item){if(item)g.drawImage(icon(item),X-s/2,Y-s/2,s,s);else if(k=='gold')coin(g,X,Y,s*.42,'$');else if(k=='gold2'){coin(g,X-s*.2,Y+s*.16,s*.3,'$');coin(g,X+s*.22,Y+s*.14,s*.3,'$');coin(g,X,Y-s*.16,s*.32,'$');}else if(k=='pt')star(g,X,Y,s*.48);else if(k=='imp')impHead(g,X,Y,s*.5);else g.drawImage(icon(FWK[k].i),X-s/2,Y-s/2,s,s);}
+  /* the skin slice's emblem: a top hat with a gold buckle */
+  function hat(g,X,Y,r){g.save();g.translate(X,Y);g.scale(r/50,r/50);g.rotate(-.14);g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#07100e';let q=g.createLinearGradient(-30,0,30,0);q.addColorStop(0,'#a9c4d6');q.addColorStop(.4,'#6d8aa0');q.addColorStop(1,'#33475a');
+    g.fillStyle=q;g.beginPath();g.moveTo(-24,24);g.lineTo(-29,-36);g.quadraticCurveTo(0,-46,29,-36);g.lineTo(24,24);g.closePath();g.fill();g.stroke();g.fillStyle='#c3d9e6';g.beginPath();g.ellipse(0,-36,29,7,0,0,TAU);g.fill();g.stroke();
+    g.fillStyle='#d8323c';g.beginPath();g.moveTo(-25.5,4);g.quadraticCurveTo(0,13,25.5,4);g.lineTo(24,22);g.quadraticCurveTo(0,31,-24,22);g.closePath();g.fill();g.stroke();g.fillStyle=q;g.beginPath();g.moveTo(-48,20);g.quadraticCurveTo(-24,34,0,34);g.quadraticCurveTo(24,34,48,20);g.quadraticCurveTo(44,44,0,46);g.quadraticCurveTo(-44,44,-48,20);g.closePath();g.fill();g.stroke();
+    g.strokeStyle='#e9b949';g.lineWidth=5;g.strokeRect(-9,9,18,14);g.restore();}
+  function pic(g,k,X,Y,s,item){if(item)g.drawImage(icon(item),X-s/2,Y-s/2,s,s);else if(k=='gold')coin(g,X,Y,s*.42,'$');else if(k=='gold2'){coin(g,X-s*.2,Y+s*.16,s*.3,'$');coin(g,X+s*.22,Y+s*.14,s*.3,'$');coin(g,X,Y-s*.16,s*.32,'$');}else if(k=='pt')star(g,X,Y,s*.48);else if(k=='imp')impHead(g,X,Y,s*.5);else if(k=='skin')hat(g,X,Y,s*.48);else g.drawImage(icon(FWK[k].i),X-s/2,Y-s/2,s,s);}
   const token=()=>once('tk',()=>mkc(72,72,g=>{const X=36,Y=36,r=32;coin(g,X,Y,r,'');g.fillStyle='#3a1a0a';g.beginPath();g.moveTo(X,Y-r*.62);g.bezierCurveTo(X+r*.7,Y-r*.05,X+r*.42,Y+r*.58,X,Y+r*.56);g.bezierCurveTo(X-r*.42,Y+r*.58,X-r*.62,Y,X-r*.2,Y-r*.2);g.quadraticCurveTo(X-r*.02,Y-r*.3,X,Y-r*.62);g.fill();g.fillStyle='#ff8a2a';g.beginPath();g.arc(X,Y+r*.24,r*.2,0,TAU);g.fill();}).toDataURL());
   const small=k=>once('p_'+k,()=>mkc(72,72,g=>pic(g,k,36,36,70)).toDataURL());
   /* everything that never changes is drawn once: the turning disc, the stone rim, the imp's head, the claw and the lamps */
@@ -3635,8 +3655,8 @@ var FW=(()=>{const TAU=Math.PI*2,N=1120,R=430,SL=[];{let a=0,tot=WHEEL.reduce((s
   function run(r,done){const s=SL[r.i]||SL[0],calm=matchMedia('(prefers-reduced-motion: reduce)').matches,d=calm?.05:5.2,t=s.a+s.w*(.15+Math.random()*.7);won=null;win&&win.classList.remove('on');
     sp={f:rot,to:rot+(calm?0:TAU*7)+(((-t-rot)%TAU)+TAU)%TAU,t0:performance.now(),d,i:r.i};
     setTimeout(()=>{rot=sp?sp.to:rot;sp=null;won=r.i;flash=1;uiSnd('wwin');const k=FWK[r.s];for(let j=0;j<(PHONE()?70:150);j++){const a=Math.random()*TAU,v=200+Math.random()*640;parts.push({x:N/2,y:N/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-160,l:1+Math.random(),m:2,c:Math.random()<.5?k.g:'#d8b06a',s:4+Math.random()*7});}
-      done();const im=r.k&&r.k.startsWith('imp:')?r.k.slice(4):'',nm=im||(r.k?chName(r.k):r.pt?'+1 Level point':'+$'+(r.gold|0).toLocaleString('en-US')),sub=im?'You won a new imp!':r.k?FWK[r.s].n+' unlocked!':r.full?'You already have everything here':r.pt?'One more point to spend':'Straight to your bank';
-      if(el&&el.isConnected)setTimeout(()=>{win.innerHTML='<div class="fwk" style="--k:'+k.g+'"><small>'+sub+'</small><img src="'+(im?impFace(im):mkc(208,208,g=>pic(g,r.k||r.pt?r.s:r.gold==2500?'gold2':'gold',104,104,190,r.k)).toDataURL())+'" alt=""><b>'+nm+'</b><button data-wok="1">Take it</button></div>';win.classList.add('on');try{const b=win.querySelector('button');b.focus({preventScroll:true});}catch(e){}},calm?0:550);
+      done();const im=r.k&&r.k.startsWith('imp:')?r.k.slice(4):'',sk=LOOKS.find(q=>r.k=='skin:'+q.k),ms=LOOKS.find(q=>q.k==r.miss),nm=im||(sk?sk.n:r.k?chName(r.k):r.tk?'+'+r.tk+' tokens':r.pt?'+1 Level point':'+$'+(r.gold|0).toLocaleString('en-US')),sub=im?'You won a new imp!':sk?'New skin for '+sk.i+'!':ms?ms.n+': you do not have '+ms.i+' yet':r.k?FWK[r.s].n+' unlocked!':r.full?'You already have everything here':r.pt?'One more point to spend':'Straight to your bank';
+      if(el&&el.isConnected)setTimeout(()=>{win.innerHTML='<div class="fwk" style="--k:'+k.g+'"><small>'+sub+'</small><img src="'+(im?impFace(im):sk?skFace(sk.k):r.tk?token():mkc(208,208,g=>pic(g,r.k||r.pt?r.s:r.gold==2500?'gold2':'gold',104,104,190,r.k)).toDataURL())+'" alt=""><b>'+nm+'</b><button data-wok="1">Take it</button></div>';win.classList.add('on');try{const b=win.querySelector('button');b.focus({preventScroll:true});}catch(e){}},calm?0:550);
       else try{srvToast('The Fortune Wheel gave you: '+nm+'!',true);}catch(e){}},d*1000+30);}
   function frame(ms){if(!el||!el.isConnected){raf=0;return;}raf=requestAnimationFrame(frame);const dt=Math.min(.05,(ms-(last||ms))/1000);last=ms;const t=ms/1000;
     if(sp){const u=Math.min(1,Math.max(0,(performance.now()-sp.t0)/1000/sp.d));rot=sp.f+(sp.to-sp.f)*(1-Math.pow(1-u,3.6));}else if(won===null)rot+=dt*.06;
@@ -3651,7 +3671,7 @@ var FW=(()=>{const TAU=Math.PI*2,N=1120,R=430,SL=[];{let a=0,tot=WHEEL.reduce((s
 /* the server's answer to a spin: the token goes at once, the prize shows when the wheel stops */
 /* every change of the account (a claim, a spin, the daily gift, signing in or out) redraws the panel, and with it the count on the Imp and Lair tabs */
 {const _or=onlRender;onlRender=function(){const r=_or.apply(this,arguments);try{walletUpd();}catch(e){}return r;};}
-function spinMsg(m){SRV.prof=Object.assign({},SRV.prof,{tk:m.prof.tk});FW.run(m,()=>{SRV.prof=m.prof;onlRender();try{if(PK&&PK.kind=='chal')renderPick();}catch(e){}});onlRender();try{if(PK&&PK.kind=='chal')renderPick();}catch(e){}}
+function spinMsg(m){SRV.prof=Object.assign({},SRV.prof,{tk:m.prof.tk-(m.tk||0)});/* tokens won show when the wheel stops */FW.run(m,()=>{SRV.prof=m.prof;onlRender();try{if(PK&&PK.kind=='chal')renderPick();}catch(e){}});onlRender();try{if(PK&&PK.kind=='chal')renderPick();}catch(e){}}
 function chalClick(d){
   if(d.ct){CHTAB=d.ct=='wheel'?'wheel':'list';if(!FW.busy())FW.ok();renderPick();const c=pickEl.querySelector('.card');if(c)c.scrollTop=0;return true;}
   if(d.cl){gsend({ctl:'claim',id:d.cl});return true;}
@@ -3690,7 +3710,7 @@ function renderImp(){const i=+spEl.value,el=document.getElementById('impcard');i
   const sw=PAL.map((p,k)=>'<button class="sw'+(k==(S.colr|0)?' on':'')+'" data-col="'+k+'" title="'+p[1]+'" aria-label="'+p[1]+'" style="background:'+p[0]+'"></button>').join('');
   loOf(i);const lcur=S.lc[i]|0,tabs='<div class="ldt">'+[0,1,2].map(k=>{const a=abOf(i,k);return '<button data-ld="'+k+'" class="'+(k==lcur?'on':'')+'">Loadout '+(k+1)+'<span class="ab'+(a?' on':'')+'" data-ab="'+k+'" role="switch" aria-checked="'+a+'" title="Auto-buy: after each match, buy this loadout\'s weapons up to your capacity">Auto-buy '+(a?'ON':'OFF')+'</span></button>';}).join('')+'</div><div class="hint" style="font-size:11px">Armoury in your lair swaps between these in a match. Auto-buy refills a loadout after each match.</div>';
   const ce=document.getElementById('colrow');if(ce)ce.innerHTML='<div class="hint" style="margin-top:4px">Lair color</div><div class="swr">'+sw+'</div>';
-  el.innerHTML='<h3 style="margin:0;color:#4cc9f0">'+cd.n+'</h3>'+xpBarHtml(i)+(cd.tag?'<div class="dgtag">'+cd.tag+'</div>':'')+'<div class="hint">'+cd.info+'<br>Built-in buff: <b style="color:var(--ink)">'+bw.n+'</b></div><div class="slots" style="margin-top:6px">'+slots+'</div>'+tabs+'<div class="eqrow"><button data-pk="upg" class="eqbtn" aria-label="Equipment"><svg class="eqi" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 7v10M8 11h8"/></svg>Equipment</button><button data-pk="chal" class="eqbtn chbtn" aria-label="Challenges"><svg class="eqi" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 14v4M8 21h8M9 21c0-2 1-3 3-3s3 1 3 3"/></svg>Challenges'+chBadge()+'</button></div>'+dgHtml();walletUpd();}
+  el.innerHTML='<h3 style="margin:0;color:#4cc9f0">'+cd.n+'</h3>'+skRow(cd.n,CHR[0])+xpBarHtml(i)+(cd.tag?'<div class="dgtag">'+cd.tag+'</div>':'')+'<div class="hint">'+cd.info+'<br>Built-in buff: <b style="color:var(--ink)">'+bw.n+'</b></div><div class="slots" style="margin-top:6px">'+slots+'</div>'+tabs+'<div class="eqrow"><button data-pk="upg" class="eqbtn" aria-label="Equipment"><svg class="eqi" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 7v10M8 11h8"/></svg>Equipment</button><button data-pk="chal" class="eqbtn chbtn" aria-label="Challenges"><svg class="eqi" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 14v4M8 21h8M9 21c0-2 1-3 3-3s3 1 3 3"/></svg>Challenges'+chBadge()+'</button></div>'+dgHtml();walletUpd();}
 /* ======== § 3D IMP PREVIEW ======== */
 const I3={yaw:.6,drag:0,rest:0,last:0};/* the turntable of the menu imp (dgMenu draws it) */
 (function loop3(ts){requestAnimationFrame(loop3);if(document.hidden)return;const m=document.getElementById('menu');if(!m||m.classList.contains('hide'))return;const t=ts/1000,dt=Math.min(.05,t-I3.last);I3.last=t;if(!I3.drag&&t>I3.rest)I3.yaw+=dt*.6;dgMenu(t);})(0);
@@ -3719,7 +3739,7 @@ const I3={yaw:.6,drag:0,rest:0,last:0};/* the turntable of the menu imp (dgMenu 
   shopEl.remove();menu.append(spDiv,home,go,det,btnRow);
   lairEl.onclick=e=>{{const u=e.target.closest('[data-orgup]');if(u&&!u.disabled){const i=+spEl.value;if(acctOn()){try{srvSend({ctl:'orgup'});}catch(e2){}}else{const c=orgUpCost(i);if((S.w[i]|0)>=c&&(((S.og||[])[i])|0)<3){S.w[i]-=c;S.og=S.og||[];S.og[i]=(S.og[i]|0)+1;save();renderLair();shop();}}return;}}const w=e.target.closest('[data-lw]');if(w){lwBuy(w.dataset.lw);return;}const b=e.target.closest('[data-c]');if(b)openPick('cell',b.dataset.c);};
   scrL.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b)return;S.colr=+b.dataset.col;assignChars(true);save();renderImp();renderLair();renderMenu();});
-  scrI.onclick=e=>{const b=e.target.closest('[data-ab],[data-pk],[data-ch],[data-col],[data-ld]');if(!b)return;    if(b.dataset.ab!==undefined){const k=+b.dataset.ab;abSet(+spEl.value,k,!abOf(+spEl.value,k));renderImp();try{shop();}catch(x){}return;}
+  scrI.onclick=e=>{const b=e.target.closest('[data-ab],[data-pk],[data-ch],[data-col],[data-ld],[data-sk],[data-skb]');if(!b)return;if(b.dataset.sk||b.dataset.skb){skTap(b.dataset);return;}    if(b.dataset.ab!==undefined){const k=+b.dataset.ab;abSet(+spEl.value,k,!abOf(+spEl.value,k));renderImp();try{shop();}catch(x){}return;}
 
     if(b.dataset.ld!==undefined){ldSet(+spEl.value,+b.dataset.ld);renderImp();return;}
     if(b.dataset.pk){openPick(b.dataset.pk);return;}
@@ -10979,7 +10999,7 @@ const ONBUILD='2026-12-12-d',ONSKIP={sds:1,sdm:1,sdIn:1,losAny:1,_losK:1,cam:1,s
 const onFake=i=>({u:'N'+i+'u',d:'N'+i+'d',l:'N'+i+'l',r:'N'+i+'r',b:'N'+i+'b',f:'N'+i+'f',c:'N'+i+'c',z:'N'+i+'z',w:'N'+i+'w'});
 const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
 function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
-  return{b:ONBUILD,dz:1,ch:S.ch|0,colr:S.colr|0,inv:JSON.parse(JSON.stringify(S.inv[0]||{})),sel:{main:e('main'),sec:e('sec'),buff:e('buff')},lw:S.lw&&S.lw[0]?JSON.parse(JSON.stringify(S.lw[0])):null,fl:S.flSel&&S.flSel[0]!=null?S.flSel[0]:null};}
+  return{b:ONBUILD,dz:1,ch:S.ch|0,colr:S.colr|0,skw:S.skw||{},inv:JSON.parse(JSON.stringify(S.inv[0]||{})),sel:{main:e('main'),sec:e('sec'),buff:e('buff')},lw:S.lw&&S.lw[0]?JSON.parse(JSON.stringify(S.lw[0])):null,fl:S.flSel&&S.flSel[0]!=null?S.flSel[0]:null};}
 /* ---------- host: start ---------- */
 function onmStart(n){
   const live=ONL.peers.filter(p=>p.st=='open');if(!live.length||ONM.active||!window.G&&false)return;
@@ -10993,7 +11013,7 @@ function onmStart(n){
   
   assignChars(true);
   live.forEach(p=>{const pr=p.prof||{},ch=chIx(pr.ch);let ci=Math.min(14,Math.max(0,pr.colr|0));if(ci===(S.colr|0))ci=(ci+4)%15;
-    BOT[p.slot]={ch,col:ci,name:CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};});
+    BOT[p.slot]={ch,col:ci,name:CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0,sk:skProf(pr,ch)}};});
   assignChars(false);
   audio();resizeView();newGame(n,h);
   const ros={fs:FLOORSTYLE,fp:FLOORPAL,lw:LWS.slice(),W,H,chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v)),n,h};
@@ -11389,7 +11409,8 @@ function dedLob(){if(!DED||!dedSend)return;const pl=ONL.peers.filter(p=>p.st=='o
 {const _dc=dedCtl;dedCtl=function(o){try{if(o&&o.result)for(const r of o.result){const p=ONL.peers.find(q=>q.n==r.cid);if(p&&p.prof)p.prof.xp=(p.prof.xp|0)+Math.max(0,Math.min(2000,r.xp|0));}}catch(e){}const x=_dc.apply(this,arguments);try{if(o&&o.result)dedLob();}catch(e){}return x;};}
 /* one player's account into their place in the match: gear, loadouts and lair; and their look and name */
 function dedKit(q){const pr=q.prof,i=q.slot;S.xp[i]=q.trusted?(pr.xp|0):0;/* the account's XP before the match: the results bar starts here */S.lair[i]=pr.lair?JSON.parse(JSON.stringify(pr.lair)):{};S.og[i]=Math.min(3,pr.og|0);S.bm=S.bm||[];S.bm[i]=pr.bm||'fire';S.inv[i]=JSON.parse(JSON.stringify(pr.inv||{}));q.inv0=JSON.parse(JSON.stringify(S.inv[i]));S.cap=S.cap||[];S.cap[i]=pr.cap||{};S.lo=S.lo||[];S.lc=S.lc||[];S.sel[i]=pr.sel||{};if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo[i]=JSON.parse(JSON.stringify(pr.lo));S.lc[i]=pr.lc|0;S.sel[i]=S.lo[i][S.lc[i]];}else{S.lo[i]=[S.sel[i],{},{}];S.lc[i]=0;}if(pr.lw)S.lw[i]=pr.lw;S.flSel[i]=pr.fl==null?null:pr.fl;S.w[i]=0;}
-function dedBot(q){if(q.slot==0)return;const pr=q.prof,ch=chIx(pr.ch);let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:pr.name||CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0}};}
+function skProf(pr,ch){const n=CHARS[ch].n,k=n+((pr&&pr.skw&&pr.skw[n])|0);return skNum(n,k)?k:0;}/* the look a player's profile wears on this imp */
+function dedBot(q){if(q.slot==0)return;const pr=q.prof,ch=chIx(pr.ch);let ci=Math.min(14,Math.max(0,pr.colr|0));BOT[q.slot]={ch,col:ci,name:pr.name||CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0,sk:skProf(pr,ch)}};}
 function dedStart(p,m){
   if(ONM.active||p!==dedLeader())return;
   if(p.camp){dedCamp(p);return;}try{if(m.o&&typeof m.o=='object')for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff','ssOff','qsdOff','avaOff'])S[k]=m.o[k]?1:0;S.bio=bioK(m.o&&m.o.bio);}catch(e){}
@@ -11401,7 +11422,7 @@ function dedStart(p,m){
   for(let i=0;i<8;i++)KEYS[i]=onFake(i);
   S.inv=[];S.sel=[];S.lw=[];S.flSel=[];S.w=[];S.lair=[];S.xp=[];S.og=[];
   live.forEach(dedKit);
-  S.fog=0;S.ch=chIx(live[0].prof.ch);S.colr=Math.min(14,Math.max(0,live[0].prof.colr|0));
+  S.fog=0;S.skw=live[0].prof.skw||{};S.ch=chIx(live[0].prof.ch);S.colr=Math.min(14,Math.max(0,live[0].prof.colr|0));
   assignChars(true);
   live.forEach(dedBot);
   assignChars(false);if(live[0].prof.name)NAMES[0]=live[0].prof.name;
@@ -11421,7 +11442,7 @@ function dedCamp(p){
   if(Array.isArray(pr.lo)&&pr.lo.length==3){S.lo=[JSON.parse(JSON.stringify(pr.lo))];S.lc=[pr.lc|0];S.sel=[S.lo[0][S.lc[0]]||{},{}];}else{S.sel=[pr.sel||{},{}];S.lo=[[S.sel[0],{},{}]];S.lc=[0];}
   S.camp=JSON.parse(JSON.stringify(pr.camp||{}));S.camp.done=S.camp.done||{};
   CUNL_DED={on:!!pr.newc};/* imps the account has not unlocked never come in as teammates */
-  S.fog=0;S.ch=chIx(pr.ch);S.colr=Math.min(14,Math.max(0,pr.colr|0));
+  S.fog=0;S.skw=pr.skw||{};S.ch=chIx(pr.ch);S.colr=Math.min(14,Math.max(0,pr.colr|0));
   assignChars(true);
   G=null;try{startCampaign0(lv);}catch(e){errBanner(e);}
   if(!G||!G.camp){dedReset();return;}
@@ -11813,7 +11834,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
   /* a bomb that opened since the last look at this account */
   function bmNews(P){const id=SRV.acct&&SRV.acct.name,o=BOMBK.filter(bmOpen);if(bmA===id&&bmO){const n=o.filter(k=>!bmO.includes(k));const r=chReady(),s=[];if(n.length&&!P.all)s.push(n.map(k=>BOMBT[k].n).join(' and ')+' unlocked! Equip it on your Bomb Belt in Equipment.');if(r>chN)s.push((r-chN>1?r-chN+' challenge tiers':'A challenge tier')+' finished! Claim your reward in Challenges.');if(s.length)srvToast(s.join(' '),true);}bmA=id;bmO=o;chN=chReady();}
   function mirror(){const P=SRV.prof;if(!P||P===lastProf||ONM.active)return;lastProf=P;
-    try{const chg=(S.ch|0)!==P.ch||(S.colr|0)!==P.colr;
+    try{const chg=(S.ch|0)!==P.ch||(S.colr|0)!==P.colr||JSON.stringify(S.skw||{})!==JSON.stringify(P.skw||{});S.skn=P.all?Object.fromEntries(LOOKS.map(s=>[s.k,1])):Object.assign({},P.skn);S.skw=Object.assign({},P.skw);
       S.w=S.w||[];S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];
       S.w[0]=P.w;campMirror();try{if(document.getElementById('camp').classList.contains('on'))campDecor();}catch(e){}S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.lo=S.lo||[];S.lc=S.lc||[];if(Array.isArray(P.lo)&&P.lo.length==3){S.lo[0]=JSON.parse(JSON.stringify(P.lo));S.lc[0]=P.lc|0;S.sel[0]=S.lo[0][S.lc[0]];}else S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.xp=S.xp||[];S.cap=S.cap||[];S.xp[0]=P.xp|0;S.cap[0]=JSON.parse(JSON.stringify(P.cap||{}));S.bp=S.bp||[];S.bp[0]=JSON.parse(JSON.stringify(P.bp||{}));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.ab=S.ab||[];S.ab[0]=Array.isArray(P.ab)?P.ab.slice(0,3):[0,0,0];if(P.abuy)abSay(P.abuy);S.lair=S.lair||[{},{}];S.og=S.og||[];S.og[0]=Math.min(3,P.og|0);S.bm=S.bm||[];S.bm[0]=P.bm||'fire';bmNews(P);S.sunl=P.sunl||{};S.lair[0]=JSON.parse(JSON.stringify(P.lair||{}));S.ch=P.ch;S.colr=P.colr;
       if(chg)assignChars(true);
@@ -11838,7 +11859,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
       if(d.pl){stop(e);gsend({ctl:'lair',cell:PK.arg,put:d.pl});closePick();return;}
       if(d.rm){stop(e);gsend({ctl:'lair',cell:PK.arg,put:'erase'});closePick();return;}return;}
     const ci=t.closest('#scrI,#colrow');
-    if(ci){const b=t.closest('[data-ch],[data-col]');if(!b)return;stop(e);
+    if(ci){const b=t.closest('[data-ch],[data-col],[data-sk],[data-skb]');if(!b)return;stop(e);if(b.dataset.sk||b.dataset.skb){skTap(b.dataset);return;}
       if(b.dataset.ch){const c=chStep(S.ch|0,+b.dataset.ch);/* a locked imp is only looked at here: the account keeps the one it had, and the arrows can go on past it */if(impSoon(c)||impLockLv(c)){S.ch=c;assignChars(true);renderImp();renderMenu();}else if(c===(SRV.prof.ch|0)){S.ch=c;assignChars(true);renderImp();renderMenu();}else gsend({ctl:'look',ch:c});}else gsend({ctl:'look',colr:+b.dataset.col});
       if(b.dataset.ch){I3.yaw=0;I3.rest=performance.now()/1000+1.5;}return;}
     const lr=t.closest('#lair');
@@ -12812,13 +12833,13 @@ var MINIGK=null;function miniGK(){if(MINIGK)return MINIGK;const c=document.creat
 var DGS={},DGUI={on:0,cur:null};/* DGS[name] = per-character state; DGUI = which menu view is showing */
 var DGDEF={Diggler:{dir:'diggler',stride:1,h:0.93,my:.1,fb:0.869,fw:0.381,x:1},Skrrt:{dir:'skrrt',stride:1.25,h:1.3,my:.1,fb:0.85,fw:0.319,x:1},Grudge:{dir:'grudge',stride:0.9,h:1.15,my:.1,fb:0.881,fw:0.256,x:1},Swoop:{dir:'swoop',stride:1,h:1.15,my:.1,fb:0.875,fw:0.275,x:1},Sett:{dir:'sett',stride:0.8,h:1.25,my:.22,fb:0.881,fw:0.412,x:1},Panzer:{dir:'panzer',stride:0.9,h:1.06,my:.1,fb:0.912,fw:0.4,x:1},Galvic:{dir:'galvic',stride:1,h:1.18,my:.1,fb:0.869,fw:0.356,x:1},Glutt:{dir:'glutt',stride:0.8,h:1.08,my:.1,fb:0.894,fw:0.287,x:1},
  Pinch:{dir:'pinch',stride:1.1,h:1.22,my:.1,fb:0.894,fw:0.263,x:1},Switch:{dir:'switch',stride:1,h:1.05,my:.1,fb:0.875,fw:0.338,x:1},Wick:{dir:'wick',stride:0.85,h:1.05,my:.1,fb:0.869,fw:0.375,x:1},Latch:{dir:'latch',stride:0.7,h:0.95,my:.1,fb:0.894,fw:0.394,x:1},Morbid:{dir:'morbid',stride:1.05,h:1.25,my:.1,fb:0.869,fw:0.312,x:1}};/* add new characters here: name -> asset folder, stride (model units of ground per walk cycle), h (in-game height scale) */
-function dgOfName(n){if(!DGDEF||!DGS)return null;/* menu loop starts before this block has run */const d=DGDEF[n];if(!d)return null;return DGS[n]||(DGS[n]={name:n,dir:d.dir,STRIDE:d.stride,H:d.h||1,FB:d.fb||.88,FW:d.fw||.36,MY:d.my||0,img:null,ok:false,ND:24,NW:8,S:160,gl:null,mt:0,trk:{}});}
-function dgOf(i){const c=CHARS[CHR[i]];return c?dgOfName(c.n):null;}
+function dgOfName(n,sk){if(!DGDEF||!DGS)return null;/* menu loop starts before this block has run */const d=DGDEF[n];if(!d)return null;const j=sk?skNum(n,sk):0,key=j?sk:n;return DGS[key]||(DGS[key]={name:n,key,sk:j,bdir:d.dir,dir:j?d.dir+'/'+j:d.dir,STRIDE:d.stride,H:d.h||1,FB:d.fb||.88,FW:d.fw||.36,MY:d.my||0,img:null,ok:false,ND:24,NW:8,S:160,gl:null,mt:0,trk:{}});}
+function dgOf(i){const c=CHARS[CHR[i]];return c?dgOfName(c.n,VAR[i]&&VAR[i].sk):null;}
 /* sheets: characters listed in AVIFD ship a smaller .avif next to the .webp; if the browser cannot load it, the .webp is used */
 var MENUMUL=1.2;/* all imps in the main menu are drawn this much bigger */
 var AVIFD={galvic:1,diggler:1,skrrt:1,grudge:1,swoop:1,sett:1,panzer:1,glutt:1,pinch:1,switch:1,wick:1,latch:1,morbid:1};
 function avifSrc(im,w){const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=w.replace(/\.webp$/,'.avif');}
-function dgSrc(im,DG,nm){const w=DG.dir+'/'+nm+'.webp';if(!AVIFD[DG.dir]){im.src=w;return;}const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=DG.dir+'/'+nm+'.avif';}
+function dgSrc(im,DG,nm){if(DG.sk){/* a cosmetic's pictures come only as .avif: a browser that cannot show them draws the plain imp */const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=DG.bdir+'/'+nm+'.webp';return;}if(oe)oe.call(im,e);};im.src=DG.dir+'/'+nm+'.avif';return;}const w=DG.dir+'/'+nm+'.webp';if(!AVIFD[DG.dir]){im.src=w;return;}const oe=im.onerror;let fb=0;im.onerror=function(e){if(!fb){fb=1;im.src=w;return;}if(oe)oe.call(im,e);};im.src=DG.dir+'/'+nm+'.avif';}
 /* after decoding, each sheet is drawn once to a small canvas so the GPU upload happens here, not on the first frame an imp digs or dies (that cost ~25 ms) */
 var DCDQ=window.DCDQ||[];function dcdWarm(im,cb){(window.DCDQ=DCDQ).push([im,cb]);}
 /* sheets are turned into ImageBitmaps once decoded: they stay decoded until released, so the browser cannot throw a big sheet away and re-decode it in the middle of a frame (the freeze when hundreds of MB of sheets were loaded) */
@@ -12938,10 +12959,17 @@ const DGFS='precision mediump float;varying vec2 vU;varying vec3 vC0;varying vec
 +'void main(){vec3 c=texture2D(uCol,vU).rgb;vec3 o=texture2D(uNrm,vU).rgb*2.0-1.0;vec3 n=normalize(vC0*o.x+vC1*o.y+vC2*o.z);'
 +'float li=1.0+0.5*max(dot(n,uL),0.0);li*=0.85+0.25*(0.5+0.5*n.y);gl_FragColor=vec4(min(c*li,vec3(1.0)),1.0);}';
 /* fetch and decode one imp's menu model; only the data, so the neighbours of the chosen imp can be made ready ahead of time */
+/* a cosmetic: the imp's own mesh and the pieces become one mesh, their pictures one picture (skin on the left, pieces on the right) */
+function dgJoin(a,b){const na=new Int32Array(a,0,4)[1],nb=new Int32Array(b,0,4)[1],n=na+nb,o=new ArrayBuffer(16+18*n);new Int32Array(o,0,4).set(new Int32Array(a,0,4));new Int32Array(o,0,4)[1]=n;let p=0;
+  for(const s of[6,4,4,4]){new Uint8Array(o,16+p*n,s*na).set(new Uint8Array(a,16+p*na,s*na));new Uint8Array(o,16+p*n+s*na,s*nb).set(new Uint8Array(b,16+p*nb,s*nb));p+=s;}
+  const uv=new Uint16Array(o,16+6*n,2*n);for(let i=0;i<n;i++)uv[2*i]=(uv[2*i]>>1)+(i<na?0:32768);return o;}
+function dgPair(a,b){const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');x.drawImage(a,0,0,1024,1024);x.drawImage(b,1024,0,1024,1024);return c;}
 function dgModel(DG){
   if(DG.mt)return;DG.mt=1;
   const ld=u=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const f=()=>ok(im);if(im.decode)im.decode().then(f,f);else f();};im.onerror=no;im.src=u;});
-  Promise.all([fetch(DG.dir+'/model.txt').then(r=>{if(!r.ok)throw 'model '+r.status;return r.text();}).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;}),fetch(DG.dir+'/anim.json').then(r=>r.json()),ld(DG.dir+'/col.webp'),ld(DG.dir+'/nrm.webp')]).then(([buf,an,ci,ni])=>{
+  const bin=f=>fetch(f).then(r=>{if(!r.ok)throw 'model '+r.status;return r.text();}).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;}),B=DG.bdir,D=DG.dir;
+  Promise.all([bin(B+'/model.txt'),fetch(B+'/anim.json').then(r=>r.json()),ld((SKPLAIN[DG.key]?B:D)+'/col.webp'),ld(B+'/nrm.webp')].concat(DG.sk?[bin(D+'/add.txt'),ld(D+'/pc.webp'),ld(D+'/pn.webp')]:[])).then(([buf,an,ci,ni,ab,pc,pn])=>{
+    if(ab){buf=dgJoin(buf,ab);ci=dgPair(ci,pc);ni=dgPair(ni,pn);}
     DG.md={buf,an,ci,ni};DG.mt=3;
   }).catch(e=>{DG.mt=2;if(window.console)console.warn(DG.name+' 3D off',e);});
 }
@@ -12972,7 +13000,7 @@ function dgUp(DG){const Q=DGGL,gl=Q.gl,{buf,an,ci,ni}=DG.md,hd=new Int32Array(bu
   const tx=im=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;};
   DG.gl={cv:Q.cv,gl,n,nb,an,at,tx:[tx(ci),tx(ni)],uB:Q.uB,uV:Q.uV,uS:Q.uS,ready:true};Q.on=null;Q.up.push(DG);
-  while(Q.up.length>5){const d=Q.up.shift(),m=d.gl;d.gl=null;if(m){m.at.forEach(a=>gl.deleteBuffer(a.b));m.tx.forEach(x=>gl.deleteTexture(x));}}}
+  while(Q.up.length>5){const d=Q.up.shift(),m=d.gl;d.gl=null;if(m){m.at.forEach(a=>gl.deleteBuffer(a.b));m.tx.forEach(x=>gl.deleteTexture(x));}if(d.sk){d.md=null;d.mt=0;}/* a look's big pictures are fetched again when it is shown again */}}
 function dgUse(DG){const Q=DGGL,gl=Q.gl;if(Q.on===DG)return;Q.on=DG;Q.up=Q.up.filter(d=>d!==DG);Q.up.push(DG);
   for(const a of DG.gl.at){gl.bindBuffer(gl.ARRAY_BUFFER,a.b);gl.enableVertexAttribArray(a.l);gl.vertexAttribPointer(a.l,a.size,a.type,a.norm,0,0);}
   DG.gl.tx.forEach((x,k)=>{gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,x);});}
@@ -12998,7 +13026,8 @@ function dgPose(DG,clip,t){
 /* a locked imp shows as a silhouette until it is unlocked. Set here, in the frame that draws it, so switching never shows a locked imp in full */
 var DGSIL={};function dgSilh(DG,t){if(DGSIL.d===DG&&t-DGSIL.t<.4&&t>=DGSIL.t)return;DGSIL.d=DG;DGSIL.t=t;const k=CHARS.findIndex(c=>c.n==DG.name),w=document.getElementById('impw');if(w)w.classList.toggle('silh',!!(impSoon(k)||impLockLv(k)));}
 function dgMenu(t){
-  const DG=dgOf(+spEl.value);if(!DG)return;const a=document.getElementById('impc');if(!a)return;dgSilh(DG,t);dgModel(DG);
+  let DG=dgOf(+spEl.value);if(!DG)return;const a=document.getElementById('impc');if(!a)return;if(SKP&&SKP.slice(0,-1)===DG.name)DG=dgOfName(DG.name,SKP);/* trying a look on */dgSilh(DG,t);dgModel(DG);
+  if(DG.mt==1&&DGUI.on==2&&DGUI.cur&&DGUI.cur!==DG&&DGUI.cur.name==DG.name&&DGUI.cur.gl)DG=DGUI.cur;/* another look of the same imp: the old one stays until the new one has arrived */
   if(DG.mt>1&&DGUI.pre!==DG){DGUI.pre=DG;const k=CHARS.findIndex(c=>c.n==DG.name),N=CHARS.length;for(const s of[1,-1,2,-2]){const d=dgOfName(CHARS[(k+s+N)%N].n);if(d)dgModel(d);}}
   if(DG.mt!==2&&dgCtx()){
     if(DG.md&&!DG.gl){try{dgUp(DG);}catch(e){DG.mt=2;if(window.console)console.warn(DG.name+' 3D off',e);return;}}
@@ -13044,7 +13073,7 @@ function xpGraph(rs){try{if(!xpOn(rs))return;const rows=rs.rows||[];if(!document
 /* test aid for offline play: add ?xptest=700 to the address to set your XP (and ?gold=5000 for gold) */
 try{const _q=new URLSearchParams(location.search),_x=_q.get('xptest'),_g=_q.get('gold');if(_x!==null&&/^\d+$/.test(_x)){S.xp=S.xp||[];S.xp[0]=Math.min(1e6,+_x);save();}if(_g!==null&&/^\d+$/.test(_g)){S.w[0]=Math.min(1e7,+_g);save();}try{renderImp();shop();}catch(e){}}catch(e){}
 /* boot finished: take the LOADING popup away once the menu has been drawn */
-const _rdy=()=>{try{window.fitMenu&&window.fitMenu();}catch(e){}document.body.classList.add('mready');};setTimeout(()=>{_rdy();if(!SOFT)loadShow(0);},2500);/* safety: never leave the menu hidden, nor the loading box up (a page that loads in a hidden tab gets no animation frames) */
+const _rdy=()=>{try{if(!DED&&!document.querySelector('.skr'))renderImp();}catch(e){}try{window.fitMenu&&window.fitMenu();}catch(e){}document.body.classList.add('mready');};setTimeout(()=>{_rdy();if(!SOFT)loadShow(0);},2500);/* safety: never leave the menu hidden, nor the loading box up (a page that loads in a hidden tab gets no animation frames) */
 try{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{_rdy();if(!SOFT)loadShow(0);},350)));}catch(e){_rdy();loadShow(0);}
 /* ======== § MAIN MENU QUICK BUTTONS: Start Game makes a public room, Join Game joins the first public room with space ======== */
 function mpQuick(kind){const onl=document.getElementById('onl'),show=()=>{try{onlRender();}catch(e){}if(onl)onl.classList.add('on');};
@@ -13419,7 +13448,7 @@ function sbxPeers(){if(!G||!G.sbx||G.over||!ONM.active||!ONM.host)return;
   if(!ONL.peers.some(q=>q.slot!=null)){G.over=true;setTimeout(()=>{if(G&&G.sbx)dedReset();},50);}}
 function sbxOut(q){const i=q.slot;q.slot=null;ONV[i]=null;for(const k of['l','r','u','d'])if(KEYS[i])down[KEYS[i][k]]=false;if(G.ps[i]){note(G.ps[i].x,G.ps[i].y,NAMES[i]+' left','#cfc6be');sbxOff(i);}}
 function sbxIn(q){let i=G.ps.findIndex(p=>p.off);if(i<0){i=G.ps.findIndex(p=>p.dmi);if(i<0)return;sbxOff(i);}
-  q.slot=i;dedKit(q);if(i==0){S.ch=chIx(q.prof.ch);S.colr=Math.min(14,Math.max(0,q.prof.colr|0));}else dedBot(q);
+  q.slot=i;dedKit(q);if(i==0){S.skw=q.prof.skw||{};S.ch=chIx(q.prof.ch);S.colr=Math.min(14,Math.max(0,q.prof.colr|0));}else dedBot(q);
   assignChars(false);{const z=ONL.peers.find(p=>p.slot===0);if(z&&z.prof&&z.prof.name)NAMES[0]=z.prof.name;}
   const[x,y]=SBX_HOME[i],p={x,y,i,human:true,bxp:0,base:'slap',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:2,cash:0,hp:100,w:0,fx:0,fy:1,rl:2,rt:0,hearts:[],ammo:{},load:{}};
   impKit(p,i);G.ps[i]=p;G.lairs[i].x=x;G.lairs[i].y=y;SBA[i]=sbxArs(q.prof,i);sbxFill(p);
