@@ -934,7 +934,7 @@ function mkWEdge(mask,seed){const c=document.createElement('canvas');c.width=c.h
   return c;}
 for(let m=1;m<16;m++)WOVL[m]=[mkWEdge(m,3),mkWEdge(m,4)];
 var LWS=[];
-function buildLairSpr(){SPR[4]=COL.map(col=>{const a=[];for(let h=1;h<=3;h++){const c=document.createElement('canvas');c.width=c.height=T;const x=c.getContext('2d');x.fillStyle='#2e3644';x.fillRect(0,0,T,T);let sd=h*77+5;for(let k=0;k<16;k++){sd=(sd*16807)%2147483647;const a1=sd/2147483647*T;sd=(sd*16807)%2147483647;const b1=sd/2147483647*T;x.fillStyle=k%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.18)';x.beginPath();x.ellipse(a1,b1,2+k%3,1.5+k%2,0,0,7);x.fill();}if(h<3){x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=1.2;x.beginPath();x.moveTo(8,6);x.lineTo(20,20+h*4);x.lineTo(14,34);x.stroke();}x.globalCompositeOperation='source-over';a[h]=c;}return a;});if(LWS&&LWS.length&&typeof lwRebuild=='function')lwRebuild();}buildLairSpr();
+function buildLairSpr(){SPR[4]=COL.map(col=>{const a=[];for(let h=1;h<=3;h++){const c=document.createElement('canvas');c.width=c.height=T;const x=c.getContext('2d');x.fillStyle='#2e3644';x.fillRect(0,0,T,T);let sd=h*77+5;for(let k=0;k<16;k++){sd=(sd*16807)%2147483647;const a1=sd/2147483647*T;sd=(sd*16807)%2147483647;const b1=sd/2147483647*T;x.fillStyle=k%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.18)';x.beginPath();x.ellipse(a1,b1,2+k%3,1.5+k%2,0,0,7);x.fill();}if(h<3)x.drawImage(DMG[h],0,0);x.globalCompositeOperation='source-over';a[h]=c;}return a;});if(LWS&&LWS.length&&typeof lwRebuild=='function')lwRebuild();}buildLairSpr();
 function drawWay(c,x,y,col,t){c.save();c.translate(x,y);const r=14+Math.sin(t*3)*1.5;
   c.globalAlpha=.25;Ec(c,0,0,r+4,r+4,col);c.globalAlpha=1;
   c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.arc(0,0,r,0,7);c.stroke();c.lineWidth=2;c.beginPath();c.arc(0,0,r-6,0,7);c.stroke();
@@ -1361,7 +1361,7 @@ function lwTex(k){return k=='slate'?null:(LWT[k]||(LWT[k]=realTex(k)));}
 function lwOf(i){S.lw=S.lw||[];return S.lw[i]||(S.lw[i]={own:{},sel:'slate'});}
 function lwSel(i){const o=(S.lw||[])[i];return o&&o.sel&&(o.sel=='slate'||(o.own&&o.own[o.sel]))?o.sel:'slate';}
 function lwSprites(k){if(LWSP[k])return LWSP[k];const tex=lwTex(k),a=[];for(let h=1;h<=3;h++){const c=document.createElement('canvas');c.width=c.height=T;const x=c.getContext('2d');x.drawImage(tex,((h*2)%8)*T,((h*3+2)%8)*T,T,T,0,0,T,T);
-  if(h<3){x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=1.4;x.beginPath();x.moveTo(8,6);x.lineTo(20,20+h*4);x.lineTo(14,34);x.stroke();}a[h]=c;}return LWSP[k]=a;}
+  if(h<3)x.drawImage(DMG[h],0,0);a[h]=c;}return LWSP[k]=a;}
 function lwRebuild(){if(!SPR[4])return;for(let i=0;i<SPR[4].length;i++){const k=LWS[i];if(k&&k!='slate')SPR[4][i]=lwSprites(k);}}
 function lwApply(st){LWS=st||[];if(!SPR[4]||SPR[4].length)buildLairSpr();}
 const LWSLATE=(()=>{const c=document.createElement('canvas');c.width=c.height=T;c.getContext('2d').drawImage(SPR[4][0][3],0,0);return c;})(),LWTL={};
@@ -1425,7 +1425,9 @@ if(!S.fogv){S.fog=1;S.fogv=1;}
 S.vol=Object.assign({m:1,mu:1,fx:1,am:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});/* the controller's buttons (A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, D-pad 12-15). Players still on one of the earlier layouts get the new one; a layout of their own stays as it is, and the new actions start without a button */
 const PADDEF={b:7,b2:1,s:2,z:3,c:6,f:0,w:14,x:10,y:11,zi:12,zo:13,cl:4,cr:5,cl2:-1,cr2:-1},
  /* the ready-made layouts to pick from: the second has the camera on the D-pad and on X and B, bombs on RT, slaps on RB, weapons on LT and LB */
- PADLAY=[['Default',PADDEF],['Layout 2',{b:7,b2:-1,s:5,z:0,c:6,f:4,w:3,x:10,y:11,zi:12,zo:13,cl:14,cr:15,cl2:2,cr2:1}]];
+ PADLAY=[['Default',PADDEF],['Layout 2',{b:7,b2:-1,s:5,z:0,c:6,f:4,w:3,x:10,y:11,zi:12,zo:13,cl:15,cr:14,cl2:1,cr2:2}]];
+/* Layout 2 first turned the camera the other way round: whoever picked it gets the swapped buttons */
+if(S.pad.map){const m=S.pad.map,n=PADLAY[1][1],o=Object.assign({},n,{cl:14,cr:15,cl2:2,cr2:1});for(const q of[m,S.pad.own])if(q&&Object.keys(o).every(k=>q[k]===o[k]))Object.assign(q,n);}
 /* a layout nobody changed becomes the new one; a layout of their own stays, and actions it does not know yet start without a button */
 {const m=S.pad.map,v=S.pad.v|0,O={2:{b:1,s:2,z:0,c:7,f:6,w:3,x:12,y:14,cl:4,cr:5},3:{b:7,s:0,z:3,c:6,f:2,w:1,x:12,y:14,cl:4,cr:5}}[v];
  if(!m||O&&Object.keys(O).every(k=>m[k]===O[k])||v<2&&[['b',0],['c',2],['f',3],['z',1],['w',4],['x',11],['y',10]].every(([k,q])=>m[k]===undefined||m[k]===q))S.pad.map=Object.assign({},PADDEF);
@@ -1523,7 +1525,8 @@ const ACTS=[['u','Move up'],['d','Move down'],['l','Move left'],['r','Move right
 const PADL={b:'Drop / kick bomb',b2:'Drop / kick bomb (second button)',s:'Slap',c:'Primary weapon',f:'Secondary weapon',z:'Buff',w:'Switch bomb / slap, use a station',y:'Crosshair: primary / secondary',x:'Weapon crosshair on / off',zi:'Camera zoom in',zo:'Camera zoom out',cl:'Turn the camera left (3D camera)',cr:'Turn the camera right (3D camera)',cl2:'Turn the camera left (second button)',cr2:'Turn the camera right (second button)'};
 /* the first row of the button list, in Options and the pause menu: a press goes to the next ready-made layout. A player's own buttons are kept and stay in the round */
 function padLayAt(){return PADLAY.findIndex(([n,m])=>PADACTS.every(k=>S.pad.map[k]===m[k]));}
-function padLayRow(){const i=padLayAt();return '<tr><td>Layout</td><td><button class="kb" data-pl="1">'+(i<0?'Your own':PADLAY[i][0])+'</button></td></tr>';}
+function padLayRow(){const i=padLayAt();return '<tr><td>Layout</td><td><button class="kb" data-pl="1">'+(i<0?'Your own':PADLAY[i][0])+'</button></td></tr><tr><td>Invert camera turn</td><td><button class="kb" data-pi="1" aria-pressed="'+(S.pad.inv?'true':'false')+'">'+(S.pad.inv?'On':'Off')+'</button></td></tr>';}
+/* turning the camera with the controller the other way round, whatever the layout */function padInv(){S.pad.inv=S.pad.inv?0:1;save();padBind=binding=null;bindShow();}
 function padLayNext(){const i=padLayAt();if(i<0)S.pad.own=Object.assign({},S.pad.map);const L=PADLAY.map(q=>q[1]);if(S.pad.own)L.push(S.pad.own);S.pad.map=Object.assign({},L[i<0?0:(i+1)%L.length]);save();padBind=binding=null;bindShow();}
 /* bombs and slaps each have a button of their own */
 /* the keyboard list shows its keys, also while a controller is in use (keyName then gives the controller's buttons) */
@@ -1570,7 +1573,7 @@ function optShow(){const sl=(k,l,mx)=>'<label class="sl"><b>'+l+'</b><input type
 optEl.onclick=e=>{const b=e.target;
   if(b===optEl||b.dataset.o=='x'){binding=null;optEl.classList.remove('on');return;}
   if(b.dataset.a!==undefined){binding=[+b.dataset.p,b.dataset.a];optShow();return;}
-  if(b.dataset.pl!==undefined){padLayNext();return;}
+  if(b.dataset.pl!==undefined){padLayNext();return;}if(b.dataset.pi!==undefined){padInv();return;}
   if(b.dataset.pa!==undefined){padBind=b.dataset.pa;binding=null;optShow();return;}
   if(b.dataset.o=='padreset'){S.pad={on:1,dz:.2,sens:1,vib:1,v:4,map:Object.assign({},PADDEF)};save();padBind=null;optShow();return;}
   if(b.dataset.o=='padtest'){padRumble(1,1,400);return;}
@@ -1805,7 +1808,7 @@ function heartSfx(i,x,y){
 let MUS=null,musLast=-1;
 /* boss levels after the first (15, 20, 25 ... ; level 10 keeps the normal music): the boss track replaces the other tracks, on a loop. boss.ogg (Opus) or boss.m4a; it measures 1.8 dB louder (LUFS) than the other tracks' average, so it plays at 0.82 to match.
    It starts with the FIGHT (G.bfm, see bfOn): a normal track plays until the boss has said its lines */
-const bossLv=()=>!!(G&&G.camp>=15&&G.camp%5==0),bossMusLv=()=>!!(bossLv()&&G.bfm);
+const bossLv=()=>!!(G&&G.camp>=15&&G.camp%5==0),bossMusLv=()=>!!(bossLv()&&G.bfm&&!G.bfw);
 let BMUS=null;/* the boss track, loading ahead of the fight so that it starts at once */
 function bossAud(){const a=new Audio();a.preload='auto';if(OPUSOK){let fb=0;a.addEventListener('error',function(){if(!fb){fb=1;this.src='music/boss.m4a';if(this===MUS)this.play().catch(()=>{});}});}a.src=OPUSOK?'music/boss.ogg':'music/boss.m4a';return a;}
 function musicNext(){
@@ -2237,7 +2240,7 @@ function fire(p){if(!p.alive||G.over||p.chk>0||p.mute>0)return;const w=WEAPONS[p
     const LSTEP=.15/Math.max(1,cells.length);G.fq=G.fq||[];cells.forEach(([a,b],k)=>{G.fq.push({x:a,y:b,w:k*LSTEP,o:p,d:35,dd:35,t:.35,nv:1,nb:1,wt:'lightning'});});
     if(cells.length){const e=cells[cells.length-1],gr=cells.length*LSTEP;G.bolts.push({x0:(p.rx===undefined?p.x:p.rx)*T+20+ux*T*1.5,y0:(p.ry===undefined?p.y:p.ry)*T+20+uy*T*1.5,x1:e[0]*T+20+ux*T*.4,y1:e[1]*T+20+uy*T*.4,t:.35+gr,t0:.35+gr,gr,sx:p.x,sy:p.y,tx:e[0],ty:e[1]});zapSfx(p.x,p.y);}
     ok=cells.length>0;}
-  if(ok){if(!UNLIM[w.k])inv[w.k]--;if(BUFF[w.k])(p.bw=p.bw||{})[w.k]=1;else if(CD[w.k])(p.cdw=p.cdw||{})[w.k]=CD[w.k];
+  if(ok){p.useN=(p.useN|0)+1;p.useC=w.t;/* the imp's own move for it (3D view) */if(!UNLIM[w.k])inv[w.k]--;if(BUFF[w.k])(p.bw=p.bw||{})[w.k]=1;else if(CD[w.k])(p.cdw=p.cdw||{})[w.k]=CD[w.k];
     if(CH[w.k]){p.chg=p.chg||{};p.rc=p.rc||{};p.chg[w.k]=(p.chg[w.k]===undefined?CH[w.k]:p.chg[w.k])-1;if(!(p.rc[w.k]>0))p.rc[w.k]=(typeof RCH!='undefined'&&RCH[w.k])||5;}save();}}
 /* Charge: one tile every .05s, up to 7. An enemy in the way takes 25 (through a short hidden flame, so creatures, NPCs, bosses and imps all take it the usual way);
    a wall, block, bomb or boulder in the way stuns you for 1 second. Your campaign ally just stops you. */
@@ -2793,7 +2796,8 @@ function drawFaces(x0,x1,y0,y1){
     /* the wall stands on its own tile: its top is drawn FACEH higher (over the tile north of it) and its face fills the rest, down to where the floor starts */
     if(bd&&cell(x,y-1)>=2&&cell(x,y-1)!=5)continue;/* the map edge does not rise in front of a wall (it would hide that wall's face): just the rim where they meet */
     g.save();g.translate(0,-FACEH);try{if(bd&&!G.kz){/* the map edge rises like a dark stone wall */g.drawImage(STONETEX,(x%8)*T,(y%8)*T,T,T,x*T,y*T,T,T);g.fillStyle='rgba(5,5,8,.62)';g.fillRect(x*T,y*T,T,T);}else tileBase(g,x,y,cell);}catch(e){}g.restore();if(!bd&&c!=4&&!G.kz)sideRidge(x,y,cell);
-    if(sF){const l=!(cell(x-1,y)>=1&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=1&&cell(x+1,y+1)===0);g.drawImage(faceSprite(bd?'s':c==2?(G.kz?(G.kz=='o'?(G.kzt?'z'+G.kzt.charAt(0):'h'):'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:c==6?'gold':''),0,0,T,FACEH,x*T,y*T+T-FACEH,T,FACEH);}
+    if(sF){const l=!(cell(x-1,y)>=1&&cell(x-1,y+1)===0),r=!(cell(x+1,y)>=1&&cell(x+1,y+1)===0);g.drawImage(faceSprite(bd?'s':c==2?(G.kz?(G.kz=='o'?(G.kzt?'z'+G.kzt.charAt(0):'h'):'c'):'d'):c==4?'l':'s',l?1:0,r?1:0,(x*7+y*13)&3,c==4?LWS[G.own[y][x]]:c==6?'gold':''),0,0,T,FACEH,x*T,y*T+T-FACEH,T,FACEH);
+      /* a struck wall is cracked on its front too, not only on top */if(!bd&&c!=5){const hh=G.fogOn&&!G.vis[y][x]?G.mh[y][x]:G.hp[y][x],st=c==3||c==6,m=st?240:120;if(hh<m){const h=Math.max(1,Math.ceil(hh/40)),D=st?SDMG[Math.min(5,h)]:DMG[Math.min(2,h)];if(D)g.drawImage(D,0,T-FACEH,T,FACEH,x*T,y*T+T-FACEH,T,FACEH);}}}
     if(c==4){const m=cmask(cell,x,y),R=RTR,X=x*T,Y=y*T-FACEH,ex=(a,b)=>cell(a,b)!==4;g.strokeStyle=COL[G.own[y][x]]||'#4aa3d8';g.lineWidth=3;g.lineCap='round';g.beginPath();
       if(ex(x,y-1)){g.moveTo(X+(m&1?R:0),Y+1.5);g.lineTo(X+T-(m&2?R:0),Y+1.5);}
       if(ex(x+1,y)){g.moveTo(X+T-1.5,Y+(m&2?R:0));g.lineTo(X+T-1.5,Y+T-(m&4?R:0));}
@@ -2803,8 +2807,15 @@ function drawFaces(x0,x1,y0,y1){
       if(m&2){g.moveTo(X+T-R,Y+1.5);g.arc(X+T-R,Y+R,R-1.5,1.5*Math.PI,2*Math.PI);}
       if(m&4){g.moveTo(X+T-1.5,Y+T-R);g.arc(X+T-R,Y+T-R,R-1.5,0,.5*Math.PI);}
       if(m&8){g.moveTo(X+R,Y+T-1.5);g.arc(X+R,Y+T-R,R-1.5,.5*Math.PI,Math.PI);}
-      g.stroke();g.lineCap='butt';}
+      g.stroke();g.lineCap='butt';castleTop(x,y,X,Y,cell);}
   }}
+/* battlements on a lair's wall, cut from its own wall skin: bricks with gaps between them along the outside, a small tower on every corner. A wall that is nearly through has lost some */
+function castleTop(x,y,X,Y,cell){const o=G.own[y][x],l=G.lairs[o],sp=SPR[4][o]&&SPR[4][o][3];if(!sp)return;const hh=G.fogOn&&!G.vis[y][x]?G.mh[y][x]:G.hp[y][x],h0=x*7+y*13,lair=(a,b)=>cell(a,b)===4,out=(a,b)=>!l||a*(x-l.x)+b*(y-l.y)>0,off=i=>hh<=80&&(h0*5+i*3)%(hh<=40?2:4)==0;
+  const br=(px,py,w,h,f,i)=>{if(off(i))return;const sx=(h0*3+i*7)%(T-w),sy=(h0+i*11)%(T-h);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(px+1,py+h+f-1,w+1,3);g.drawImage(sp,sx,sy,w,h,px,py,w,h);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(px,py,w,h);g.drawImage(sp,sx,T-f,w,f,px,py+h,w,f);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(px,py+h,w,f);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(px,py,w,1);g.strokeStyle='rgba(0,0,0,.65)';g.lineWidth=1;g.strokeRect(px-.5,py-.5,w+1,h+f+1);};
+  const N=lair(x,y-1),S_=lair(x,y+1),E=lair(x+1,y),W_=lair(x-1,y);
+  if((N||S_)&&(E||W_)&&!(N&&S_)&&!(E&&W_)){br(X+4,Y-1,T-8,T-12,6,1);let i=2;for(const b of[Y-6,Y+T-20])for(const a of[X+3,X+T-15])br(a,b,12,8,6,i++);return;}
+  if(!N&&out(0,-1)){br(X+4,Y-3,12,7,5,1);br(X+T-16,Y-3,12,7,5,2);}if(!S_&&out(0,1)){br(X+4,Y+T-16,12,7,5,3);br(X+T-16,Y+T-16,12,7,5,4);}
+  if(!W_&&out(-1,0)){br(X+3,Y+1,8,10,5,5);br(X+3,Y+21,8,10,5,6);}if(!E&&out(1,0)){br(X+T-11,Y+1,8,10,5,7);br(X+T-11,Y+21,8,10,5,8);}}
 var drawRaised=drawFaces;
 
 /* ---- terrain cache: each 8x8 tile chunk is painted once and only repainted when its tiles change ---- */
@@ -2959,7 +2970,7 @@ function drawFx(x0,x1,y0,y1){const on=(q,m)=>q.x>=x0-m&&q.x<=x1+m&&q.y>=y0-m&&q.
     g.save();g.lineJoin='round';g.lineCap='round';g.globalAlpha=Math.min(1,a*1.6);
     for(const[w,c]of[[9,b.c1||'rgba(125,249,255,.25)'],[4,b.c2||'#7df9ff'],[1.6,'#fff']]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();}
     g.restore();}
-  for(const p of G.ps)if(p.alive&&p.ug&&(bubMine(p)||vs(p.x,p.y))){const cx=p.x*T+20,cy=p.y*T+24,t=performance.now()/1000;ell(cx,cy+4,16,9,'rgba(0,0,0,.35)');ell(cx,cy,15,10,'#6b4a2a');ell(cx,cy-3,11,7,'#8a6238');ell(cx-3,cy-5,4,2.5,'#a9783f');for(let k=0;k<3;k++)ell(cx+Math.cos(t*6+k*2.1)*13,cy+Math.sin(t*6+k*2.1)*6,2,2,'#b88a50');ell(cx+10,cy+6,3.4,3.4,COL[p.i]);}}
+  if(!TPV)for(const p of G.ps)if(p.alive&&p.ug&&(bubMine(p)||vs(p.x,p.y))){const cx=p.x*T+20,cy=p.y*T+24,t=performance.now()/1000;ell(cx,cy+4,16,9,'rgba(0,0,0,.35)');ell(cx,cy,15,10,'#6b4a2a');ell(cx,cy-3,11,7,'#8a6238');ell(cx-3,cy-5,4,2.5,'#a9783f');for(let k=0;k<3;k++)ell(cx+Math.cos(t*6+k*2.1)*13,cy+Math.sin(t*6+k*2.1)*6,2,2,'#b88a50');ell(cx+10,cy+6,3.4,3.4,COL[p.i]);}}
 /* the panels over the picture: time, health, weapons, boss bars, messages */
 function drawHud(cx,cy){
   const hud2=8,tl=Math.max(0,Math.ceil(G.time));
@@ -3281,11 +3292,22 @@ function drawNpcBars(){NBQ=[];
 var NPS={spi:{u:'spider/walk.webp',S:128,D:60,fb:.84,st:.5,sh:[11,3.5]},bee:{u:'beetle/walk.webp',S:128,D:56,fb:.92,st:.35,sh:[11,3.5],nf:1},bat:{u:'gasbat/walk.webp',S:128,D:72,fb:.94,st:.5,sh:[8,3],nf:1,fly:1},rat:{u:'rat/walk.webp',S:128,D:44,fb:.77,st:.45,sh:[9,3]},gol:{u:'golem/walk.webp',S:160,D:100,fb:.89,st:1.5,sh:[23,7],ND:24,su:'golem/slam.webp'}};
 var NPT=null;
 /* sprite animation state lives here, not on the monster object: on a guest the whole monster list is replaced by every network snapshot, which wiped the walk phase and made the golem animate wrongly online */
-var NMS=[];var NMX={a:null,n:-1,m:new Map()};/* monster -> list index, rebuilt only when the list changes (was an indexOf per enemy per frame: O(n^2)) */
+/* every creature keeps a number of its own (uq), sent along online: what a view remembers about it (its step, its facing, its swing) stays with it when others die or join. Kept by list place, a death made all the ones after it swap poses */
+var UQN=0,UQO=new WeakMap();function crId(m,i){if(typeof ONM!='undefined'&&ONM.guest)return m.uq||'i'+i;if(m.uq&&UQO.get(m)===m.uq)return m.uq;m.uq=++UQN;UQO.set(m,m.uq);return m.uq;}
+function crIds(){if(G)for(const k of['mons','bosses','gobs','mimics'])(G[k]||[]).forEach(crId);}
+/* what a creature's attack is doing, from the many timers its kind may use. p: 0..1 through the wind-up (measured from where this one began, bosses take longer than their kind's usual), h: 0..1 through the blow and the follow-through (long enough to be seen), else -1 */
+function crAct(s,m,now){const K=KHUM[m.k],w=!m.alive?0:Math.max(m.wu||0,K&&m.aim||0,m.cr||0,m.cast||0,m.slam||0,m.vol||0,m.k=='cat'?0:m.sw||0,m.web||0,m.root||0,0);
+  if(w>0){if(!(s.aw>0)||w>s.aw+.04)s.aT=w;s.aw=w;s.ap=1-w/s.aT;return{p:s.ap,h:-1};}
+  if(s.aw>0){if(s.aw<.14&&m.alive&&!(m.stn>0)&&!m.jp)s.hit=now;s.aw=0;}
+  if(m.sw2>0&&!(s.o2>0)&&!(now-s.hit<200))s.hit=now;s.o2=m.sw2;if(m.stn>0||!m.alive)s.hit=0;
+  const h=s.hit?(now-s.hit)/400:1;return{p:-1,h:h<1?h:-1};}
+/* where in the 8 attack poses that is: up, held, then down onto the hit */
+const crPose=a=>a.p>=0?(a.p<.72?3.2*(1-Math.pow(1-a.p/.72,2)):3.2+(a.p-.72)/.28*1.8):5+2*Math.min(1,a.h/.55);
+var NMS=new Map();var NMX={a:null,n:-1,m:new Map()};/* monster -> list index, rebuilt only when the list changes (was an indexOf per enemy per frame: O(n^2)) */
 function monIdx(m){const a=G.mons;if(!a)return -1;if(NMX.a!==a||NMX.n!==a.length){NMX.a=a;NMX.n=a.length;NMX.m.clear();for(let k=0;k<a.length;k++)NMX.m.set(a[k],k);}const i=NMX.m.get(m);return i===undefined?-1:i;}
 /* a creature faces the way it went over about the last eighth of a tile, not the last frame: sliding along a wall or a nudge no longer makes it flicker between two views */
 function sprFace(st,dx,dy,d){const k=Math.exp(-d/.12);st.hx=(st.hx||0)*k+dx;st.hy=(st.hy||0)*k+dy;const l=Math.hypot(st.hx,st.hy);if(st.sfx===undefined||l>.03){st.sfx=st.hx/(l||1);st.sfy=st.hy/(l||1);}}
-function npcSpr(m,fl){const c=(m.tn&&costNPS(m))||NPS[m.k];if(!c)return false;let _i=monIdx(m);let st=_i>=0?NMS[_i]:null;if(!st||st.k!=m.k){st={k:m.k};if(_i>=0)NMS[_i]=st;}
+function npcSpr(m,fl){const c=(m.tn&&costNPS(m))||NPS[m.k];if(!c)return false;let _i=monIdx(m);const _u=crId(m,_i);let st=NMS.get(_u);if(!st||st.k!=m.k){st={k:m.k};if(NMS.size>400)NMS.clear();NMS.set(_u,st);}
   if(!c.img){const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{c.nw=Math.round(im.width/((window.SCR||0)[c.u]?SCR[c.u][2]:c.S))-1;dcdB(c.tn?tintCv(im,c.tn):im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}/* kept decoded; released by sheetTrim when no such critter is in the match */
   if(!c.ok)return false;
   /* own tracker (slx/sly): the grid-gliding monsters (golem) already use lx/ly for their cell, which made the sprite think it moved backwards, very fast */const dx=m.rx-(st.slx===undefined?m.rx:st.slx),dy=m.ry-(st.sly===undefined?m.ry:st.sly);st.slx=m.rx;st.sly=m.ry;
@@ -3320,24 +3342,20 @@ var H3D={grd:h3d('guard',90,.845,.6),arc:h3d('archer',90,.845,.6),thg:h3d('bandi
 function grdLoad(Z){for(const k of['walk','atk','die']){const c=Z[k];if(c.img)continue;const gn=c.gen=(c.gen||0)+1,im=new Image();c.img=im;im.onload=()=>{dcdB(Z.tn?tintCv(im,Z.tn):im,b=>{if(c.gen!==gn){shFree(b);return;}c.img=b;},()=>{if(c.gen===gn)c.ok=1;});};avifSrc(im,c.u);}}
 function grdFree(Z){for(const k of['walk','atk','die']){const c=Z[k];c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
 function grdSpr(m,fl){const GRDS=(m.tn&&costH3D(m))||(m.alpha&&H3D[m.k+'A'])||H3D[m.k];/* the pack alpha: darker coat, 1.3x */if(!GRDS)return false;if(m.k=='trn'&&m.alive&&(m.sleep||m._slz))return false;/* a sleeping treant keeps the plain-tree drawing until it wakes */const W=GRDS.walk;if(!W.img)grdLoad(GRDS);if(!W.ok)return false;
-  const i=monIdx(m);let st=i>=0?NMS[i]:null;if(!st||st.k!=m.k){st={k:m.k};if(i>=0)NMS[i]=st;}
+  const i=crId(m,monIdx(m));let st=NMS.get(i);if(!st||st.k!=m.k){st={k:m.k};if(NMS.size>400)NMS.clear();NMS.set(i,st);}
   const rx=m.rx===undefined?m.x:m.rx,ry=m.ry===undefined?m.y:m.ry,dx=rx-(st.slx===undefined?rx:st.slx),dy=ry-(st.sly===undefined?ry:st.sly);st.slx=rx;st.sly=ry;const d=Math.hypot(dx,dy);
   if(d>.0008&&d<2){sprFace(st,dx,dy,d);st.dph=(st.dph||0)+d/GRDS.st;st.mvT=performance.now();}
   let fx=st.sfx,fy=st.sfy;if(m.vol>0)st.vr=1;else if(st.vr){st.vr=0;st.rt=performance.now();}/* the Marshal's volley: aim while m.vol runs, then a 0.3 s shot */
-  const shot=st.rt&&performance.now()-st.rt<300,busy=m.wu>0||m.sw2>0||m.vol>0||m.cast>0||m.cg=='wind'||shot;
+  const shot=st.rt&&performance.now()-st.rt<300,ac=crAct(st,m,performance.now()),busy=ac.p>=0||ac.h>=0||m.sw2>0||m.cg=='wind'||shot;
   if(busy||fx===undefined){const ax=m.lfx!==undefined?m.lfx:(m.fx||0),ay=m.lfy!==undefined?m.lfy:(m.fy||0);if(ax||ay){fx=ax;fy=ay;}else if(fx===undefined){fx=0;fy=1;}}
   let c=W,f;
   if(!m.alive){c=GRDS.die;if(!c.ok)return false;const dd=Math.max(0,m.dead||0);f=Math.max(0,Math.min(7,Math.floor((.6-dd)/.35*8)));if(dd<.25)g.globalAlpha=dd/.25;else g.globalAlpha=1;}/* falls over in 0.35 s, then fades */
   else if(m.slam>0&&GRDS.atk.ok&&m.k=='kin'){c=GRDS.atk;f=6;const q=performance.now()/1000*14;fx=Math.sin(q);fy=Math.cos(q);}/* the King's spin: sword out, turning round */
-  else if(m.slam>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(7,Math.floor((1-m.slam/.9)*8)));}
   else if(m.k=='cat'&&m.sw>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(7,Math.floor((1-m.sw/.5)*8)));}/* a catapult throwing: the arm whips over, then winds back */
-  else if(m.cast>0&&GRDS.atk.ok){c=GRDS.atk;f=2;}
-  else if(m.root>0&&GRDS.atk.ok){c=GRDS.atk;f=3;}/* a treant calling up its roots: arms raised */
   else if(m.cg=='wind'&&GRDS.atk.ok){c=GRDS.atk;f=2;}/* winding up a charge (Giant Boar pawing, King): wind-up frame, shaking *//* the King's KNEEL! cast: sword held high *//* the Warden's ground slam: the whole overhead smash */
   else if(m.vol>0&&GRDS.atk.ok){c=GRDS.atk;f=Math.max(0,Math.min(4,Math.floor((1-m.vol/(m.vn>3?.5:.65))*5)));}
   else if(shot&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((performance.now()-st.rt)/100));}
-  else if(m.wu>0&&GRDS.atk.ok&&KHUM[m.k]){c=GRDS.atk;f=Math.min(4,Math.floor((1-m.wu/KHUM[m.k].wu)*5));}
-  else if(m.sw2>0&&GRDS.atk.ok){c=GRDS.atk;f=5+Math.min(2,Math.floor((1-m.sw2/.3)*3));}
+  else if((ac.p>=0||ac.h>=0)&&GRDS.atk.ok){c=GRDS.atk;f=Math.min(7,Math.floor(crPose(ac)+.35));}
   else{const moving=performance.now()-(st.mvT||0)<160;f=moving?Math.floor((((st.dph%1)+1)%1)*8)%8:8;}
   const ND=c.ND,rw=Math.atan2(fx,fy)/(2*Math.PI)*ND;/* and it keeps its view until it has clearly turned past it */if(st.rN===ND&&st.rw!==undefined){let q=rw-st.rw;q-=Math.round(q/ND)*ND;if(Math.abs(q)>.72)st.rw=Math.round(rw);}else{st.rN=ND;st.rw=Math.round(rw);}
   const row=((st.rw%ND)+ND)%ND,S=c.S,PS=GRDS.ps||1,D=GRDS.D*S/128/PS,fb=.5+(GRDS.fb-.5)*128*PS/S,x=-D/2+(m.cg=='wind'&&m.alive&&m.k!='ram'&&m.k!='rdd'/* the red line already warns of these two */?Math.sin(performance.now()/25)*GRDS.D/75:0),y=12-fb*D;
@@ -4484,9 +4502,9 @@ function pzRender(){const tb=(k,l)=>'<button data-pz="'+k+'" class="pztab'+(pzTa
   document.getElementById('pzx').onclick=()=>{pxToggle();pzRender();};document.getElementById('pzy').onclick=()=>{pxSwap();pzRender();};
   {const b3=document.getElementById('pz3');if(b3)b3.onclick=()=>{cam3Set(!cam3On());pzRender();};}
   document.getElementById('pzr').onclick=()=>{binding=null;pauseClose();};
-  pzEl.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const k=b.dataset.pz;padBind=null;if(k=='preset'){S.pad.map=Object.assign({},PADDEF);save();}else if(k=='reset'){KDEF.forEach((d,i)=>Object.assign(KEYS[i],d));keysSave();save();binding=null;}else{pzTab=k;binding=null;}pzRender();});
+  pzEl.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const k=b.dataset.pz;padBind=null;if(k=='preset'){S.pad.map=Object.assign({},PADDEF);S.pad.inv=0;save();}else if(k=='reset'){KDEF.forEach((d,i)=>Object.assign(KEYS[i],d));keysSave();save();binding=null;}else{pzTab=k;binding=null;}pzRender();});
   pzEl.querySelectorAll('[data-pk2]').forEach(b=>b.onclick=()=>{binding=[0,b.dataset.pk2];padBind=null;pzRender();});
-  pzEl.querySelectorAll('[data-pl]').forEach(b=>b.onclick=padLayNext);
+  pzEl.querySelectorAll('[data-pl]').forEach(b=>b.onclick=padLayNext);pzEl.querySelectorAll('[data-pi]').forEach(b=>b.onclick=padInv);
   pzEl.querySelectorAll('[data-pk3]').forEach(b=>b.onclick=()=>{padBind=b.dataset.pk3;binding=null;pzRender();});
   /* campaign levels: start the same level again from the beginning (the same way Retry does after you die) */
   const rs=document.getElementById('pzrs');if(rs)rs.onclick=()=>{if(!rs.dataset.sure){rs.dataset.sure=1;rs.textContent='Really restart?';return;}const lv=G&&G.camp;if(!lv)return;binding=null;pauseClose();G=null;showMenu('');try{shop();renderLair();}catch(e){}startCampaign(lv);};
@@ -4586,7 +4604,7 @@ function padPoll(){
   if(playing&&mv&&(MYP()||G.ps[0]).alive){PADV={x:dx,y:dy,m};}else PADV=null;
   /* the right stick aims: your imp faces that way, also while it walks another way */
   PADF=playing&&PAD.active&&L2>Math.max(.35,dz)&&(MYP()||G.ps[0]).alive?[ax2/L2,ay2/L2]:null;padAimAt();padFace();
-  if(playing&&viewAlive())PADYAW=(bt[S.pad.map.cr]||bt[S.pad.map.cr2]?1:0)-(bt[S.pad.map.cl]||bt[S.pad.map.cl2]?1:0);
+  if(playing&&viewAlive())PADYAW=((bt[S.pad.map.cr]||bt[S.pad.map.cr2]?1:0)-(bt[S.pad.map.cl]||bt[S.pad.map.cl2]?1:0))*(S.pad.inv?-1:1);
   /* zoom, as long as the button is held: smooth in the 3D camera, in steps in the normal view (every step redraws the land) */
   PADZM=G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft?(bt[S.pad.map.zi]?1:0)-(bt[S.pad.map.zo]?1:0):0;
   if(PADZM&&!(window.TP&&TP.on)){const n=performance.now();if(n>=PADZT){PADZT=n+110;const z=Math.min(1,Math.max(.35,Math.round((S.view.zoom+PADZM*.05)*100)/100));if(z!==S.view.zoom){S.view.zoom=z;resizeView();save();}}}else PADZT=0;
@@ -7731,7 +7749,7 @@ Object.assign(KAI,{
   crc(m,tg,td,dt){/* in water: a pair of eyes. It lunges out at a marked line, and holds what it bites */
     const wet=G.water[m.y]&&G.water[m.y][m.x];m.hid=wet&&!m.jp&&!(m.cr>0)&&!(m.fl>0)?1:0;
     if(m.jp){if(zLeap(m,dt,10)){m.at=1.4;m.sw2=.3;}return true;}
-    if(m.cr>0){m.cr-=dt;mSteer(m,dt,0,0,0);if(m.cr<=0){m.jp=1;m.jt=.9;}return true;}
+    if(m.cr>0){m.cr-=dt;m.wu=Math.max(0,m.cr);mSteer(m,dt,0,0,0);if(m.cr<=0){m.wu=0;/* it stayed in its attack pose for good */m.jp=1;m.jt=.9;}return true;}
     if(tg&&td<=(wet?4:2)&&m.at<=0&&los(m.x,m.y,tg.x,tg.y)){const dx=zPx(tg)-m.px,dy=zPy(tg)-m.py,l=Math.hypot(dx,dy)||1,L=Math.min(l+.6,wet?4.2:2.4);kFace(m,tg);m.cr=.55;m.wu=.55;m.at=2.4;m.jx=m.px+dx/l*L;m.jy=m.py+dy/l*L;if(!G.grid[Math.round(m.jy)]||G.grid[Math.round(m.jy)][Math.round(m.jx)]!==0){/* never past its prey into a wall */m.jx=zPx(tg);m.jy=zPy(tg);}zAoe({k:'l',x:m.px,y:m.py,x2:m.jx,y2:m.jy,w:.55,T:.62,d:22,lab:'Jaws',gs:.8,snd:'stone'});csfx('growl',m.x,m.y,{p:.55,v:.9});return true;}
     if(tg)mChase(m,tg,dt,wet?3.4:1.5);else if(m.home&&(Math.hypot(m.home[0]-m.px,m.home[1]-m.py)>4||!wet&&G.water[m.home[1]][m.home[0]]))mChase(m,{x:m.home[0],y:m.home[1]},dt,1.6);else mWander(m,dt,.7);return true;},
   mky(m,tg,td,dt){/* grabs gold from your purse, then runs; knock it down to get it back. Throws coconuts from a distance */
@@ -8007,8 +8025,8 @@ function zLites(){for(const o of G.zp||[]){if(o.k=='bcn'&&o.on)G.klite.push({x:o
   if(m.alive&&m.k=='cob'&&m.und){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(0,8,17,7,0,0,7);g.fill();g.fillStyle='#d8b070';g.beginPath();g.ellipse(0,3+Math.sin(t*14),15,8,0,0,7);g.fill();g.fillStyle='#b08040';for(let k=0;k<4;k++){g.beginPath();g.arc(-12+k*8,8+Math.sin(t*9+k)*2,2,0,7);g.fill();}if(!H3D.cob.walk.img)grdLoad(H3D.cob);return true;}
   if(m.alive&&m.hid){if(m.k=='crc'){g.strokeStyle='rgba(220,240,235,.5)';g.lineWidth=1.5;g.beginPath();g.ellipse(0,6,16+Math.sin(t*2)*2,6,0,0,7);g.stroke();g.fillStyle='#4a5e2c';g.beginPath();g.ellipse(-6,2,5,4,0,0,7);g.ellipse(6,2,5,4,0,0,7);g.fill();g.fillStyle='#ffd84a';g.fillRect(-7,0,3,3);g.fillRect(5,0,3,3);if(!H3D.crc.walk.img)grdLoad(H3D.crc);return true;}g.globalAlpha=ga*.13;}
   g.save();if(m.big)g.scale(m.big,m.big);let up=0;if(K.fly&&m.alive){up=m.k=='djn'?6+Math.sin(t*2.4+m.t)*4:(m.low>0?2:m.jp?8:26);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(0,12,13,5,0,0,7);g.fill();g.translate(0,-up);}
-  if(m.k=='egl'||m.k=='vlt'){/* always flapping while in the air */m._fw=1;const i=monIdx(m),st=i>=0&&NMS[i];if(st&&m.alive&&!(m.low>0)){st.dph=t*1.9+m.t;st.mvT=performance.now();}}
-  if(m.k=='vin'&&m.alive){const i=monIdx(m),st=i>=0&&NMS[i];if(st){st.dph=t*.45+m.t;st.mvT=performance.now();}}
+  if(m.k=='egl'||m.k=='vlt'){/* always flapping while in the air */m._fw=1;const st=NMS.get(crId(m,monIdx(m)));if(st&&m.alive&&!(m.low>0)){st.dph=t*1.9+m.t;st.mvT=performance.now();}}
+  if(m.k=='vin'&&m.alive){const st=NMS.get(crId(m,monIdx(m)));if(st){st.dph=t*.45+m.t;st.mvT=performance.now();}}
   const sw=m.sw2;let r;const ell0=ell;if(K.fly)ell=()=>{};try{r=_gs.apply(this,arguments);}finally{ell=ell0;}
   if(r&&m.alive){if(m.wrd>0){g.strokeStyle='rgba(122,255,90,'+(.5+.3*Math.sin(t*8)).toFixed(2)+')';g.lineWidth=2.5;g.beginPath();g.ellipse(0,-14,20,28,0,0,7);g.stroke();}
     if(m.k=='idl'){const o=m.opn>0;g.save();g.globalCompositeOperation='lighter';g.strokeStyle=o?'rgba(255,90,40,.5)':'rgba(255,226,120,'+(.45+.2*Math.sin(t*3)).toFixed(2)+')';g.lineWidth=o?2:5;g.beginPath();g.ellipse(0,-42,48,66,0,0,7);g.stroke();g.restore();}
@@ -11183,7 +11201,7 @@ function onzPatch(k,p){const b=ONM.zbase[k];if(b==null||!p)return false;
   for(const[i,o,del]of p.e||[]){const t=b[i];if(!t||typeof t!='object')return false;Object.assign(t,o);if(del)for(const f of del)delete t[f];}
   for(const[i,v]of p.f||[])b[i]=v;
   for(let i=0;i<b.length;i++)if(b[i]===undefined)return false;return true;}
-function onmSnap(first,only){
+function onmSnap(first,only){crIds();
   ONM.q++;const all=onmPackKeys(),kfNow=first||(ONM.kf+=1)>=30;if(kfNow&&!first)ONM.kf=0;
   const peers=only||ONL.peers.filter(p=>p.st=='open'&&(p.slot!=null||p.gh));/* ghost players (joined mid-match) watch too */
   /* a snapshot for some players only (match start, someone joining) goes whole in the old format, and the next update sends full copies to everyone */
@@ -11815,10 +11833,10 @@ if(!DED)(function(){
   /* creatures (golems, the Knight, goblins) glide between tiles. Snapshots carried the host's glided spot, which already trails the real tile, so here they arrived late and jumped.
      Now this page runs the same glide itself, toward the real tile each snapshot names: smooth, and no later than the network makes it. Free-moving ones (rats, spiders) just ease toward the host's spot. */
   const GLK=['mons','bosses','gobs','mimics'];
-  const _ap=onmApply;onmApply=function(m){const d0=(m&&m.d)||{},old={};if(G&&ONM.guest)for(const k of GLK)if(d0[k]&&Array.isArray(G[k]))old[k]=G[k].map(o=>o&&o.rx!==undefined?[o.k,o.rx,o.ry,o.gx||0,o.gy||0]:null);
+  const _ap=onmApply;onmApply=function(m){const d0=(m&&m.d)||{},old={};if(G&&ONM.guest)for(const k of GLK)if(Array.isArray(G[k])){const M=old[k]=new Map();G[k].forEach((o,i)=>{if(o&&o.rx!==undefined)M.set(crId(o,i),[o.k,o.rx,o.ry,o.gx||0,o.gy||0,o]);});}
     const ogk=G&&ONM.guest&&d0.gk&&G.gk&&G.gk.fx!==undefined?[G.gk.fx,G.gk.fy]:null;
     _ap.apply(this,arguments);if(!G)return;const now=performance.now();
-    for(const k in old){const L=G[k];if(!Array.isArray(L))continue;L.forEach((o,i)=>{const w=old[k][i];if(!o||!w||w[0]!==o.k||o.rx===undefined)return;
+    for(const k in old){const L=G[k];if(!Array.isArray(L))continue;L.forEach((o,i)=>{const w=o&&old[k].get(crId(o,i));if(!w||w[5]===o||w[0]!==o.k||o.rx===undefined)return;
       if(o.fm){if(Math.abs(o.rx-w[1])<2.5&&Math.abs(o.ry-w[2])<2.5){o._tx=o.rx;o._ty=o.ry;o.rx=w[1];o.ry=w[2];}return;}
       if(Math.abs(o.x-w[1])<2.5&&Math.abs(o.y-w[2])<2.5){o.rx=w[1];o.ry=w[2];o.gx=w[3];o.gy=w[4];o._gl=1;}});}
     /* the Goblin King slides by its own step progress (fx, fy): ease toward each snapshot's spot instead of jumping to it */
@@ -12294,21 +12312,32 @@ Object.assign(H3D,{mbw:h3n('bulwark',112,.55),mmt:h3n('mortar',112,.5),mnb:h3n('
 function mAlly(p,m){if(!m||m.mo===undefined||!p)return false;if(p.i===m.mo)return true;const o=G.ps[m.mo];return !!(o&&G.tdm&&o.team!==undefined&&o.team===p.team);}
 /* his ground: the lair (walls at 3 tiles) and MERC_R tiles past the walls */
 function mercIn(m,x,y){const l=G.lairs[m.mo];return !!l&&Math.max(Math.abs(x-l.x),Math.abs(y-l.y))<=3+MERC_R;}
-/* where he can stand: open floor and his owner's own lair walls (a way through that only he knows); the Bulwark also takes dirt, slowly. 0 = no, else the cost */
+/* where he can walk: open floor, never a wall, his owner's own lair walls included; the Bulwark also digs through dirt, slowly. 0 = no, else the cost */
 function mercCost(m,x,y){if(x<1||y<1||x>=W-1||y>=H-1||!mercIn(m,x,y))return 0;const c=G.grid[y][x];if(G.water[y][x]||(G.lava&&G.lava[y][x]))return 0;
-  if(c===0)return bombAt(x,y)?0:1;if(c===4)return ownOK(G.ps[m.mo],x,y)?1:0;return c===2&&m.k=='mbw'?4:0;}
+  if(c===0)return bombAt(x,y)?0:1;return c===2&&m.k=='mbw'?4:0;}
+/* a lair is closed all round, so his post has a hatch: he drops out of sight in a puff of smoke and climbs out on the other side of the wall, on open ground from where he can walk to
+   (gx,gy). It only ever leads between the inside of his lair and the tiles right outside it, and needs a few seconds before it works again */
+function mercHatch(m,gx,gy){if(m.hc>0||m.wu>0||m.opn>0||!mercIn(m,gx,gy))return false;const l=G.lairs[m.mo],cb=(x,y)=>Math.max(Math.abs(x-l.x),Math.abs(y-l.y)),home=cb(m.x,m.y)<=2,to={x:gx,y:gy,k:m.k,mo:m.mo};
+  const ok=mercPath(to).filter(([x,y])=>(home?cb(x,y)==4||cb(x,y)==5:cb(x,y)<=2)&&!(x===gx&&y===gy&&(G.grid[y][x]!==0||G.ps.some(p=>p.alive&&!p.ug&&p.x===x&&p.y===y)))&&!G.mons.some(q=>q!==m&&q.alive&&q.x===x&&q.y===y));
+  if(!ok.length)return false;const d=([x,y])=>(G.grid[y][x]===0?0:50)+Math.hypot(x-m.x,y-m.y)+Math.hypot(x-gx,y-gy)*.5;ok.sort((a,b)=>d(a)-d(b));const[x,y]=ok[0];
+  if(G.grid[y][x]!==0){if(m.k!='mbw')return false;hit(x,y,9999,null,0);if(G.grid[y][x]!==0)return false;}
+  smokePuff(m.x,m.y,1);m.x=m.px=m.rx=x;m.y=m.py=m.ry=y;m.vx=m.vy=0;m.wp=null;m.ig=null;m.pt=0;m.np=0;m.hc=4;smokePuff(x,y,1);sfx('burrow',x,y,true);return true;}
 /* cheapest way over his small patch of map; no goal = every tile he can walk to. Returns the tiles from the first step to the goal */
 function mercPath(m,gx,gy){const D=new Map(),P=new Map(),k=(x,y)=>y*W+x,B=[[[m.x,m.y]]];D.set(k(m.x,m.y),0);
   for(let d=0;d<B.length&&d<60;d++)for(const[x,y]of B[d]||[]){if(D.get(k(x,y))!==d)continue;if(x===gx&&y===gy){const o=[];let q=k(x,y);while(P.has(q)){o.push([q%W,Math.floor(q/W)]);q=P.get(q);}return o.reverse();}
     for(const[dx,dy]of DIRS){const a=x+dx,b=y+dy,c=(a===gx&&b===gy)?1:mercCost(m,a,b);if(!c)continue;const n=d+c,q=k(a,b);if(D.has(q)&&D.get(q)<=n)continue;D.set(q,n);P.set(q,k(x,y));(B[n]=B[n]||[]).push([a,b]);}}
   return gx===undefined?[...D.keys()].map(q=>[q%W,Math.floor(q/W)]):null;}
 function mercWalk(m,gx,gy,sp,dt){if(m.x===gx&&m.y===gy&&Math.hypot(m.px-gx,m.py-gy)<.06)return true;
-  m.pt-=dt;if(!m.wp&&(m.pt<=0||m.gk!==gx+','+gy)){m.pt=.3;m.gk=gx+','+gy;const q=(m.x===gx&&m.y===gy)?[[gx,gy]]:mercPath(m,gx,gy);m.wp=q&&q.length?q[0]:null;if(!q)m.np=2;/* no way there: he gives up on it for two seconds */}
+  m.pt-=dt;if(!m.wp&&(m.pt<=0||m.gk!==gx+','+gy)){m.pt=.3;m.gk=gx+','+gy;const q=(m.x===gx&&m.y===gy)?[[gx,gy]]:mercPath(m,gx,gy);m.wp=q&&q.length?q[0]:null;if(!q&&!mercHatch(m,gx,gy))m.np=2;/* no way there: he gives up on it for two seconds */}
   if(!m.wp)return false;const[x,y]=m.wp,c=G.grid[y][x];
   if(c===2){m.lfx=x-m.x;m.lfy=y-m.y;m.dg=(m.dg||0)+dt;if(m.dg>=.55){m.dg=0;m.sw2=.3;hit(x,y,9999,null,0);}return false;}
   if(!mercCost(m,x,y)&&!(x===gx&&y===gy&&c===0)){m.wp=null;return false;}
   const dx=x-m.px,dy=y-m.py,l=Math.hypot(dx,dy),s=sp*dt;m.dg=0;if(l>.01){m.lfx=dx/l;m.lfy=dy/l;if(Math.abs(dx)>.1)m.fx=Math.sign(dx);m.fy=Math.abs(dy)>.1?Math.sign(dy):0;}
-  if(l<=s){m.px=x;m.py=y;m.wp=null;m.pt=0;}else{m.px+=dx/l*s;m.py+=dy/l*s;}
+  const ax=Math.abs(dx),ay=Math.abs(dy);
+  if(l<=s){m.px=x;m.py=y;m.wp=null;m.pt=0;}
+  /* knocked off the middle of his tile: back to the middle line first, so he never cuts across the corner of a wall */
+  else if(ax>.02&&ay>.02){if(ax<ay)m.px+=Math.sign(dx)*Math.min(s,ax);else m.py+=Math.sign(dy)*Math.min(s,ay);}
+  else{m.px+=dx/l*s;m.py+=dy/l*s;}
   m.x=Math.round(m.px);m.y=Math.round(m.py);return false;}
 /* who he goes for: an enemy imp on his ground first, then creatures and other people's mercenaries. An imp in its own lair is left alone, so overlapping
    lairs are never a trap for whoever is just coming back to life */
@@ -12326,7 +12355,8 @@ function mercPush(t,dx,dy,n){for(let k=0;k<n;k++){const x=Math.round(t.x)+dx,y=M
 function mercNear(m,t){return Math.max(Math.abs(t.x-m.x),Math.abs(t.y-m.y))<=1&&Math.hypot((t.px===undefined?t.x:t.px)-m.px,(t.py===undefined?t.y:t.py)-m.py)<1.6;}
 function mercIdle(m,dt){const D=KHUM[m.k],l=G.lairs[m.mo];if(G.mons.some(q=>q.mo!==undefined&&q.alive&&q.x===m.x&&q.y===m.y&&q.md<m.md)&&!(m.shy>0)){m.ig=null;m.iw=0;m.shy=3;}if(m.shy>0)m.shy-=dt;/* two on one tile: one of them walks on */m.iw=(m.iw||0)-dt;if(m.ig){if(mercWalk(m,m.ig[0],m.ig[1],D.sp*.45,dt)||m.iw<-7){m.ig=null;m.iw=1+Math.random()*2.5;}return;}if(m.iw>0)return;
   /* a walk round the lair: the Goblin stays inside; the others also look outside where there is a way that needs no digging */
-  const c=mercPath(m).filter(([x,y])=>G.grid[y][x]===0&&Math.max(Math.abs(x-l.x),Math.abs(y-l.y))<=(m.k=='mmt'?2:6)&&!(x===m.x&&y===m.y));m.iw=0;m.ig=c.length?c[Math.floor(Math.random()*c.length)]:null;if(!m.ig)m.iw=2;}
+  const c=mercPath(m).filter(([x,y])=>G.grid[y][x]===0&&Math.max(Math.abs(x-l.x),Math.abs(y-l.y))<=(m.k=='mmt'?2:6)&&!(x===m.x&&y===m.y));m.iw=0;
+  /* now and then he takes the hatch, to keep watch on the other side of the wall */if(m.k!='mmt'&&Math.random()<.35){const h=Math.max(Math.abs(m.x-l.x),Math.abs(m.y-l.y))<=2,a=[];for(let y=l.y-5;y<=l.y+5;y++)for(let x=l.x-5;x<=l.x+5;x++){const q=Math.max(Math.abs(x-l.x),Math.abs(y-l.y));if((h?q>3:q<=2)&&G.grid[y]&&G.grid[y][x]===0&&mercCost(m,x,y)===1&&!c.some(e=>e[0]===x&&e[1]===y))a.push([x,y]);}if(a.length&&mercHatch(m,...a[Math.floor(Math.random()*a.length)])){m.iw=1.5;return;}}m.ig=c.length?c[Math.floor(Math.random()*c.length)]:null;if(!m.ig)m.iw=2;}
 /* the blow follows its target while it is wound up, so walking on is not enough to dodge it: get right away, or hit him first */
 function mercLunge(m,t,sp,dt){if(!t)return;const d=Math.hypot((t.px===undefined?t.x:t.px)-m.px,(t.py===undefined?t.y:t.py)-m.py);if(d>.95)mercWalk(m,Math.round(t.x),Math.round(t.y),sp,dt);kFace(m,t);}
 function mercBulwark(m,t,dt){const D=KHUM.mbw;
@@ -12345,7 +12375,7 @@ function mercMortar(m,t,dt){const D=KHUM.mmt,l=G.lairs[m.mo];
   m.bk=0;if(Math.max(Math.abs(m.x-l.x),Math.abs(m.y-l.y))>2)mercWalk(m,l.x,l.y,D.sp,dt);else kFace(m,t);}
 function mercBlade(m,t,dt){const D=KHUM.mnb;
   if(m.wu>0){m.wu-=dt;mercLunge(m,t,5,dt);if(m.wu<=0){m.wu=0;m.sw2=.3;m.at=D.cd;m.opn=2.2;sfx('sword',m.x,m.y,true);if(t&&mercNear(m,t)&&mercHit(m,t,D.dmg,D.verb)&&t.alive){t.gs=Math.max(t.gs||0,2);note(t.x,t.y,'Slashed! Slowed','#c79aff');}}return;}
-  if(m.opn>0){/* caught in the open: he backs away and can be hit easily */m.opn-=dt;if(m.opn<=0){m.clk=1;smokePuff(m.x,m.y,.8);}else if(t){const l=G.lairs[m.mo];mercWalk(m,l.x,l.y,D.sp*.5,dt);}return;}
+  if(m.opn>0){/* caught in the open: he backs away and can be hit easily */m.opn-=dt;if(m.opn<=0){m.clk=1;smokePuff(m.x,m.y,.8);}else if(t){const a=DIRS.map(([a,b])=>[m.x+a,m.y+b]).concat([[m.x,m.y]]).filter(([x,y])=>(x===m.x&&y===m.y)||mercCost(m,x,y)===1).sort((p,q)=>Math.hypot(q[0]-t.x,q[1]-t.y)-Math.hypot(p[0]-t.x,p[1]-t.y))[0];mercWalk(m,a[0],a[1],D.sp*.5,dt);}return;}
   m.clk=1;
   if(!t){mercIdle(m,dt);return;}
   if(m.at>0){mercIdle(m,dt);return;}
@@ -12369,11 +12399,11 @@ function mercTick(dt){if(!G.dist||!G.mons||!G.lairs||G.camp)return;
     if(d.up){d.up=0;d.rt=MERC_BACK;}if(d.rt>0){d.rt-=dt;d.rs=Math.ceil(d.rt);if(d.rt>0)continue;}
     d.rt=0;d.rs=0;if(mercSpawn(d))d.up=1;}
   for(const m of G.mons.slice()){if(m.mo===undefined)continue;m.t+=dt;if(m.fl>0)m.fl-=dt;if(!m.alive){m.dead-=dt;continue;}
-    if(m.sw2>0)m.sw2-=dt;if(m.at>0)m.at-=dt;
+    if(m.sw2>0)m.sw2-=dt;if(m.at>0)m.at-=dt;if(m.hc>0)m.hc-=dt;
     /* fire and blasts: never his owner's own */
     if(m.inv>0)m.inv-=dt;else{let f=null;for(const q of G.fl)if(q.x==m.x&&q.y==m.y&&!mAlly(q.o,m)&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){m.inv=.4;monHurt(m,f.d||40,f.o||null,0);if(!m.alive)continue;}}
     /* a knock from a weapon */
-    if(m.vx||m.vy){const x=m.px+m.vx*dt,y=m.py+m.vy*dt,a=Math.round(x),b=Math.round(y);if(mercCost(m,a,b)===1){m.px=x;m.py=y;m.x=a;m.y=b;m.wp=null;}const q=Math.exp(-dt*9);m.vx=Math.abs(m.vx*q)<.05?0:m.vx*q;m.vy=Math.abs(m.vy*q)<.05?0:m.vy*q;}
+    if(m.vx||m.vy){const x=m.px+m.vx*dt,y=m.py+m.vy*dt,a=Math.round(x),b=Math.round(y);if(mercCost(m,a,b)===1){/* he comes to rest against a wall, not half inside it */let X=x,Y=y;const sx=Math.sign(X-a),sy=Math.sign(Y-b);if(sx&&Math.abs(X-a)>.12&&!mercCost(m,a+sx,b)){X=a+sx*.12;m.vx=0;}if(sy&&Math.abs(Y-b)>.12&&!mercCost(m,a,b+sy)){Y=b+sy*.12;m.vy=0;}if(Math.abs(X-a)>.12&&Math.abs(Y-b)>.12&&!mercCost(m,a+sx,b+sy))Y=b+sy*.12;m.px=X;m.py=Y;m.x=a;m.y=b;m.wp=null;}const q=Math.exp(-dt*9);m.vx=Math.abs(m.vx*q)<.05?0:m.vx*q;m.vy=Math.abs(m.vy*q)<.05?0:m.vy*q;}
     if(m.stn>0){m.stn-=dt;m.wu=0;m.clk=0;}
     else{m.ft=(m.ft||0)-dt;/* he looks for a new target a few times a second */if(m.ft<=0||(m._tg&&(!m._tg.alive||m._tg.ug||!mercIn(m,m._tg.x,m._tg.y)))){m.ft=.25;const t=mercFoe(m);Object.defineProperty(m,'_tg',{value:t,writable:true,configurable:true,enumerable:false});}
       let t=m._tg||null;if(m.np>0){m.np-=dt;if(t&&m.k=='mbw'&&!mercNear(m,t))t=null;}if(t){if(!m.bzy){m.bzy=1;m.ig=null;}}else if(m.bzy){m.bzy=0;m.ig=null;m.iw=0;}
@@ -13951,7 +13981,21 @@ function bfOn(){const c=G.cp;if(!c||G.over||G.hold||(c.q&&c.q.length)||(c.tq&&c.
   switch(G.camp){case 15:case 25:return !!c.fight;case 20:return !!G.gk;case 30:case 35:case 40:case 45:case 50:case 55:case 75:return !!c.kf;case 910:return !!c.s1;
     default:return !!c.topen;}}/* the others (the Commander, the worm, Sett) attack as soon as the talking is over */
 {const _u=update;update=function(){const r=_u.apply(this,arguments);try{if(bossLv()&&!G.bfm&&!ONM.guest){if(bfOn()){if((bfOn.n=(bfOn.n|0)+1)>=3)G.bfm=1;}else bfOn.n=0;}}catch(e){}return r;};}
-if(!DED)setInterval(()=>{try{if(!bossLv()){BMUS=null;return;}if(G.over||!MUS||MUS._boss||paused)return;if(G.bfm)musicNext();else if(!BMUS)BMUS=bossAud();}catch(e){}},100);
+/* ---- the boss is beaten: the boss track stops dead and the victory track (the user's, music/victory.m4a) cuts in, once through; then the normal tracks. It measures 1.1 dB louder than the other tracks, so it plays at 0.89.
+   G.bfw is set once; the page that runs the level sets it, others get it with the updates. The user's rule: with several bosses it plays when the FINAL one drops (the Golem King's two helpers, the three of the Gauntlet's finale) ---- */
+const vicLv=()=>!!(G&&(bossLv()||G.camp==10));
+function bfOver(){const c=G.cp;if(!c||!G.bfm&&G.camp!=10)return false;
+  switch(G.camp){case 10:return !!(G.cGol&&!G.cGol.alive);case 15:return !!c.kdead;case 20:return !G.gk||G.gk.state!='run';case 25:return !!c.fight&&!G.mons.some(m=>m.alive&&m.k=='gol');case 60:return !!c.fall;case 65:return !!c.dead;
+    case 70:return !!(G.zteam&&G.zteam.won);case 905:case 910:return !!c.dn;default:return !!(G.kboss&&!G.kboss.alive);}}
+{const _u=update;update=function(){const r=_u.apply(this,arguments);try{if(vicLv()&&!ONM.guest){if(!G.bfw&&bfOver())G.bfw=1;}}catch(e){}return r;};}
+let VMUS=null,VICD=0;/* the victory track, loading ahead; already played in this level */
+function vicAud(){const a=new Audio('music/victory.m4a');a.preload='auto';return a;}
+function vicMusic(n){if(MUS){MUS.onended=null;MUS.pause();}const m=MUS=VMUS&&!VMUS.error?VMUS:vicAud();VMUS=null;m._vic=1;m._g=.89;m.volume=Math.min(1,.3*.89*S.vol.m*S.vol.mu);m.muted=muted;
+  m.onended=()=>{if(MUS===m&&G&&!G.over)musicNext();};m.addEventListener('error',()=>{if(MUS===m&&G){if(!n)vicMusic(1);else if(!G.over)musicNext();}});/* one more try, then a normal track */
+  const go=()=>{if(MUS===m&&m.paused&&!m.ended&&!paused&&G)m.play().catch(()=>{});};m.play().catch(()=>{for(const e of['pointerup','keydown'])addEventListener(e,go,{once:true,capture:true});});}
+if(!DED)setInterval(()=>{try{if(!vicLv()){BMUS=VMUS=null;VICD=0;return;}if(!G.bfw)VICD=0;if(!MUS||paused)return;
+  if(G.bfw){if(!VICD){VICD=1;vicMusic();}return;}
+  if(G.over)return;if((G.bfm||G.camp==10)&&!VMUS)VMUS=vicAud();if(MUS._boss||!bossLv())return;if(G.bfm)musicNext();else if(!BMUS)BMUS=bossAud();}catch(e){}},100);
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
