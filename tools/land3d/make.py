@@ -142,6 +142,18 @@ def rubble():
     r = np.random.default_rng(251); c, h = np.ones((N, N, 3)) * rgb(52, 48, 44), np.zeros((N, N)); stones(c, h, r, 1500, (8, 30), GREY, 0, .5, 1.5); stones(c, h, r, 520, (24, 74), GREY, .15, .85, 2); f = noise(252, 20, 200, .8); h += f * .025; c *= (1 + f * .08)[..., None] * (1 + np.clip(cavity(h, 12) * .9, -.55, .3))[..., None]; save('rubble', c, h, .10)
 def snow():
     f = noise(262, 40, 250, .3); b = noise(263, 2, 14, 1.2); h = b * .16 + noise(264, 8, 50, 1) * .05 + f * .035; c = mix(rgb(186, 198, 216), rgb(238, 242, 246), sm(-1.2, .8, b)) * (1 + f * .035)[..., None]; save('snow', c, h, .035)
-ALL = ['stone', 'dirt', 'gravel', 'slab', 'ash', 'grass', 'wood', 'marsh', 'leaf', 'reed', 'brick', 'crate', 'sand', 'frond', 'broad', 'litter', 'vine', 'dune', 'sandrock', 'scree', 'rubble', 'snow']
+ALL = ['stone', 'dirt', 'gravel', 'slab', 'ash', 'grass', 'wood', 'marsh', 'leaf', 'reed', 'brick', 'crate', 'sand', 'frond', 'broad', 'litter', 'vine', 'dune', 'sandrock', 'scree', 'rubble', 'snow', 'basalt', 'slag', 'magrock']
+# ---------- the Lava Forge: worn basalt paving, heaps of slag, and black rock with fire in its cracks ----------
+def basalt():
+    r = np.random.default_rng(401); d, e, i, v, n = cells(402, 196, .006, .55); lv = r.random(n); t = r.normal(0, 1, (n, 2)); top = sm(.0012, .0075, e); fine = noise(403, 30, 200, .8); wear = noise(404, 3, 22, 1.1)
+    d2, e2, i2, v2, n2 = cells(405, 40, .03); crack = np.exp(-(e2 / .0016) ** 2) * sm(.1, .5, noise(406, 2, 7)); h = top * (.7 + .22 * lv[i] + (v * t[i]).sum(-1) * 1.6) + fine * .05 + wear * .06 - crack * .3
+    c = mix(rgb(84, 80, 84), rgb(116, 109, 108), lv[i]); c *= (1 + wear * .13)[..., None]; c = mix(c, rgb(128, 116, 104), .32 * sm(.2, .9, noise(407, 2, 9))); c = mix(rgb(44, 40, 42) * (1 + fine * .2)[..., None], c, top); cv = cavity(h, 8); c *= (1 + np.clip(cv * .8, -.4, .3))[..., None] * (1 - .5 * crack)[..., None] * (1 + noise(408, 60, 400, .4) * .1)[..., None]; save('basalt', c, h, .045)
+def slag():
+    r = np.random.default_rng(411); a, ca, ea = pack(412, 210, .012); b, cb, eb = pack(413, 1500, .006); w = sm(-.2, .3, noise(414, 2, 9)); h = a * (.35 + .65 * w) + b * .4 * (1 - .5 * w) + noise(415, 30, 200, .9) * .08; tone = ca * w + cb * (1 - w); gap = np.clip(ea * w + eb * (1 - w), 0, 1)
+    c = mix(rgb(92, 78, 70), rgb(150, 128, 112), tone); c = mix(c, rgb(120, 104, 110), .45 * sm(.4, .9, cb)); rust = sm(0, .8, noise(416, 3, 16)); c = mix(c, rgb(146, 92, 58), .45 * rust); pit = np.exp(-(cells(417, 2600, .01)[0] / .0035) ** 2); c *= (.38 + .62 * sm(0, .12, gap))[..., None] * (1 - .4 * pit * w)[..., None] * (1 + np.clip(cavity(h, 9) * .6, -.4, .35))[..., None] * (1 + noise(418, 50, 420, .5) * .13)[..., None]; h -= pit * .12; save('slag', c, h, .075)
+def magrock():
+    r = np.random.default_rng(421); d, e, i, v, n = cells(422, 46, .022); t = r.normal(0, 1, (n, 2)) * 1.4; lv = r.random(n); d2, e2, i2, v2, n2 = cells(423, 420, .010); t2 = r.normal(0, 1, (n2, 2)) * 1.5; lv2 = r.random(n2); live = sm(-.15, .35, noise(424, 2, 6)); vein = np.exp(-(e / .0042) ** 2) * live; halo = np.exp(-(e / .016) ** 2) * live
+    h = lv[i] * .5 + (v * t[i]).sum(-1) * 2.0 + (lv2[i2] * .25 + (v2 * t2[i2]).sum(-1) * 3.6) * .6 + (1 - np.exp(-e / .014)) * .55 + noise(425, 20, 180, .9) * .07 - np.exp(-(e / .003) ** 2) * .3; c = mix(rgb(70, 64, 68), rgb(104, 94, 94), lv[i]) * (1 + (lv2[i2] - .5) * .3)[..., None]; c *= (1 + np.clip(cavity(h, 9) * 1.4, -.45, .4))[..., None] * (1 + noise(426, 40, 260, .5) * .1)[..., None]
+    c = mix(c, rgb(150, 52, 20), .55 * halo); c = mix(c, rgb(255, 128, 36), vein); c = mix(c, rgb(255, 214, 120), np.exp(-(e / .0016) ** 2) * live); save('magrock', c, h, .08)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: globals()[n]()

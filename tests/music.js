@@ -15,7 +15,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
     }
     /* [level, where the fight is triggered (none: right after the opening talk)] */
     const only = process.argv.length > 2 ? process.argv.slice(2).map(Number) : null;
-    for (const [l, at] of process.env.BEATEN ? [] : [[10, [13, 9]], [15], [20, [14, 18]], [25, [15, 19]], [30, [16, 21]], [35, [15, 19]], [40, [16, 20]], [45, [16, 20]], [50, [16, 21]], [55, [13, 17]], [60], [65], [70], [75, [24, 33]], [910, [24, 95]], [14], [16]].filter(q => !only || only.includes(q[0]))) {
+    for (const [l, at] of process.env.BEATEN ? [] : [[10, [13, 9]], [15], [20, [14, 18]], [25, [15, 19]], [30, [16, 21]], [35, [15, 19]], [40, [16, 20]], [45, [16, 20]], [50, [16, 21]], [55, [13, 17]], [60], [65], [70], [75, [24, 33]], [80, [21, 26]], [85, [22, 30]], [90, [23, 27]], [95, [24, 32]], [100, [26, 32]], [910, [24, 95]], [14], [16]].filter(q => !only || only.includes(q[0]))) {
       const boss = l % 5 == 0, v = await p.evaluate(async ([l, at, boss]) => {
         startCampaign0(l); const t0 = performance.now(), isB = () => !!MUS && /boss/.test(MUS.src), q = G.ps[0]; let talk = 0, early = 0, moved = 0, last = 0, on = 0, quiet0 = 0;
         const first = { boss: isB(), src: MUS.src.split('/').pop() };
@@ -29,7 +29,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
       else ok('level ' + l + ' keeps a normal track', !v.first.boss && !v.boss && v.on, v);
     }
     /* the boss is beaten: the boss track stops at once and the victory track plays from its start, only when the LAST boss has dropped; when it ends, a normal track follows */
-    for (const l of (only ? only.filter(l => l % 5 == 0) : [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 905, 910])) {
+    for (const l of (only ? only.filter(l => l % 5 == 0) : [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 905, 910])) {
       const v = await p.evaluate(async l => {
         const w = ms => new Promise(r => setTimeout(r, ms)), src = () => MUS ? MUS.src.split('/').pop() : ''; startCampaign0(l); const t0 = performance.now(), q = G.ps[0]; const iv = setInterval(() => { if (G && G.ps && !G.over) { q.hp = 100; q.alive = true; if (G.hold && !(G.hold.wait > 0)) clrHold(); } }, 30);
         if (l == 20) { G.gk = G.gk || { x: 14, y: 5, nx: 14, ny: 5, pr: 1, fx: 14, fy: 5, t: 1e9, intro: 9, st: 0, sm: 0, tgt: null, hoard: 0, kills: 0, state: 'run', dead: 0, face: 1, prev: null, ph: 0, stuck: 0 }; }

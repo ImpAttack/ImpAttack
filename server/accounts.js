@@ -59,7 +59,7 @@ function fresh() { const cap = {}; for (const [k, t] of ITEM) if (t.t == 'main' 
    Levels run on the server (the room's headless game page); this file keeps each account's record: done[lv] = best gold, st[lv] = best stars,
    got[lv] = treasure tiles already claimed, paid1[lv] = the level's other gold was paid once. Every account starts at level 1 and opens one level at a time.
    newc marks accounts made after the campaign went online: only they earn imps and weapons through it (older accounts keep everything). */
-const CAMP_ONLINE_MAX = 75; /* levels playable online (Dirt Caves 1-25, the Kingdom 26-50, the Desert 51-75); must match KMAX in index.html */
+const CAMP_ONLINE_MAX = 100; /* levels playable online (Dirt Caves 1-25, the Kingdom 26-50, the Desert 51-75, the Lava Forge 76-100); must match KMAX in index.html */
 const campFresh = () => ({ done: {}, st: {}, got: {}, paid1: {}, sf: {}, sd: {} });
 /* secret levels: found through a hidden exit in their parent level (sf), cleared once for an unlock (sd). Keep in step with SECL in index.html.
    They give no gold or XP: only the unlock ('fp' = one extra level point, otherwise a gear item the account may then equip). */
@@ -70,7 +70,7 @@ const PRELOCK = new Set(['iron_hide', 'ember_plate', 'toxin_mail', 'storm_cloak'
 const secGearMsg = k => SEC_P[SEC_GEAR[k]] === k ? 'find and beat ' + SEC_GEAR[k] + '-Secret.' : 'a secret level coming soon unlocks it.';
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
 const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
-const CUNL_C = { Swoop: 15, Skrrt: 30, Sett: 70, Grudge: 90, Glutt: 100, Panzer: 110, Galvic: 125 };
+const CUNL_C = { Swoop: 15, Skrrt: 30, Sett: 70, Panzer: 90, Grudge: 110, Glutt: 120, Galvic: 125 };
 const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'spider_web', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic', 'Pinch', 'Switch', 'Wick', 'Latch', 'Morbid'];
 const CSOON = new Set(['Pinch', 'Switch', 'Wick', 'Latch', 'Morbid']); /* 2026-12-23 imps: locked for every account ('soon' in CHARS) until won on the Fortune Wheel */
