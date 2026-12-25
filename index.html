@@ -2817,7 +2817,21 @@ function chunkSig(cx,cy){let h=G.fogOn?7:3;const xa=Math.max(0,cx*TCH_-1),xb=Mat
   for(let y=ya;y<yb;y++){const gr=G.grid[y],hp=G.hp[y],ow=G.own[y];if(G.fogOn){const vi=G.vis[y],mc=G.mc[y],mh=G.mh[y];for(let x=xa;x<xb;x++){h=(Math.imul(h,31)+(vi[x]?gr[x]*5+hp[x]*3+ow[x]:mc[x]*5+mh[x]*3+9))|0;}}
     else for(let x=xa;x<xb;x++)h=(Math.imul(h,31)+gr[x]*5+hp[x]*3+ow[x])|0;}
   return h;}
-function drawTerrain(x0,x1,y0,y1){const tl=[];
+/* the detailed ground and wall pictures of the lands (land2d/, made by tools/land2d/make.py from the turning camera's own pictures): painted over the drawn ones, once, when a match in that land is first shown.
+   Until they are here, or without them, the drawn ones stay */
+var L2D={z:'',st:{},pr:null,pq:0};
+function l2dOf(z){return z=='ki'?{brick:KT.brick,flag:KT.flag,crate:KT.crate}:z=='ko'?Object.assign({hedge:KT.hedge,forest:KT.forest,road:KT.road,brick:KT.brick},G.kswp?{marsh:KT2.marsh,reed:KT2.reed}:G.kwood?{wood:KT2.wood}:{grass:KT.grass}):
+  KT3[z]?{[z+'g']:KT3[z].g,[z+'s']:KT3[z].s,[z+'w']:KT3[z].w,road:KT.road,brick:KT.brick}:{};}
+function l2dFresh(){for(const k in FACES)delete FACES[k];for(const k in RT)delete RT[k];TCACHE.g=null;RCACHE.g=null;GLY.v++;l2dVote();}
+/* the biome vote buttons show the same pictures */
+function l2dVote(){BIOPIC={};document.querySelectorAll('.pl-bio button img').forEach((im,i)=>{const u=bioPic('ckd'[i]);if(u&&im.src!==u)im.src=u;});}
+function l2dLoad(L){for(const k in L){if(L2D.st[k]||!L[k])continue;L2D.st[k]=1;const im=new Image();im.onload=()=>{try{const q=L[k].getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';q.drawImage(im,0,0,320,320);L2D.st[k]=2;l2dFresh();}catch(e){}};im.onerror=()=>{setTimeout(()=>{L2D.st[k]=0;L2D.z='';},4000);};im.src='land2d/'+k+'.webp';}}
+function l2dWater(){if(!L2D.wq){L2D.wq=1;const get=(n,fn)=>{const im=new Image();im.onload=()=>{try{fn(im);}catch(e){}};im.src='land2d/'+n+'.webp';};get('water',im=>{WATERTEX.getContext('2d').drawImage(im,0,0,DT,DT);L2D.wt=1;});get('glint',im=>{L2D.gl=im;});}}
+/* trees, palms, cactuses and rocks (tools/land2d/props.py) */
+function l2dProps(){if(L2D.pq)return;L2D.pq=1;const im=new Image();im.onload=()=>{L2D.pr=im;PSH=null;l2dVote();};im.onerror=()=>setTimeout(()=>{L2D.pq=0;L2D.z='';},4000);im.src='land2d/props.webp';}
+function l2dTick(){l2dWater();if(!G.kz)return;const z=G.kz=='i'?'ki':G.kzt||'ko',k=z+(G.kswp?1:0)+(G.kwood?1:0);if(k===L2D.z)return;L2D.z=k;l2dLoad(l2dOf(z));
+  if(z!='ki')l2dProps();}
+function drawTerrain(x0,x1,y0,y1){const tl=[];l2dTick();
   if(TCACHE.g!==G){TCACHE.g=G;TCACHE.m={};}
   const cellF=(a,b)=>G.fogOn&&!G.vis[b][a]?G.mc[b][a]:G.grid[b][a],cw=TCH_*T;
   for(let cy=Math.floor(y0/TCH_);cy<=Math.floor((y1-1)/TCH_);cy++)for(let cx=Math.floor(x0/TCH_);cx<=Math.floor((x1-1)/TCH_);cx++){
@@ -6497,8 +6511,8 @@ KDEC.totem=function(d,tm){const X=d.x*T+20,Y=d.y*T+34;ell(X,Y,10,4,'rgba(0,0,0,.
     if(m.k=='wsp'){const b=Math.sin(tm*3+(m.ph||0))*3,X=m.rx*T+20,Y=m.ry*T+4+b;const gr=g.createRadialGradient(X,Y,1,X,Y,16);gr.addColorStop(0,'rgba(230,255,240,.95)');gr.addColorStop(.4,m.fuse>0?'rgba(255,240,140,.8)':'rgba(120,255,190,.6)');gr.addColorStop(1,'rgba(60,200,150,0)');g.fillStyle=gr;g.beginPath();g.arc(X,Y,16,0,7);g.fill();}}
   for(const o of G.korb||[]){const X=o.x*T+20,Y=o.y*T+16;const gr=g.createRadialGradient(X,Y,1,X,Y,10);gr.addColorStop(0,'#fff');gr.addColorStop(.35,o.c);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(X,Y,10,0,7);g.fill();}
   g.restore();};}
-{const _lq=lqWater;lqWater=function(x0,x1,y0,y1){_lq.apply(this,arguments);if(!G||!G.kswp)return;/* murky swamp water: a green-brown wash over the water */
-  g.save();for(let y=Math.max(1,y0);y<Math.min(H-1,y1+1);y++)for(let x=Math.max(1,x0);x<Math.min(W-1,x1+1);x++){if(!G.water[y][x]||G.grid[y][x]!==0||(G.fogOn&&!G.vis[y][x]))continue;g.fillStyle='rgba(62,78,30,.62)';g.fillRect(x*T,y*T,T,T);
+{const _lq=lqWater;lqWater=function(x0,x1,y0,y1){_lq.apply(this,arguments);if(!G||!G.kswp)return;/* duckweed on the swamp's water */
+  g.save();for(let y=Math.max(1,y0);y<Math.min(H-1,y1+1);y++)for(let x=Math.max(1,x0);x<Math.min(W-1,x1+1);x++){if(!G.water[y][x]||G.grid[y][x]!==0||(G.fogOn&&!G.vis[y][x]))continue;
     const h=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;if(h%5==0){g.fillStyle='rgba(120,160,70,.55)';g.beginPath();g.ellipse(x*T+8+h%20,y*T+10+(h>>5)%18,5,3,0,0,7);g.fill();}}g.restore();};}
 
 /* ---- every frame: orbs, bear traps, spores confuse creatures ---- */
@@ -7397,12 +7411,12 @@ var PSH=null,PSH_ON=true,PSW=68,PSHT=72,PSX=34,PSY=42,PSM=1.15,PSK=['des0','des1
 function propStamp(k,x,y,sc){if(!PSH_ON||g!==GMAIN)return false;const tf=g.getTransform(),R=Math.max(.5,Math.min(4,Math.ceil(Math.max(Math.hypot(tf.a,tf.b),Math.hypot(tf.c,tf.d))*4)/4))*PSM;
   if(!PSH||PSH.R!==R){const w=Math.ceil(PSW*R),h=Math.ceil(PSHT*R),c=PSH?PSH.c:document.createElement('canvas');c.width=w*4;c.height=h*4;const q=c.getContext('2d'),g1=g;PSH={c,R,w,h,at:{}};g=q;
     try{PSK.forEach((id,i)=>{const cx=i%4,cy=i>>2,n=+id.slice(-1),z=id.slice(0,-1);q.setTransform(1,0,0,1,0,0);q.save();q.beginPath();q.rect(cx*w,cy*h,w,h);q.clip();q.setTransform(R,0,0,R,cx*w+PSX*R,cy*h+PSY*R);
-      if(z=='tree')kTreeV(0,0,1,n?0:1);else if(z=='spk')kSpikePlateV(-20,-20);else kPropV(z,0,0,1,z=='oas'?(n+.5)/8*Math.PI/3:n);q.restore();PSH.at[id]=[cx*w,cy*h];});}finally{g=g1;}}
+      if(L2D.pr&&z!='spk')q.drawImage(L2D.pr,cx*204,cy*216,204,216,-PSX,-PSY,PSW,PSHT);else if(z=='tree')kTreeV(0,0,1,n?0:1);else if(z=='spk')kSpikePlateV(-20,-20);else kPropV(z,0,0,1,z=='oas'?(n+.5)/8*Math.PI/3:n);q.restore();PSH.at[id]=[cx*w,cy*h];});}finally{g=g1;}}
   const a=PSH.at[k];if(!a)return false;g.drawImage(PSH.c,a[0],a[1],PSH.w,PSH.h,x-PSX*sc,y-PSY*sc,sc*PSH.w/PSH.R,sc*PSH.h/PSH.R);return true;}
 /* a prop with only solid fog around it can't be seen: the fog is painted black over it afterwards */
 function propHid(x,y){if(!G.fogOn)return false;const v=G.vis;for(let b=Math.max(0,y-2);b<=y+1&&b<H;b++)for(let a=Math.max(0,x-1);a<=x+1&&a<W;a++)if(v[b][a])return false;return true;}
 /* a palm's leaves repeat every sixth of a turn, so 8 steps within that cover every angle */
-function kProp(z,x,y,sc,hs){if(!propStamp(z=='oas'?'oas'+Math.floor(hs%(Math.PI/3)/(Math.PI/3)*8)%8:z=='des'||z=='mtn'?z+hs%2:'jun0',x,y,sc))kPropV(z,x,y,sc,hs);}
+function kProp(z,x,y,sc,hs){hs=Math.abs(hs);if(!propStamp(z=='oas'?'oas'+Math.floor(hs%(Math.PI/3)/(Math.PI/3)*8)%8:z=='des'||z=='mtn'?z+hs%2:'jun0',x,y,sc))kPropV(z,x,y,sc,hs);}
 function kPropV(z,x,y,sc,hs){g.save();g.translate(x,y);g.scale(sc,sc);
   if(z=='des'){if(hs%2){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,12,10,4,0,0,7);g.fill();g.fillStyle='#4c8a3a';g.fillRect(-4,-18,8,30);g.fillRect(-13,-8,5,10);g.fillRect(-13,-3,10,4);g.fillRect(8,-12,5,10);g.fillRect(4,-4,9,4);g.fillStyle='#6aaa4a';g.fillRect(-2,-18,2,30);g.fillStyle='#e0d080';for(let k=-14;k<10;k+=6)g.fillRect(3,k,1.5,1.5);}
     else{g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,10,14,5,0,0,7);g.fill();g.fillStyle='#9a6a3a';g.beginPath();g.ellipse(0,2,13,10,0,0,7);g.fill();g.fillStyle='#c08a50';g.beginPath();g.ellipse(-3,-1,8,5,0,0,7);g.fill();}}
@@ -11322,12 +11336,12 @@ var BIOPIC={};
 var BION={c:'The Caves',k:'The Kingdom',d:'The Desert'};
 function bioK(b){return b=='k'||b=='d'?b:'c';}
 function bioNow(){return G?G.kds?'d':G.kz?'k':'c':'c';}
-function bioPic(k){if(BIOPIC[k])return BIOPIC[k];try{const S2=32,MAP=k=='k'?['fff.hwww','fh..b,cw','f.h.,,,w','ff.h,c,w']:k=='d'?['CCzzz.aa','Cz.p..aa','C...$.zz','CCz..p.C']:['ssddd.ss','sd...dds','d..d..gs','dd..$dds'];
+function bioPic(k){if(BIOPIC[k])return BIOPIC[k];try{l2dWater();if(k=='d')l2dProps();l2dLoad(k=='d'?{desg:KT3.des.g,dess:KT3.des.s,desw:KT3.des.w}:k=='k'?{grass:KT.grass,hedge:KT.hedge,forest:KT.forest,brick:KT.brick,flag:KT.flag,crate:KT.crate}:{});const S2=32,MAP=k=='k'?['fff.hwww','fh..b,cw','f.h.,,,w','ff.h,c,w']:k=='d'?['CCzzz.aa','Cz.p..aa','C...$.zz','CCz..p.C']:['ssddd.ss','sd...dds','d..d..gs','dd..$dds'];
   const[cc,cx]=mk(8*S2,4*S2),open=ch=>ch=='.'||ch=='$'||ch==','||ch=='p';
   const tex={'.':k=='k'?KT.grass:k=='d'?KT3.des.g:FLOORTEX,p:KT3.des.g,z:KT3.des.s,C:KT3.des.w,a:KT3.des.g,d:DIRTTEX,s:STONETEX,g:STONETEX,'$':k=='d'?KT3.des.g:FLOORTEX,f:KT.forest,h:KT.hedge,b:KT.hedge,w:KT.brick,',':KT.flag,c:KT.crate};
   MAP.forEach((row,y)=>[...row].forEach((ch,x)=>{const tx=tex[ch];if(tx)cx.drawImage(tx,(x%8)*T,(y%8)*T,T,T,x*S2,y*S2,S2,S2);
-    if(ch=='a'){cx.fillStyle='#2f86a8';cx.fillRect(x*S2,y*S2,S2,S2);cx.fillStyle='rgba(190,235,245,.45)';cx.fillRect(x*S2+5,y*S2+9,12,2);cx.fillRect(x*S2+15,y*S2+21,11,2);}
-    if(ch=='p'){const a=x*S2+16,b=y*S2+18;cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(a+2,b+11,9,3,0,0,7);cx.fill();cx.fillStyle='#3f7a30';cx.fillRect(a-3,b-14,7,25);cx.fillRect(a-11,b-8,4,9);cx.fillRect(a-11,b-2,9,4);cx.fillRect(a+7,b-11,4,10);cx.fillRect(a+3,b-4,8,4);cx.fillStyle='#6aaa4a';cx.fillRect(a-2,b-14,2,25);}
+    if(ch=='a'){cx.drawImage(WATERTEX,(x%8)*T,(y%8)*T,T,T,x*S2,y*S2,S2,S2);cx.fillStyle='rgba(190,235,245,.45)';cx.fillRect(x*S2+5,y*S2+9,12,2);cx.fillRect(x*S2+15,y*S2+21,11,2);}
+    if(ch=='p'&&L2D.pr)cx.drawImage(L2D.pr,204,0,204,216,x*S2-10,y*S2-16,48,51);else if(ch=='p'){const a=x*S2+16,b=y*S2+18;cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(a+2,b+11,9,3,0,0,7);cx.fill();cx.fillStyle='#3f7a30';cx.fillRect(a-3,b-14,7,25);cx.fillRect(a-11,b-8,4,9);cx.fillRect(a-11,b-2,9,4);cx.fillRect(a+7,b-11,4,10);cx.fillRect(a+3,b-4,8,4);cx.fillStyle='#6aaa4a';cx.fillRect(a-2,b-14,2,25);}
     if(ch=='g')cx.drawImage(GOLDV[0],x*S2,y*S2,S2,S2);if(ch=='b')cx.drawImage(KT.berry,x*S2,y*S2,S2,S2);
     if(open(ch)){if(y>0&&!open(MAP[y-1][x]))cx.drawImage(SHN,x*S2,y*S2,S2,S2);if(x>0&&!open(row[x-1]))cx.drawImage(SHW,x*S2,y*S2,S2,S2);}
     if(ch=='w'){cx.fillStyle='rgba(190,170,150,.22)';if(y<3&&open(MAP[y+1][x]))cx.fillRect(x*S2,y*S2+S2-6,S2,6);}
@@ -12005,7 +12019,7 @@ function ambLand(){if(!G)return null;const n=G.night;
   return{b:{drips:1},c:['a_rock']};}
 function ambNear(l){let w=99,f=99;const X=Math.round(l.x),Y=Math.round(l.y);if(G.water)for(let y=Math.max(0,Y-7);y<=Y+7;y++){const r=G.water[y];if(r)for(let x=Math.max(0,X-7);x<=X+7;x++)if(r[x]){const d=Math.hypot(l.x-x,l.y-y);if(d<w)w=d;}}
   for(const q of G.kfire||[]){const d=Math.hypot(l.x-q.x,l.y-q.y);if(d<f)f=d;}for(const q of G.torches||[]){const d=Math.hypot(l.x-q.wx,l.y-q.wy)+3;if(d<f)f=d;}
-  return{water:Math.pow(Math.max(0,1-w/8),1.3),fire:Math.pow(Math.max(0,1-f/8),1.3)};}
+  return{water:.8*Math.pow(Math.max(0,1-w/8),1.3),fire:.7*Math.pow(Math.max(0,1-f/8),1.3)};}
 function ambOff(k){xfStop(AMB.on[k].L);delete AMB.on[k];}
 function ambTick(dt){if(!AC||DED)return;const live=G&&!G.over&&!muted&&S.vol.am>0;
   if(!AMB.G){AMB.G=AC.createGain();AMB.G.connect(AC.destination);}
@@ -12100,18 +12114,23 @@ function lqLava(x0,x1,y0,y1,t){const L=lqPath('lava',(x,y)=>x>0&&y>0&&x<W-1&&y<H
   c.restore();
   });
 }
-var WPAT={g:null,p:null};
+var WPAT={t:0};
 function lqWater(x0,x1,y0,y1){const wm=(x,y)=>x>0&&y>0&&x<W-1&&y<H-1&&G.water[y][x]&&G.grid[y][x]===0&&(!G.fogOn||G.vis[y][x]);const L=lqPath('water',wm,x0,x1,y0,y1);if(!L||!L.path)return;const t=performance.now()/1000;
   /* the rounded outline is used along walls too (no straight strips filled up to the wall tiles), so water that floods square tunnels, like a water spout's, does not look boxy */
   
-  /* fast path: one pattern fill inside a clip of the open water tiles, instead of 1-3 drawImage calls per tile */
-  const np2=new Path2D();{let run=null;lqNear(L,(x,y)=>{if(x<0||y<0||x>=W||y>=H||G.grid[y][x]!==0){return;}if(run&&run.y===y&&run.x+run.n===x)run.n++;else{if(run)np2.rect(run.x*T,run.y*T,run.n*T,T);run={x,y,n:1};}});if(run)np2.rect(run.x*T,run.y*T,run.n*T,T);}
-  if(WPAT.g!==g){WPAT.p=g.createPattern(WATERTEX,'repeat');WPAT.g=g;}
-  const ox=Math.floor(t*12),oy=Math.floor(t*5);try{WPAT.p.setTransform(new DOMMatrix().translate(-ox,-oy));}catch(e){}
-  const paint=()=>{g.fillStyle=WPAT.p;g.fillRect(L.x0*T,L.y0*T,L.w*T,L.h*T);g.fillStyle='rgba(150,185,215,.11)';g.fillRect(L.x0*T,L.y0*T,L.w*T,L.h*T);};
-  g.save();g.clip(L.path);g.clip(np2);g.globalAlpha=.92;paint();g.restore();
-  
-}
+  /* the water in view is put together on a small canvas of its own, only as big as the ponds, 20 times a second (it drifts slowly), and stamped once a frame. Its outline and its shore (lighter, with a thin
+     line of foam) are painted once for each shape. np2: the open tiles, the outline never runs over a wall */
+  const np2=new Path2D();let hs=L.hs,bx0=1e9,by0=1e9,bx1=-1,by1=-1;{let run=null;const put=()=>{np2.rect(run.x*T,run.y*T,run.n*T,T);hs=(Math.imul(hs,31)+run.x*977+run.y*131+run.n)|0;if(run.x<bx0)bx0=run.x;if(run.y<by0)by0=run.y;if(run.x+run.n>bx1)bx1=run.x+run.n;if(run.y+1>by1)by1=run.y+1;};
+    lqNear(L,(x,y)=>{if(x<0||y<0||x>=W||y>=H||G.grid[y][x]!==0){return;}if(run&&run.y===y&&run.x+run.n===x)run.n++;else{if(run)put();run={x,y,n:1};}});if(run)put();}
+  if(bx1<0)return;const X=bx0*T,Y=by0*T,w=(bx1-bx0)*T,h=(by1-by0)*T,Q=WPAT,sz=k=>{const c=Q[k]||(Q[k]=document.createElement('canvas'));if(c.width<w||c.height<h){c.width=Math.max(w,c.width);c.height=Math.max(h,c.height);}const q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';return q;};
+  if(!Q.p||Q.gl!==L2D.gl||Q.wt!==L2D.wt){const q=sz('c');Q.p=q.createPattern(WATERTEX,'repeat');Q.q=L2D.gl?q.createPattern(L2D.gl,'repeat'):null;Q.gl=L2D.gl;Q.wt=L2D.wt;Q.hs=null;}
+  const fresh=Q.hs!==hs||Q.x!==X||Q.y!==Y||Q.sw!==G.kswp;
+  if(fresh){Q.hs=hs;Q.x=X;Q.y=Y;Q.sw=G.kswp;for(const k of['m','sh']){const q=sz(k);q.clearRect(0,0,Q[k].width,Q[k].height);q.setTransform(1,0,0,1,-X,-Y);if(k=='m'){q.save();q.clip(np2);q.fillStyle='#000';q.fill(L.path);q.restore();}
+    else{q.lineJoin='round';for(const[lw,c]of[[44,'rgba(96,190,196,.13)'],[24,'rgba(130,212,206,.16)'],[9,'rgba(196,236,226,.20)'],[3.4,'rgba(240,252,255,.48)']]){q.lineWidth=lw;q.strokeStyle=c;q.stroke(L.path);}if(G.kswp){/* murky swamp water: a green-brown wash */q.fillStyle='rgba(58,70,28,.56)';q.fillRect(X,Y,w,h);}}}}
+  if(fresh||t-Q.t>.048||t<Q.t){Q.t=t;const q=sz('c');q.globalCompositeOperation='copy';q.drawImage(Q.m,0,0,w,h,0,0,w,h);q.globalCompositeOperation='source-in';
+    const pat=(p,dx,dy)=>{const mx=((X-dx)%DT+DT)%DT,my=((Y-dy)%DT+DT)%DT;q.setTransform(1,0,0,1,-mx,-my);q.fillStyle=p;q.fillRect(mx,my,w,h);q.setTransform(1,0,0,1,0,0);};
+    pat(Q.p,-t*9%DT,-t*4%DT);q.globalCompositeOperation='source-atop';if(Q.q)pat(Q.q,t*7%DT,Math.sin(t*.5)*9-t*3%DT);q.drawImage(Q.sh,0,0,w,h,0,0,w,h);}
+  g.save();g.globalAlpha=.94;g.drawImage(Q.c,0,0,w,h,X,Y,w,h);g.restore();}
 
 /* ======== § WALL EDGES, QUALITY & LAVA WALLS ======== */
 /* ---- jagged rock edges where walls meet open floor (north, east, west sides) ---- */
