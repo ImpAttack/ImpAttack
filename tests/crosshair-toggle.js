@@ -1,5 +1,6 @@
 /* Primary Weapon Crosshair on / off: the key, the controller button, the pause menu (mouse, controller, touch), rebinding, older saves, the phone pause button.
    node tests/crosshair-toggle.js   Exit code 0 when everything passes. Screenshots go to <temp>/impattack-gate/toggle/ */
+require('./flat.js');
 const os=require('os'),http=require('http'),fs=require('fs'),path=require('path');const sl=m=>new Promise(r=>setTimeout(r,m));let bad=0;const ok=(n,v,i)=>{if(!v)bad++;console.log(v?'PASS':'FAIL',n,i===undefined?'':JSON.stringify(i));};
 const R=path.resolve(__dirname,'..'),pw=require(path.join(R,'server/node_modules/playwright')),OUT=path.join(os.tmpdir(),'impattack-gate','toggle');fs.mkdirSync(OUT,{recursive:true});const EXE=process.env.CHROME_PATH||['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe'].find(f=>fs.existsSync(f)),MT={'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.avif':'image/avif'};
 (async()=>{const s=http.createServer((q,r)=>fs.readFile(path.join(R,decodeURIComponent(q.url.split('?')[0])),(e,b)=>{r.writeHead(e?404:200,{'content-type':MT[path.extname(q.url.split('?')[0])]||'application/octet-stream'});r.end(b);}));await new Promise(r=>s.listen(0,'127.0.0.1',r));const U='http://127.0.0.1:'+s.address().port+'/index.html?nogate=1';

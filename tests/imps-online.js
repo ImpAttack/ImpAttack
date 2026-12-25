@@ -1,5 +1,6 @@
 /* The five new imps over a real server: locked for a normal account, playable for a tester account, every buff pressed on the keyboard and compared on the server and on the screen.
    node tests/imps-online.js   Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js */
+require('./flat.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };

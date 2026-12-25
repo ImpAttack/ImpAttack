@@ -2,6 +2,7 @@
    Checks that each land and its events show, that the fog and the storm hide the same things as in the normal view, that nothing fails while drawing, and that it stays smooth. Sandbox: stations, levers, dummies and damage panels.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
    node tests/turn-lands.js [land ...]   lands: ko (The Kingdom, outside) ki (castle) des oas jun mtn sbx (default all; run them in parallel to save time). SHOT=<folder> saves pictures */
+require('./flat.js');
 const SHOT = process.env.SHOT || '', EV = { ko: ['kn', 'wsp'], ki: ['gk', 'gas'], des: ['worm', 'ss'], oas: ['qsd', 'wsp'], jun: ['gas', 'ss'], mtn: ['ava', 'ss'], sbx: [] }, LANDS = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(EV);
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));
