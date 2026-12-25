@@ -2,6 +2,7 @@
    Checks that the level shows in 3D, that its popups close with a click, that walking follows the camera, that a bomb kicked with the mouse rolls that way on the server, and that nothing fails while drawing.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
    node tests/turn-campaign-online.js [level ...]     PHONE=1 for a phone; SHOT=<folder> saves pictures */
+require('./flat.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const LV = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [5, 28, 44, 57, 69, 904, 1013, 1048], PH = !!process.env.PHONE, SHOT = process.env.SHOT;
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));

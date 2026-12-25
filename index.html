@@ -606,9 +606,11 @@ const CHAL=[{id:'play',n:'Veteran',d:'Play public matches',s:'p',g:[5,25,60,150,
  CHR_R={t:[1,2,3,4,5],p:[0,1,1,1,1],g:1000,own:3},
  WPOOL={fire:['fireball_volley','magma_geyser','hellfire_ring','echo_bomb','lava_trap','tar_pit','cluster_slug'],poison:['plague_cloud','silent_creeper'],lightning:['thunder_hammer','chain_lightning','storm_totem','static_dash'],frost:['frost_nova','ice_lance','black_ice'],
   gear:['frost_guard','ring_blast','ring_echoes','ring_lair','miners_mitts','bombers_gloves','stone_fists','fire_gauntlets','spring_boots','sprint_boots']},
- /* the 15 slices clockwise from the top, and their weights out of 10,000: the imp slice is exactly 1%, the skin slice exactly 5% */
- WHEEL=[['gold',940],['fire',564],['pt',627],['gold2',846],['lightning',564],['gold',940],['skin',500],['poison',564],['pt',627],['gold2',846],['gear',752],['gold',940],['frost',564],['pt',626],['imp',100]],
- WSKTK=2,/* the skin slice picks evenly from the skins the account does not have; one for an imp it does not have pays this many tokens instead */
+ /* the 24 slices clockwise from the top, and their weights out of 10,000: the imp slice is exactly 1%, the two skin slices 2.5% each, the three equipment slices 4% each.
+    The middles of the imp slice and the two skin slices are a third of the wheel apart, like a peace sign; the equipment slices are the same sign, halfway between them.
+    The four weapon slices are about a quarter apart; gold and level points fill the rest */
+ WHEEL=[['fire',564],['gold',495],['pt',358],['gear',400],['gold2',388],['gold',389],['frost',564],['skin',250],['gold',565],['pt',358],['gold2',419],['gear',400],['lightning',564],['gold',389],['gold2',389],['skin',250],['pt',358],['gold',419],['poison',564],['gear',400],['gold2',496],['pt',358],['gold',563],['imp',100]],
+ WSKTK=2,/* a skin slice picks evenly from the skins the account does not have; one for an imp it does not have pays this many tokens instead */
  /* the imps of the 1% slice. Winning one unlocks its buff with it. Not in WPOOL: the Gauntlet's weekly unlock is taken from there */
  WIMP=['Pinch','Switch','Wick','Latch','Morbid'],WPOOLK=new Set([].concat(...Object.values(WPOOL)));
 var WON_DED=null;/* the engine: the account a Sandbox rack is made for */
@@ -672,7 +674,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function xpBarHtml(i){const xp=((S.xp||[])[i])|0,L=lvlOf(xp),a=xpCum(L),b=L>=100?a:xpCum(L+1),pc=L>=100?100:Math.round((xp-a)/(b-a)*100),fr=ptsFree(i);
   return '<div class="xpb" style="width:100%;max-width:340px"><div class="xpr"><b style="color:#ffd23f">Level '+L+'</b><span style="color:'+(fr>0?'#9fe870':'#a39a93')+'">'+BDI+fr+' point'+(fr==1?'':'s')+' to spend</span><button data-rda="1" class="rda"'+((r=>r.pts||r.gold?'':' disabled')(rdInfo(i)))+' title="Get back every weapon point and the full price of your weapons">Reset Skills</button></div><div style="height:8px;border-radius:5px;background:#1d1511;border:1px solid #3a2a20;overflow:hidden;margin:2px 0"><div style="height:100%;width:'+pc+'%;background:linear-gradient(#ffb64a,#d9741a)"></div></div><div style="font-size:11px;color:#a39a93;text-align:right">XP '+xp+(L>=100?'':' / '+b)+'</div></div>';}
 
-const down={};var PAD={gp:null,active:false},PADV=null,PADF=null,PADYAW=0,BASEAS=null;/* PADV: left stick (walk), PADF: right stick (aim, a direction on the screen), PADYAW: camera buttons (-1 left, 1 right), BASEAS: a button that is only for bombs, or only for slaps, is being used */const PADN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-Up','D-Down','D-Left','D-Right','Home'],PADACTS=['b','s','c','f','z','w','y','x','cl','cr'];let G=null;const KDEF=JSON.parse(JSON.stringify(KEYS));
+const down={};var PAD={gp:null,active:false},PADV=null,PADF=null,PADA=null,PADAG=null,PADYAW=0,BASEAS=null;/* PADV: left stick (walk and aim), PADF: right stick (aim only, a direction on the screen), PADA: where the sticks last aimed (normal view), PADYAW: camera buttons (-1 left, 1 right), BASEAS: a button that is only for bombs, or only for slaps, is being used */const PADN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-Up','D-Down','D-Left','D-Right','Home'],PADACTS=['b','s','c','f','z','w','y','x','cl','cr'];let G=null;const KDEF=JSON.parse(JSON.stringify(KEYS));
 /* ======== § REALISTIC TEXTURES ======== */
 /* Dirt, rock and cave floor are now generated per pixel (seamless 320x320, 8x8 tiles): layered noise + cell (worley) patterns give a height map,
    which is lit from the upper left (bump shading) so pebbles, clods, cracks and rock plates have real relief. Dark, desaturated palette. */
@@ -1420,9 +1422,9 @@ if(FRESH&&!S.cap){S.cap=[{},{}];S.bp=[{},{}];for(let q=0;q<2;q++)for(const w of 
 if(FRESH&&!(S.lair[0]&&Object.keys(S.lair[0]).length))S.lair[0]={'1,0':'supply','-1,0':'armoury'};
 try{if(!S.xpv){S.xp=S.xp||[];S.cap=S.cap||[];(S.inv||[]).forEach((inv,i)=>{if(!inv)return;let rf=0;for(const t of ITEMS){const n=inv[t.k]|0;if(!n)continue;if(PTUP(t.k)){rf+=n*t.c;delete inv[t.k];}else if(t.t=='main'||t.t=='sec'||t.t=='buff'){if(n>1){rf+=(n-1)*t.c;inv[t.k]=1;}}}S.w=S.w||[];S.w[i]=(S.w[i]|0)+rf;});S.xpv=1;save();}S.xp=S.xp||[];S.cap=S.cap||[];}catch(e){}
 if(!S.fogv){S.fog=1;S.fogv=1;}
-S.vol=Object.assign({m:1,mu:1,fx:1,am:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});/* the controller's buttons (A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, D-pad 12-15). Players still on the first layout get the new one; a layout of their own stays as it is, and the new actions start without a button */
-const PADDEF={b:1,s:2,z:0,c:7,f:6,w:3,x:12,y:14,cl:4,cr:5};
-{const m=S.pad.map;if(!m||S.pad.v!==2&&[['b',0],['c',2],['f',3],['z',1],['w',4],['x',11],['y',10]].every(([k,v])=>m[k]===undefined||m[k]===v))S.pad.map=Object.assign({},PADDEF);else if(S.pad.v!==2)Object.assign(m,{b:m.b===undefined?0:m.b,c:m.c===undefined?2:m.c,f:m.f===undefined?3:m.f,z:m.z===undefined?1:m.z,w:m.w===undefined?4:m.w});S.pad.v=2;}
+S.vol=Object.assign({m:1,mu:1,fx:1,am:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});/* the controller's buttons (A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, D-pad 12-15). Players still on one of the earlier layouts get the new one; a layout of their own stays as it is, and the new actions start without a button */
+const PADDEF={b:7,s:0,z:3,c:6,f:2,w:1,x:12,y:14,cl:4,cr:5};
+{const m=S.pad.map,v2={b:1,s:2,z:0,c:7,f:6,w:3,x:12,y:14,cl:4,cr:5};if(!m||S.pad.v===2&&Object.keys(v2).every(k=>m[k]===v2[k])||!(S.pad.v>=2)&&[['b',0],['c',2],['f',3],['z',1],['w',4],['x',11],['y',10]].every(([k,v])=>m[k]===undefined||m[k]===v))S.pad.map=Object.assign({},PADDEF);else if(!(S.pad.v>=2))Object.assign(m,{b:m.b===undefined?0:m.b,c:m.c===undefined?2:m.c,f:m.f===undefined?3:m.f,z:m.z===undefined?1:m.z,w:m.w===undefined?4:m.w});S.pad.v=3;}
 /* crosshair on / off: R3, primary / secondary: L3, or the first button a player's own layout leaves free */for(const[a,l]of[['x',[11,10,5,6,7,8]],['y',[10,11,5,6,7,8]]])if(S.pad.map[a]===undefined)S.pad.map[a]=l.find(i=>!Object.values(S.pad.map).includes(i));for(const a of['s','cl','cr'])if(S.pad.map[a]===undefined){const i=PADDEF[a];S.pad.map[a]=a!='s'&&!Object.values(S.pad.map).includes(i)?i:-1;}
 S.view=Object.assign({mode:S.fit?'fit':(DESK?'fit':(('ontouchstart' in window)?'fill':'std')),zoom:('ontouchstart' in window)?.65:.5,tz:1,lh:0,oct:1},S.view||{});if(S.view.zv!==3){if(S.view.zv!==2&&'ontouchstart' in window)S.view.zoom=.5;S.view.zv=3;S.view.mode='fill';}/* saved key bindings: only the two local players, and never the stand-in controls an online match puts in (codes like N3u); a save that holds more (copied during an online match) used to stop the page loading */
 const keyOk=k=>k&&typeof k=='object'&&!Object.values(k).some(v=>/^N\d/.test(String(v)));if(Array.isArray(S.keys)){S.keys=S.keys.slice(0,2);S.keys.forEach((k,i)=>{if(KEYS[i]&&keyOk(k))Object.assign(KEYS[i],k);});}else delete S.keys;
@@ -1558,7 +1560,7 @@ optEl.onclick=e=>{const b=e.target;
   if(b===optEl||b.dataset.o=='x'){binding=null;optEl.classList.remove('on');return;}
   if(b.dataset.a!==undefined){binding=[+b.dataset.p,b.dataset.a];optShow();return;}
   if(b.dataset.pa!==undefined){padBind=b.dataset.pa;binding=null;optShow();return;}
-  if(b.dataset.o=='padreset'){S.pad={on:1,dz:.2,sens:1,vib:1,v:2,map:Object.assign({},PADDEF)};save();padBind=null;optShow();return;}
+  if(b.dataset.o=='padreset'){S.pad={on:1,dz:.2,sens:1,vib:1,v:3,map:Object.assign({},PADDEF)};save();padBind=null;optShow();return;}
   if(b.dataset.o=='padtest'){padRumble(1,1,400);return;}
   if(b.dataset.o=='reset'){KDEF.forEach((k,i)=>Object.assign(KEYS[i],k));keysSave();save();binding=null;optShow();return;}
   if(b.dataset.o=='fs')toggleFS();
@@ -3613,7 +3615,7 @@ function chalPick(){
       +'<div class="cht">'+c.g.map((g,i)=>{const x=chRw(c,i);return '<div class="'+(i<n?'got':i==n?'now':'')+'"><u>'+(i<n?'&#10003; ':'')+g+'</u><span class="tkn">'+CHR_R.t[i]+' token'+(CHR_R.t[i]>1?'s':'')+'</span>'+(CHR_R.p[i]?'<span class="cpt">'+BDI+CHR_R.p[i]+' point'+(CHR_R.p[i]>1?'s':'')+'</span>':'')+(x?chExtra(x):'')+'</div>';}).join('')+'</div>'
       +(rdy?'<button data-cl="'+c.id+'">Claim tier '+(n+1)+'</button>':'')+'</div>';}).join('')+'</div>'];}
 /* the wheel's slices: name, colours (dark, main, glow) */
-const FWK={gold:{n:'$1,000',a:'#3a2a14',b:'#86662f',g:'#d9b45e'},gold2:{n:'$2,500',a:'#40240f',b:'#93562a',g:'#e09a4c'},pt:{n:'Level point',a:'#251d2e',b:'#5b4a6b',g:'#b79ad0'},fire:{n:'Fire weapon',a:'#33110a',b:'#7d2f1a',g:'#e2703a',i:'fireball_volley'},poison:{n:'Poison weapon',a:'#1a2412',b:'#4c6130',g:'#a3c069',i:'plague_cloud'},lightning:{n:'Lightning weapon',a:'#16222c',b:'#3a5a70',g:'#8cc4dc',i:'chain_lightning'},frost:{n:'Frost weapon',a:'#29363a',b:'#71878a',g:'#cfe3e2',i:'ice_lance'},gear:{n:'Equipment',a:'#211f1c',b:'#5d564c',g:'#c9bda6',i:'frost_guard'},skin:{n:'Skin',a:'#0f2a26',b:'#2f7a68',g:'#7fe0c0'},imp:{n:'New imp',a:'#5a1206',b:'#d4512a',g:'#ffcf5a'}};
+const FWK={gold:{n:'$1,000',a:'#3a2a14',b:'#86662f',g:'#d9b45e'},gold2:{n:'$2,500',a:'#40240f',b:'#93562a',g:'#e09a4c'},pt:{n:'Level point',a:'#251d2e',b:'#5b4a6b',g:'#b79ad0'},fire:{n:'Fire weapon',a:'#33110a',b:'#7d2f1a',g:'#e2703a',i:'fireball_volley'},poison:{n:'Poison weapon',a:'#1a2412',b:'#4c6130',g:'#a3c069',i:'plague_cloud'},lightning:{n:'Lightning weapon',a:'#16222c',b:'#3a5a70',g:'#8cc4dc',i:'chain_lightning'},frost:{n:'Frost weapon',a:'#29363a',b:'#71878a',g:'#cfe3e2',i:'ice_lance'},gear:{n:'Equipment',a:'#211f1c',b:'#5d564c',g:'#c9bda6',i:'frost_guard'},skin:{n:'Skin',a:'#a3126e',b:'#ff3fae',g:'#ff8fd0'},imp:{n:'New imp',a:'#5a1206',b:'#d4512a',g:'#ffcf5a'}};
 /* the little portrait of an imp of the 1% slice (a file, so the wheel does not have to load five full sprite sheets) */
 const impFace=n=>DGDEF[n].dir+'/face.webp',skFace=k=>DGDEF[k.slice(0,-1)].dir+'/'+k.slice(-1)+'/face.webp',impLeft=()=>WIMP.filter(n=>!pAll()&&!wonImp(n)).length;
 function wheelHtml(){const tk=(acctOn()&&SRV.prof&&SRV.prof.tk)|0,all=WHEEL.reduce((a,s)=>a+s[1],0);
@@ -3653,13 +3655,15 @@ var FW=(()=>{const TAU=Math.PI*2,N=1120,R=430,SL=[];{let a=0,tot=WHEEL.reduce((s
       for(let j=0;j<3;j++){let r=130+rn()*200,A=m+(rn()-.5)*s.w*.8;const P=[[Math.cos(A)*r,Math.sin(A)*r]];for(let n=0;n<5;n++){r+=14+rn()*20;A+=(rn()-.5)*.09;P.push([Math.cos(A)*r,Math.sin(A)*r]);}carve(g,()=>{g.beginPath();P.forEach(p=>g.lineTo(...p));},2.2,'rgba(8,5,2,.55)');}
       g.shadowColor='#000';g.shadowBlur=30;g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=12;g.beginPath();g.moveTo(0,0);g.arc(0,0,R,a,b);g.closePath();g.stroke();g.restore();
       if(s.k=='imp')continue;/* thin: its emblem goes on top of everything, below */
-      g.save();g.rotate(m+Math.PI/2);g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=12;g.shadowOffsetY=4;const sz=Math.min(104,s.w*285);pic(g,s.k,0,-R+98,sz);
-      g.shadowBlur=0;g.shadowOffsetY=0;g.translate(0,-R+98+sz*.62);g.rotate(Math.PI/2);g.font='700 27px Georgia';g.textAlign='left';g.textBaseline='middle';const t=k.n.replace(' weapon','');g.fillStyle='rgba(255,236,200,.25)';g.fillText(t,1,2.5);g.lineWidth=6;g.lineJoin='round';g.strokeStyle='rgba(12,7,3,.85)';g.strokeText(t,0,0);g.fillStyle='#e6d6b4';g.fillText(t,0,0);g.restore();}
+      g.save();g.rotate(m+Math.PI/2);g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=12;g.shadowOffsetY=4;const sz=s.k=='skin'?62:Math.min(104,s.w*285);pic(g,s.k,0,-R+98,sz);
+      g.shadowBlur=0;g.shadowOffsetY=0;g.translate(0,-R+98+sz*.62);g.rotate(Math.PI/2);g.font='700 '+(s.w<.26?23:27)+'px Georgia';g.textAlign='left';g.textBaseline='middle';const t=k.n.replace(' weapon','');g.fillStyle='rgba(255,236,200,.25)';g.fillText(t,1,2.5);g.lineWidth=6;g.lineJoin='round';g.strokeStyle='rgba(12,7,3,.85)';g.strokeText(t,0,0);g.fillStyle='#e6d6b4';g.fillText(t,0,0);g.restore();}
     /* a band of carved runes along the edge */
     g.fillStyle='rgba(12,8,5,.5)';g.beginPath();g.arc(0,0,R,0,TAU);g.arc(0,0,R-36,0,TAU,true);g.fill();carve(g,()=>{g.beginPath();g.arc(0,0,R-36,0,TAU);},3);
     for(let i=0;i<65;i++){g.save();g.rotate(i*TAU/65);g.translate(0,-R+18);carve(g,()=>rune(g,i%23+1,9),2.6,i%5?'rgba(196,168,120,.5)':'rgba(226,128,58,.75)');g.restore();}
     for(const s of SL){if(s.k=='imp')continue;const A=s.a-Math.PI/2,P=[];for(let i=0;i<9;i++){const r=70+i*(R-74)/8,o=i%8?(rn()-.5)*15:0;P.push([Math.cos(A)*r-Math.sin(A)*o,Math.sin(A)*r+Math.cos(A)*o]);}root(g,P,9);const[a,b]=P[5],B=A+(rn()<.5?-.5:.5);root(g,[[a,b],[a+Math.cos(B)*22,b+Math.sin(B)*22],[a+Math.cos(B*1.02+.3)*40,b+Math.sin(B*1.02+.3)*40]],4);}
     const sh=g.createRadialGradient(0,0,R*.6,0,0,R);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.5)');g.fillStyle=sh;g.beginPath();g.arc(0,0,R,0,TAU);g.fill();
+    /* the skin slices: a bright pink edge with a glow, over the roots and the shading */
+    for(const s of SL)if(s.k=='skin'){const a=s.a-Math.PI/2,b=a+s.w;g.save();g.beginPath();g.moveTo(Math.cos((a+b)/2)*60,Math.sin((a+b)/2)*60);g.arc(0,0,R-3,a+.008,b-.008);g.closePath();g.lineJoin='round';g.shadowColor='#ff4fb8';g.shadowBlur=24;g.lineWidth=5;g.strokeStyle='#ffb3df';g.stroke();g.stroke();g.restore();}
     /* the imp slice is as thin as its 1%: a glowing golden sliver with the emblem on it */
     for(const s of SL)if(s.k=='imp'){const a=s.a-Math.PI/2,b=a+s.w;g.save();g.beginPath();g.moveTo(0,0);g.arc(0,0,R-2,a,b);g.closePath();const q=g.createRadialGradient(0,0,80,0,0,R);q.addColorStop(0,'#8a2408');q.addColorStop(.6,'#f08a2a');q.addColorStop(1,'#ffe27a');g.shadowColor='#ffb030';g.shadowBlur=26;g.fillStyle=q;g.fill();g.shadowBlur=0;g.lineWidth=3;g.strokeStyle='#ffeaa0';g.stroke();g.restore();
       g.save();g.rotate((a+b)/2+Math.PI/2);g.shadowColor='#ffb030';g.shadowBlur=22;pic(g,'imp',0,-R+76,84);g.restore();}}));
@@ -4447,7 +4451,7 @@ function pzStill(){try{for(const a of['u','d','l','r'])down[KEYS[0][a]]=false;if
 /* touch screens: a small pause button in the corner (keyboards have Esc, controllers have Select and Start) */
 {const b=document.createElement('button');b.id='phpz';b.setAttribute('aria-label','Pause menu');b.innerHTML='<i></i><i></i>';document.body.appendChild(b);
   b.onclick=e=>{e.stopPropagation();b.blur();if(!G||G.over||!document.getElementById('menu').classList.contains('hide')||optEl.classList.contains('on')||resEl.classList.contains('on')||PK)return;try{joyRelease();}catch(x){}pauseOpen();};}
-function pauseClose(){if(pzSoft){pzSoft=false;pzEl.classList.remove('on');return;}paused=false;pzEl.classList.remove('on');try{if(AC&&AC.resume)AC.resume();if(MUS&&!muted)MUS.play().catch(()=>{});}catch(e){}}
+function pauseClose(){padBind=null;if(pzSoft){pzSoft=false;pzEl.classList.remove('on');return;}paused=false;pzEl.classList.remove('on');try{if(AC&&AC.resume)AC.resume();if(MUS&&!muted)MUS.play().catch(()=>{});}catch(e){}}
 function pauseOpen(){if(!G||G.over||paused||pzSoft)return;if(pzMulti()){pzSoft=true;pzStill();}else{paused=true;try{if(AC&&AC.suspend)AC.suspend();if(MUS)MUS.pause();}catch(e){}}
   const tl=Math.max(0,Math.ceil(G.time)),left=G.tr.reduce((a,t)=>a+t.v,0)+G.grid.flat().filter(c=>c==6).length*60,veins=G.grid.flat().filter(c=>c==6).length;
   const row=(a,b)=>'<div style="display:flex;justify-content:space-between;gap:24px;padding:6px 0;border-bottom:1px solid #2a2422"><span style="color:#a39a93">'+a+'</span><b>'+b+'</b></div>';
@@ -4458,15 +4462,19 @@ let pzInfo='',pzTab='match';
 function pzRender(){const tb=(k,l)=>'<button data-pz="'+k+'" class="pztab'+(pzTab==k?' on':'')+'">'+l+'</button>';
   let body;
   if(pzTab=='ctl'){const row=(a,l)=>{const on=binding&&binding[0]==0&&binding[1]==a;return '<tr><td>'+l+'</td><td><button class="kb" data-pk2="'+a+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a key...':keyName(KEYS[0][a]))+'</button></td></tr>';};
-    body='<div class="pzctl"><table class="kt"><tr><th>Action</th><th>Key</th></tr>'+ACTS.map(([a,l])=>row(a,l)).join('')+'</table></div><small style="display:block;margin-top:6px;color:#8f9bb0">Click a key, then press the new one. If it is already used, the two actions swap. Esc cancels. M (mute) and R (menu) are reserved.</small><div class="row" style="margin-top:8px"><button data-pz="reset">Reset controls</button></div>';}
+    const kt='<table class="kt"><tr><th>Action</th><th>Key</th></tr>'+ACTS.map(([a,l])=>row(a,l)).join('')+'</table>',pt=PAD.gp&&S.pad.on?'<table class="kt"><tr><th>Controller</th><th>Button</th></tr>'+PADACTS.map(a=>{const on=padBind===a;return '<tr><td>'+PADL[a]+'</td><td><button class="kb" data-pk3="'+a+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a button...':padKey(a))+'</button></td></tr>';}).join('')+'</table>':'';
+    body='<div class="pzctl">'+(PAD.active?pt+kt:kt+pt)+'</div><small style="display:block;margin-top:6px;color:#8f9bb0">Click a key, then press the new one. If it is already used, the two actions swap. Esc'+(pt?' or Start':'')+' cancels. M (mute) and R (menu) are reserved.</small><div class="row" style="margin-top:8px"><button data-pz="reset">Reset controls</button>'+(pt?'<button data-pz="preset">Reset controller</button>':'')+'</div>';}
   else body=pzInfo;
+  const sc0=pzEl.querySelector('.pzctl'),sy0=sc0?sc0.scrollTop:0;
   pzEl.innerHTML='<div class="card" style="max-width:420px;width:92%"><h2>'+(pzSoft?'Menu':'Paused')+'</h2>'+(pzSoft?'<small style="display:block;margin:-4px 0 6px;color:#ffb070">The match keeps going while this is open.</small>':'')+'<div class="pztabs">'+tb('match','Match')+tb('ctl','Controls')+'</div>'+'<div class="row" style="margin:0 0 8px"><button id="pzx" aria-pressed="'+(pxOn()?'true':'false')+'">Primary Weapon Crosshair: <b style="color:'+(pxOn()?'#7ee07e':'#ff8a7a')+'">'+(pxOn()?'On':'Off')+'</b></button><button id="pzy"'+(pxOn()?'':' disabled style="opacity:.45"')+'>Crosshair on: <b style="color:#ffcf8a">'+(pxSec()?'Secondary':'Primary')+'</b></button></div>'+body
    +'<div class="row" style="margin-top:14px"><button id="pzr">Resume</button>'+(G?'<button id="pz3">3D camera: '+(cam3On()?'On':'Off')+'</button>':'')+(G&&G.camp?'<button id="pzrs">Restart level</button>':'')+'<button id="pzl">Leave game</button></div>'+(document.body.classList.contains('touch')?'':'<small style="display:block;margin-top:8px;color:#8f9bb0">Press Esc to resume</small>')+'</div>';
+  {const n=pzEl.querySelector('.pzctl');if(n&&sy0)n.scrollTop=sy0;}/* stay where the list was scrolled to */
   document.getElementById('pzx').onclick=()=>{pxToggle();pzRender();};document.getElementById('pzy').onclick=()=>{pxSwap();pzRender();};
   {const b3=document.getElementById('pz3');if(b3)b3.onclick=()=>{cam3Set(!cam3On());pzRender();};}
   document.getElementById('pzr').onclick=()=>{binding=null;pauseClose();};
-  pzEl.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const k=b.dataset.pz;if(k=='reset'){KDEF.forEach((d,i)=>Object.assign(KEYS[i],d));keysSave();save();binding=null;}else{pzTab=k;binding=null;}pzRender();});
-  pzEl.querySelectorAll('[data-pk2]').forEach(b=>b.onclick=()=>{binding=[0,b.dataset.pk2];pzRender();});
+  pzEl.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>{const k=b.dataset.pz;padBind=null;if(k=='preset'){S.pad.map=Object.assign({},PADDEF);save();}else if(k=='reset'){KDEF.forEach((d,i)=>Object.assign(KEYS[i],d));keysSave();save();binding=null;}else{pzTab=k;binding=null;}pzRender();});
+  pzEl.querySelectorAll('[data-pk2]').forEach(b=>b.onclick=()=>{binding=[0,b.dataset.pk2];padBind=null;pzRender();});
+  pzEl.querySelectorAll('[data-pk3]').forEach(b=>b.onclick=()=>{padBind=b.dataset.pk3;binding=null;pzRender();});
   /* campaign levels: start the same level again from the beginning (the same way Retry does after you die) */
   const rs=document.getElementById('pzrs');if(rs)rs.onclick=()=>{if(!rs.dataset.sure){rs.dataset.sure=1;rs.textContent='Really restart?';return;}const lv=G&&G.camp;if(!lv)return;binding=null;pauseClose();G=null;showMenu('');try{shop();renderLair();}catch(e){}startCampaign(lv);};
   const lb=document.getElementById('pzl');lb.onclick=()=>{if(!lb.dataset.sure){lb.dataset.sure=1;lb.textContent='Really leave?';return;}binding=null;pauseClose();G=null;showMenu('Spend your cash, then start again.');shop();renderLair();};}
@@ -4500,7 +4508,7 @@ document.getElementById('go').onclick=()=>{audio();resizeView();
 const typing=e=>{const t=e.target;return !!t&&(t.tagName=='TEXTAREA'||t.isContentEditable||(t.tagName=='INPUT'&&/^(text|password|search|email|number|url|tel)$/i.test(t.type||'text')));};
 addEventListener('keydown',e=>{
   if(typing(e))return;
-  if(padBind){if(e.code=='Escape'){e.preventDefault();padBind=null;optShow();}return;}
+  if(padBind){if(e.code=='Escape'){e.preventDefault();padBind=null;bindShow();}return;}
   PAD.active=false;
   if(binding){bindKey(e);return;}
   if(PK){if(e.code=='Escape'){e.preventDefault();closePick();}return;}
@@ -4522,15 +4530,24 @@ addEventListener('keyup',e=>{down[e.code]=false;});
 let padBind=null,padPrev=[],padDir={u:0,d:0,l:0,r:0},padLiveT=0;
 function padGet(){try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l)if(g&&g.connected)return g;}catch(e){}return null;}
 function padRumble(st,wk,ms){if(!S.pad.on||!S.pad.vib)return;try{const a=PAD.gp&&PAD.gp.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{startDelay:0,duration:ms,weakMagnitude:wk,strongMagnitude:st});}catch(e){}}
+/* the screen the buttons are being changed on: the pause menu or Settings */
+function bindShow(){if(pzEl.classList.contains('on'))pzRender();else optShow();}
 function padHtml(){const g=PAD.gp,rows=PADACTS.map(a=>{const on=padBind===a;return '<tr><td>'+PADL[a]+'</td><td><button class="kb" data-pa="'+a+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a button...':padKey(a))+'</button></td></tr>';}).join('');
   const sl=(k,l,mn,mx)=>'<label class="sl"><b>'+l+'</b><input type="range" min="'+mn+'" max="'+mx+'" value="'+Math.round(S.pad[k]*100)+'" data-pd="'+k+'"><span>'+Math.round(S.pad[k]*100)+'%</span></label>';
   return '<h3>Controller (Player 1)</h3><small id="padSt">'+padStatus()+'</small><div class="row" style="margin-top:6px"><label><input type="checkbox" data-o="padon"'+(S.pad.on?' checked':'')+'> Use gamepad</label><label><input type="checkbox" data-o="padvib"'+(S.pad.vib?' checked':'')+'> Vibration</label></div>'
-   +'<table class="kt"><tr><th></th><th>Button</th></tr><tr><td>Move</td><td>Left stick</td></tr><tr><td>Aim: turn your imp</td><td>Right stick</td></tr><tr><td>Pause</td><td>'+(Object.values(S.pad.map).includes(8)?'':'Back (Select) / ')+'Start</td></tr>'+rows+'</table><small>Click a button, then press the new gamepad button. Esc cancels. If it is already used, the two actions swap.</small>'
+   +'<table class="kt"><tr><th></th><th>Button</th></tr><tr><td>Move and aim</td><td>Left stick</td></tr><tr><td>Aim only</td><td>Right stick</td></tr><tr><td>Pause</td><td>'+(Object.values(S.pad.map).includes(8)?'':'Back (Select) / ')+'Start</td></tr>'+rows+'</table><small>Click a button, then press the new gamepad button. Esc or Start cancels. If it is already used, the two actions swap.</small>'
    +sl('dz','Stick dead zone',5,50)+sl('sens','Stick sensitivity',50,150)+'<div class="row" style="margin-top:8px"><button data-o="padtest">Test vibration</button><button data-o="padreset">Reset controller</button></div><small id="padLive"></small>';}
 function padStatus(){const g=PAD.gp;return g?'Connected: '+String(g.id).replace(/\(.*?\)/g,'').trim().slice(0,48)+(g.mapping!=='standard'?' (non-standard layout: buttons are numbered)':''):'No controller detected. Connect one and press any button on it.';}
 /* the normal view: the right stick's direction, in the 8 (or 4) ways an imp can face. The 3D camera does its own, relative to the camera and exact */
 const tp3On=()=>document.body.classList.contains('tp3');
-function padFace(){const p=PADF&&!tp3On()&&G&&(MYP()||G.ps[0]);if(!p||!p.alive)return;const n=OCT()?8:4,a=Math.round(Math.atan2(PADF[0],PADF[1])/(6.28318/n))*6.28318/n,f=[Math.round(Math.sin(a)),Math.round(Math.cos(a))];frLook(p,f);if(ONM.guest)ONF=f;}
+let padONF=0;
+function padFace(){if(!PADF&&padONF){padONF=0;ONF=null;}/* online: the right stick was let go, so walking turns the imp again */const p=PADF&&!tp3On()&&G&&(MYP()||G.ps[0]);if(!p||!p.alive)return;const n=OCT()?8:4,a=Math.round(Math.atan2(PADF[0],PADF[1])/(6.28318/n))*6.28318/n,f=[Math.round(Math.sin(a)),Math.round(Math.cos(a))];frLook(p,f);if(ONM.guest){ONF=f;padONF=1;}}
+/* the normal view: a weapon or kick goes exactly where the sticks aim. The right stick wins while it is held, else the left one, and the aim stays after letting go; walking with keys or a finger ends it */
+function padAimAt(){if(PADAG!==G){PADAG=G;PADA=null;}if(PADF)PADA=PADF;else if(PADV){const p=G&&(MYP()||G.ps[0]),r=p&&p.rev>0?-1:1;PADA=[PADV.x*r,PADV.y*r];}else if(JOYV||['u','d','l','r'].some(d=>down[KEYS[0][d]]&&!padDir[d]))PADA=null;}
+/* almost straight counts as straight, so a shot down a tunnel stays easy (a little more in the campaign: its puzzles are laid out on the tiles) */
+function padSnap(x,y){const a=Math.atan2(x,y),k=Math.round(a/.785398)*.785398;return Math.abs(a-k)<(G&&G.camp?.16:.1)?[Math.sin(k),Math.cos(k)].map(v=>Math.abs(v)<1e-5?0:v):[x,y];}
+function padExact(p){return PADA&&PADAG===G&&!tp3On()&&OCT()&&p&&p.alive&&p===(MYP()||G.ps[0])&&!p.ug&&!p.tun&&!p.dash&&!p.niC?aimSet(p,...padSnap(PADA[0],PADA[1])):null;}
+function padAimed(p,f){const a=padExact(p);if(!a)return f();const o=AIM,n=ONF,k=Math.round(Math.atan2(a.x,a.y)/.785398)*.785398;p.fx=Math.round(Math.sin(k));p.fy=Math.round(Math.cos(k));AIM=a;if(ONM.guest)ONF=[p.fx,p.fy,a.x,a.y];try{return f();}finally{AIM=o;ONF=n;}}
 /* right mouse button: drop or kick a bomb (the 3D camera has its own, toward the pointer) */
 cv.addEventListener('contextmenu',e=>{if(G&&!G.over)e.preventDefault();});
 cv.addEventListener('mousedown',e=>{if(e.button!=2||tp3On()||!G||G.over||paused||pzSoft||G.bub||!document.getElementById('menu').classList.contains('hide')||optEl.classList.contains('on')||resEl.classList.contains('on'))return;e.preventDefault();audio();const p=ONM.guest?MYP():G.ps[0];if(p&&p.human&&p.alive)baseAs(p,'bomb');});
@@ -4539,14 +4556,14 @@ function padRelDirs(){for(const d of ['u','d','l','r'])if(padDir[d]){padDir[d]=0
 function padPoll(){
   const g=padGet();PAD.gp=g;
   const live=document.getElementById('padLive'),st=document.getElementById('padSt');
-  PADYAW=0;if(!g||!S.pad.on){PADV=PADF=null;padRelDirs();padPrev=[];pnavOff();if(st&&optEl.classList.contains('on'))st.textContent=padStatus();return;}
+  PADYAW=0;if(!g||!S.pad.on){PADV=PADF=PADA=null;padRelDirs();padPrev=[];pnavOff();if(st&&optEl.classList.contains('on'))st.textContent=padStatus();return;}
   const bt=g.buttons.map(x=>!!(x&&(x.pressed||x.value>.6))),ax=g.axes||[],edge=i=>bt[i]&&!padPrev[i];
   let any=false;for(let i=0;i<bt.length;i++)if(edge(i))any=true;
   let sx=ax[0]||0,sy=ax[1]||0;const L=Math.hypot(sx,sy),dz=S.pad.dz;
   const ax2=ax[2]||0,ay2=ax[3]||0,L2=Math.hypot(ax2,ay2);
   if(any||L>.6||L2>.6){PAD.active=true;audio();}
   /* binding a button in Options */
-  if(padBind){for(let i=0;i<bt.length;i++)if(edge(i)&&i!==9&&i!==8&&i<16){const a=padBind,old=S.pad.map[a];for(const q of PADACTS)if(q!==a&&S.pad.map[q]===i)S.pad.map[q]=old;S.pad.map[a]=i;save();padBind=null;optShow();break;}padPrev=bt;PADV=PADF=null;padRelDirs();pnavOff();return;}
+  if(padBind){if(edge(9)||edge(8)){padBind=null;bindShow();}else for(let i=0;i<bt.length;i++)if(edge(i)&&i<16){const a=padBind,old=S.pad.map[a];for(const q of PADACTS)if(q!==a&&S.pad.map[q]===i)S.pad.map[q]=old;S.pad.map[a]=i;save();padBind=null;bindShow();break;}padPrev=bt;PADV=PADF=null;padRelDirs();return;}
   /* movement */
   let dx=0,dy=0,m=1;
   if(L>dz){const t=Math.min(1,(L-dz)/(1-dz));dx=sx/L;dy=sy/L;m=Math.max(.25,Math.pow(t,1/S.pad.sens));}
@@ -4555,7 +4572,7 @@ function padPoll(){
   const playing=G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft&&(MYP()||{}).human;/* your own imp, not player 1's: when player 1 left an online match the controller stopped working for everyone who joined */
   if(playing&&mv&&(MYP()||G.ps[0]).alive){PADV={x:dx,y:dy,m};}else PADV=null;
   /* the right stick aims: your imp faces that way, also while it walks another way */
-  PADF=playing&&PAD.active&&L2>Math.max(.35,dz)&&(MYP()||G.ps[0]).alive?[ax2/L2,ay2/L2]:null;padFace();
+  PADF=playing&&PAD.active&&L2>Math.max(.35,dz)&&(MYP()||G.ps[0]).alive?[ax2/L2,ay2/L2]:null;padAimAt();padFace();
   if(playing&&viewAlive())PADYAW=(bt[S.pad.map.cr]?1:0)-(bt[S.pad.map.cl]?1:0);
   const want={u:playing&&dy<-.5,d:playing&&dy>.5,l:playing&&dx<-.5,r:playing&&dx>.5};
   for(const d of ['u','d','l','r']){const v=want[d]?1:0;if(v!==padDir[d]){padDir[d]=v;down[KEYS[0][d]]=!!v;}}
@@ -4577,7 +4594,7 @@ function padPoll(){
 }
 /* ======== § PAD MENU NAV : move a highlight ring over any menu, shop, campaign map or popup with the controller ========
    D-pad / left stick moves between whatever can be clicked on the top screen, A presses it (held A = held mouse button,
-   so hold-to-sell works), B presses the screen's Back / Close / Cancel / Resume button, LB / RB change a drop-down or slider,
+   so hold-to-sell works), B presses the screen's Back / Close / Cancel / Resume button, LB / RB change the main menu's tab, or a drop-down or slider,
    right stick scrolls. The mouse or a tap hides the ring again. */
 var PNAV={el:null,key:'',x:0,y:0,dir:'',t:0,ring:null,on:false,aEl:null,mx:0,my:0};
 const PNAV_SEL='button,select,input:not([type=hidden]),textarea,a[href],summary,[onclick],[data-o],[tabindex]:not([tabindex="-1"])';
@@ -4628,6 +4645,9 @@ function pnavDown(el){const b=pnavRect(el),o={bubbles:true,cancelable:true,compo
   try{el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new MouseEvent('mousedown',o));}catch(e){}}
 function pnavUp(el,click){const b=pnavRect(el),o={bubbles:true,cancelable:true,composed:true,clientX:(b.left+b.right)/2,clientY:(b.top+b.bottom)/2,button:0,buttons:0,pointerId:9,pointerType:'mouse',isPrimary:true};
   try{el.dispatchEvent(new PointerEvent('pointerup',o));el.dispatchEvent(new MouseEvent('mouseup',o));if(click&&el.isConnected){if(typeof el.click==='function')el.click();else el.dispatchEvent(new MouseEvent('click',o));}}catch(e){}}
+/* LB/RB on the main menu: the tab before or after (Imp, Lair, Settings), round and round. false when another screen is on top. A slider keeps LB/RB for itself */
+function pnavTab(n){const mm=document.getElementById('menu'),L=[...document.querySelectorAll('#phtabs [data-t]')].filter(b=>b.getClientRects().length);if(L.length<2||mm.classList.contains('hide')||!pnavRoot().contains(mm))return false;
+  const i=L.findIndex(b=>b.dataset.t===mm.dataset.tab),b=L[(Math.max(0,i)+n+L.length)%L.length];b.click();pnavSet(b);return true;}
 function pnavStep(el,n){/* LB/RB: change a drop-down or slider */
   if(el.tagName==='SELECT'){const k=el.options.length;if(!k)return;let i=el.selectedIndex;for(let t=0;t<k;t++){i=(i+n+k)%k;if(!el.options[i].disabled)break;}el.selectedIndex=i;}
   else if(el.tagName==='INPUT'&&el.type==='range'){const st=+el.step||1;el.value=Math.min(+el.max||100,Math.max(+el.min||0,+el.value+n*st*Math.max(1,Math.round(((+el.max||100)-(+el.min||0))/(20*st)))));}
@@ -4659,7 +4679,7 @@ function padNav(g,bt,edge,playing){
   if(edge(0)){if(!wake()&&PNAV.el){const r=pnavPress(PNAV.el);if(r==='held')PNAV.aEl=PNAV.el;}}
   if(!bt[0]&&PNAV.aEl){const el=PNAV.aEl;PNAV.aEl=null;pnavUp(el,true);}
   if(edge(1)){pnavBack();}
-  if((edge(4)||edge(5))&&PNAV.on&&PNAV.el)pnavStep(PNAV.el,edge(5)?1:-1);
+  if(edge(4)||edge(5)){const n=edge(5)?1:-1,el=PNAV.on&&PNAV.el;if(el&&el.type==='range'||!pnavTab(n)){if(el)pnavStep(el,n);}}
   const ry=ax[3]||0,rx=ax[2]||0;if((Math.abs(ry)>.25||Math.abs(rx)>.25)&&!(typeof resEl!='undefined'&&resEl&&resEl.classList.contains('on'))){const box=pnavScrollBox(PNAV.el||pnavRoot());if(box)box.scrollBy(Math.abs(rx)>.25?rx*22:0,Math.abs(ry)>.25?ry*22:0);}
   if(PNAV.on)pnavPlace();}
 addEventListener('mousemove',e=>{if(PNAV.on&&PNAV.mx&&Math.abs(e.screenX-PNAV.mx)+Math.abs(e.screenY-PNAV.my)>6)pnavOff();PNAV.mx=e.screenX;PNAV.my=e.screenY;},true);
@@ -11032,7 +11052,9 @@ function frGuest(dt){if(!G||!G.bombs)return;if(FRM.size>60){const k=new Set(G.bo
 function onmKick(dx,dy,b){const hp=ONL.peers[0];if(hp&&G&&!G.over)oSend(hp,{t:'k',x:+dx.toFixed(3),y:+dy.toFixed(3),b:b&&b.pt},true);}
 function onmPlace(){const hp=ONL.peers[0];if(hp&&G&&!G.over)oSend(hp,{t:'a',a:'p',f:ONF||undefined},true);}
 /* the 3D camera is a file of its own, loaded the first time it is switched on. The choice is kept on this device */
-function cam3On(){try{return localStorage.getItem('impCam3')=='1';}catch(e){return false;}}
+/* on unless it was switched off. cam3New: nobody chose yet on this device */
+function cam3New(){try{return localStorage.getItem('impCam3')===null;}catch(e){return true;}}
+function cam3On(){try{return localStorage.getItem('impCam3')!=='0';}catch(e){return true;}}
 function cam3Load(){if(DED||cam3Load.on)return;cam3Load.on=1;const e=document.createElement('script');e.src='third-person.js';e.onerror=()=>{cam3Load.on=0;e.remove();};document.body.appendChild(e);}
 function cam3Set(v){try{localStorage.setItem('impCam3',v?'1':'0');}catch(e){}if(v)cam3Load();const c=document.getElementById('cam3');if(c)c.value=v?'1':'0';if(window.TP&&TP.pickCam)TP.pickCam(v);}
 
@@ -13883,6 +13905,11 @@ function niTick(dt){if(!G||!G.ps||G.over||(ONM.active&&ONM.guest)||(G.camp&&G.ho
 {const _b=baseUse;baseUse=function(p){return sbxAs(()=>_b(p));};}
 {const _s=slapHit;slapHit=function(p){return sbxAs(()=>_s(p));};}
 {const _c=pxCells;pxCells=function(p,k){return sbxAs(()=>_c(p,k));};}
+/* the controller's exact aim in the normal view (padExact): weapons, slap, kick and the crosshair. Straight aims kick along the tiles as always */
+{const _s=slot;slot=function(p,c){return padAimed(p,()=>_s(p,c));};}
+{const _k=kick;kick=function(p){const a=!FRD&&padExact(p),b=a&&aimRay(p,a)?frFind(p,a.x,a.y):null;if(!b)return _k.apply(this,arguments);FRD=[a.x,a.y,b];try{return _k(p);}finally{FRD=null;}};}
+{const _b=baseUse;baseUse=function(p){if(ONM.guest&&G&&!G.over){const a=padExact(p),b=a&&aimRay(p,a)?frFind(p,a.x,a.y):null;if(b){onmKick(a.x,a.y,b);return;}}return padAimed(p,()=>_b(p));};}
+{const _c=pxCells;pxCells=function(p,k){const a=AIM?null:padExact(p);if(!a)return _c(p,k);AIM=a;try{return _c(p,k);}finally{AIM=null;}};}
 /* ======== § BOSS MUSIC STARTS WITH THE FIGHT: G.bfm is set once the boss is awake and every opening bubble and popup is closed. The page that runs the level decides; a signed-in player's page gets it with the updates ======== */
 function bfOn(){const c=G.cp;if(!c||G.over||G.hold||(c.q&&c.q.length)||(c.tq&&c.tq.length))return false;
   switch(G.camp){case 15:case 25:return !!c.fight;case 20:return !!G.gk;case 30:case 35:case 40:case 45:case 50:case 55:case 75:return !!c.kf;case 910:return !!c.s1;
@@ -14062,5 +14089,5 @@ function dgPhase(DG,i,x,y,mv,stridePx){const s=DG.trk[i]||(DG.trk[i]={x:x,y:y,ph
 
 
 </script>
-<script>/* the 3D camera: loaded when it is switched on in Settings; ?tp=1 also gives the test buttons */{const c=document.getElementById('cam3');if(c){c.value=cam3On()?'1':'0';c.onchange=()=>cam3Set(c.value=='1');}}if(/[?&]tp=1/.test(location.search)&&/^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(location.hostname)){cam3Load.on=1;document.write('<script src="third-person.js"><\/script>');}else if(cam3On())cam3Load();</script>
+<script>/* the 3D camera: on unless it is switched off in Settings; ?tp=1 also gives the test buttons */{const c=document.getElementById('cam3');if(c){c.value=cam3On()?'1':'0';c.onchange=()=>cam3Set(c.value=='1');}}if(/[?&]tp=1/.test(location.search)&&/^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(location.hostname)){cam3Load.on=1;document.write('<script src="third-person.js"><\/script>');}else if(cam3On())cam3Load();</script>
 </body></html>

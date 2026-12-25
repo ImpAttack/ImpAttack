@@ -1,5 +1,6 @@
 /* Cosmetics on accounts: the rules in the account code, then a real server with two signed-in players who see each other's looks.
    First: cd server && node mkecon.js     Then: node tests/looks-server.js [rules|match]   (PHONE=1, SHOT=<folder>)   Needs CHROME_PATH for the match */
+require('./flat.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), only = process.argv[2];
 const R = path.join(__dirname, '..'), sleep = ms => new Promise(r => setTimeout(r, ms)), pass = () => crypto.randomBytes(9).toString('hex');
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
