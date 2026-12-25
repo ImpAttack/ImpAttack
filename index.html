@@ -1806,7 +1806,7 @@ function heartSfx(i,x,y){
   if(v<.015)return;
   const s=AC.createBufferSource(),e=AC.createGain();s.buffer=HEART[i];e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
 let MUS=null,musLast=-1;
-/* boss levels (10, 15, 20 ...): the boss track replaces the other tracks, on a loop. boss.ogg (Opus) or boss.m4a; it measures 1.8 dB louder (LUFS) than the other tracks' average, so 0.82 would match; the user wants it well above that (20%, then 40% more): 1.378.
+/* boss levels (10, 15, 20 ...): the boss track replaces the other tracks, on a loop. boss.ogg (Opus) or boss.m4a; it measures 1.8 dB louder (LUFS) than the other tracks' average, so 0.82 would match; the user wants it well above that (20%, then 40% more, then double): 2.756. .3*2.756 is .83 of the 1 a page can play at, so there is little room left above it.
    It starts with the FIGHT (G.bfm, see bfOn): a normal track plays until the boss has said its lines */
 const bossLv=()=>!!(G&&G.camp>=10&&G.camp%5==0),bossMusLv=()=>!!(bossLv()&&G.bfm&&!G.bfw);
 let BMUS=null;/* the boss track, loading ahead of the fight so that it starts at once */
@@ -1814,7 +1814,7 @@ function bossAud(){const a=new Audio();a.preload='auto';if(OPUSOK){let fb=0;a.ad
 function musicNext(){
   if(bossMusLv()){if(MUS&&MUS._boss&&!MUS.paused)return;if(MUS){MUS.onended=null;MUS.pause();}
     MUS=BMUS||bossAud();BMUS=null;
-    MUS._boss=1;MUS._g=1.378;MUS.loop=true;MUS.volume=Math.min(1,.3*MUS._g*S.vol.m*S.vol.mu);MUS.muted=muted;
+    MUS._boss=1;MUS._g=2.756;MUS.loop=true;MUS.volume=Math.min(1,.3*MUS._g*S.vol.m*S.vol.mu);MUS.muted=muted;
     {const m=MUS,go=()=>{if(MUS===m&&m.paused&&!paused&&G)m.play().catch(()=>{});};m.play().catch(()=>{for(const e of['pointerup','keydown'])addEventListener(e,go,{once:true,capture:true});});}/* a phone that wants a touch first: the next touch starts it */return;}
   let i;do{i=Math.floor(Math.random()*5);}while(i===musLast);musLast=i;
   if(MUS){MUS.onended=null;MUS.pause();}
@@ -13981,7 +13981,7 @@ function bfOn(){const c=G.cp;if(!c||G.over||G.hold||(c.q&&c.q.length)||(c.tq&&c.
   switch(G.camp){case 10:return !!(G.cGol&&G.cGol.alive&&G.cGol.sleep===0);case 15:case 25:return !!c.fight;case 20:return !!G.gk;case 30:case 35:case 40:case 45:case 50:case 55:case 75:return !!c.kf;case 910:return !!c.s1;
     default:return !!c.topen;}}/* the others (the Commander, the worm, Sett) attack as soon as the talking is over */
 {const _u=update;update=function(){const r=_u.apply(this,arguments);try{if(bossLv()&&!G.bfm&&!ONM.guest){if(bfOn()){if((bfOn.n=(bfOn.n|0)+1)>=3)G.bfm=1;}else bfOn.n=0;}}catch(e){}return r;};}
-/* ---- the boss is beaten: the boss track stops dead and the victory track (the user's, music/victory.m4a) cuts in, once through; then the normal tracks. It measures 1.1 dB louder than the other tracks, so 0.89 would match; the user wants it well above that (20%, then 40% more): 1.495.
+/* ---- the boss is beaten: the boss track stops dead and the victory track (the user's, music/victory.m4a) cuts in, once through; then the normal tracks. It measures 1.1 dB louder than the other tracks, so 0.89 would match; the user wants it well above that (20%, then 40% more, then double): 2.99.
    G.bfw is set once; the page that runs the level sets it, others get it with the updates. The user's rule: with several bosses it plays when the FINAL one drops (the Golem King's two helpers, the three of the Gauntlet's finale) ---- */
 function bfOver(){const c=G.cp;if(!c||!G.bfm&&G.camp!=10/* a golem killed in its sleep */)return false;
   switch(G.camp){case 10:return !!(G.cGol&&!G.cGol.alive);case 15:return !!c.kdead;case 20:return !G.gk||G.gk.state!='run';case 25:return !!c.fight&&!G.mons.some(m=>m.alive&&m.k=='gol');case 60:return !!c.fall;case 65:return !!c.dead;
@@ -13989,7 +13989,7 @@ function bfOver(){const c=G.cp;if(!c||!G.bfm&&G.camp!=10/* a golem killed in its
 {const _u=update;update=function(){const r=_u.apply(this,arguments);try{if(bossLv()&&!ONM.guest){if(!G.bfw&&bfOver())G.bfw=1;}}catch(e){}return r;};}
 let VMUS=null,VICD=0;/* the victory track, loading ahead; already played in this level */
 function vicAud(){const a=new Audio('music/victory.m4a');a.preload='auto';return a;}
-function vicMusic(n){if(MUS){MUS.onended=null;MUS.pause();}const m=MUS=VMUS&&!VMUS.error?VMUS:vicAud();VMUS=null;m._vic=1;m._g=1.495;m.volume=Math.min(1,.3*m._g*S.vol.m*S.vol.mu);m.muted=muted;
+function vicMusic(n){if(MUS){MUS.onended=null;MUS.pause();}const m=MUS=VMUS&&!VMUS.error?VMUS:vicAud();VMUS=null;m._vic=1;m._g=2.99;m.volume=Math.min(1,.3*m._g*S.vol.m*S.vol.mu);m.muted=muted;
   m.onended=()=>{if(MUS===m&&G&&!G.over)musicNext();};m.addEventListener('error',()=>{if(MUS===m&&G){if(!n)vicMusic(1);else if(!G.over)musicNext();}});/* one more try, then a normal track */
   const go=()=>{if(MUS===m&&m.paused&&!m.ended&&!paused&&G)m.play().catch(()=>{});};m.play().catch(()=>{for(const e of['pointerup','keydown'])addEventListener(e,go,{once:true,capture:true});});}
 if(!DED)setInterval(()=>{try{if(!bossLv()){BMUS=VMUS=null;VICD=0;return;}if(!G.bfw)VICD=0;if(!MUS||paused)return;
