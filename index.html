@@ -1283,6 +1283,12 @@ const DISTRICTS=[
 const WK={wgas:'gas',wwat:'water',wlav:'lava'};
 const blk=(kind,x,y)=>{if(!G.wards)G.wards=G.dist.filter(q=>WK[q.k]).map(q=>({kind:WK[q.k],x:G.lairs[q.o.i].x,y:G.lairs[q.o.i].y}));return G.wards.some(w=>w.kind==kind&&Math.abs(x-w.x)<=2&&Math.abs(y-w.y)<=2);};
 const ALLP=TRAPS.concat(DISTRICTS);
+/* many districts at once: the lit tiles of one colour are one shape, then all the shadows, then the pictures. What is special about one is still drawn by drawDist */
+var DCOL={heal:'80,230,140',wgas:'225,210,60',wwat:'90,170,255',wlav:'255,120,50',armoury:'255,90,80',organ:'150,120,255'};
+function drawDists(L,t){const p=.5+.5*Math.sin(t*3),by=new Map(),im=[];for(const d of L){const I=d.k.slice(0,3)=='sb_'||MERCD[d.k]||d.k=='heal'?null:prI('d_'+d.k);if(!I){im.push([d,null]);continue;}im.push([d,I]);const c=DCOL[d.k]||'255,200,70',l=by.get(c);if(l)l.push(d);else by.set(c,[d]);}
+  for(const[c,l]of by){g.fillStyle='rgba('+c+','+(.1+.08*p).toFixed(3)+')';g.beginPath();for(const d of l)g.rect(d.x*T+2,d.y*T+2,T-4,T-4);g.fill();g.strokeStyle='rgba('+c+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.beginPath();for(const d of l)g.rect(d.x*T+3,d.y*T+3,T-6,T-6);g.stroke();}
+  if(by.size){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();for(const[d,I]of im)if(I){const x=d.x*T+20,y=d.y*T+T-7;g.moveTo(x+15,y);g.ellipse(x,y,15,5,0,0,7);}g.fill();}
+  for(const[d,I]of im)if(I){const w=I.width/3,h=I.height/3;g.drawImage(I,d.x*T+20-w/2,d.y*T+T-3-h,w,h);}else drawDist(d,t);}
 function drawDist(d,t){if(d.k.slice(0,3)=='sb_'){drawSbx(d,t);return;}if(MERCD[d.k]){drawMercPost(d,t);return;}const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);const DI=typeof prI=='function'&&prI('d_'+d.k);if(DI){g.fillStyle='rgba('+col+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);ell(x+20,y+T-7,15,5,'rgba(0,0,0,.28)');const w=DI.width/3,h=DI.height/3;g.drawImage(DI,x+20-w/2,y+T-3-h,w,h);}else{g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);}
   if(d.k=='heal'){const c=d.ch===undefined?3:d.ch;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+T-9,T-10,5);for(let i=0;i<3;i++){g.fillStyle=i<c?'#7dffa8':'rgba(125,255,168,.2)';g.fillRect(x+6+i*((T-12)/3),y+T-8,(T-12)/3-2,3);}if(d.pr>0){g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+3,T-10,5);g.fillStyle='#ffd23f';g.fillRect(x+6,y+4,(T-12)*d.pr,3);}}}
 const TRPC={};TRAPS.forEach(t=>{const[cc,cx]=mk(48,48);ICD[t.k](cx);TRPC[t.k]=cc;});
@@ -1309,10 +1315,11 @@ const TRSV={};for(const v in TRS){const[cc,cx]=mk(40,40);cx.drawImage(TRS[v],0,0
 /* the treasures in 3D (props/loot.webp): a row each, 20 views that sway from side to side. The flat ones above are only used until it has loaded.
    A Mimic pretending to be treasure goes through the same drawing, so nothing gives it away */
 var LOOTR={25:0,50:1,75:2,100:3,chest:4,bag:5},LOOTS=112,LOOTN=20,LOOTV={};
+var GLINT=0;/* on while a row of treasure is drawn: their glints are one shape, filled at the end */
 function lootSpr(k,x,y,D,sv){const im=prI('loot');if(!im)return false;const r=LOOTR[k]===undefined?0:LOOTR[k],t=performance.now()/1000,ph=x*.041+y*.067,f=Math.round((.5+.5*Math.sin(t*1.5+ph))*(LOOTN-1)),S=LOOTS;let src=im,sy=r*S;
   if(sv){src=LOOTV[r];sy=0;if(!src){const[cc,cx]=mk(S*LOOTN,S);cx.drawImage(im,0,r*S,S*LOOTN,S,0,0,S*LOOTN,S);try{const d=cx.getImageData(0,0,cc.width,S),a=d.data;for(let i=0;i<a.length;i+=4){const l=.3*a[i]+.59*a[i+1]+.11*a[i+2],q=Math.min(255,60+l*1.05);a[i]=q*.9;a[i+1]=q*.94;a[i+2]=q;}cx.putImageData(d,0,0);}catch(e){}src=LOOTV[r]=cc;}}
   const Y=y-D+Math.sin(t*2.2+ph)*1.2;g.drawImage(src,f*S,sy,S,S,x-D/2,Y,D,D);
-  /* a glint now and then */const u=(t*.45+ph)%1;if(!sv&&u<.16){const q=Math.sin(u/.16*Math.PI)*D*.13,gx=x+D*(.16-((ph*7)%1)*.34),gy=Y+D*(.3+((ph*5)%1)*.2);g.fillStyle='rgba(255,252,225,.95)';g.beginPath();g.moveTo(gx,gy-q);g.lineTo(gx+q*.2,gy-q*.2);g.lineTo(gx+q,gy);g.lineTo(gx+q*.2,gy+q*.2);g.lineTo(gx,gy+q);g.lineTo(gx-q*.2,gy+q*.2);g.lineTo(gx-q,gy);g.lineTo(gx-q*.2,gy-q*.2);g.fill();}
+  /* a glint now and then */const u=(t*.45+ph)%1;if(!sv&&u<.16){const q=Math.sin(u/.16*Math.PI)*D*.13,gx=x+D*(.16-((ph*7)%1)*.34),gy=Y+D*(.3+((ph*5)%1)*.2);if(!GLINT){g.fillStyle='rgba(255,252,225,.95)';g.beginPath();}g.moveTo(gx,gy-q);g.lineTo(gx+q*.2,gy-q*.2);g.lineTo(gx+q,gy);g.lineTo(gx+q*.2,gy+q*.2);g.lineTo(gx,gy+q);g.lineTo(gx-q*.2,gy+q*.2);g.lineTo(gx-q,gy);g.lineTo(gx-q*.2,gy-q*.2);if(!GLINT)g.fill();}
   return true;}
 const mkImpIcon0=i=>{const[cc,cx]=mk(80,80);cx.scale(1.2,1.2);drawImp(cx,33,35,i,0,1);return cc.toDataURL();};
 /* the roster icons are redrawn at start-up, on every new match and whenever a 3D sheet finishes loading: remember them per look so a repeat costs nothing */
@@ -1958,8 +1965,9 @@ function bombArea(){if(!G||!G.bombs||!G.bombs.length||G.over)return;const M=new 
   for(const b of G.bombs){if(!vs(b.x,b.y)||b.hole||!(b.r>0))continue;const held=niHeld(b),h=held?0:Math.max(0,Math.min(1,1-b.t/1)),a=.44+.56*h*(.72+.28*Math.sin(now/55));
     for(const[x,y]of bombTiles(b)){if(!vs(x,y))continue;const k=y*W+x;if(!(M.get(k)>=a))M.set(k,a);}}
   if(!M.size)return;g.save();g.lineCap='round';g.lineWidth=2;
-  for(const[k,a]of M){const x=k%W,y=(k-x)/W,X=x*T,Y=y*T;g.fillStyle='rgba(255,45,30,'+(.23*a).toFixed(3)+')';g.fillRect(X,Y,T,T);
-    g.strokeStyle='rgba(255,90,60,'+(.75*a).toFixed(3)+')';g.beginPath();if(y<1||!M.has(k-W)){g.moveTo(X,Y);g.lineTo(X+T,Y);}if(!M.has(k+W)){g.moveTo(X,Y+T);g.lineTo(X+T,Y+T);}if(x<1||!M.has(k-1)){g.moveTo(X,Y);g.lineTo(X,Y+T);}if(x>W-2||!M.has(k+1)){g.moveTo(X+T,Y);g.lineTo(X+T,Y+T);}g.stroke();}
+  /* all the tiles of the same strength are one shape */const A=new Map();for(const[k,a]of M){const s=Math.round(a*50)/50,l=A.get(s);if(l)l.push(k);else A.set(s,[k]);}
+  for(const[a,l]of A){g.fillStyle='rgba(255,45,30,'+(.23*a).toFixed(3)+')';g.beginPath();for(const k of l)g.rect(k%W*T,(k-k%W)/W*T,T,T);g.fill();
+    g.strokeStyle='rgba(255,90,60,'+(.75*a).toFixed(3)+')';g.beginPath();for(const k of l){const x=k%W,y=(k-x)/W,X=x*T,Y=y*T;if(y<1||!M.has(k-W)){g.moveTo(X,Y);g.lineTo(X+T,Y);}if(!M.has(k+W)){g.moveTo(X,Y+T);g.lineTo(X+T,Y+T);}if(x<1||!M.has(k-1)){g.moveTo(X,Y);g.lineTo(X,Y+T);}if(x>W-2||!M.has(k+1)){g.moveTo(X+T,Y);g.lineTo(X+T,Y+T);}}g.stroke();}
   g.restore();}
 /* the leash rope: from your imp to each bomb it pulls, sagging when slack; it goes with the bomb when it blows */
 function leashRopes(){if(!G||!G.bombs)return;for(const b of G.bombs){const p=b.o;if(!p||!p.alive||p.tun||!leashOn(p))continue;if(!vs(b.x,b.y)&&!vs(p.x,p.y))continue;
@@ -2673,14 +2681,15 @@ function wovCover(V){const S=new Set(),add=(x,y)=>{if(x===undefined||y===undefin
   if(G.boss&&G.boss.alive)at(G.boss);for(const b of G.bosses||[])if(b.alive!==false)at(b);for(const t of G.tr||[])at(t);for(const u of G.pu||[])at(u);return S;}
 var WOV={c:null,q:null},WOV_R=10,WOV_IN=2.5,WOV_MAX=.8;/* see-through is WOV_MAX (80%) at your imp, falling evenly to 0% at WOV_R tiles *//* tiles: walls leaning over the floor are fully clear within WOV_IN tiles of your imp (your tile and the next 2), then fade back to solid by WOV_R */
 function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=faceViewers();
-  if(!V.length){for(const[e,x,y]of L)g.drawImage(e.o.c,x,y);return;}
+  const LW=RCACHE.win,LO=LW&&glyC('o',LW,[L.map(([e,x,y])=>[e.o.c,x,y])]);
+  if(!V.length){if(LO)g.drawImage(LO,0,0,LW.w,LW.h,LW.x,LW.y,LW.w,LW.h);else for(const[e,x,y]of L)g.drawImage(e.o.c,x,y);return;}
   /* compose the over-floor layer off screen, cut a soft round hole around each of your imps (solid again by WOV_R tiles), then draw it */
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[e,x,y]of L){if(x<x0)x0=x;if(y<y0)y0=y;if(x+e.o.c.width>x1)x1=x+e.o.c.width;if(y+e.o.c.height>y1)y1=y+e.o.c.height;}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;if(LO){x0=LW.x;y0=LW.y;x1=x0+LW.w;y1=y0+LW.h;}else for(const[e,x,y]of L){if(x<x0)x0=x;if(y<y0)y0=y;if(x+e.o.c.width>x1)x1=x+e.o.c.width;if(y+e.o.c.height>y1)y1=y+e.o.c.height;}
   const k=Math.max(20,Math.round(T*Math.max(.5,Math.min(1.5,KS*Z,2400/(x1-x0),2400/(y1-y0)))))/T,/* whole pixels per tile, so tiles meet without seams */cw=Math.ceil((x1-x0)*k),ch=Math.ceil((y1-y0)*k);
   if(!WOV.c){WOV.c=document.createElement('canvas');WOV.q=WOV.c.getContext('2d');}
   if(WOV.c.width<cw||WOV.c.height<ch){WOV.c.width=Math.max(cw,WOV.c.width);WOV.c.height=Math.max(ch,WOV.c.height);}
   const q=WOV.q;q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,cw,ch);q.setTransform(k,0,0,k,-x0*k,-y0*k);
-  for(const[e,x,y]of L)q.drawImage(e.o.c,x,y);
+  if(LO)q.drawImage(LO,0,0,LW.w,LW.h,LW.x,LW.y,LW.w,LW.h);else for(const[e,x,y]of L)q.drawImage(e.o.c,x,y);
   /* the see-through amount is built in a mask, then cut out of the overhangs in one go: per tile, the overhang's top-to-foot shape (100% at its top edge, 80% at
      its foot) at full strength, so neighbouring tiles match exactly; then one smooth round falloff around your imp (WOV_MAX there, 0 at WOV_R tiles) over all of it.
      (A separate strength per tile left a visible grid.) */
@@ -2690,9 +2699,9 @@ function wallOver(){const L=RCACHE.list;if(!L||!L.length||g!==g0)return;const V=
   for(const p of V){const px=p.rx!==undefined?p.rx:p.x,py=p.ry!==undefined?p.ry:p.y;
     m.setTransform(1,0,0,1,0,0);m.globalCompositeOperation='source-over';m.clearRect(0,0,cw,ch);m.setTransform(k,0,0,k,-x0*k,-y0*k);
     const OG=m.createLinearGradient(0,0,0,FACEH);OG.addColorStop(0,'rgba(0,0,0,1)');OG.addColorStop(1,'rgba(0,0,0,.8)');m.fillStyle=OG;
-    /* neighbours in a row share the same shape: one long rectangle instead of one per tile */let rx=0,ry=-1,ro=0,rn=0;const run=()=>{if(!rn)return;m.translate(rx*T,ro);m.fillRect(0,ry*T-ro,T*rn,T);m.translate(-rx*T,-ro);rn=0;};
+    /* the tiles of a row share the same shape: one path a row, neighbours as one long rectangle */let rx=0,ry=-1,ro=0,rn=0;const RW=new Map(),run=()=>{if(!rn)return;const k=ry+','+ro,a=RW.get(k);if(a)a.r.push(rx,rn);else RW.set(k,{ry,ro,r:[rx,rn]});rn=0;};
     for(const[x,y]of wovSeen(p)){if(CV.has(y*W+x))continue;const yb=(!gw(G.grid[y+1]&&G.grid[y+1][x])&&FACEH>T&&G.grid[y+2]&&gw(G.grid[y+2][x]))?y+2:y+1,oy=yb*T-FACEH;
-      if(rn&&ry===y&&ro===oy&&rx+rn===x){rn++;continue;}run();rx=x;ry=y;ro=oy;rn=1;}run();
+      if(rn&&ry===y&&ro===oy&&rx+rn===x){rn++;continue;}run();rx=x;ry=y;ro=oy;rn=1;}run();for(const{ry,ro,r}of RW.values()){m.translate(0,ro);m.beginPath();for(let i=0;i<r.length;i+=2)m.rect(r[i]*T,ry*T-ro,T*r[i+1],T);m.fill();m.translate(0,-ro);}
     const cx=px*T+20,cy=py*T+20,R=WOV_R*T,rg=m.createRadialGradient(cx,cy,0,cx,cy,R);rg.addColorStop(0,'rgba(0,0,0,'+WOV_MAX+')');rg.addColorStop(1,'rgba(0,0,0,0)');
     m.globalCompositeOperation='destination-in';m.fillStyle=rg;m.fillRect(x0-1,y0-1,x1-x0+2,y1-y0+2);/* covers the whole layer: outside the circle the mask is cleared */
     q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='destination-out';q.drawImage(WOV.m,0,0,cw,ch,0,0,cw,ch);}
@@ -2757,16 +2766,28 @@ function chunkSig(cx,cy){let h=G.fogOn?7:3;const xa=Math.max(0,cx*TCH_-1),xb=Mat
   for(let y=ya;y<yb;y++){const gr=G.grid[y],hp=G.hp[y],ow=G.own[y];if(G.fogOn){const vi=G.vis[y],mc=G.mc[y],mh=G.mh[y];for(let x=xa;x<xb;x++){h=(Math.imul(h,31)+(vi[x]?gr[x]*5+hp[x]*3+ow[x]:mc[x]*5+mh[x]*3+9))|0;}}
     else for(let x=xa;x<xb;x++)h=(Math.imul(h,31)+gr[x]*5+hp[x]*3+ow[x])|0;}
   return h;}
-function drawTerrain(x0,x1,y0,y1){
+function drawTerrain(x0,x1,y0,y1){const tl=[];
   if(TCACHE.g!==G){TCACHE.g=G;TCACHE.m={};}
   const cellF=(a,b)=>G.fogOn&&!G.vis[b][a]?G.mc[b][a]:G.grid[b][a],cw=TCH_*T;
   for(let cy=Math.floor(y0/TCH_);cy<=Math.floor((y1-1)/TCH_);cy++)for(let cx=Math.floor(x0/TCH_);cx<=Math.floor((x1-1)/TCH_);cx++){
     if(cx*TCH_>=W||cy*TCH_>=H)continue;const k=cy*1000+cx;let e=TCACHE.m[k];
     if(!e){const c=document.createElement('canvas');c.width=c.height=cw+2*TPAD;e=TCACHE.m[k]={c,q:c.getContext('2d'),sig:null};}
     const sg=chunkSig(cx,cy);
-    if(e.sig!==sg){e.sig=sg;const q=e.q;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,cw+2*TPAD,cw+2*TPAD);q.translate(-cx*cw+TPAD,-cy*cw+TPAD);
+    if(e.sig!==sg){e.sig=sg;GLY.v++;const q=e.q;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,cw+2*TPAD,cw+2*TPAD);q.translate(-cx*cw+TPAD,-cy*cw+TPAD);
       for(let y=Math.max(0,cy*TCH_-1);y<Math.min(H,cy*TCH_+TCH_+1);y++)for(let x=Math.max(0,cx*TCH_-1);x<Math.min(W,cx*TCH_+TCH_+1);x++){TBF=1;try{tileBase(q,x,y,cellF);}finally{TBF=0;}}}
-    g.drawImage(e.c,cx*cw-TPAD,cy*cw-TPAD);}}
+    tl.push([e.c,cx*cw-TPAD,cy*cw-TPAD]);}
+  if(GLY_ON&&g===g0&&(x1-x0)*(y1-y0)>=64){GLY.t=tl;return;}/* drawRaised puts it on the screen, with the walls */
+  for(const[c,x,y]of tl)g.drawImage(c,x,y);}
+/* the ground as one picture (performance): the floor and the walls are kept in chunks of 8 x 8 tiles, 4 layers each, and used to be put on the screen chunk by chunk: over a
+   hundred draws a frame. Now the chunks in view are laid side by side on one canvas per layer (g: floor and wall fronts, b: wall rims, over the plants, o: what leans over the floor),
+   which is only done again when a chunk was repainted (GLY.v) or the view has moved on by 4 tiles. GLY_ON=false draws the chunks one by one again (for comparing) */
+var GLY={v:0,t:null,l:{}},GLY_ON=true;
+function glyWin(x0,x1,y0,y1){const a=Math.floor((x0-1)/4)*4,b=Math.floor((y0-1)/4)*4,w=(Math.ceil((x1+1)/4)*4-a)*T,h=(Math.ceil((y1+1)/4)*4-b)*T;return w*h>9e6?null:{x:a*T,y:b*T,w,h};}
+function glyC(n,W0,lists){const L=GLY.l[n]||(GLY.l[n]={c:document.createElement('canvas'),q:null,s:'',G:null}),s=W0.x+','+W0.y+','+W0.w+','+W0.h+','+GLY.v;if(!L.q)L.q=L.c.getContext('2d');
+  if(L.s!==s||L.G!==G){L.s=s;L.G=G;GLY.n=(GLY.n|0)+1;const c=L.c,q=L.q;q.setTransform(1,0,0,1,0,0);if(c.width<W0.w||c.height<W0.h){c.width=Math.max(c.width,W0.w);c.height=Math.max(c.height,W0.h);}else q.clearRect(0,0,c.width,c.height);
+    q.save();q.beginPath();q.rect(0,0,W0.w,W0.h);q.clip();for(const l of lists)for(const[i,x,y]of l)q.drawImage(i,x-W0.x,y-W0.y);q.restore();}
+  return L.c;}
+function glyPut(n,W0,lists){g.drawImage(glyC(n,W0,lists),0,0,W0.w,W0.h,W0.x,W0.y,W0.w,W0.h);}
 /* each floor chunk also holds a TPAD-pixel strip of its neighbours' floor and is drawn overlapping them by that much: scaled for zoom, chunk edges used to blend with empty space and showed as faint grid lines every 8 tiles */
 var TPAD=3;
 var TYS=.94,CAMA=70;
@@ -2790,7 +2811,7 @@ function draw(){
   lqWater(x0,x1,y0,y1);
   drawFx(x0,x1,y0,y1);
   try{dgDeaths();}catch(e){}
-  for(const p of G.ps){if(!p.alive||p.ug||(p.inv>0&&Math.floor(p.inv*10)%2)||(!bubMine(p)&&!vs(p.x,p.y)))continue;/* other players hide in the fog like bots do */
+  for(const p of G.ps){if(!p.alive||p.ug||(p.inv>0&&Math.floor(p.inv*10)%2)||(!bubMine(p)&&!vs(p.x,p.y))||p.x<x0-5||p.x>x1+5||p.y<y0-5||p.y>y1+5)continue;/* other players hide in the fog like bots do */
     {const hid=p.cn>0&&!cnSee(p);if(!hid&&!(p.cn>0))try{lbFx(p,0,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1));}catch(e){}g.globalAlpha=p.cn>0?(cnSee(p)?.35:.08):1;if(p.chk>0)drawChicken(p);else drawImp(g,(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),p.i,(p.free&&p.fvx!==undefined?p.fvx:p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[0]:p.fx),(p.free&&p.fvy!==undefined?p.fvy:(p.dv&&performance.now()/1000-(p.mt||-9)<.35?p.dv[1]:p.fy)),undefined,performance.now()/1000-(p.mt||-9)<.22);g.globalAlpha=1;if(hid)continue;fxRings(p);}
     const bx0=(p.rx===undefined?p.x:p.rx)*T+lgo(p,0),by0=(p.ry===undefined?p.y:p.ry)*T+lgo(p,1);
     /* hearts, name and crown sit above this imp's own head: imps differ in height (impTop measures each one) */
@@ -2802,7 +2823,7 @@ function draw(){
     g.fillStyle='rgba(0,0,0,.7)';g.fillRect(bx0+6,by0+36,28,5);g.fillStyle=p.hp>60?'#5be37d':p.hp>30?'#ffd23f':'#ff4d4d';g.fillRect(bx0+7,by0+37,26*Math.max(0,p.hp)/100,3);
     if(p.sh>0){const sx=(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),sy=(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1);g.strokeStyle='rgba(60,64,76,.55)';g.lineWidth=3;g.beginPath();g.arc(sx,sy,18,0,7);g.stroke();}
     if(p.dig>0){g.strokeStyle='#ff8fa3';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc((p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),23,0,7);g.stroke();g.setLineDash([]);}}
-  drawBoss();drawNpcs();drawMons();drawNpcBars();
+  VWB=[x0,x1,y0,y1];try{drawBoss();drawNpcs();drawMons();drawNpcBars();}finally{VWB=null;}
   try{wallOver();}catch(e){}
   try{debrisFx();}catch(e){}
   g.restore();
@@ -2817,32 +2838,33 @@ function draw(){
 /* everything on the ground between the terrain and the creatures: events, lairs, workshops, traps, treasure, weapons, bombs, blasts. The 3D test view (third-person.js) paints it
    on its floor with TPV on, which leaves out what it draws in 3D itself */
 var TPV=0,FROT=0;/* FROT: how far the 3D view is turned, so creatures show the right side */
-function drawFx(x0,x1,y0,y1){
+function drawFx(x0,x1,y0,y1){const on=(q,m)=>q.x>=x0-m&&q.x<=x1+m&&q.y>=y0-m&&q.y<=y1+m;/* near enough to be on the screen: without fog the whole map is lit */
   /* electrified water: the sparks go over the water (the old tile water drew them; lqWater does not) */
   if(G.elec&&G.elecAny){const t=performance.now()/1000;for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)if(G.elec[y][x]>0&&(!G.fogOn||G.vis[y][x]))drawElec(g,x,y,t);}
   drawEvents(x0,x1,y0,y1);if(!TPV)drawTorches(x0,x1,y0,y1);
-  for(const l of G.lairs)if(vs(l.x,l.y)){const out=!inGame(G.ps[l.i]);drawWay3(l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
+  for(const l of G.lairs)if(vs(l.x,l.y)&&on(l,2)){const out=!inGame(G.ps[l.i]);drawWay3(l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
   try{drawPxh();}catch(e){}
   const drawHole=(x,y,glow)=>{const cx=x*T+20,cy=y*T+24,t=performance.now()/1000;ell(cx,cy+2,17,12,'#4a3320');ell(cx,cy+3,14,9,'#0a0705');ell(cx,cy+4,10,6,'#000');if(glow){g.strokeStyle='rgba(170,120,255,'+(.45+.25*Math.sin(t*4))+')';g.lineWidth=2;g.beginPath();g.ellipse(cx,cy+3,12+Math.sin(t*4)*1.5,7.5,0,0,7);g.stroke();}};
   for(const h of G.holes){if(vs(h.a.x,h.a.y))drawHole(h.a.x,h.a.y,true);if(vs(h.b.x,h.b.y))drawHole(h.b.x,h.b.y,true);}
   for(const p of G.ps)if(p.alive&&p.ug&&vs(p.ug.x0,p.ug.y0))drawHole(p.ug.x0,p.ug.y0,false);
   if(G.bosses&&G.bosses.length)drawSunHole();
-  for(const q of G.dist)if(vs(q.x,q.y))drawDist(q,performance.now()/1000);
+  {const t=performance.now()/1000,L=G.dist.filter(q=>vs(q.x,q.y)&&on(q,3));if(TPV)for(const q of L)drawDist(q,t);else drawDists(L,t);}
   if(G.hold&&G.hold.hi){const hi=G.hold.hi,pu=.5+.5*Math.sin(performance.now()/130),ring=(x,y)=>{g.save();g.strokeStyle='#ffd23f';g.lineWidth=3+pu*3;g.beginPath();g.arc(x*T+20,y*T+20,26+pu*4,0,7);g.stroke();g.restore();};if(/hatch/.test(hi))G.dist.filter(q=>q.k=='heal').forEach(q=>ring(q.x,q.y));if(/work/.test(hi))G.dist.filter(q=>q.k=='supply').forEach(q=>ring(q.x,q.y));if(/lair/.test(hi))G.lairs.forEach(l=>ring(l.x,l.y));if(/gold/.test(hi)&&G.hold.hx!==undefined)ring(G.hold.hx,G.hold.hy);}
   if(G.plates)drawPlates();
-  for(const t of G.traps)if(vs(t.x,t.y)){g.globalAlpha=t.cd>0?.35:.9;g.drawImage(TRPC[t.k],t.x*T+4,t.y*T+4,32,32);g.globalAlpha=1;}
-  for(const c of G.chests||[])if(vs(c.x,c.y))drawChest(c);
-  if(!TPV){g.fillStyle='rgba(0,0,0,.4)';g.beginPath();for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy,ex=tx*T+20,ey=ty*T+34;g.moveTo(ex+13,ey);g.ellipse(ex,ey,13,5,0,0,7);}g.fill();}
-  if(!TPV)for(const t of G.tr)if(vs(t.x,t.y)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy;
+  for(const t of G.traps)if(vs(t.x,t.y)&&on(t,1)){g.globalAlpha=t.cd>0?.35:.9;g.drawImage(TRPC[t.k],t.x*T+4,t.y*T+4,32,32);g.globalAlpha=1;}
+  for(const c of G.chests||[])if(vs(c.x,c.y)&&on(c,2))drawChest(c);
+  if(!TPV){g.fillStyle='rgba(0,0,0,.4)';g.beginPath();for(const t of G.tr)if(vs(t.x,t.y)&&on(t,3)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy,ex=tx*T+20,ey=ty*T+34;g.moveTo(ex+13,ey);g.ellipse(ex,ey,13,5,0,0,7);}g.fill();}
+  if(!TPV){GLINT=1;g.beginPath();}if(!TPV)for(const t of G.tr)if(vs(t.x,t.y)&&on(t,3)){const tx=t.fx===undefined?t.x:t.fx,ty=t.fy===undefined?t.y:t.fy;
     /* claimed on an earlier win: drawn in silver. Still collectable and counts for the level, but pays nothing */
     if(!lootSpr(t.v,tx*T+20,ty*T+39,47,t.c))g.drawImage(t.c?(TRSV[t.v]||TRSV[25]):(TRS[t.v]||TRS[25]),tx*T,ty*T);}
+  if(GLINT){GLINT=0;g.fillStyle='rgba(255,252,225,.95)';g.fill();}
   for(const u of G.pu){if(!vs(u.x,u.y))continue;if(u.k=='s'){const tb=performance.now()/1000,bx=u.x*T+20,by=u.y*T+22+Math.sin(tb*4)*2;ell(bx,u.y*T+34,12,4,'rgba(0,0,0,.4)');g.fillStyle='#7dd3ff';g.beginPath();g.arc(bx,by,14,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#0b2a3a';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText('RUN',bx,by+4);continue;}g.fillStyle=u.k=='b'?'#7bd88f':'#ff6b6b';g.fillRect(u.x*T+9,u.y*T+9,22,22);g.fillStyle='#111';g.fillText(u.k=='b'?'+B':'+R',u.x*T+20,u.y*T+25);}
   for(const m of G.mines){if(!vs(m.x,m.y))continue;g.save();g.translate((m.ox||0)*T,(m.oy||0)*T);ell(m.x*T+20,m.y*T+24,13,8,'#5a1408');ell(m.x*T+20,m.y*T+24,10,5.5,'#e8431a');if(m.arm<=0&&Math.floor(performance.now()/300)%2)ell(m.x*T+17,m.y*T+23,4,2.5,'#ffd23f');g.restore();}
   drawDust();drawWebs();drawMinions();drawNsw();if(G.slaps){const nw=performance.now();G.slaps=G.slaps.filter(q=>nw-q.t<220);for(const q of G.slaps){const pr=(nw-q.t)/220,ox=(q.p&&q.p.rx!==undefined?q.p.rx:q.ox)*T+20,oy=(q.p&&q.p.ry!==undefined?q.p.ry:q.oy)*T+20;if(!vs(Math.round(ox/T),Math.round(oy/T)))continue;
     const e=1-Math.pow(1-pr,3),head=-1.15+2.3*e,al=Math.max(0,1-pr*pr);g.save();g.translate(ox,oy);g.rotate(q.an);g.lineCap='round';
     for(const[rad,lw,col,a2]of[[T*1.4,14,'255,200,80',.4],[T*1.4,8,'255,240,170',.75],[T*1.4,3.2,'255,255,255',.95]]){g.strokeStyle='rgba('+col+','+(a2*al).toFixed(3)+')';g.lineWidth=lw*(1-pr*.4);g.beginPath();g.arc(0,0,rad,head-1.1,head);g.stroke();}
     if(q.hit&&pr>.25){const k=(pr-.25)/.75;g.strokeStyle='rgba(255,230,120,'+(.9*(1-k)).toFixed(3)+')';g.lineWidth=2.5;for(let i=0;i<6;i++){const an=i*1.047+.3,r0=8+k*6,r1=14+k*16;g.beginPath();g.moveTo(T*1.15+Math.cos(an)*r0,Math.sin(an)*r0);g.lineTo(T*1.15+Math.cos(an)*r1,Math.sin(an)*r1);g.stroke();}}
-    g.restore();}}drawVials();try{bombArea();}catch(e){onErrRep(e,'bomb area');}try{leashRopes();}catch(e){}if(!TPV)for(const b of G.bombs){if(!vs(b.x,b.y))continue;g.save();const gl0=bombGlide(b);if(gl0)g.translate(gl0[0]*T,gl0[1]*T);if(b.ox||b.oy)g.translate((b.ox||0)*T,(b.oy||0)*T);if(b.hp>0)g.translate(b.hx*b.hp*T,b.hy*b.hp*T-Math.sin((1-b.hp)*3.14159)*20);const s=1+Math.sin(b.t*14)*.08,R=(b.big?18:13)*s;ell(b.x*T+21,b.y*T+31,R*.9,R*.45,'rgba(0,0,0,.4)');{/* a kicked bomb rolls: it turns by the distance it travels (and keeps its angle when it stops) */const a=bombSpin(b,gl0,R);if(a){g.translate(b.x*T+20,b.y*T+22);g.rotate(a);g.translate(-(b.x*T+20),-(b.y*T+22));}}ell(b.x*T+20,b.y*T+22,R,R,b.sg?'#4f9f26':b.big?'#4a0e0e':b.free?'#2a1050':'#0b0d11');ell(b.x*T+15,b.y*T+16,R*.28,R*.2,'rgba(255,255,255,.22)');
+    g.restore();}}drawVials();try{bombArea();}catch(e){onErrRep(e,'bomb area');}try{leashRopes();}catch(e){}if(!TPV)for(const b of G.bombs){if(!vs(b.x,b.y)||!on(b,4))continue;g.save();const gl0=bombGlide(b);if(gl0)g.translate(gl0[0]*T,gl0[1]*T);if(b.ox||b.oy)g.translate((b.ox||0)*T,(b.oy||0)*T);if(b.hp>0)g.translate(b.hx*b.hp*T,b.hy*b.hp*T-Math.sin((1-b.hp)*3.14159)*20);const s=1+Math.sin(b.t*14)*.08,R=(b.big?18:13)*s;ell(b.x*T+21,b.y*T+31,R*.9,R*.45,'rgba(0,0,0,.4)');{/* a kicked bomb rolls: it turns by the distance it travels (and keeps its angle when it stops) */const a=bombSpin(b,gl0,R);if(a){g.translate(b.x*T+20,b.y*T+22);g.rotate(a);g.translate(-(b.x*T+20),-(b.y*T+22));}}ell(b.x*T+20,b.y*T+22,R,R,b.sg?'#4f9f26':b.big?'#4a0e0e':b.free?'#2a1050':'#0b0d11');ell(b.x*T+15,b.y*T+16,R*.28,R*.2,'rgba(255,255,255,.22)');
     if(b.sg){const cx=b.x*T+20,cy=b.y*T+22;ell(cx-3,cy+1,R*.6,R*.42,'#7fd03d');ell(cx+6,cy+7,3,2.2,'#3a7a1a');ell(cx-7,cy+8,2.4,1.8,'#3a7a1a');g.strokeStyle='#3a7a1a';g.lineWidth=2;g.beginPath();g.moveTo(cx-5,cy-6);g.lineTo(cx-8,cy-14);g.moveTo(cx+4,cy-7);g.lineTo(cx+6,cy-15);g.stroke();ell(cx-8,cy-15,3,3,'#fff');ell(cx+6,cy-16,3,3,'#fff');ell(cx-8,cy-15,1.2,1.2,'#111');ell(cx+6,cy-16,1.2,1.2,'#111');}
     {const bt=BOMBT[b.bk]?b.bk:!b.sg&&!b.big&&!b.free?'fire':'';if(bt){bombArt(g,b.x*T+20,b.y*T+22,R,bt,performance.now()/1000+b.x*1.7,b.t);g.restore();continue;}}
     const fx0=b.x*T+20,fy0=b.y*T+22-R,fk=.5+.5*Math.sin(performance.now()/55+b.x*3),sx=fx0+7,sy=fy0-8;
@@ -3263,11 +3285,13 @@ function molSpr(m,fl){const c=MOLS;if(!c.img){c.img=new Image();c.img.onload=()=
   if(fl){if(!NPT)NPT=document.createElement('canvas');if(NPT.width!=S||NPT.height!=S){NPT.width=S;NPT.height=S;}const q=NPT.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,S,S);q.drawImage(c.img,f*S,row*S,S,S,0,0,S,S);q.globalCompositeOperation='source-atop';q.fillStyle='#fff';q.globalAlpha=.85;q.fillRect(0,0,S,S);q.globalAlpha=1;g.drawImage(NPT,0,0,S,S,x,y,D,D);}
   else g.drawImage(c.img,f*S,row*S,S,S,x,y,D,D);
   return true;}
+/* the tiles on the screen while the normal view draws its creatures (null: draw them all). offV: too far outside to show any part */
+var VWB=null;function offV(m){return !!VWB&&(m.x<VWB[0]-7||m.x>VWB[1]+7||m.y<VWB[2]-7||m.y>VWB[3]+7);}
 var BATPF=null;function batPuff(){if(!BATPF){const[c,x]=mk(64,64);x.fillStyle='rgb(150,220,60)';x.beginPath();x.arc(32,32,32,0,7);x.fill();BATPF=c;}return BATPF;}
 function drawMons(){const T0=performance.now()/1000;
   for(const m of G.mons||[]){if(!m.alive&&m.dead<=0)continue;
-    if(m.k=='bat'){const pf=batPuff();for(const q of m.tr){if(!vs(Math.round(q.x),Math.round(q.y)))continue;const a=Math.min(1,q.t/3.2)*.35,r=10+(3.2-q.t)*2.5;g.globalAlpha=+a.toFixed(2);g.drawImage(pf,q.x*T+20+Math.sin(q.t*5)*3-r,q.y*T+20-r,r*2,r*2);}g.globalAlpha=1;}
-    if(!vs(m.x,m.y))continue;
+    if(m.k=='bat'){const pf=batPuff();for(const q of m.tr){if(!vs(Math.round(q.x),Math.round(q.y))||offV(q))continue;const a=Math.min(1,q.t/3.2)*.35,r=10+(3.2-q.t)*2.5;g.globalAlpha=+a.toFixed(2);g.drawImage(pf,q.x*T+20+Math.sin(q.t*5)*3-r,q.y*T+20-r,r*2,r*2);}g.globalAlpha=1;}
+    if(!vs(m.x,m.y)||offV(m))continue;
     if(m.k=='mol'&&m.st!='up'){const tx=Math.round(m.rx),ty=Math.round(m.ry);
       if(tx>0&&ty>0&&tx<W-1&&ty<H-1&&G.grid[ty][tx]>=2&&G.grid[ty][tx]<=3){
         const amp=m.st=='warn'?3.2:1.7,tt=performance.now()/1000,jx=Math.sin(tt*53+m.t*7)*amp+Math.sin(tt*31)*amp*.4,jy=Math.cos(tt*47+m.t*5)*amp*.6;
@@ -5809,7 +5833,7 @@ function kCone(m,cx,cy){const r=(m.kview||4)*T,fx=m.lfx===undefined?(m.fx||1):m.
   for(const m of G.mons)if(KHUM[m.k]&&m.route&&!m.alert&&m.alive&&vs(m.x,m.y))kCone(m,(m.rx===undefined?m.x:m.rx)*T+20,(m.ry===undefined?m.y:m.ry)*T+16);g.restore();};}
 function kDrawHums(list){const tm=performance.now()/1000,me=G.ps[0];
   for(const m of list){if(!KHUM[m.k]||(!m.alive&&m.dead<=0)||!(vs(m.x,m.y)||m.k=='wsp'))continue;/* a wisp is a light: seen from afar like its glow, not only inside your vision */const D=KHUM[m.k],al=m.alive?1:Math.max(0,m.dead/.6),cx=(m.rx===undefined?m.x:m.rx)*T+20,by=(m.ry===undefined?m.y:m.ry)*T+22;
-    const mv=m._lx===undefined?0:Math.hypot(cx-m._lx,by-m._ly);m._lx=cx;m._ly=by;m._ph=(m._ph||0)+mv*.09;if(mv>.15)m._mt=tm;const walk=tm-(m._mt||0)<.15;
+    const mv=m._lx===undefined?0:Math.hypot(cx-m._lx,by-m._ly);m._lx=cx;m._ly=by;m._ph=(m._ph||0)+mv*.09;if(mv>.15)m._mt=tm;const walk=tm-(m._mt||0)<.15;if(offV(m))continue;
 
     if(m.slam>0){const k=1-m.slam/.9;g.save();g.strokeStyle='rgba(255,70,40,'+(.3+.5*k)+')';g.lineWidth=3+k*3;g.beginPath();g.ellipse(cx,by,T*2.5*k,T*2.5*k*.75,0,0,7);g.stroke();g.restore();}
     if(0&&m.aim>0&&m.alive){let t=null,bd=99;for(const p of G.ps)if(p.alive&&!p.ug){const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<bd){bd=d;t=p;}}
@@ -5871,11 +5895,12 @@ var KDEC={
   chest(d){if(d.taken)return;const X=d.x*T,Y=d.y*T,t=performance.now()/1000;ell(X+20,Y+33,14,5,'rgba(0,0,0,.4)');if(!lootSpr('chest',X+20,Y+39,46)){g.fillStyle='#6b4224';g.fillRect(X+6,Y+14,28,18);g.fillStyle='#8a5a30';g.beginPath();g.moveTo(X+6,Y+16);g.quadraticCurveTo(X+20,Y+4,X+34,Y+16);g.closePath();g.fill();
     g.fillStyle='#d4a017';g.fillRect(X+6,Y+17,28,3);g.fillRect(X+18,Y+15,4,8);}g.fillStyle='#ffd23f';const b=Math.sin(t*4)*3-7;g.beginPath();g.moveTo(X+20,Y+2+b);g.lineTo(X+13,Y-7+b);g.lineTo(X+27,Y-7+b);g.closePath();g.fill();}};
 function kDecor(x0,x1,y0,y1){const tm=performance.now()/1000,ins=(x,y,w,h)=>x+w>=x0-1&&x<=x1&&y+h>=y0-1&&y<=y1+2;if(G.qs)qsDraw(x0,x1,y0,y1);if(G.wells||G.skins)wellsDraw(x0,x1,y0,y1);if(G.zrock)zRockDraw();
-  if(G.k1)for(let y=Math.max(0,y0-1);y<Math.min(H,y1+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(W,x1+1);x++){if(G.k1[y][x]!==1||G.grid[y][x]!==1)continue;
+  /* fences: shadows, rails and posts are one shape each */if(G.k1){const F=[[],[],[]];for(let y=Math.max(0,y0-1);y<Math.min(H,y1+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(W,x1+1);x++){if(G.k1[y][x]!==1||G.grid[y][x]!==1)continue;
     const X=x*T,Y=y*T,f=(a,b)=>G.k1[b]&&G.k1[b][a]===1&&G.grid[b][a]===1,hz=f(x-1,y)||f(x+1,y)||!(f(x,y-1)||f(x,y+1));
-    g.fillStyle='rgba(0,0,0,.22)';g.fillRect(X,Y+T-7,T,5);g.fillStyle='#6b4a2a';
-    if(hz){g.fillRect(X,Y+12,T,5);g.fillRect(X,Y+24,T,5);g.fillStyle='#8a6238';g.fillRect(X+2,Y+4,7,T-6);g.fillRect(X+T-9,Y+4,7,T-6);}
-    else{g.fillRect(X+12,Y,5,T);g.fillRect(X+24,Y,5,T);g.fillStyle='#8a6238';g.fillRect(X+9,Y+3,22,7);g.fillRect(X+9,Y+T-11,22,7);}}
+    F[0].push([X,Y+T-7,T,5]);
+    if(hz){F[1].push([X,Y+12,T,5],[X,Y+24,T,5]);F[2].push([X+2,Y+4,7,T-6],[X+T-9,Y+4,7,T-6]);}
+    else{F[1].push([X+12,Y,5,T],[X+24,Y,5,T]);F[2].push([X+9,Y+3,22,7],[X+9,Y+T-11,22,7]);}}
+    ['rgba(0,0,0,.22)','#6b4a2a','#8a6238'].forEach((c,i)=>{if(!F[i].length)return;g.fillStyle=c;g.beginPath();for(const r of F[i])g.rect(r[0],r[1],r[2],r[3]);g.fill();});}
   if(G.kz=='o')for(let y=Math.max(1,y0-1);y<Math.min(H-1,y1+2);y++)for(let x=Math.max(1,x0-1);x<Math.min(W-1,x1+1);x++){if(G.grid[y][x]!==1||(G.k1&&G.k1[y][x])||G.kgate.some(q=>q.x==x&&q.y==y))continue;const hs=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;if(hs%3||propHid(x,y))continue;if(G.kzt)kProp(G.kzt,x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);else kTree(x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);}
   for(const q of G.kgate){if(!ins(q.x,q.y,1,1))continue;const X=q.x*T,Y=q.y*T,col=C16[q.c||q.g]||'#cfd3da';
     if(q.open){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(X+2,Y+1,T-4,5);continue;}
@@ -7833,15 +7858,22 @@ const ZSKIN={
   sto(q,X,Y,t){if(q.open){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(X,Y,T,6);return;}g.fillStyle='#6c6552';g.fillRect(X,Y-8,T,T+6);g.fillStyle='#948c74';g.fillRect(X+1,Y-8,T-2,9);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(X,Y+12,T,2);g.fillRect(X,Y+27,T,2);const c=q.c===undefined?null:ZCOL[q.c]||C16[q.c];if(c){g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(X+20,Y+17,10,0,7);g.fill();g.fillStyle=c;g.globalAlpha=.65+.3*Math.sin(t*3);g.beginPath();g.arc(X+20,Y+17,6,0,7);g.fill();g.globalAlpha=1;}},
   ice(q,X,Y,t){if(q.open)return;g.fillStyle='rgba(150,205,240,.92)';g.beginPath();g.moveTo(X,Y+T);g.lineTo(X+3,Y-10);g.lineTo(X+12,Y+2);g.lineTo(X+20,Y-14);g.lineTo(X+28,Y);g.lineTo(X+37,Y-9);g.lineTo(X+T,Y+T);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.moveTo(X+6,Y+30);g.lineTo(X+8,Y);g.lineTo(X+13,Y+30);g.moveTo(X+20,Y+32);g.lineTo(X+22,Y-4);g.lineTo(X+26,Y+32);g.fill();}
 };
-/* a chasm tile: rock lip on its north side, darkness below */
+/* a chasm tile: rock lip on its north side, darkness below. zPits: many at once, the same parts of all tiles as one shape (the lip's shading: one a row) */
+function zPits(L){if(!L.length)return;const R=new Map(),fill=(c,f)=>{g.fillStyle=c;g.beginPath();for(const q of L)f(q[0],q[1],q[0]*T,q[1]*T);g.fill();},t=performance.now()/1900;
+  fill('#0b0d12',(x,y,X,Y)=>{g.rect(X-.5,Y-.5,T+1,T+1);if(!zPitAt(x,y-1)){const l=R.get(y);if(l)l.push(x);else R.set(y,[x]);}});
+  for(const[y,l]of R){const Y=y*T,gr=g.createLinearGradient(0,Y,0,Y+30);gr.addColorStop(0,'#5e564a');gr.addColorStop(.35,'#3a352e');gr.addColorStop(1,'rgba(11,13,18,0)');g.fillStyle=gr;g.beginPath();for(const x of l)g.rect(x*T-.5,Y,T+1,30);g.fill();}
+  if(R.size){g.fillStyle='#857a68';g.beginPath();for(const[y,l]of R)for(const x of l)g.rect(x*T-.5,y*T,T+1,3);g.fill();}
+  fill('rgba(150,175,205,.10)',(x,y,X,Y)=>{if((x*7+y*13)%5)return;const a=X+20+Math.sin(t+x)*9;g.moveTo(a+24,Y+24);g.ellipse(a,Y+24,24,9,0,0,7);});
+  fill('rgba(110,100,84,.55)',(x,y,X,Y)=>{if(!zPitAt(x-1,y))g.rect(X,Y,4,T);if(!zPitAt(x+1,y))g.rect(X+T-4,Y,4,T);});}
 function zPit(x,y){const X=x*T,Y=y*T,up=zPitAt(x,y-1);g.fillStyle='#0b0d12';g.fillRect(X-.5,Y-.5,T+1,T+1);if(!up){const gr=g.createLinearGradient(0,Y,0,Y+30);gr.addColorStop(0,'#5e564a');gr.addColorStop(.35,'#3a352e');gr.addColorStop(1,'rgba(11,13,18,0)');g.fillStyle=gr;g.fillRect(X-.5,Y,T+1,30);g.fillStyle='#857a68';g.fillRect(X-.5,Y,T+1,3);}
   const h=(x*7+y*13)%5;if(h==0){g.fillStyle='rgba(150,175,205,.10)';g.beginPath();g.ellipse(X+20+Math.sin(performance.now()/1900+x)*9,Y+24,24,9,0,0,7);g.fill();}
   for(const[a,s]of[[x-1,0],[x+1,1]])if(!zPitAt(a,y)){g.fillStyle='rgba(110,100,84,.55)';g.fillRect(s?X+T-4:X,Y,4,T);}}
 function zPitAt(x,y){return!!((G.k1&&G.k1[y]&&G.k1[y][x]===4)||(G.kgate||[]).some(q=>q.skin=='brg'&&q.x==x&&q.y==y)||(zPlankAt(x,y)));}
 function zPlank(X,Y,v,sh){g.save();if(sh)g.translate(Math.sin(performance.now()/22)*sh,0);g.fillStyle='#7a5530';g.strokeStyle='#4a2f18';g.lineWidth=1.5;for(let k=0;k<4;k++){if(v){g.fillRect(X+3,Y+1+k*10,T-6,8);g.strokeRect(X+3,Y+1+k*10,T-6,8);}else{g.fillRect(X+1+k*10,Y+3,8,T-6);g.strokeRect(X+1+k*10,Y+3,8,T-6);}}g.strokeStyle='#d0b888';g.lineWidth=2.5;g.beginPath();if(v){g.moveTo(X+3,Y);g.lineTo(X+3,Y+T);g.moveTo(X+T-3,Y);g.lineTo(X+T-3,Y+T);}else{g.moveTo(X,Y+3);g.lineTo(X+T,Y+3);g.moveTo(X,Y+T-3);g.lineTo(X+T,Y+T-3);}g.stroke();g.restore();}
 {const _kd=kDecor;kDecor=function(x0,x1,y0,y1){const t=performance.now()/1000,all=G.kgate,sk=(all||[]).filter(q=>q.skin);
-  if(G.zpit)for(let y=Math.max(0,y0-1);y<=Math.min(H-1,y1+1);y++)for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++)if(G.k1[y]&&G.k1[y][x]===4)zPit(x,y);
-  for(const q of G.zpk||[]){if(q.x<x0-1||q.x>x1+1||q.y<y0-1||q.y>y1+1)continue;zPit(q.x,q.y);if(q.s<2)zPlank(q.x*T,q.y*T,q.v,q.s==1?2.2:0);}
+  const pits=[];if(G.zpit)for(let y=Math.max(0,y0-1);y<=Math.min(H-1,y1+1);y++)for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++)if(G.k1[y]&&G.k1[y][x]===4)pits.push([x,y]);
+  const pk=(G.zpk||[]).filter(q=>!(q.x<x0-1||q.x>x1+1||q.y<y0-1||q.y>y1+1));for(const q of pk)pits.push([q.x,q.y]);zPits(pits);
+  for(const q of pk){if(q.s<2)zPlank(q.x*T,q.y*T,q.v,q.s==1?2.2:0);}
   if(sk.length){G.kgate=all.filter(q=>!q.skin);}
   try{_kd.apply(this,arguments);}finally{G.kgate=all;}
   for(const q of sk)if(q.x>=x0-1&&q.x<=x1+1&&q.y>=y0-1&&q.y<=y1+1)ZSKIN[q.skin](q,q.x*T,q.y*T,t);
@@ -12034,17 +12066,20 @@ var RCACHE={g:null,m:{},f:0};
     for(let y=Math.max(0,cy*TCH_-2);y<Math.min(H,cy*TCH_+TCH_+2);y++)for(let x=Math.max(0,cx*TCH_-1);x<Math.min(W,cx*TCH_+TCH_+1);x++){const c=cell(x,y);if(c==1||(c>=2&&c!=5))continue;
       const sx=x*T-ox,sy=y*T-oy;if(sx<0||sy<0||sx+T>e.o.c.width||sy+T>e.o.c.height)continue;q.drawImage(e.a.c,sx,sy,T,T,sx,sy,T,T);q.drawImage(e.b.c,sx,sy,T,T,sx,sy,T,T);
       /* and take it out of the layers drawn under the imps, so the floor shows there when the overhang fades */e.a.q.save();e.a.q.setTransform(1,0,0,1,0,0);e.a.q.clearRect(sx,sy,T,T);e.a.q.restore();e.b.q.save();e.b.q.setTransform(1,0,0,1,0,0);e.b.q.clearRect(sx,sy,T,T);e.b.q.restore();}}
-  drawRaised=function(x0,x1,y0,y1){
+  drawRaised=function(x0,x1,y0,y1){const tl=GLY.t;GLY.t=null;
+    if(tl&&((x1-x0)*(y1-y0)<64||typeof drawFaces!='function'||!drawTeeth)){for(const[c,x,y]of tl)g.drawImage(c,x,y);}
     if(g!==g0||!G||(x1-x0)*(y1-y0)<64||typeof drawFaces!='function'||!drawTeeth)return _all.apply(this,arguments);
     if(RCACHE.g!==G){RCACHE.g=G;RCACHE.m={};}const fr=++RCACHE.f,list=[];
     for(let cy=Math.floor(y0/TCH_);cy<=Math.floor((y1-1)/TCH_);cy++)for(let cx=Math.floor(x0/TCH_);cx<=Math.floor((x1-1)/TCH_);cx++){
       if(cx*TCH_>=W||cy*TCH_>=H)continue;const k=cy*1000+cx;let e=RCACHE.m[k];
       if(!e){const mk=()=>{const c=document.createElement('canvas');c.width=(TCH_+2)*T;c.height=(TCH_+4)*T;return{c,q:c.getContext('2d')};};e=RCACHE.m[k]={a:mk(),b:mk(),o:mk(),sig:null};}
-      e.u=fr;e.ut=performance.now();const sg=rSig(cx,cy);if(e.sig!==sg){e.sig=sg;paint(e.a,cx,cy,drawFaces);paint(e.b,cx,cy,drawTeeth);overPaint(e,cx,cy);}list.push([e,(cx*TCH_-1)*T,(cy*TCH_-2)*T]);}
-    RCACHE.list=list;
+      e.u=fr;e.ut=performance.now();const sg=rSig(cx,cy);if(e.sig!==sg){e.sig=sg;GLY.v++;paint(e.a,cx,cy,drawFaces);paint(e.b,cx,cy,drawTeeth);overPaint(e,cx,cy);}list.push([e,(cx*TCH_-1)*T,(cy*TCH_-2)*T]);}
+    RCACHE.list=list;const w=RCACHE.win=tl&&glyWin(x0,x1,y0,y1),kz=G.kz&&_kz,of=k=>list.map(([e,x,y])=>[e[k].c,x,y]);
+    if(w){glyPut('g',w,kz?[tl,of('a')]:[tl,of('a'),of('b')]);if(kz){try{kDecor(x0,x1,y0,y1);}catch(err){console.error(err);}glyPut('b',w,[of('b')]);}}
+    else{if(tl)for(const[c,x,y]of tl)g.drawImage(c,x,y);
     for(const[e,x,y]of list)g.drawImage(e.a.c,x,y);
     if(G.kz&&_kz)try{kDecor(x0,x1,y0,y1);}catch(err){console.error(err);}
-    for(const[e,x,y]of list)g.drawImage(e.b.c,x,y);
+    for(const[e,x,y]of list)g.drawImage(e.b.c,x,y);}
     if(fr%120==0){const nw=performance.now();for(const k in RCACHE.m)if(nw-RCACHE.m[k].ut>20000)delete RCACHE.m[k];}};})();/* off-screen chunks are kept for 20 s (was 240 frames: under a second on fast screens, so walking back repainted them) */
 
 /* ---- automatic quality: if frames run slow for a few seconds, drop glow/smoke and lower the render resolution ---- */
