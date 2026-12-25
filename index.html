@@ -1774,12 +1774,16 @@ function heartSfx(i,x,y){
   if(v<.015)return;
   const s=AC.createBufferSource(),e=AC.createGain();s.buffer=HEART[i];e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
 let MUS=null,musLast=-1;
-/* boss levels after the first (15, 20, 25 ... ; level 10 keeps the normal music): the boss track replaces the other tracks, on a loop. boss.ogg (Opus) or boss.m4a; it measures 1.8 dB louder (LUFS) than the other tracks' average, so it plays at 0.82 to match */
-const bossMusLv=()=>!!(G&&G.camp>=15&&G.camp%5==0);
+/* boss levels after the first (15, 20, 25 ... ; level 10 keeps the normal music): the boss track replaces the other tracks, on a loop. boss.ogg (Opus) or boss.m4a; it measures 1.8 dB louder (LUFS) than the other tracks' average, so it plays at 0.82 to match.
+   It starts with the FIGHT (G.bfm, see bfOn): a normal track plays until the boss has said its lines */
+const bossLv=()=>!!(G&&G.camp>=15&&G.camp%5==0),bossMusLv=()=>!!(bossLv()&&G.bfm);
+let BMUS=null;/* the boss track, loading ahead of the fight so that it starts at once */
+function bossAud(){const a=new Audio();a.preload='auto';if(OPUSOK){let fb=0;a.addEventListener('error',function(){if(!fb){fb=1;this.src='music/boss.m4a';if(this===MUS)this.play().catch(()=>{});}});}a.src=OPUSOK?'music/boss.ogg':'music/boss.m4a';return a;}
 function musicNext(){
   if(bossMusLv()){if(MUS&&MUS._boss&&!MUS.paused)return;if(MUS){MUS.onended=null;MUS.pause();}
-    MUS=new Audio(OPUSOK?'music/boss.ogg':'music/boss.m4a');if(OPUSOK){let fb=0;MUS.addEventListener('error',function(){if(!fb){fb=1;this.src='music/boss.m4a';}});}
-    MUS._boss=1;MUS._g=.82;MUS.loop=true;MUS.volume=Math.min(1,.3*.82*S.vol.m*S.vol.mu);MUS.muted=muted;MUS.play().catch(()=>{});return;}
+    MUS=BMUS||bossAud();BMUS=null;
+    MUS._boss=1;MUS._g=.82;MUS.loop=true;MUS.volume=Math.min(1,.3*.82*S.vol.m*S.vol.mu);MUS.muted=muted;
+    {const m=MUS,go=()=>{if(MUS===m&&m.paused&&!paused&&G)m.play().catch(()=>{});};m.play().catch(()=>{for(const e of['pointerup','keydown'])addEventListener(e,go,{once:true,capture:true});});}/* a phone that wants a touch first: the next touch starts it */return;}
   let i;do{i=Math.floor(Math.random()*5);}while(i===musLast);musLast=i;
   if(MUS){MUS.onended=null;MUS.pause();}
   MUS=mkAudio('music/drips'+i+'.mp3');MUS.volume=Math.min(1,.3*S.vol.m*S.vol.mu);MUS.muted=muted;
@@ -4691,8 +4695,10 @@ function newCampaign(lv){
   G={grid,hp,ps:[p],bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:wt,notes:[],steals:[],lairs:[],own:z(),over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:lv,exit:ex,traps:[],dist:[],bosses:[],bossDone:1,evPlan:[]};
   G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:grid.flat().filter(c=>c==2).length,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+t.v,0);
   evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.mons=[];G.gobs=[];G.mimics=[];G.gobT=1e9;updateFog();follow(true);}
+/* the level the campaign map opens at: the last one started (a secret level counts as the level it hangs from; the Gauntlet is not on the map) */
+function campLast(lv){lv|=0;if(lv>1000)lv-=1000;try{if(lv>=1&&lv<=CAMP_MAX)localStorage.setItem('ia_clast',lv);}catch(e){}}
 function startCampaign(lv){try{audio();for(let i=1;i<=4;i++)winLoad(i);}catch(e){}return startCampaign0(lv);}
-function startCampaign0(lv){try{if(lv<900||lv>1000)localStorage.setItem('ia_clast',lv);}catch(e){}audio();resizeView();newCampaign(lv);campMarkClaimed(lv);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();}
+function startCampaign0(lv){campLast(lv);audio();resizeView();newCampaign(lv);campMarkClaimed(lv);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();}
 const CSTEPS={1:[['MOVE','Move with the arrow keys / WASD, or the joystick. Walk around the room.'],['TREASURE','Walk over gold coins to pick them up. Grab 2 of them.'],['DIG','Dirt blocks your way. Walk into dirt to dig through it. Dig east, there is gold buried in the dirt! You can only see a short way ahead in the dark.'],['WATER','A cavern! Water slows you down, so wading is slower than walking on dry ground. Cross the pool, or dig around it.'],['ESCAPE','Run through the glowing arrow exit in the east wall to finish!']],
 4:[['GO FIND TREASURE!','Collect all 8 treasures. Pebble Toss (Q or its button) throws a pebble at enemies up to 5 tiles away. Gold tiles in the rock give gold when mined.'],['RETURN TO YOUR LAIR','Step on your lair waypoint to extract the treasure and win.']],
 3:[['BOMBS','Bombs blast dirt and enemies. Kick a bomb up the tunnel to clear the way.'],['WATER','Wade through the water. The flying enemies hunt you, so slap them!'],['RATS','Cave rats block the tunnel north. Slap them: it hits the tile in front of you and both corners.'],['LAIR','Reach your lair at the top of the cave. Go in through the hole in its south wall.']],
@@ -8080,11 +8086,11 @@ Object.assign(KLV,{
     if(!b.alive&&!c.dead){c.dead=1;G.zaoe=[];zExit(45,17);c.q=[['ally','He\'s down! The road east is clear!'],['you','To the mountains. Go!']];return cScript(c);}}},
 56:{name:'Mountain Pass',
   intro:['THE MOUNTAIN PASS','The pass is choked with '+B+'#ffd23f">cracked boulders'+E+'. Bombs only scratch them, but there is something up here with a harder head than yours...<br><br>'+B+'#ff8a6b">Mountain rams'+E+' charge at anything that moves. Stand in front of a boulder, wait for the red line, and '+B+'#ffd23f">step aside'+E+'. The Commander\'s '+B+'#ff8a6b">Black Guards'+E+' are close behind you, so keep climbing!'],
-  open:[['ally','That sheep is looking at me funny.'],['you','That\'s a ram. Get ready to jump.']],
+  open:[['you','Everybody else took the long way round. So it\'s just me... and that sheep. Why is it looking at me funny?'],['you','Oh. That\'s a ram. Get ready to jump.']],
   win:'Over the pass the wind began to howl, and small stones came rattling down the slopes.',
   steps:[['THE FIRST BOULDER','Trick a ram into smashing the cracked boulder.'],['THE SNOWFIELD','Break the next boulder. There is loot behind the west one!'],['THE CRATES','Push a crate onto each plate to open the stone gate.'],['THE CAMP','Break through the Black Guard camp and out the top!']],
   adv:[()=>zIsOpen('a'),()=>zIsOpen('c'),()=>zIsOpen('P')],
-  b(){zBuild(56,{zt:'mtn',w:42,h:74,s:[20,71],ex:[20,0],exitNow:1,ally:'Skrrt',amb:.12,clumps:15,shrubs:22,ber:.2,rocks:12,
+  b(){zBuild(56,{zt:'mtn',w:42,h:74,s:[20,71],ex:[20,0],exitNow:1,/* you climb this one alone */amb:.12,clumps:15,shrubs:22,ber:.2,rocks:12,
     rooms:[[6,60,35,72],[3,42,38,55],[2,32,11,38],[14,23,39,37],[5,6,36,17]],halls:[[19,56,21,59],[5,39,8,41],[19,38,21,41],[25,18,27,22],[19,3,21,5]],
     doors:[{g:'a',x:19,y:57,skin:'crk'},{g:'b',x:5,y:40,n:4,skin:'crk'},{g:'c',x:19,y:39,skin:'crk'},{g:'P',x:25,y:20,c:1},{g:'d',x:19,y:4,skin:'crk'}],
     keep:[[17,60,23,70],[17,42,23,53],[17,6,23,15],[4,42,9,50],[18,27,35,33]],
@@ -8093,8 +8099,8 @@ Object.assign(KLV,{
     mons:[['ram',20,64],['ram',12,48],['ram',29,47],['hlb',33,51],['egl',10,45],['egl',18,30],['gnd',36,28],['hlb',27,25],['hlb',10,10],['hlb',31,10],['gnd',26,8],['ram',20,12],['egl',14,14]]});},
   logic(p,c){zRamKeep(p,c,[{x:20,y:66,gs:['a']},{x:20,y:49,gs:['b','c']},{x:20,y:12,gs:['d']}]);
     if(!c.g1&&zIsOpen('a')){c.g1=1;cLive('you','Good sheep! Same trick again further up.',2.2);}
-    if(!c.gd&&p.y<=48){c.gd=1;cLive('ally','Black Guards! Coming up behind us!',2.2);zWave([['hlb',19,56],['hlb',21,56],['gnd',20,58]]);}
-    if(!c.ge&&p.y<=15){c.ge=1;cLive('cmdr','THERE they are! Do not let them reach my bridge!',2.2);zWave([['hlb',7,8],['hlb',34,16],['gnd',35,8]]);}}},
+    if(!c.gd&&p.y<=48){c.gd=1;cLive('you','Black Guards! Coming up behind me!',2.2);zWave([['hlb',19,56],['hlb',21,56],['gnd',20,58]]);}
+    if(!c.ge&&p.y<=15){c.ge=1;cLive('cmdr','THERE is one of them! Do not let that imp reach my bridge!',2.2);zWave([['hlb',7,8],['hlb',34,16],['gnd',35,8]]);}}},
 57:{name:'Avalanche Ridge',
   intro:['AVALANCHE RIDGE','Falling '+B+'#ff8a6b">boulders'+E+' and howling '+B+'#dfe8f4">gusts'+E+'! When the wind picks up it shoves you around: stand with something solid between you and the wind.<br><br>Over the gorge the bridges are '+B+'#c8925a">rotten'+E+': a plank falls just after you step on it, so never stop. And one gate only stays open for a few '+B+'#ffd23f">seconds'+E+'...'],
   open:[['ally','Who builds a bridge out of BISCUITS?'],['you','Don\'t stop in the middle. Run!']],
@@ -10122,8 +10128,8 @@ const sc=document.getElementById('campscroll'),cp=document.getElementById('camp'
 let tm;sc.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('.nd');if(!g)return;if(+g.dataset.l>=1&&+g.dataset.l<=CAMP_MAX){cp.classList.remove('on');startCampaign(+g.dataset.l);return;}tt.textContent='Level '+g.dataset.l+' coming soon';tt.style.display='block';clearTimeout(tm);tm=setTimeout(()=>tt.style.display='none',1400);});
 document.getElementById('campb').onclick=()=>{cp.classList.add('on');{const kz=document.getElementById('kz26');if(kz)kz.style.display=CAMP_MAX<26?'':'none';/* only while the Kingdom is closed */}const dn=(S.camp&&S.camp.done)||{};sc.querySelectorAll('.nd').forEach(n=>{const l=n.dataset.l,c=n.querySelector('circle.nb');if(dn[l]!==undefined){c.setAttribute('stroke','#4dff9a');if(!n.querySelector('.ck')){const tx=n.querySelector('text');n.insertAdjacentHTML('beforeend','<text class="ck" x="'+(+tx.getAttribute('x')+14)+'" y="'+(+tx.getAttribute('y')-16)+'" font-size="16" fill="#4dff9a" stroke="#000" stroke-width=".6">&#10003;</text>');}
   {const sn=(S.camp.st&&S.camp.st[l])||1,old=n.querySelector('.cst');if(old)old.remove();const cx=+c.getAttribute('cx'),cy=+c.getAttribute('cy')+(+c.getAttribute('r'))+15;let s='<text class="cst" x="'+cx+'" y="'+cy+'" text-anchor="middle" font-size="14" stroke="#000" stroke-width=".7">';for(let i=0;i<3;i++)s+='<tspan fill="'+(i<sn?'#ffd23f':'#4a3a2a')+'">&#9733;</tspan>';n.insertAdjacentHTML('beforeend',s+'</text>');}}else if(+l>=1&&+l<=CAMP_MAX)c.setAttribute('stroke','#ffd27a');});sc.scrollTop=sc.scrollHeight;
-  /* open the map at the level last played (centred), or at the start for a new player */
-  {let ll=0;try{ll=+localStorage.getItem('ia_clast')||0;}catch(e){}const nd=ll&&sc.querySelector('.nd[data-l="'+ll+'"]');if(nd){const a=nd.getBoundingClientRect(),b=sc.getBoundingClientRect();sc.scrollTop+=a.top+a.height/2-b.top-sc.clientHeight/2;}}};
+  /* open the map at the level last played (centred). Nothing remembered here (another device), or a level this player has not reached: the furthest open level */
+  {let ll=0;try{ll=+localStorage.getItem('ia_clast')||0;}catch(e){}if(ll>1000)ll-=1000;{const nx=Math.min(CAMP_MAX,campMaxDone()+1);if(!(ll>=1&&ll<=CAMP_MAX)||campLockedLv(ll))ll=nx;}const nd=ll&&sc.querySelector('.nd[data-l="'+ll+'"]');if(nd){const a=nd.getBoundingClientRect(),b=sc.getBoundingClientRect();sc.scrollTop+=a.top+a.height/2-b.top-sc.clientHeight/2;}}};
 /* secret levels on the map: a level that hides one has a purple button; its secret node appears beside it only once found */
 {const svg=sc.querySelector('svg');svg.querySelector('defs').insertAdjacentHTML('beforeend','<radialGradient id="cgs" cx="40%" cy="35%"><stop offset="0" stop-color="#a66ae6"/><stop offset="1" stop-color="#2a1440"/></radialGradient>');
  let h='';for(const n in SECL){const q=pos(+n),sx=q.x<200?q.x+84:q.x-84,sy=q.y+6;
@@ -11798,10 +11804,10 @@ body:has(#menu.hide) #acctbar{display:none!important}
      The browser's own (offline) campaign progress stays in this browser's save untouched. */
   {const LC=S.camp;const _sv=save;save=function(){const c=S.camp;S.camp=LC;try{return _sv.apply(this,arguments);}finally{S.camp=c;}};}
   {const _sc=startCampaign;startCampaign=function(lv){if(!SRV.acct)return _sc.apply(this,arguments);if(ONM.active)return;if(gwLv(lv)){gwStart();return;}
-    campMirror();if(lv>1000){if(!(SECL[lv-1000]&&S.camp&&S.camp.sf&&S.camp.sf[lv-1000]))return;audio();SRV.err='';if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}SRV.busy=1;srvSend({ctl:'camp',lv});msgEl.textContent='Starting the secret level on the server... this can take about 10 seconds.';return;}if(!(lv>=1&&lv<=CAMP_MAX))return;if(campLockedLv(lv)){cunlToast('&#128274; Level '+lv+' is locked.<br>Beat level '+(lv-1)+' first.');return;}
+    campMirror();if(lv>1000){if(!(SECL[lv-1000]&&S.camp&&S.camp.sf&&S.camp.sf[lv-1000]))return;audio();SRV.err='';if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}SRV.busy=1;campLast(lv);srvSend({ctl:'camp',lv});msgEl.textContent='Starting the secret level on the server... this can take about 10 seconds.';return;}if(!(lv>=1&&lv<=CAMP_MAX))return;if(campLockedLv(lv)){cunlToast('&#128274; Level '+lv+' is locked.<br>Beat level '+(lv-1)+' first.');return;}
     if(!cLvImp(lv)&&impBlock())return;
     audio();SRV.err='';if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}
-    SRV.busy=1;srvSend({ctl:'camp',lv});msgEl.textContent='Starting campaign level '+lv+' on the server... this can take about 10 seconds.';};}
+    SRV.busy=1;campLast(lv);srvSend({ctl:'camp',lv});msgEl.textContent='Starting campaign level '+lv+' on the server... this can take about 10 seconds.';};}
   /* The imp card, loadout pickers and lair walls on the main screen now show and change the ACCOUNT: purchases go to the server. */
   let lastProf=null,bmA=null,bmO=null,chN=0;
   /* a bomb that opened since the last look at this account */
@@ -13772,6 +13778,12 @@ function niTick(dt){if(!G||!G.ps||G.over||(ONM.active&&ONM.guest)||(G.camp&&G.ho
 {const _b=baseUse;baseUse=function(p){return sbxAs(()=>_b(p));};}
 {const _s=slapHit;slapHit=function(p){return sbxAs(()=>_s(p));};}
 {const _c=pxCells;pxCells=function(p,k){return sbxAs(()=>_c(p,k));};}
+/* ======== § BOSS MUSIC STARTS WITH THE FIGHT: G.bfm is set once the boss is awake and every opening bubble and popup is closed. The page that runs the level decides; a signed-in player's page gets it with the updates ======== */
+function bfOn(){const c=G.cp;if(!c||G.over||G.hold||(c.q&&c.q.length)||(c.tq&&c.tq.length))return false;
+  switch(G.camp){case 15:case 25:return !!c.fight;case 20:return !!G.gk;case 30:case 35:case 40:case 45:case 50:case 55:case 75:return !!c.kf;case 910:return !!c.s1;
+    default:return !!c.topen;}}/* the others (the Commander, the worm, Sett) attack as soon as the talking is over */
+{const _u=update;update=function(){const r=_u.apply(this,arguments);try{if(bossLv()&&!G.bfm&&!ONM.guest){if(bfOn()){if((bfOn.n=(bfOn.n|0)+1)>=3)G.bfm=1;}else bfOn.n=0;}}catch(e){}return r;};}
+if(!DED)setInterval(()=>{try{if(!bossLv()){BMUS=null;return;}if(G.over||!MUS||MUS._boss||paused)return;if(G.bfm)musicNext();else if(!BMUS)BMUS=bossAud();}catch(e){}},100);
 </script><script type="text/plain" id="junk">
 /* ======== JUNK SECTION ========
    Code that nothing calls any more, or that a later definition overrides. It is NOT executed (type=text/plain).
