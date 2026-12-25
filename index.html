@@ -674,7 +674,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function xpBarHtml(i){const xp=((S.xp||[])[i])|0,L=lvlOf(xp),a=xpCum(L),b=L>=100?a:xpCum(L+1),pc=L>=100?100:Math.round((xp-a)/(b-a)*100),fr=ptsFree(i);
   return '<div class="xpb" style="width:100%;max-width:340px"><div class="xpr"><b style="color:#ffd23f">Level '+L+'</b><span style="color:'+(fr>0?'#9fe870':'#a39a93')+'">'+BDI+fr+' point'+(fr==1?'':'s')+' to spend</span><button data-rda="1" class="rda"'+((r=>r.pts||r.gold?'':' disabled')(rdInfo(i)))+' title="Get back every weapon point and the full price of your weapons">Reset Skills</button></div><div style="height:8px;border-radius:5px;background:#1d1511;border:1px solid #3a2a20;overflow:hidden;margin:2px 0"><div style="height:100%;width:'+pc+'%;background:linear-gradient(#ffb64a,#d9741a)"></div></div><div style="font-size:11px;color:#a39a93;text-align:right">XP '+xp+(L>=100?'':' / '+b)+'</div></div>';}
 
-const down={};var PAD={gp:null,active:false},PADV=null,PADF=null,PADA=null,PADAG=null,PADYAW=0,BASEAS=null;/* PADV: left stick (walk and aim), PADF: right stick (aim only, a direction on the screen), PADA: where the sticks last aimed (normal view), PADYAW: camera buttons (-1 left, 1 right), BASEAS: a button that is only for bombs, or only for slaps, is being used */const PADN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-Up','D-Down','D-Left','D-Right','Home'],PADACTS=['b','s','c','f','z','w','y','x','cl','cr'];let G=null;const KDEF=JSON.parse(JSON.stringify(KEYS));
+const down={};var PAD={gp:null,active:false},PADV=null,PADF=null,PADA=null,PADAG=null,PADYAW=0,PADZM=0,PADZT=0,BASEAS=null;/* PADZM: camera zoom buttons (1 in, -1 out). PADV: left stick (walk and aim), PADF: right stick (aim only, a direction on the screen), PADA: where the sticks last aimed (normal view), PADYAW: camera buttons (-1 left, 1 right), BASEAS: a button that is only for bombs, or only for slaps, is being used */const PADN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-Up','D-Down','D-Left','D-Right','Home'],PADACTS=['b','b2','s','c','f','z','w','y','x','zi','zo','cl','cr'];let G=null;const KDEF=JSON.parse(JSON.stringify(KEYS));
 /* ======== § REALISTIC TEXTURES ======== */
 /* Dirt, rock and cave floor are now generated per pixel (seamless 320x320, 8x8 tiles): layered noise + cell (worley) patterns give a height map,
    which is lit from the upper left (bump shading) so pebbles, clods, cracks and rock plates have real relief. Dark, desaturated palette. */
@@ -1423,8 +1423,11 @@ if(FRESH&&!(S.lair[0]&&Object.keys(S.lair[0]).length))S.lair[0]={'1,0':'supply',
 try{if(!S.xpv){S.xp=S.xp||[];S.cap=S.cap||[];(S.inv||[]).forEach((inv,i)=>{if(!inv)return;let rf=0;for(const t of ITEMS){const n=inv[t.k]|0;if(!n)continue;if(PTUP(t.k)){rf+=n*t.c;delete inv[t.k];}else if(t.t=='main'||t.t=='sec'||t.t=='buff'){if(n>1){rf+=(n-1)*t.c;inv[t.k]=1;}}}S.w=S.w||[];S.w[i]=(S.w[i]|0)+rf;});S.xpv=1;save();}S.xp=S.xp||[];S.cap=S.cap||[];}catch(e){}
 if(!S.fogv){S.fog=1;S.fogv=1;}
 S.vol=Object.assign({m:1,mu:1,fx:1,am:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});/* the controller's buttons (A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, D-pad 12-15). Players still on one of the earlier layouts get the new one; a layout of their own stays as it is, and the new actions start without a button */
-const PADDEF={b:7,s:0,z:3,c:6,f:2,w:1,x:12,y:14,cl:4,cr:5};
-{const m=S.pad.map,v2={b:1,s:2,z:0,c:7,f:6,w:3,x:12,y:14,cl:4,cr:5};if(!m||S.pad.v===2&&Object.keys(v2).every(k=>m[k]===v2[k])||!(S.pad.v>=2)&&[['b',0],['c',2],['f',3],['z',1],['w',4],['x',11],['y',10]].every(([k,v])=>m[k]===undefined||m[k]===v))S.pad.map=Object.assign({},PADDEF);else if(!(S.pad.v>=2))Object.assign(m,{b:m.b===undefined?0:m.b,c:m.c===undefined?2:m.c,f:m.f===undefined?3:m.f,z:m.z===undefined?1:m.z,w:m.w===undefined?4:m.w});S.pad.v=3;}
+const PADDEF={b:7,b2:1,s:2,z:3,c:6,f:0,w:14,x:10,y:11,zi:12,zo:13,cl:4,cr:5};
+/* a layout nobody changed becomes the new one; a layout of their own stays, and actions it does not know yet start without a button */
+{const m=S.pad.map,v=S.pad.v|0,O={2:{b:1,s:2,z:0,c:7,f:6,w:3,x:12,y:14,cl:4,cr:5},3:{b:7,s:0,z:3,c:6,f:2,w:1,x:12,y:14,cl:4,cr:5}}[v];
+ if(!m||O&&Object.keys(O).every(k=>m[k]===O[k])||v<2&&[['b',0],['c',2],['f',3],['z',1],['w',4],['x',11],['y',10]].every(([k,q])=>m[k]===undefined||m[k]===q))S.pad.map=Object.assign({},PADDEF);
+ else{if(v<2)Object.assign(m,{b:m.b===undefined?0:m.b,c:m.c===undefined?2:m.c,f:m.f===undefined?3:m.f,z:m.z===undefined?1:m.z,w:m.w===undefined?4:m.w});for(const k of['b2','zi','zo'])if(m[k]===undefined)m[k]=-1;}S.pad.v=4;}
 /* crosshair on / off: R3, primary / secondary: L3, or the first button a player's own layout leaves free */for(const[a,l]of[['x',[11,10,5,6,7,8]],['y',[10,11,5,6,7,8]]])if(S.pad.map[a]===undefined)S.pad.map[a]=l.find(i=>!Object.values(S.pad.map).includes(i));for(const a of['s','cl','cr'])if(S.pad.map[a]===undefined){const i=PADDEF[a];S.pad.map[a]=a!='s'&&!Object.values(S.pad.map).includes(i)?i:-1;}
 S.view=Object.assign({mode:S.fit?'fit':(DESK?'fit':(('ontouchstart' in window)?'fill':'std')),zoom:('ontouchstart' in window)?.65:.5,tz:1,lh:0,oct:1},S.view||{});if(S.view.zv!==3){if(S.view.zv!==2&&'ontouchstart' in window)S.view.zoom=.5;S.view.zv=3;S.view.mode='fill';}/* saved key bindings: only the two local players, and never the stand-in controls an online match puts in (codes like N3u); a save that holds more (copied during an online match) used to stop the page loading */
 const keyOk=k=>k&&typeof k=='object'&&!Object.values(k).some(v=>/^N\d/.test(String(v)));if(Array.isArray(S.keys)){S.keys=S.keys.slice(0,2);S.keys.forEach((k,i)=>{if(KEYS[i]&&keyOk(k))Object.assign(KEYS[i],k);});}else delete S.keys;
@@ -1515,12 +1518,12 @@ function tutShow(i){tutI=Math.max(0,Math.min(TUT.length-1,i));const s=TUT[tutI];
 tutEl.onclick=e=>{const t=e.target.dataset.t;if(e.target===tutEl||t=='x'){tutEl.classList.remove('on');return;}if(t=='b')tutShow(tutI-1);if(t=='n'){if(tutI==TUT.length-1)tutEl.classList.remove('on');else tutShow(tutI+1);}};
 document.getElementById('tutb').onclick=()=>{tutShow(0);tutEl.classList.add('on');};
 const ACTS=[['u','Move up'],['d','Move down'],['l','Move left'],['r','Move right'],['b','Drop / kick bomb'],['c','Primary weapon'],['f','Secondary weapon'],['z','Buff'],['w','Swap bomb / slap'],['x','Weapon crosshair on / off'],['y','Crosshair: primary / secondary']];
-const PADL={b:'Drop / kick bomb',s:'Slap',c:'Primary weapon',f:'Secondary weapon',z:'Buff',w:'Switch bomb / slap, use a station',y:'Crosshair: primary / secondary',x:'Weapon crosshair on / off',cl:'Turn the camera left (3D camera)',cr:'Turn the camera right (3D camera)'};
+const PADL={b:'Drop / kick bomb',b2:'Drop / kick bomb (second button)',s:'Slap',c:'Primary weapon',f:'Secondary weapon',z:'Buff',w:'Switch bomb / slap, use a station',y:'Crosshair: primary / secondary',x:'Weapon crosshair on / off',zi:'Camera zoom in',zo:'Camera zoom out',cl:'Turn the camera left (3D camera)',cr:'Turn the camera right (3D camera)'};
 /* bombs and slaps each have a button of their own */
 function padSplit(){return S.pad.map.s>=0;}
-/* the crosshair sits on the whole D-pad: up on, down off, left primary, right secondary */
+/* an action that sits on a whole side of the D-pad: the switch (left and right do the same), or in an older layout the crosshair (up on, down off; left primary, right secondary) */
 function padD(a){const m=S.pad.map,i=a=='x'?12:14;return m[a]===i&&!Object.values(m).includes(i+1);}
-function padKey(a){return padD('x')&&a=='x'?'D-Up / D-Down':padD('y')&&a=='y'?'D-Left / D-Right':padName(S.pad.map[a]);}
+function padKey(a){return padD('x')&&a=='x'?'D-Up / D-Down':(a=='y'||a=='w')&&padD(a)?'D-Left / D-Right':padName(S.pad.map[a]);}
 /* the button a lesson asks for. s: slap, q: switch to the slap, p: switch to bombs. The server writes a mark, and the player's page puts in its own button */
 function holdKey(k){const m=/^\u0001/.test(keyName(KEYS[0].b));if(m)return '\u0001'+k+'\u0002';const sp=padSplit()&&PAD.active&&PAD.gp;return k=='p'?keyName(KEYS[0][sp?'b':'w']):sp?padName(S.pad.map.s):keyName(KEYS[0][k=='q'?'w':'b']);}
 function padName(i){if(!(i>=0))return '-';const g=PAD.gp;return(g&&g.mapping!=='standard')?'Btn '+i:(PADN[i]||'Btn '+i);}
@@ -1560,7 +1563,7 @@ optEl.onclick=e=>{const b=e.target;
   if(b===optEl||b.dataset.o=='x'){binding=null;optEl.classList.remove('on');return;}
   if(b.dataset.a!==undefined){binding=[+b.dataset.p,b.dataset.a];optShow();return;}
   if(b.dataset.pa!==undefined){padBind=b.dataset.pa;binding=null;optShow();return;}
-  if(b.dataset.o=='padreset'){S.pad={on:1,dz:.2,sens:1,vib:1,v:3,map:Object.assign({},PADDEF)};save();padBind=null;optShow();return;}
+  if(b.dataset.o=='padreset'){S.pad={on:1,dz:.2,sens:1,vib:1,v:4,map:Object.assign({},PADDEF)};save();padBind=null;optShow();return;}
   if(b.dataset.o=='padtest'){padRumble(1,1,400);return;}
   if(b.dataset.o=='reset'){KDEF.forEach((k,i)=>Object.assign(KEYS[i],k));keysSave();save();binding=null;optShow();return;}
   if(b.dataset.o=='fs')toggleFS();
@@ -4574,12 +4577,15 @@ function padPoll(){
   /* the right stick aims: your imp faces that way, also while it walks another way */
   PADF=playing&&PAD.active&&L2>Math.max(.35,dz)&&(MYP()||G.ps[0]).alive?[ax2/L2,ay2/L2]:null;padAimAt();padFace();
   if(playing&&viewAlive())PADYAW=(bt[S.pad.map.cr]?1:0)-(bt[S.pad.map.cl]?1:0);
+  /* zoom, as long as the button is held: smooth in the 3D camera, in steps in the normal view (every step redraws the land) */
+  PADZM=G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft?(bt[S.pad.map.zi]?1:0)-(bt[S.pad.map.zo]?1:0):0;
+  if(PADZM&&!(window.TP&&TP.on)){const n=performance.now();if(n>=PADZT){PADZT=n+110;const z=Math.min(1,Math.max(.35,Math.round((S.view.zoom+PADZM*.05)*100)/100));if(z!==S.view.zoom){S.view.zoom=z;resizeView();save();}}}else PADZT=0;
   const want={u:playing&&dy<-.5,d:playing&&dy>.5,l:playing&&dx<-.5,r:playing&&dx>.5};
   for(const d of ['u','d','l','r']){const v=want[d]?1:0;if(v!==padDir[d]){padDir[d]=v;down[KEYS[0][d]]=!!v;}}
   /* buttons */
   if((edge(9)||edge(8)&&!Object.values(S.pad.map).includes(8))&&G&&!G.over&&!open&&!optEl.classList.contains('on')&&!resEl.classList.contains('on')){if(paused||pzSoft)pauseClose();else pauseOpen();}
   else if(playing){const p=MYP()||G.ps[0];
-    if(p.alive){if(edge(S.pad.map.b))padSplit()?baseAs(p,'bomb'):baseUse(p);if(edge(S.pad.map.s))baseAs(p,'slap');if(edge(S.pad.map.w)&&(!padSplit()||G.sbx||G.hold||(G.dist||[]).some(q=>q.k=='armoury'&&q.x==p.x&&q.y==p.y)))cycleBase(p);if(edge(S.pad.map.c))slot(p,'main');if(edge(S.pad.map.f))slot(p,'sec');if(edge(S.pad.map.z))slot(p,'buff');}}
+    if(p.alive){if(edge(S.pad.map.b)||edge(S.pad.map.b2))padSplit()?baseAs(p,'bomb'):baseUse(p);if(edge(S.pad.map.s))baseAs(p,'slap');if((edge(S.pad.map.w)||padD('w')&&edge(15))&&(!padSplit()||G.sbx||G.hold||(G.dist||[]).some(q=>q.k=='armoury'&&q.x==p.x&&q.y==p.y)))cycleBase(p);if(edge(S.pad.map.c))slot(p,'main');if(edge(S.pad.map.f))slot(p,'sec');if(edge(S.pad.map.z))slot(p,'buff');}}
   if(G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft){const dx=padD('x'),dy=padD('y'),va=viewAlive();/* watching another imp, the D-pad picks who */
     if(dx?va&&(edge(12)||edge(13)):edge(S.pad.map.x)){if(dx)S.view.pxh=edge(12)?0:1;pxToggle(1);}
     if(dy?va&&(edge(14)||edge(15)):edge(S.pad.map.y)){if(dy)S.view.pxs=edge(14)?1:0;pxSwap(1);}}
