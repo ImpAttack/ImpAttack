@@ -15,7 +15,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
     }
     /* [level, where the fight is triggered (none: right after the opening talk)] */
     const only = process.argv.length > 2 ? process.argv.slice(2).map(Number) : null;
-    for (const [l, at] of process.env.BEATEN ? [] : [[15], [20, [14, 18]], [25, [15, 19]], [30, [16, 21]], [35, [15, 19]], [40, [16, 20]], [45, [16, 20]], [50, [16, 21]], [55, [13, 17]], [60], [65], [70], [75, [24, 33]], [910, [24, 95]], [14], [16]]) {
+    for (const [l, at] of process.env.BEATEN ? [] : [[10, [13, 9]], [15], [20, [14, 18]], [25, [15, 19]], [30, [16, 21]], [35, [15, 19]], [40, [16, 20]], [45, [16, 20]], [50, [16, 21]], [55, [13, 17]], [60], [65], [70], [75, [24, 33]], [910, [24, 95]], [14], [16]].filter(q => !only || only.includes(q[0]))) {
       const boss = l % 5 == 0, v = await p.evaluate(async ([l, at, boss]) => {
         startCampaign0(l); const t0 = performance.now(), isB = () => !!MUS && /boss/.test(MUS.src), q = G.ps[0]; let talk = 0, early = 0, moved = 0, last = 0, on = 0, quiet0 = 0;
         const first = { boss: isB(), src: MUS.src.split('/').pop() };
@@ -33,7 +33,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
       const v = await p.evaluate(async l => {
         const w = ms => new Promise(r => setTimeout(r, ms)), src = () => MUS ? MUS.src.split('/').pop() : ''; startCampaign0(l); const t0 = performance.now(), q = G.ps[0]; const iv = setInterval(() => { if (G && G.ps && !G.over) { q.hp = 100; q.alive = true; if (G.hold && !(G.hold.wait > 0)) clrHold(); } }, 30);
         if (l == 20) { G.gk = G.gk || { x: 14, y: 5, nx: 14, ny: 5, pr: 1, fx: 14, fy: 5, t: 1e9, intro: 9, st: 0, sm: 0, tgt: null, hoard: 0, kills: 0, state: 'run', dead: 0, face: 1, prev: null, ph: 0, stuck: 0 }; }
-        await w(400); G.bfm = l == 10 ? 0 : 1; const c = G.cp, big = G.kboss; await w(500); const before = src(), bvol = MUS.volume; let half = '';
+        await w(400); G.bfm = 1; const c = G.cp, big = G.kboss; await w(500); const before = src(), bvol = MUS.volume; let half = '';
         if (l == 25) { c.fight = 1; c.a2 = 1; G.mons.push(cMon('gol', 4, 4)); G.cGol.sleep = 0; monKill(G.cGol, q); await w(350); half = src(); }
         if (l == 910) { c.s1 = c.e1 = 1; monKill(G.mons.find(m => m.k == 'cmd'), q); await w(350); c.s2 = c.e2 = 1; monKill(G.mons.find(m => m.k == 'exe'), q); await w(350); half = src(); }
         const t1 = performance.now(), m0 = MUS;
@@ -42,7 +42,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
         const m = MUS; await w(700); const r = { before, bvol: +bvol.toFixed(3), half, ms, stopped: m0 !== m && m0.paused, on: !m.paused && m === MUS, at: +m.currentTime.toFixed(1), vol: +m.volume.toFixed(3) };
         if (l == 30 || l == 10) { m.onended(); await w(400); r.next = src(); }
         clearInterval(iv); return r; }, l);
-      ok('level ' + l + ': the victory track cuts in when the last boss drops', v.ms >= 0 && v.ms < 700 && v.stopped && v.on && v.at > .2 && Math.abs(v.vol - .3 * 1.068) < .002 && (l == 10 || Math.abs(v.bvol - .3 * .984) < .002) && !/victory/.test(v.before + v.half) && (l == 10 || /boss/.test(v.before)) && (v.next === undefined || /drips/.test(v.next)), v);
+      ok('level ' + l + ': the victory track cuts in when the last boss drops', v.ms >= 0 && v.ms < 700 && v.stopped && v.on && v.at > .2 && Math.abs(v.vol - .3 * 1.495) < .002 && Math.abs(v.bvol - .3 * 1.378) < .002 && !/victory/.test(v.before + v.half) && /boss/.test(v.before) && (v.next === undefined || /drips/.test(v.next)), v);
     }
     ok('no page errors', !errs.length, errs.slice(0, 2));
   } catch (e) { bad++; console.log('FAIL', String(e.message).slice(0, 400)); }
