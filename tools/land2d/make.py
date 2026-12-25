@@ -15,7 +15,8 @@ T = {
  'desg': ('sand', (212, 180, 124), .9, .9, ('gravel', (186, 156, 108), .16, .5)), 'dess': ('dune', (186, 138, 80), 1.3, 1.3, None), 'desw': ('sandrock', (158, 104, 60), 1.2, 1.0, None),
  'mtng': ('scree', (94, 91, 84), .85, .8, ('snow', (186, 194, 204), .10, .8)), 'mtns': ('rubble', (160, 152, 138), .74, .8, None), 'mtnw': ('stone', (72, 70, 70), 1.1, 1.0, None),
  'oasg': ('grass', (104, 138, 62), .9, .6, ('sand', (176, 158, 104), .22, .7)), 'oass': ('frond', (58, 104, 38), 1.35, 1.2, None), 'oasw': ('broad', (34, 60, 25), 1.2, 1.0, None),
- 'jung': ('litter', (70, 74, 34), .95, .8, ('dirt', (74, 62, 38), .2, .8)), 'juns': ('vine', (42, 76, 28), 1.35, 1.2, None), 'junw': ('broad', (30, 54, 22), 1.2, 1.0, None)}
+ 'jung': ('litter', (70, 74, 34), .95, .8, ('dirt', (74, 62, 38), .2, .8)), 'juns': ('vine', (42, 76, 28), 1.35, 1.2, None), 'junw': ('broad', (30, 54, 22), 1.2, 1.0, None),
+ 'lavg': ('basalt', (76, 70, 70), .85, .8, None), 'lavs': ('slag', (118, 92, 76), .8, .62, None), 'lavw': ('magrock', (52, 42, 42), 1.25, 1.0, None)}
 def pic(n, avg, con, light):
     a = np.asarray(Image.open(os.path.join(R, 'land3d', n + '.webp')).convert('RGB'), float) / 255; m = np.asarray(Image.open(os.path.join(R, 'land3d', n + '_n.webp')).convert('RGB'), float)[..., 0] / 127.5 - 1; s = m.shape[0]
     nx, ny = m[:, :s], m[:, s:]
@@ -44,7 +45,7 @@ if __name__ == '__main__':
     for n, i in I.items(): f = os.path.join(R, 'land2d', n + '.webp'); i.save(f, quality=84, method=6); tot += os.path.getsize(f)
     print(len(I), 'pictures', tot // 1024, 'KB')
     if len(sys.argv) > 2:
-        O = {n: ('KT.' if n in ('grass', 'hedge', 'forest', 'road', 'crate', 'brick', 'flag') else 'KT2.' if n in ('wood', 'marsh', 'reed') else 'KT3.%s.' % n[:3]) + (n if n[:3] not in ('des', 'mtn', 'oas', 'jun') else n[3]) for n in T}
+        O = {n: ('KT.' if n in ('grass', 'hedge', 'forest', 'road', 'crate', 'brick', 'flag') else 'KT2.' if n in ('wood', 'marsh', 'reed') else 'KT3.%s.' % n[:3]) + (n if n[:3] not in ('des', 'mtn', 'oas', 'jun', 'lav') else n[3]) for n in T}
         o = Image.new('RGB', (8 * 324, 6 * 324))
         for i, n in enumerate(T): o.paste(Image.open(os.path.join(sys.argv[2], O[n] + '.png')).convert('RGB'), (i % 4 * 648, i // 4 * 324)); o.paste(I[n], (i % 4 * 648 + 322, i // 4 * 324))
         o.resize((o.width * 2 // 3, o.height * 2 // 3)).save(sys.argv[1])

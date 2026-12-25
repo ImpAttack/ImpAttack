@@ -1,4 +1,4 @@
-/* Reach: in every level (campaign 1-75 and every secret level), every open area can be reached from where the imp starts,
+/* Reach: in every level (campaign 1-100 and every secret level), every open area can be reached from where the imp starts,
    by walking or digging. Every lever gate is opened the way the game opens it (so a rope bridge lowers), puzzle gates and a vault door
    count as open; unbreakable rock does not. Catches a doorway that was never carved (33-Secret's start room) and a gate that opens
    onto solid rock (levels 57, 59 and 68 had rocks, trees or a maze wall right behind a gate).
@@ -10,8 +10,8 @@ const ALLOW = {
   38: [[42, 26, 43, 29, 'an empty pocket in the rock at the map edge'], [35, 29, 38, 30, 'an empty pocket in the rock at the map edge']],
 };
 module.exports = async (run, only) => {
-  const lvs = only ? [+only] : Array.from({ length: 75 }, (_, i) => i + 1).concat(Array.from({ length: 15 }, (_, i) => 1003 + 5 * i));
-  await run('reach: every open area of ' + (only || '75 levels and 15 secret levels') + ' can be reached', async (page, errs) => {
+  const lvs = only ? [+only] : Array.from({ length: 100 }, (_, i) => i + 1).concat(Array.from({ length: 15 }, (_, i) => 1003 + 5 * i));
+  await run('reach: every open area of ' + (only || '100 levels and 15 secret levels') + ' can be reached', async (page, errs) => {
     const bad = [];
     for (const lv of lvs) {
       try {
