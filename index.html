@@ -671,7 +671,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function xpBarHtml(i){const xp=((S.xp||[])[i])|0,L=lvlOf(xp),a=xpCum(L),b=L>=100?a:xpCum(L+1),pc=L>=100?100:Math.round((xp-a)/(b-a)*100),fr=ptsFree(i);
   return '<div class="xpb" style="width:100%;max-width:340px"><div class="xpr"><b style="color:#ffd23f">Level '+L+'</b><span style="color:'+(fr>0?'#9fe870':'#a39a93')+'">'+BDI+fr+' point'+(fr==1?'':'s')+' to spend</span><button data-rda="1" class="rda"'+((r=>r.pts||r.gold?'':' disabled')(rdInfo(i)))+' title="Get back every weapon point and the full price of your weapons">Reset Skills</button></div><div style="height:8px;border-radius:5px;background:#1d1511;border:1px solid #3a2a20;overflow:hidden;margin:2px 0"><div style="height:100%;width:'+pc+'%;background:linear-gradient(#ffb64a,#d9741a)"></div></div><div style="font-size:11px;color:#a39a93;text-align:right">XP '+xp+(L>=100?'':' / '+b)+'</div></div>';}
 
-const down={};var PAD={gp:null,active:false},PADV=null;const PADN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-Up','D-Down','D-Left','D-Right','Home'],PADACTS=['b','c','f','z','w','x','y'];let G=null;const KDEF=JSON.parse(JSON.stringify(KEYS));
+const down={};var PAD={gp:null,active:false},PADV=null,PADF=null,PADYAW=0,BASEAS=null;/* PADV: left stick (walk), PADF: right stick (aim, a direction on the screen), PADYAW: camera buttons (-1 left, 1 right), BASEAS: a button that is only for bombs, or only for slaps, is being used */const PADN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-Up','D-Down','D-Left','D-Right','Home'],PADACTS=['b','s','c','f','z','w','y','x','cl','cr'];let G=null;const KDEF=JSON.parse(JSON.stringify(KEYS));
 /* ======== § REALISTIC TEXTURES ======== */
 /* Dirt, rock and cave floor are now generated per pixel (seamless 320x320, 8x8 tiles): layered noise + cell (worley) patterns give a height map,
    which is lit from the upper left (bump shading) so pebbles, clods, cracks and rock plates have real relief. Dark, desaturated palette. */
@@ -1412,8 +1412,10 @@ if(FRESH&&!S.cap){S.cap=[{},{}];S.bp=[{},{}];for(let q=0;q<2;q++)for(const w of 
 if(FRESH&&!(S.lair[0]&&Object.keys(S.lair[0]).length))S.lair[0]={'1,0':'supply','-1,0':'armoury'};
 try{if(!S.xpv){S.xp=S.xp||[];S.cap=S.cap||[];(S.inv||[]).forEach((inv,i)=>{if(!inv)return;let rf=0;for(const t of ITEMS){const n=inv[t.k]|0;if(!n)continue;if(PTUP(t.k)){rf+=n*t.c;delete inv[t.k];}else if(t.t=='main'||t.t=='sec'||t.t=='buff'){if(n>1){rf+=(n-1)*t.c;inv[t.k]=1;}}}S.w=S.w||[];S.w[i]=(S.w[i]|0)+rf;});S.xpv=1;save();}S.xp=S.xp||[];S.cap=S.cap||[];}catch(e){}
 if(!S.fogv){S.fog=1;S.fogv=1;}
-S.vol=Object.assign({m:1,mu:1,fx:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});S.pad.map=Object.assign({b:0,c:2,f:3,z:1,w:4},S.pad.map||{});
-/* crosshair on / off: R3, primary / secondary: L3, or the first button a player's own layout leaves free */for(const[a,l]of[['x',[11,10,5,6,7,8]],['y',[10,11,5,6,7,8]]])if(S.pad.map[a]===undefined)S.pad.map[a]=l.find(i=>!Object.values(S.pad.map).includes(i));
+S.vol=Object.assign({m:1,mu:1,fx:1},S.vol||{});S.pad=Object.assign({on:1,dz:.2,sens:1,vib:1},S.pad||{});/* the controller's buttons (A 0, B 1, X 2, Y 3, LB 4, RB 5, LT 6, RT 7, D-pad 12-15). Players still on the first layout get the new one; a layout of their own stays as it is, and the new actions start without a button */
+const PADDEF={b:1,s:2,z:0,c:7,f:6,w:3,x:12,y:14,cl:4,cr:5};
+{const m=S.pad.map;if(!m||S.pad.v!==2&&[['b',0],['c',2],['f',3],['z',1],['w',4],['x',11],['y',10]].every(([k,v])=>m[k]===undefined||m[k]===v))S.pad.map=Object.assign({},PADDEF);else if(S.pad.v!==2)Object.assign(m,{b:m.b===undefined?0:m.b,c:m.c===undefined?2:m.c,f:m.f===undefined?3:m.f,z:m.z===undefined?1:m.z,w:m.w===undefined?4:m.w});S.pad.v=2;}
+/* crosshair on / off: R3, primary / secondary: L3, or the first button a player's own layout leaves free */for(const[a,l]of[['x',[11,10,5,6,7,8]],['y',[10,11,5,6,7,8]]])if(S.pad.map[a]===undefined)S.pad.map[a]=l.find(i=>!Object.values(S.pad.map).includes(i));for(const a of['s','cl','cr'])if(S.pad.map[a]===undefined){const i=PADDEF[a];S.pad.map[a]=a!='s'&&!Object.values(S.pad.map).includes(i)?i:-1;}
 S.view=Object.assign({mode:S.fit?'fit':(DESK?'fit':(('ontouchstart' in window)?'fill':'std')),zoom:('ontouchstart' in window)?.65:.5,tz:1,lh:0,oct:1},S.view||{});if(S.view.zv!==3){if(S.view.zv!==2&&'ontouchstart' in window)S.view.zoom=.5;S.view.zv=3;S.view.mode='fill';}/* saved key bindings: only the two local players, and never the stand-in controls an online match puts in (codes like N3u); a save that holds more (copied during an online match) used to stop the page loading */
 const keyOk=k=>k&&typeof k=='object'&&!Object.values(k).some(v=>/^N\d/.test(String(v)));if(Array.isArray(S.keys)){S.keys=S.keys.slice(0,2);S.keys.forEach((k,i)=>{if(KEYS[i]&&keyOk(k))Object.assign(KEYS[i],k);});}else delete S.keys;
 /* a save from before the crosshair keys that already uses C or V for something else keeps it; the crosshair key is then unset until it is bound */for(const[c,skip]of[['x','xy'],['y','y']])if(KEYS.some(k=>Object.keys(k).some(a=>!skip.includes(a)&&k[a]&&k[a]==KEYS[0][c])))KEYS[0][c]='';
@@ -1489,7 +1491,15 @@ function tutShow(i){tutI=Math.max(0,Math.min(TUT.length-1,i));const s=TUT[tutI];
 tutEl.onclick=e=>{const t=e.target.dataset.t;if(e.target===tutEl||t=='x'){tutEl.classList.remove('on');return;}if(t=='b')tutShow(tutI-1);if(t=='n'){if(tutI==TUT.length-1)tutEl.classList.remove('on');else tutShow(tutI+1);}};
 document.getElementById('tutb').onclick=()=>{tutShow(0);tutEl.classList.add('on');};
 const ACTS=[['u','Move up'],['d','Move down'],['l','Move left'],['r','Move right'],['b','Drop / kick bomb'],['c','Primary weapon'],['f','Secondary weapon'],['z','Buff'],['w','Swap bomb / slap'],['x','Weapon crosshair on / off'],['y','Crosshair: primary / secondary']];
-function padName(i){const g=PAD.gp;return(g&&g.mapping!=='standard')?'Btn '+i:(PADN[i]||'Btn '+i);}
+const PADL={b:'Drop / kick bomb',s:'Slap',c:'Primary weapon',f:'Secondary weapon',z:'Buff',w:'Switch bomb / slap, use a station',y:'Crosshair: primary / secondary',x:'Weapon crosshair on / off',cl:'Turn the camera left (3D camera)',cr:'Turn the camera right (3D camera)'};
+/* bombs and slaps each have a button of their own */
+function padSplit(){return S.pad.map.s>=0;}
+/* the crosshair sits on the whole D-pad: up on, down off, left primary, right secondary */
+function padD(a){const m=S.pad.map,i=a=='x'?12:14;return m[a]===i&&!Object.values(m).includes(i+1);}
+function padKey(a){return padD('x')&&a=='x'?'D-Up / D-Down':padD('y')&&a=='y'?'D-Left / D-Right':padName(S.pad.map[a]);}
+/* the button a lesson asks for. s: slap, q: switch to the slap, p: switch to bombs. The server writes a mark, and the player's page puts in its own button */
+function holdKey(k){const m=/^\u0001/.test(keyName(KEYS[0].b));if(m)return '\u0001'+k+'\u0002';const sp=padSplit()&&PAD.active&&PAD.gp;return k=='p'?keyName(KEYS[0][sp?'b':'w']):sp?padName(S.pad.map.s):keyName(KEYS[0][k=='q'?'w':'b']);}
+function padName(i){if(!(i>=0))return '-';const g=PAD.gp;return(g&&g.mapping!=='standard')?'Btn '+i:(PADN[i]||'Btn '+i);}
 function keyName(c){if(!c)return '-';if(PAD.active&&PAD.gp){const a=PADACTS.find(q=>KEYS[0][q]===c);if(a)return padName(S.pad.map[a]);}const m={Space:'Space',Enter:'Enter',ShiftLeft:'L-Shift',ShiftRight:'R-Shift',ControlLeft:'L-Ctrl',ControlRight:'R-Ctrl',AltLeft:'L-Alt',AltRight:'R-Alt',ArrowUp:'Up',ArrowDown:'Down',ArrowLeft:'Left',ArrowRight:'Right',Slash:'/',Period:'.',Comma:',',Semicolon:';',Quote:"'",BracketLeft:'[',BracketRight:']',Backslash:'\\',Minus:'-',Equal:'=',Backquote:'`',Tab:'Tab',Backspace:'Backspace'};
   if(m[c])return m[c];if(c.startsWith('Key'))return c.slice(3);if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Numpad'))return 'Num '+c.slice(6);return c;}
 let binding=null;const optEl=document.getElementById('opt');
@@ -1521,12 +1531,12 @@ function autoFS(){const d=document.documentElement;if(document.fullscreenElement
   try{const r=d.requestFullscreen();if(r&&r.then)r.then(()=>{done=1;},()=>arm());else arm();}catch(e){arm();}}
 function optShow(){const sl=(k,l,mx)=>'<label class="sl"><b>'+l+'</b><input type="range" min="0" max="'+mx+'" value="'+Math.round(S.vol[k]*100)+'" data-v="'+k+'"><span>'+Math.round(S.vol[k]*100)+'%</span></label>';
   const row=(a,l)=>'<tr><td>'+l+'</td>'+[0].map(p=>{const on=binding&&binding[0]==p&&binding[1]==a;return '<td><button class="kb" data-p="'+p+'" data-a="'+a+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a key...':keyName(KEYS[p][a]))+'</button></td>';}).join('')+'</tr>';
-  optEl.innerHTML='<div class="card"><h2>Options</h2><h3>Controls</h3><table class="kt"><tr><th></th><th>Key</th></tr>'+ACTS.map(([a,l])=>row(a,l)).join('')+'</table><small>Click a button, then press the new key. If it is already used, the two actions swap keys. Esc cancels. M (mute) and R (menu) are reserved.</small><div class="row" style="margin-top:8px"><button data-o="reset">Reset controls</button></div>'+padHtml()+'<h3>Sound</h3>'+sl('m','Master volume',100)+sl('mu','Music',200)+sl('fx','Sound effects',150)+'<h3>Display</h3><div class="row"><button data-o="fs">'+(document.fullscreenElement?'Exit full screen (F)':'Full screen (F)')+'</button><label><input type="checkbox" data-o="touch"'+(tchOn()?' checked':'')+'> On-screen touch controls (Player 1)</label><label><input type="checkbox" data-o="lh"'+(S.view.lh?' checked':'')+'> Left-handed layout</label><label><input type="checkbox" data-o="oct"'+(OCT()?' checked':'')+'> Octagon tiles: move diagonally</label><label><input type="checkbox" data-o="lwwalk"'+(S.view.lwwalk!==0?' checked':'')+'> Dig your own lair walls by walking into them (off: Slap them to dig)</label></div>'+sv('zoom','Map zoom',.35,1,.05)+sv('tz','Touch control size',.7,1.4,.1)+'<h3>Save data</h3><small>'+(DESK?'Your progress is saved to a file on this computer.':'Your progress is saved in this browser, which can be cleared. Export a backup file to keep it safe.')+'</small><div class="row" style="margin-top:8px"><button data-o="exp">Export save file</button><button data-o="imp">Import save file</button></div><small id="svmsg"></small><div class="row" style="margin-top:12px"><button data-o="x">Close</button></div></div>';}
+  optEl.innerHTML='<div class="card"><h2>Options</h2><h3>Controls</h3><table class="kt"><tr><th></th><th>Key</th></tr>'+ACTS.map(([a,l])=>row(a,l)).join('')+'</table><small>Click a button, then press the new key. If it is already used, the two actions swap keys. Esc cancels. M (mute) and R (menu) are reserved. The right mouse button drops or kicks a bomb.</small><div class="row" style="margin-top:8px"><button data-o="reset">Reset controls</button></div>'+padHtml()+'<h3>Sound</h3>'+sl('m','Master volume',100)+sl('mu','Music',200)+sl('fx','Sound effects',150)+'<h3>Display</h3><div class="row"><button data-o="fs">'+(document.fullscreenElement?'Exit full screen (F)':'Full screen (F)')+'</button><label><input type="checkbox" data-o="touch"'+(tchOn()?' checked':'')+'> On-screen touch controls (Player 1)</label><label><input type="checkbox" data-o="lh"'+(S.view.lh?' checked':'')+'> Left-handed layout</label><label><input type="checkbox" data-o="oct"'+(OCT()?' checked':'')+'> Octagon tiles: move diagonally</label><label><input type="checkbox" data-o="lwwalk"'+(S.view.lwwalk!==0?' checked':'')+'> Dig your own lair walls by walking into them (off: Slap them to dig)</label></div>'+sv('zoom','Map zoom',.35,1,.05)+sv('tz','Touch control size',.7,1.4,.1)+'<h3>Save data</h3><small>'+(DESK?'Your progress is saved to a file on this computer.':'Your progress is saved in this browser, which can be cleared. Export a backup file to keep it safe.')+'</small><div class="row" style="margin-top:8px"><button data-o="exp">Export save file</button><button data-o="imp">Import save file</button></div><small id="svmsg"></small><div class="row" style="margin-top:12px"><button data-o="x">Close</button></div></div>';}
 optEl.onclick=e=>{const b=e.target;
   if(b===optEl||b.dataset.o=='x'){binding=null;optEl.classList.remove('on');return;}
   if(b.dataset.a!==undefined){binding=[+b.dataset.p,b.dataset.a];optShow();return;}
   if(b.dataset.pa!==undefined){padBind=b.dataset.pa;binding=null;optShow();return;}
-  if(b.dataset.o=='padreset'){S.pad={on:1,dz:.2,sens:1,vib:1,map:{b:0,c:2,f:3,z:1,w:4,x:11,y:10}};save();padBind=null;optShow();return;}
+  if(b.dataset.o=='padreset'){S.pad={on:1,dz:.2,sens:1,vib:1,v:2,map:Object.assign({},PADDEF)};save();padBind=null;optShow();return;}
   if(b.dataset.o=='padtest'){padRumble(1,1,400);return;}
   if(b.dataset.o=='reset'){KDEF.forEach((k,i)=>Object.assign(KEYS[i],k));keysSave();save();binding=null;optShow();return;}
   if(b.dataset.o=='fs')toggleFS();
@@ -1973,6 +1983,8 @@ document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest
 function baseUse(p){if(hasBack(p)){const sb=G.bombs.find(b=>b.sl&&(b.sl.kb===p||b.sl.ig===p));if(sb){sb.sl=null;sb.ox=sb.oy=0;note(p.x,p.y,'Backspin!','#7df9ff');sfx('stone',sb.x,sb.y,false);return;}}if(p.base=='slap'){if(!p.alive||G.over||p.chk>0||p.dash||p.ug)return;if(kick(p))return;if(p.sc>0)return;if(slapHit(p))p.sc=CD.slap;return;}if(!kick(p))place(p);}
 /* Human imps carry a limited bomb stock (bsup): placing uses one, exploding gives nothing back; only the Workshop refills it, up to the capacity (max, 5 at most). */
 const bcap=p=>Math.min(5,p.max)+bplus(p),bleft=p=>p.bsup!==undefined?p.bsup:Math.max(0,p.max-p.bombs);
+/* a button for only bombs, or only slaps, whichever of the two is chosen on the bar. A lesson that waits for the switch counts it as done */
+function baseAs(p,b){if(!p)return;const h=!ONM.guest&&G&&G.hold,sw=h&&h.cat=='cycle'&&(!h.need||h.need==b);if(sw)cycleBase(p);const o=p.base,keep=sw||h&&h.cat=='base';p.base=b;BASEAS=b;try{baseUse(p);}finally{BASEAS=null;if(!keep&&p.base==b)p.base=o;}}
 function bombOut(p){if(p.human&&p.base=='bomb'&&!G.camp&&!G.hold){p.base='slap';note(p.x,p.y,'Out of bombs: Slap','#ffd23f');}}
 function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&(p.bombs>=bcap(p)||(p.bsup!==undefined&&p.bsup<=0))){bombOut(p);return false;}if(!p.alive||p.ug||p.chk>0||bombAt(p.x,p.y)||G.water[p.y][p.x])return false;
   const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4-.25*ckLvl(p),r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p,bk:bmOf(p)};G.bombs.push(nb);p.lb=nb;nb.pt=performance.now();p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=bcap(p)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
@@ -4092,7 +4104,7 @@ function drawSkillBar(p){
     hudTx(key,x+4,sy+11,'bold 9px "Trebuchet MS",sans-serif','#e3d3bb');
     if(act)hudTx(Math.ceil(actT)+'s',x+4,sy+SW-5,'bold 10px "Trebuchet MS",sans-serif','#ffd0d8');
     if(cnt=='\u221E')hudTx(cnt,x+SW-4,sy+SW-2,'bold 26px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');else hudTx(cnt,x+SW-4,sy+SW-5,'bold 13px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');};
-  const sl=p.base=='slap',bk=sl?'slap':'bomb',left=bleft(p);
+  const sp=PAD.active&&PAD.gp&&padSplit(),sl=!sp&&p.base=='slap',bk=sl?'slap':'bomb',left=bleft(p);
   slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[sl?bk:'bomb_'+(BOMBT[p.bm]?p.bm:'fire')],sl?(p.sc>0?'':'ready'):G.camp||G.sbx?'\u221E':'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&left<=0);
   sx+=SW+SG;g.fillStyle='rgba(138,114,88,.45)';g.fillRect(sx-SG/2-1,sy+4,2,SW-8);
   ['main','sec','buff'].forEach((cat,s)=>{const k=p.sel&&p.sel[cat];
@@ -4102,7 +4114,7 @@ function drawSkillBar(p){
     if(!k){sx+=SW+GP;return;}const n=p.ammo[k]||0,bt=p.ug?p.ug.t:p.dig>0?p.dig:niLeft(p),act=cat=='buff'&&bt>0;
     let cw=p.cdw&&p.cdw[k]>0?p.cdw[k]:0,c0=0;if(CH[k]){c0=p.chg&&p.chg[k]!==undefined?p.chg[k]:CH[k];if(c0<=0)cw=(p.rc&&p.rc[k])||0;}if(p.mute>cw)cw=p.mute;/* silenced by a Banshee Wail: the button counts that down */
     slot(sx,labs[s],ICI[k],G.sbx||(UNLIM[k]&&n>0)?'\u221E':'x'+n,cw,act,bt,hiHas(cat),CH[k]||0,c0,n<=0);pxGlow(p,cat,sx-1,sy-1,SW+2,SW+2,6);sx+=SW+GP;});
-  hudTx('['+keyName(KEYS[0].w)+'] switch bomb / slap',px+pw/2,py+ph-6,'bold 8px "Trebuchet MS",sans-serif',sl?'#ffd23f':'#bfae98','center');
+  if(sp)hudTx('['+padName(S.pad.map.s)+'] slap'+(p.sc>0?' '+p.sc.toFixed(1):''),px+pw/2,py+ph-6,'bold 8px "Trebuchet MS",sans-serif',p.sc>0?'#8d7f6c':'#ffd23f','center');else hudTx('['+keyName(KEYS[0].w)+'] switch bomb / slap',px+pw/2,py+ph-6,'bold 8px "Trebuchet MS",sans-serif',sl?'#ffd23f':'#bfae98','center');
   g.restore();}
 function drawTouchHud(p,tmo){/* tmo: the timer only (a ghost who joined mid-match has no imp) */
   const HS=hudScale(),VWs=VW/HS,tl=Math.max(0,Math.ceil(G.time)),si=speedInfo(p),hp=Math.max(0,Math.min(100,p.hp))/100,sp=p.alive?Math.max(0,Math.min(1,si.net)):0,pu=hudPulse();
@@ -4338,7 +4350,7 @@ let pzSoft=false;
 setInterval(()=>{if(pzSoft&&(!G||G.over)){pzSoft=false;pzEl.classList.remove('on');}},250);/* the match ended (or you left) with the menu open */
 function pzMulti(){if(!G||typeof ONM=='undefined'||!ONM.active)return false;/* a joined player is told how many people the match started with; the host counts its human imps */if(ONM.guest&&(ONM.nh|0)>1)return true;return !!(G.ps&&G.ps.filter(p=>p&&p.human).length>1);}
 function pzStill(){try{for(const a of['u','d','l','r'])down[KEYS[0][a]]=false;if(typeof padRelDirs=='function')padRelDirs();PADV=null;}catch(e){}}
-/* touch screens: a small pause button in the corner (keyboards have Esc, controllers have Start) */
+/* touch screens: a small pause button in the corner (keyboards have Esc, controllers have Select and Start) */
 {const b=document.createElement('button');b.id='phpz';b.setAttribute('aria-label','Pause menu');b.innerHTML='<i></i><i></i>';document.body.appendChild(b);
   b.onclick=e=>{e.stopPropagation();b.blur();if(!G||G.over||!document.getElementById('menu').classList.contains('hide')||optEl.classList.contains('on')||resEl.classList.contains('on')||PK)return;try{joyRelease();}catch(x){}pauseOpen();};}
 function pauseClose(){if(pzSoft){pzSoft=false;pzEl.classList.remove('on');return;}paused=false;pzEl.classList.remove('on');try{if(AC&&AC.resume)AC.resume();if(MUS&&!muted)MUS.play().catch(()=>{});}catch(e){}}
@@ -4416,39 +4428,50 @@ addEventListener('keyup',e=>{down[e.code]=false;});
 let padBind=null,padPrev=[],padDir={u:0,d:0,l:0,r:0},padLiveT=0;
 function padGet(){try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const g of l)if(g&&g.connected)return g;}catch(e){}return null;}
 function padRumble(st,wk,ms){if(!S.pad.on||!S.pad.vib)return;try{const a=PAD.gp&&PAD.gp.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{startDelay:0,duration:ms,weakMagnitude:wk,strongMagnitude:st});}catch(e){}}
-function padHtml(){const g=PAD.gp,rows=PADACTS.map(a=>{const on=padBind===a;return '<tr><td>'+ACTS.find(q=>q[0]==a)[1]+'</td><td><button class="kb" data-pa="'+a+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a button...':padName(S.pad.map[a]))+'</button></td></tr>';}).join('');
+function padHtml(){const g=PAD.gp,rows=PADACTS.map(a=>{const on=padBind===a;return '<tr><td>'+PADL[a]+'</td><td><button class="kb" data-pa="'+a+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a button...':padKey(a))+'</button></td></tr>';}).join('');
   const sl=(k,l,mn,mx)=>'<label class="sl"><b>'+l+'</b><input type="range" min="'+mn+'" max="'+mx+'" value="'+Math.round(S.pad[k]*100)+'" data-pd="'+k+'"><span>'+Math.round(S.pad[k]*100)+'%</span></label>';
   return '<h3>Controller (Player 1)</h3><small id="padSt">'+padStatus()+'</small><div class="row" style="margin-top:6px"><label><input type="checkbox" data-o="padon"'+(S.pad.on?' checked':'')+'> Use gamepad</label><label><input type="checkbox" data-o="padvib"'+(S.pad.vib?' checked':'')+'> Vibration</label></div>'
-   +'<table class="kt"><tr><th></th><th>Button</th></tr><tr><td>Move</td><td>Left stick / D-pad</td></tr><tr><td>Pause</td><td>Start</td></tr>'+rows+'</table><small>Click a button, then press the new gamepad button. Esc cancels. If it is already used, the two actions swap.</small>'
+   +'<table class="kt"><tr><th></th><th>Button</th></tr><tr><td>Move</td><td>Left stick</td></tr><tr><td>Aim: turn your imp</td><td>Right stick</td></tr><tr><td>Pause</td><td>'+(Object.values(S.pad.map).includes(8)?'':'Back (Select) / ')+'Start</td></tr>'+rows+'</table><small>Click a button, then press the new gamepad button. Esc cancels. If it is already used, the two actions swap.</small>'
    +sl('dz','Stick dead zone',5,50)+sl('sens','Stick sensitivity',50,150)+'<div class="row" style="margin-top:8px"><button data-o="padtest">Test vibration</button><button data-o="padreset">Reset controller</button></div><small id="padLive"></small>';}
 function padStatus(){const g=PAD.gp;return g?'Connected: '+String(g.id).replace(/\(.*?\)/g,'').trim().slice(0,48)+(g.mapping!=='standard'?' (non-standard layout: buttons are numbered)':''):'No controller detected. Connect one and press any button on it.';}
+/* the normal view: the right stick's direction, in the 8 (or 4) ways an imp can face. The 3D camera does its own, relative to the camera and exact */
+const tp3On=()=>document.body.classList.contains('tp3');
+function padFace(){const p=PADF&&!tp3On()&&G&&(MYP()||G.ps[0]);if(!p||!p.alive)return;const n=OCT()?8:4,a=Math.round(Math.atan2(PADF[0],PADF[1])/(6.28318/n))*6.28318/n,f=[Math.round(Math.sin(a)),Math.round(Math.cos(a))];frLook(p,f);if(ONM.guest)ONF=f;}
+/* right mouse button: drop or kick a bomb (the 3D camera has its own, toward the pointer) */
+cv.addEventListener('contextmenu',e=>{if(G&&!G.over)e.preventDefault();});
+cv.addEventListener('mousedown',e=>{if(e.button!=2||tp3On()||!G||G.over||paused||pzSoft||G.bub||!document.getElementById('menu').classList.contains('hide')||optEl.classList.contains('on')||resEl.classList.contains('on'))return;e.preventDefault();audio();const p=ONM.guest?MYP():G.ps[0];if(p&&p.human&&p.alive)baseAs(p,'bomb');});
+{const _d=draw;draw=function(){padFace();return _d.apply(this,arguments);};}
 function padRelDirs(){for(const d of ['u','d','l','r'])if(padDir[d]){padDir[d]=0;down[KEYS[0][d]]=false;}}
 function padPoll(){
   const g=padGet();PAD.gp=g;
   const live=document.getElementById('padLive'),st=document.getElementById('padSt');
-  if(!g||!S.pad.on){PADV=null;padRelDirs();padPrev=[];pnavOff();if(st&&optEl.classList.contains('on'))st.textContent=padStatus();return;}
+  PADYAW=0;if(!g||!S.pad.on){PADV=PADF=null;padRelDirs();padPrev=[];pnavOff();if(st&&optEl.classList.contains('on'))st.textContent=padStatus();return;}
   const bt=g.buttons.map(x=>!!(x&&(x.pressed||x.value>.6))),ax=g.axes||[],edge=i=>bt[i]&&!padPrev[i];
   let any=false;for(let i=0;i<bt.length;i++)if(edge(i))any=true;
   let sx=ax[0]||0,sy=ax[1]||0;const L=Math.hypot(sx,sy),dz=S.pad.dz;
-  if(any||L>.6){PAD.active=true;audio();}
+  const ax2=ax[2]||0,ay2=ax[3]||0,L2=Math.hypot(ax2,ay2);
+  if(any||L>.6||L2>.6){PAD.active=true;audio();}
   /* binding a button in Options */
-  if(padBind){for(let i=0;i<bt.length;i++)if(edge(i)&&i!==9&&i<16){const a=padBind,old=S.pad.map[a];for(const q of PADACTS)if(q!==a&&S.pad.map[q]===i)S.pad.map[q]=old;S.pad.map[a]=i;save();padBind=null;optShow();break;}padPrev=bt;PADV=null;padRelDirs();pnavOff();return;}
+  if(padBind){for(let i=0;i<bt.length;i++)if(edge(i)&&i!==9&&i!==8&&i<16){const a=padBind,old=S.pad.map[a];for(const q of PADACTS)if(q!==a&&S.pad.map[q]===i)S.pad.map[q]=old;S.pad.map[a]=i;save();padBind=null;optShow();break;}padPrev=bt;PADV=PADF=null;padRelDirs();pnavOff();return;}
   /* movement */
-  let dx=(bt[15]?1:0)-(bt[14]?1:0),dy=(bt[13]?1:0)-(bt[12]?1:0),m=1;
-  if(dx||dy){const l=Math.hypot(dx,dy);dx/=l;dy/=l;}
-  else if(L>dz){const t=Math.min(1,(L-dz)/(1-dz));dx=sx/L;dy=sy/L;m=Math.max(.25,Math.pow(t,1/S.pad.sens));}
+  let dx=0,dy=0,m=1;
+  if(L>dz){const t=Math.min(1,(L-dz)/(1-dz));dx=sx/L;dy=sy/L;m=Math.max(.25,Math.pow(t,1/S.pad.sens));}
   const mv=!!(dx||dy);
   const open=!document.getElementById('menu').classList.contains('hide'),ovl=optEl.classList.contains('on')||resEl.classList.contains('on')||!!PK;
   const playing=G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft&&(MYP()||{}).human;/* your own imp, not player 1's: when player 1 left an online match the controller stopped working for everyone who joined */
   if(playing&&mv&&(MYP()||G.ps[0]).alive){PADV={x:dx,y:dy,m};}else PADV=null;
+  /* the right stick aims: your imp faces that way, also while it walks another way */
+  PADF=playing&&PAD.active&&L2>Math.max(.35,dz)&&(MYP()||G.ps[0]).alive?[ax2/L2,ay2/L2]:null;padFace();
+  if(playing&&viewAlive())PADYAW=(bt[S.pad.map.cr]?1:0)-(bt[S.pad.map.cl]?1:0);
   const want={u:playing&&dy<-.5,d:playing&&dy>.5,l:playing&&dx<-.5,r:playing&&dx>.5};
   for(const d of ['u','d','l','r']){const v=want[d]?1:0;if(v!==padDir[d]){padDir[d]=v;down[KEYS[0][d]]=!!v;}}
   /* buttons */
-  if(edge(9)&&G&&!G.over&&!open&&!optEl.classList.contains('on')&&!resEl.classList.contains('on')){if(paused||pzSoft)pauseClose();else pauseOpen();}
+  if((edge(9)||edge(8)&&!Object.values(S.pad.map).includes(8))&&G&&!G.over&&!open&&!optEl.classList.contains('on')&&!resEl.classList.contains('on')){if(paused||pzSoft)pauseClose();else pauseOpen();}
   else if(playing){const p=MYP()||G.ps[0];
-    if(p.alive){if(edge(S.pad.map.b))baseUse(p);if(edge(S.pad.map.w))cycleBase(p);if(edge(S.pad.map.c))slot(p,'main');if(edge(S.pad.map.f))slot(p,'sec');if(edge(S.pad.map.z))slot(p,'buff');}}
-  if(G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft&&edge(S.pad.map.x))pxToggle(1);
-  if(G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft&&edge(S.pad.map.y))pxSwap(1);
+    if(p.alive){if(edge(S.pad.map.b))padSplit()?baseAs(p,'bomb'):baseUse(p);if(edge(S.pad.map.s))baseAs(p,'slap');if(edge(S.pad.map.w)&&(!padSplit()||G.sbx||G.hold||(G.dist||[]).some(q=>q.k=='armoury'&&q.x==p.x&&q.y==p.y)))cycleBase(p);if(edge(S.pad.map.c))slot(p,'main');if(edge(S.pad.map.f))slot(p,'sec');if(edge(S.pad.map.z))slot(p,'buff');}}
+  if(G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft){const dx=padD('x'),dy=padD('y'),va=viewAlive();/* watching another imp, the D-pad picks who */
+    if(dx?va&&(edge(12)||edge(13)):edge(S.pad.map.x)){if(dx)S.view.pxh=edge(12)?0:1;pxToggle(1);}
+    if(dy?va&&(edge(14)||edge(15)):edge(S.pad.map.y)){if(dy)S.view.pxs=edge(14)?1:0;pxSwap(1);}}
   if(G&&!G.over&&!open&&!ovl&&!paused&&!viewAlive()){if(edge(4)||edge(14))specCycle(-1);if(edge(5)||edge(15))specCycle(1);}
   /* a player who joined an online match has the menu closed before the first game update arrives (G is still empty): that is the game, not a menu, so the ring must not wander onto the screen and scroll the page */
   const joinWait=!G&&!open&&!ovl&&!paused&&typeof ONM!='undefined'&&ONM.guest&&ONM.active;
@@ -4653,7 +4676,7 @@ const CSTEPS={1:[['MOVE','Move with the arrow keys / WASD, or the joystick. Walk
 const CADV={1:[(p,c)=>c.steps>=6,(p,c)=>c.coins>=2,(p,c,d)=>d>=3||p.x>=11,(p)=>p.x>=16],4:[(p,c)=>c.hAll],3:[(p,c)=>c.kicked,(p)=>p.y<=15,(p)=>p.y<=8],2:[(p)=>p.y<=30,(p,c)=>c.mush,(p)=>p.y<=13]};
 const chEl=document.getElementById('chold'),cbEl=document.getElementById('chbd');
 function setHold(cat,title,txt,opts){G.hold=Object.assign({cat},opts||{});const a={base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[cat];document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a==a));
-  const kn=cat=='cycle'?keyName(KEYS[0].w):(cat=='base'||cat=='drop'||cat=='kick')?keyName(KEYS[0].b):cat=='buff'?keyName(KEYS[0].z):keyName(KEYS[0][a]);chEl.innerHTML='<b>'+title+'</b>'+txt+(txt?'<br>':'')+'Press <i>'+kn+'</i> or tap the glowing button.';chEl.style.display=cbEl.style.display='block';}
+  const kn=cat=='cycle'?holdKey(G.hold.need=='bomb'?'p':'q'):cat=='base'?holdKey('s'):(cat=='drop'||cat=='kick')?keyName(KEYS[0].b):cat=='buff'?keyName(KEYS[0].z):keyName(KEYS[0][a]);chEl.innerHTML='<b>'+title+'</b>'+txt+(txt?'<br>':'')+'Press <i>'+kn+'</i> or tap the glowing button.';chEl.style.display=cbEl.style.display='block';}
 const hiHas=k=>!!(G&&G.hold&&(G.hold.cat==k||(G.hold.hi||'').split(',').includes(k)));
 /* info popups: the game pauses; after 1 second any key, tap, click or gamepad button closes it (secs is no longer used) */
 function setTimedHold(hi,title,txt,secs){G.hold={cat:'none',tap:1,wait:1,hi};document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a=='c'&&hi.split(',').includes('main')));chEl.innerHTML='<b>'+title+'</b>'+txt+'<br><span id="chsec" style="opacity:.85;visibility:hidden">Press any key or tap to continue</span>';chEl.style.display=cbEl.style.display='block';}
@@ -11026,7 +11049,7 @@ function onmFromGuest(p,m){
   if(!ONM.host||p.slot==null||!G)return false;
   if(m.t=='i'&&m.v){const s=G.ps[p.slot];if(!s||!s.human)return true;const v=m.v,k=KEYS[p.slot];ONV[p.slot]={x:+v.x||0,y:+v.y||0,m:+v.m||0,f:v.f,t:performance.now()};if(m.s!==undefined&&m.s!==s.iack){s.iack=m.s|0;s.irt=performance.now();}
     down[k.l]=v.x<-ONTH;down[k.r]=v.x>ONTH;down[k.u]=v.y<-ONTH;down[k.d]=v.y>ONTH;return true;}
-  if(m.t=='a'){const s=G.ps[p.slot];if(!s||!s.human||!s.alive||G.over)return true;if(m.f)frLook(s,m.f);try{AIM=Array.isArray(m.f)&&m.f.length>3&&!s.ug&&!s.tun&&!s.dash&&!s.niC?aimSet(s,m.f[2],m.f[3]):null;({p:()=>{if(!s.niC&&!(s.tun&&s.tun.air)&&!s.dash)sbxAs(()=>place(s));},b:()=>baseUse(s),w:()=>cycleBase(s),c:()=>slot(s,'main'),f:()=>slot(s,'sec'),z:()=>slot(s,'buff')})[m.a]();}catch(e){}finally{AIM=null;}return true;}
+  if(m.t=='a'){const s=G.ps[p.slot];if(!s||!s.human||!s.alive||G.over)return true;if(m.f)frLook(s,m.f);try{AIM=Array.isArray(m.f)&&m.f.length>3&&!s.ug&&!s.tun&&!s.dash&&!s.niC?aimSet(s,m.f[2],m.f[3]):null;({B:()=>baseAs(s,'bomb'),S:()=>baseAs(s,'slap'),p:()=>{if(G.hold&&G.hold.cat=='cycle'&&G.hold.need=='bomb')cycleBase(s);if(!s.niC&&!(s.tun&&s.tun.air)&&!s.dash)sbxAs(()=>place(s));},b:()=>baseUse(s),w:()=>cycleBase(s),c:()=>slot(s,'main'),f:()=>slot(s,'sec'),z:()=>slot(s,'buff')})[m.a]();}catch(e){}finally{AIM=null;}return true;}
   if(m.t=='k'){const s=G.ps[p.slot],x=+m.x,y=+m.y,l=Math.hypot(x,y);if(!s||!s.human||!s.alive||G.over||!(l>.5&&l<1.5))return true;FRD=[x/l,y/l,typeof m.b=='number'?G.bombs.find(b=>Math.abs(b.pt-m.b)<.02):null];try{sbxAs(()=>kick(s));}catch(e){}finally{FRD=null;}return true;}
   if(m.t=='quit'){const s=G.ps[p.slot];if(s)s.human=false;return true;}
   return false;}
@@ -11087,7 +11110,7 @@ function onmGuestTick(dt){
   ONM.ia+=dt;if(ONM.ia<.033)return;
   const v=onmVec(),o=ONM.inp,same=o&&o.x==v.x&&o.y==v.y&&o.m==v.m;
   if(!same||ONM.ia>.2){ONM.ia=0;ONM.inp=v;if(hp)oSend(hp,{t:'i',v},false);}}
-function onmAct(n,c){const hp=ONL.peers[0];if(!hp||!G||G.over)return;const a=n=='baseUse'?'b':n=='cycleBase'?'w':c=='main'?'c':c=='sec'?'f':'z';oSend(hp,{t:'a',a,f:ONF||undefined},true);}
+function onmAct(n,c){const hp=ONL.peers[0];if(!hp||!G||G.over)return;const a=n=='baseUse'?(BASEAS=='bomb'?'B':BASEAS=='slap'?'S':'b'):n=='cycleBase'?'w':c=='main'?'c':c=='sec'?'f':'z';oSend(hp,{t:'a',a,f:ONF||undefined},true);}
 /* ---------- leaving ---------- */
 function onmEnd(){
   if(!ONM.active)return;
@@ -11605,7 +11628,7 @@ function onpWrite(p){const P=ONP.pr,s=P.st;p.px=s.px;p.py=s.py;p.vx=s.vx;p.vy=s.
 /* ======== § CAMPAIGN ON THE SERVER (player side): the level runs in the room's game page; this page shows it and sends the controls ======== */
 function campMirror(){try{if(SRV.prof&&SRV.prof.camp)S.camp=JSON.parse(JSON.stringify(SRV.prof.camp));}catch(e){}}
 if(!DED)(function(){
-  const kfix=h=>String(h||'').replace(/\u0001([a-z])\u0002/g,(_,a)=>keyName(KEYS[0][a]));
+  const kfix=h=>String(h||'').replace(/\u0001([a-z])\u0002/g,(_,a)=>'spq'.includes(a)?holdKey(a):keyName(KEYS[0][a]));
   const offCard=()=>{cwEl.classList.remove('on');G=null;cv.style.display='none';};
   function campEndShow(m){if(gwLv(m.lv|0)){cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';campMirror();if(m.won)try{winPlay();}catch(e){}gwCard(m.won,m.lv|0);return;}const lv=m.lv|0,b=minStars(),first=m.won&&!campCleared(lv);
     cmEl.style.display='none';chEl.style.display=cbEl.style.display='none';
