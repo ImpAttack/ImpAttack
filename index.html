@@ -10967,6 +10967,26 @@ const unb64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
 function oSend(p,m,rel){const ch=rel?p.r:p.u;if(ch&&ch.readyState=='open'){try{ch.send(typeof m=='string'||m instanceof ArrayBuffer?m:JSON.stringify(m));return true;}catch(e){}}return false;}
 async function onZip(str){const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(new TextEncoder().encode(str));w.close();return await new Response(cs.readable).arrayBuffer();}
 async function onUnzip(buf){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(new Uint8Array(buf));w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer());}
+/* unpacks a deflate-raw message at once. The browser's own unpacker answers later: on a busy device the packed updates came seconds behind the small ones that need no
+   unpacking, and the world jumped back and forth between the two. Throws on damaged data */
+const unzNow=(()=>{const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LX=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+    DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DX=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],OR=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],TD=new TextDecoder();
+  /* a code table: the next `max` bits, lowest first, give the symbol (<<4) and how many of the bits it used; 0 = no such code */
+  const tab=L=>{let max=0;const n=new Uint16Array(16),nx=new Uint16Array(16);for(const l of L){n[l]++;if(l>max)max=l;}n[0]=0;for(let i=1,c=0;i<16;i++){c=(c+n[i-1])<<1;nx[i]=c;}
+    const t=new Uint16Array(1<<max);for(let i=0;i<L.length;i++){const l=L[i];if(!l)continue;let c=nx[l]++,r=0;for(let k=0;k<l;k++){r=r<<1|c&1;c>>=1;}for(;r<t.length;r+=1<<l)t[r]=i<<4|l;}return{t,m:t.length-1};};
+  let fixL=null,fixD=null,out=new Uint8Array(65536);
+  return buf=>{const b=new Uint8Array(buf),N=b.length;let p=0,h=0,hn=0,o=0,last=0;
+    const need=n=>{while(hn<n){h|=(p<N?b[p]:0)<<hn;p++;hn+=8;}if(p>N+4)throw Error('short');},bits=n=>{if(!n)return 0;need(n);const v=h&(1<<n)-1;h>>>=n;hn-=n;return v;},
+      sym=T=>{need(15);const e=T.t[h&T.m],l=e&15;if(!l)throw Error('code');h>>>=l;hn-=l;return e>>4;},room=n=>{if(o+n>out.length){const q=new Uint8Array(Math.max(out.length*2,o+n));q.set(out.subarray(0,o));out=q;}};
+    while(!last){last=bits(1);const k=bits(2);
+      if(k===0){h>>>=hn&7;hn-=hn&7;const n=bits(16);if((bits(16)^n)!==65535)throw Error('stored');p-=hn>>3;h=hn=0;if(p+n>N)throw Error('short');room(n);out.set(b.subarray(p,p+n),o);o+=n;p+=n;continue;}
+      if(k===3)throw Error('kind');let L,D;
+      if(k===1){if(!fixL){const q=new Uint8Array(288);q.fill(8,0,144);q.fill(9,144,256);q.fill(7,256,280);q.fill(8,280);fixL=tab(q);fixD=tab(new Uint8Array(30).fill(5));}L=fixL;D=fixD;}
+      else{const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,c=new Uint8Array(19);for(let i=0;i<nc;i++)c[OR[i]]=bits(3);const C=tab(c),q=new Uint8Array(nl+nd);
+        for(let i=0;i<nl+nd;){const v=sym(C);if(v<16){q[i++]=v;continue;}const w=v===16?q[i-1]:0;let r=v===16?3+bits(2):v===17?3+bits(3):11+bits(7);if(i+r>nl+nd)throw Error('lengths');while(r--)q[i++]=w;}
+        L=tab(q.subarray(0,nl));D=tab(q.subarray(nl));}
+      for(;;){let v=sym(L);if(v<256){if(o===out.length)room(1);out[o++]=v;continue;}if(v===256)break;v-=257;if(v>28)throw Error('len');const n=LB[v]+bits(LX[v]),d=sym(D);if(d>29)throw Error('dist');const f=DB[d]+bits(DX[d]);if(f>o)throw Error('far');room(n);for(let i=0;i<n;i++,o++)out[o]=out[o-f];}}
+    if(p-(hn>>3)>N)throw Error('short');return TD.decode(out.subarray(0,o));};})();
 function oSendMany(ps,str,rel){if(!ps.length)return;if(typeof CompressionStream=='undefined'){for(const p of ps)oSend(p,str,rel);return;}const z=str.length<400?Promise.resolve(null):onZip(str).catch(()=>null);
   ONM.sq=(ONM.sq||Promise.resolve()).then(()=>z).then(b=>{if(b){ONM.bytes+=b.byteLength*ps.length;for(const p of ps)oSend(p,b,rel);}else for(const p of ps)oSend(p,str,rel);}).catch(()=>{});}
 function oSendAll(m,rel){for(const p of ONL.peers)oSend(p,m,rel);}
@@ -11288,7 +11308,7 @@ function srvConnect(first){
   const ch={readyState:'open',send:d=>{try{if(ws.readyState==1)ws.send(d);}catch(e){}}};peer.u=ch;peer.r=ch;ONL.peers=[peer];
   let opened=false;
   ws.onopen=()=>{opened=true;const t=srvTok();if(t)ws.send(JSON.stringify({ctl:'resume',token:t}));else SRV.busy=0;if(first)ws.send(JSON.stringify(first));ws.send(JSON.stringify({ctl:'list'}));onlRender();};
-  ws.onmessage=e=>{ONM.rawN=(ONM.rawN||0)+1;if(typeof e.data!='string'){onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(x=>onErrRep(x,'msg'));return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
+  ws.onmessage=e=>{ONM.rawN=(ONM.rawN||0)+1;if(typeof e.data!='string'){let t=null;try{t=unzNow(e.data);}catch(x){}if(t!==null){let m;try{m=JSON.parse(t);}catch(x){onErrRep(x,'msg');return;}srvMsg(m);return;}onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(x=>onErrRep(x,'msg'));return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
   ws.onerror=()=>{if(!opened)SRV.err='Could not reach the server. Check your internet, or try again later.';};
   ws.onclose=()=>{if(SRV.ws!==ws)return;SRV.ws=null;SRV.busy=0;peer.st='closed';
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
