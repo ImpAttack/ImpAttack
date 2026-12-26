@@ -4,7 +4,7 @@
    node tests/turn-campaign.js [level | from-to ...]   (default all; give ranges and run them in parallel to save time) */
 const http = require('http'), fs = require('fs'), path = require('path'), D = require('./driver.js');
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), SHOT = process.env.SHOT || '', PH = !!process.env.PHONE;
-const ALL = [...Array.from({ length: 100 }, (_, i) => i + 1), ...Array.from({ length: 15 }, (_, i) => 1003 + 5 * i), ...Array.from({ length: 10 }, (_, i) => 901 + i)];
+const ALL = [...Array.from({ length: 100 }, (_, i) => i + 1), ...Array.from({ length: 20 }, (_, i) => 1003 + 5 * i), ...Array.from({ length: 10 }, (_, i) => 901 + i)];
 const LV = process.argv.length > 2 ? ALL.filter(n => process.argv.slice(2).some(a => { const [x, y] = a.split('-').map(Number); return n >= x && n <= (y || x); })) : ALL;
 const TYPE = { html: 'text/html', js: 'text/javascript', avif: 'image/avif', webp: 'image/webp', png: 'image/png', json: 'application/json' };
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; if (!c || !/^\d/.test(n)) console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v).slice(0, 700)); };
