@@ -69,7 +69,7 @@ module.exports = async (run, only) => {
         if (log.length == did && !out()) { const n = flows(); if (n) log.push(n + ' valves'); }
         put(p.x, p.y); await zz(260); if (log.length == did && round > (lv == 90 ? 40 : 4)) break;
       }
-      const o = out(); const d = flood(p.x, p.y);
+      const o = out(); if (o) flows(); /* valves the way out did not need (level 84: the recipe is drawn by lot) still lead to treasure */ const d = flood(p.x, p.y);
       return { start, log, bad, out: o, shut: [...new Set(G.kgate.filter(q => !q.open).map(q => q.g))], ex: G.exit && [G.exit.x, G.exit.y], loot: G.tr.filter(t => at(d, t.x, t.y) < 0 && !t.c && !got.has('t' + t.x + ',' + t.y)).map(t => t.x + ',' + t.y), mons: G.mons.filter(m => m.alive && !KHUM[m.k].fly && !m.act && at(d, m.x, m.y) < 0 && !got.has('m' + m.x + ',' + m.y)).map(m => m.k + ' ' + m.x + ',' + m.y) };
     }, lv);
     if (process.env.LOG) console.log('  ' + lv + ': ' + r.log.join(' | ') + (r.loot && r.loot.length ? ' | loot out of reach ' + r.loot : '') + (r.mons && r.mons.length ? ' | walled in ' + r.mons : ''));
