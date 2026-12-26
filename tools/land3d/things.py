@@ -1,5 +1,5 @@
 """Small models of the things you use and collect (waypoints, districts, treasure, chests, fires, sandbox stations) for the turning camera.
-   python things.py <work folder>    a folder per downloaded model, as props.py wants them, with qem.exe and mesh.exe (tools/npc-baker/mesh.c) beside them
+   python things.py <work folder> [forge]    (forge: the machines of the Lava Forge, land3d/forge.*, only loaded in that zone)    a folder per downloaded model, as props.py wants them, with qem.exe and mesh.exe (tools/npc-baker/mesh.c) beside them
    Writes land3d/things.webp + things.bin and, for phones, things-s.*. Same layout as props.bin (see props.py), but 1 unit = 1 tile, the floor is y = 0 and nothing sways.
 """
 import sys, os, json, struct, subprocess, numpy as np
@@ -11,6 +11,10 @@ THINGS = dict(way=['glb', 900, 420, .50, 0, 0, 1.25, .95, 0], amu=['glb', 460, 2
     tchest=['glb', 800, 380, .40, 0, 0, 1.25, .9, 0], bag=['glb', 460, 240, .30, 0, 0, 1.25, .9, 0], braz=['glb', 900, 420, .45, 0, 0, 1.6, .75, 130], camp=['glb', 600, 280, .44, 0, 0, 1.3, .9, 0], torch=['glb', 260, 130, .27, 0, 0, 1.4, .8, 0],
     nest=['glb', 700, 330, .47, 0, 0, 1.3, .9, 90], wrack=['glb', 1100, 480, .52, 0, 0, 1.35, .85, 0], organ=['glb', 900, 420, .56, 0, 0, 1.4, .85, 0], anvil=['glb', 700, 330, .50, 0, 0, 1.4, .85, 0], mpool=['glb', 700, 330, .52, 0, 0, 1.0, 1, 0], lavap=['glb', 700, 330, .52, 0, 0, 1.2, .95, 0], stump=['glb', 260, 130, .40, 0, 0, 1.25, 1, 60],
     merc0=['mercpost 0', 1100, 520, .66, 0, 0, 1, 1, 0], merc1=['mercpost 1', 1100, 520, .66, 0, 0, 1, 1, 0], merc2=['mercpost 2', 1100, 520, .66, 0, 0, 1, 1, 0], rack=['sandbox 1', 1000, 460, .84, 0, 0, 1, 1, 0], table=['sandbox 2', 1000, 460, .84, 0, 0, 1, 1, 0], lever0=['sandbox 3', 360, 200, .84, 0, 0, 1, 1, 0], lever1=['sandbox 4', 360, 200, .84, 0, 0, 1, 1, 0])
+FORGE = dict(lbraz=['glb', 1100, 460, .56, 0, 0, 1.3, .95, 0], mono=['glb', 1200, 480, .86, 0, 0, 1.5, .9, 0], furn=['glb', 1700, 640, 1.0, 0, 0, 1.55, .9, 0], valve=['glb', 1300, 520, .86, 0, 0, 1.3, .95, 0], mcart=['glb', 1200, 480, .60, 0, 0, .95, 1, 0], loco=['glb', 2400, 900, 1.55, 0, 0, 1.9, .85, 0],
+    lpil=['glb', 700, 300, .80, 0, 0, 1.25, .95, 0], boil=['glb', 1200, 480, .78, 0, 0, 1.6, .9, 0], icage=['glb', 1500, 560, .76, 0, 0, 1.8, .85, 0], wboil=['glb', 1500, 560, .92, 0, 0, 1.25, .95, 0], ithr=['glb', 1800, 700, 1.1, 0, 0, 2.2, .85, 0], pipes=['glb', 1700, 640, .94, 0, 0, 1.25, .95, 0])
+SET = 'things'
+if len(sys.argv) > 2 and sys.argv[2] == 'forge': THINGS, SET = FORGE, 'forge'; K.TINT['furn0'] = K.TINT['furn1'] = [1.15, .82, .66]
 STRIPS = ['#b8c4d0 #ffffff', '#5a3a1e #a87844', '#3c6a24 #8cc04a']  # crystal (tinted in the game), wood, leaf
 K.TINT['mpool0'] = K.TINT['mpool1'] = [.8, .62, .86]  # a quieter blue
 def code(name, kind, f):
@@ -36,7 +40,7 @@ def kit(name):
     p = np.array([t[0] for t in T], float); uv = np.array([t[1] for t in T], float); c = p.reshape(-1, 3).mean(0); fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9; fn[((p.mean(1) - c) * fn).sum(1) < 0] *= -1 if name != 'rotor' else 1
     vn = np.repeat(fn[:, None], 3, 1)
     return p, vn, uv
-KIT = ['cry', 'rotor']
+KIT = ['cry', 'rotor'] if SET == 'things' else []
 def make(a):
     n, s, tile = a; src, t0, t1, sc, turn, lean, br, lift, sh = THINGS[n]; q = None
     if src != 'glb': q = code(n + str(s), *src.split()); nm = n + str(s)
@@ -62,4 +66,4 @@ if __name__ == '__main__':
             y, x = divmod(i if pic is not None else g * g - 1, g)
             if pic is not None: im[y * tile:(y + 1) * tile, x * tile:(x + 1) * tile] = pic
             uv = (uv + np.array([x, y])) * tile / full; p, vn, uv = p.reshape(-1, 3), vn.reshape(-1, 3), uv.reshape(-1, 2); rec = np.zeros(len(p), np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('s', 'i1'), ('u', '<u2', 2)])); rec['p'] = np.round(p * 8192); rec['n'] = np.round(vn * 127); rec['u'] = np.round(np.clip(uv, 0, 1) * 65535); head[q] = [at, len(p)]; at += len(p); body.append(rec.tobytes()); print(sfx, q, len(p) // 3, np.ptp(p, axis=0).round(2))
-        b = json.dumps(head).encode(); b += b' ' * (-len(b) % 4); open(f'{OUT}/things{sfx}.bin', 'wb').write(np.int32(len(b)).tobytes() + b + b''.join(body)); Image.fromarray(im).save(f'{OUT}/things{sfx}.webp', quality=84, method=6); print(sfx or 'full', im.shape, [os.path.getsize(f'{OUT}/things{sfx}.{e}') // 1024 for e in ('bin', 'webp')], 'KB')
+        b = json.dumps(head).encode(); b += b' ' * (-len(b) % 4); open(f'{OUT}/{SET}{sfx}.bin', 'wb').write(np.int32(len(b)).tobytes() + b + b''.join(body)); Image.fromarray(im).save(f'{OUT}/{SET}{sfx}.webp', quality=84, method=6); print(sfx or 'full', im.shape, [os.path.getsize(f'{OUT}/{SET}{sfx}.{e}') // 1024 for e in ('bin', 'webp')], 'KB')

@@ -36,7 +36,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       ...[['desktop', { viewport: { width: 1100, height: 760 } }], ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]].map(async ([nm, o]) => {
         const p = await (await b.newContext(o)).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await D.open(p, base + '?nogate=1');
         const v = await p.evaluate(async kinds => { audio(); const w = ms => new Promise(r => setTimeout(r, ms)), o = {}; newGame(4, 1); evInit(); G.evPlan = []; paused = true; for (let i = 0; i < 100 && !SPK.ix; i++) await w(50);
-          const P = G.ps[0], SPKBASE = new Set([...String(sfx0).matchAll(/kind=='([a-z_]+)'/g)].map(m => m[1]).concat('pick', 'coin', 'tick')), used = new Set([...kinds, ...Object.values(MVOX).flatMap(q => q.slice(0, 4)).filter(Boolean)]);
+          const P = G.ps[0], SPKBASE = new Set([...String(sfx0).matchAll(/kind=='([a-z_]+)'/g)].map(m => m[1]).concat('pick', 'coin', 'tick')), used = new Set([...kinds, ...Object.values(MVOX).concat(Object.values(TVOX)).flatMap(q => q.slice(0, 4)).filter(Boolean)]);
           o.missing = [...used].filter(k => !SPK.ix[k] && !CSMP_F[k] && !SPKBASE.has(k)); o.badSub = Object.keys(SPKB).filter(k => SPKB[k] && !SPKBASE.has(SPKB[k])); o.noVoice = Object.keys(MON).filter(k => !MVOX[k] && !['rat', 'dum'].includes(k));
           o.unused = Object.keys(SPK.ix).filter(k => !used.has(k) && !k.startsWith('a_') && !SPKBASE.has(k));
           /* both packs */
@@ -51,7 +51,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
           const f = listener(); o.pan = [await at(-5, 0), await at(5, 0), await at(0, 5)]; const tp = window.TP; window.TP = { on: 1, yaw: Math.PI / 2 }; o.turned = [await at(0, 5), await at(0, -5), await at(5, 0)]; window.TP = tp; AC.createStereoPanner = _c;
           /* voices */
           const calls = [], _p = spkPlay; spkPlay = function (n) { calls.push(n); return _p.apply(this, arguments); }; o.voice = [];
-          for (const k in MVOX) { if (!MON[k]) { o.voice.push('no ' + k); continue; } const V = MVOX[k], m = { k, x: P.x + 1, y: P.y, px: P.x + 1, py: P.y, hp: 900, max: 900, alive: true, inv: 0, sw2: 0, sleep: 0, fx: 1, fy: 0 }; G.mons = [m]; calls.length = 0; G.time += 1; try { mVox(m, 0); mVoxTick(.01); m.sw2 = .3; mVoxTick(.01); mVox(m, 1); } catch (e) { o.voice.push(k + e.message); }
+          for (const [k, tn] of Object.keys(MVOX).map(k => [k]).concat([['slg', 'rjk'], ['clk', 'chp'], ['csm', 'gdr'], ['csm', 'poc']])) { if (!MON[k]) { o.voice.push('no ' + k); continue; } const V = TVOX[tn] || MVOX[k], m = { k, tn, x: P.x + 1, y: P.y, px: P.x + 1, py: P.y, hp: 900, max: 900, alive: true, inv: 0, sw2: 0, sleep: 0, fx: 1, fy: 0 }; G.mons = [m]; calls.length = 0; G.time += 1; try { mVox(m, 0); mVoxTick(.01); m.sw2 = .3; mVoxTick(.01); mVox(m, 1); } catch (e) { o.voice.push(k + e.message); }
             const miss = [V[0], V[1], V[2]].filter(x => x && !CSMP_F[x] && !calls.includes(x)); if (miss.length) o.voice.push(k + ':' + miss); } G.mons = [];
           calls.length = 0; const m = { k: 'gol', x: P.x + 1, y: P.y, px: P.x + 1, py: P.y, hp: 40, max: 40, alive: true, inv: 0 }; G.mons = [m]; G.time += 1; monHurt(m, 5, P, 0); m.inv = 0; monHurt(m, 500, P, 0); o.real = calls.slice(); G.mons = []; spkPlay = _p;
           /* lands */

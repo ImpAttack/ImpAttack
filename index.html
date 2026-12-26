@@ -1825,8 +1825,7 @@ function musicNext(){
 function musicStop(){if(MUS){MUS.onended=null;MUS.pause();MUS=null;}}
 function loadStones(){if(STONES.length||!AC)return;STONES=[null,null];
   [2,4].forEach((n,i)=>fetch('dig/dig'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{STONES[i]=d;}).catch(()=>{}));}
-/* Kingdom shrubs and trees: lumber chops (the user's recordings, levelled to the dig sounds; wav only, so './' skips the .ogg try) */let CHOPS=[];function loadChops(){if(CHOPS.length||!AC)return;CHOPS=[null,null,null];[1,2,3].forEach((n,i)=>fetch('./chop/chop'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{CHOPS[i]=d;}).catch(()=>{}));}
-function loadDigs(){loadChops();if(DIGS.length||!AC)return;DIGS=[null,null];
+function loadDigs(){if(DIGS.length||!AC)return;DIGS=[null,null];
   [1,3].forEach((n,i)=>fetch('dig/dig'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{DIGS[i]=d;}).catch(()=>{}));}
 function loadDie(){if(DIE.length||!AC)return;DIE=[null,null];
   [1,2].forEach((n,i)=>fetch('die/die'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{DIE[i]=d;}).catch(()=>{}));}
@@ -1893,7 +1892,7 @@ function spkPlay(name,x,y,o){const L=SPK.ix&&SPK.ix[name];if(!L)return false;if(
   if(SPK.dec[k]&&SPK.dec[k]!==1)go(SPK.dec[k]);else if(!SPK.dec[k]){SPK.dec[k]=1;const a=SPK.at+L[i][0];AC.decodeAudioData(SPK.buf.slice(a,a+L[i][1])).then(b=>{SPK.dec[k]=b;if(AC.currentTime-t<.25&&G&&!muted)go(b);}).catch(()=>{SPK.dec[k]=0;});}
   return true;}
 /* the old sound that stands in for a new name while the pack loads */
-const SPKB={drain:'plague',armageddon:'fire',meteor:'stone',maw:'fire',flame:'fire',tar:'plague',hatch:'plague',spore:'plague',spider:'web',venom:'web',spikeset:'web',chain:'web',spear:'sword',fang:'sword',swing:'whoosh',bigswing:'whoosh',totemx:'stone',warp:'tele',gate:'tele',swap:'whoosh',
+const SPKB={bush:'dirt',bushgone:'dirt',twig:'stone',rjhurt:'stone',rjroar:'boom',rjdie:'boom',chhurt:'rage',chroar:'rage',chdie:'rage',crowd:'rage',gdwail:'wail',whistle:'wail',kettle:'wail',clank:'stone',drain:'plague',armageddon:'fire',meteor:'stone',maw:'fire',flame:'fire',tar:'plague',hatch:'plague',spore:'plague',spider:'web',venom:'web',spikeset:'web',chain:'web',spear:'sword',fang:'sword',swing:'whoosh',bigswing:'whoosh',totemx:'stone',warp:'tele',gate:'tele',swap:'whoosh',
   sight:'cloak',gaze:'cloak',curse:'wail',moan:'wail',raise:'unburrow',blood:'rage',arms:'rage',roar:'rage',ogre:'rage',caw:'rage',treewake:'rage',manwake:'rage',stoneroar:'boom',wormroar:'boom',quake:'boom',thwump:'boom',mimic:'boom',stoneskin:'ward',armed:'spring',reflect:'mirror',chime:'coin',bell:'coin',key:'pick',hex:'cloak',gust:'cloak',talk:''};
 /* what each creature sounds like: [hurt, dies, strikes, now and then (and when it notices you), pitch] */
 const MVOX={bee:['bughurt','bugdie','','click'],spi:['bughurt','bugdie','','spider'],bat:['','bugdie'],mol:['beasthurt','beastdie','bugbite','',1.35],gol:['rockhurt','rockdie','giant','giant',.8],
@@ -1905,8 +1904,10 @@ const MVOX={bee:['bughurt','bugdie','','click'],spi:['bughurt','bugdie','','spid
   vin:['chomp','plantdie','chomp','',.85],stg:['rockhurt','rockdie','giant','',.75],exe:['steel','mandie','bigswing','roar',.7],cmd:['steel','mandie','sword','roar',.75],idl:['rockhurt','rockdie','bigswing','stoneroar',.7],mbw:['steel','ogre','bigswing','ogre',.85],mmt:['goblinhurt','goblindie','','goblin'],mnb:['manhurt','mandie','','',1.1],
   /* the Lava Forge */emh:['dogpain','dogdie','chomp','',.85],csm:['manhurt','mandie','bigswing','manwake',.78],blb:['beasthurt','beastdie','gust','ogre',.8],lsp:['hiss','hiss','spit','hiss',.72],cbt:['bird','birddie','','bird',.75],slg:['rockhurt','rockdie','giant','giant',.9],clk:['steel','rockdie','spear','click',1.1],pwr:['goblinhurt','goblindie','','goblin',1.1],
   sgk:['rockhurt','rockdie','giant','stoneroar',.62],smr:['steel','rockdie','chomp','stoneroar',.75],wyr:['crochurt','beastdie','chomp','wormroar',.75],gru:['manhurt','ogre','bigswing','ogre',.68],pzb:['beasthurt','beastdie','giant','ogre',.6]};
+/* bosses that wear a new body speak with their own voice too, by name instead of by kind */
+const TVOX={rjk:['rjhurt','rjdie','giant','rjroar',1],chp:['chhurt','chdie','bigswing','chroar',1],gdr:['spirit','gdwail','gust','whistle',1],poc:['clank','kettle','thwump','kettle',1]};
 const MVT=new WeakMap();
-function mVox(m,i,v){const q=m&&MVOX[m.k],k=q&&q[i];if(!k)return false;let s=MVT.get(m);if(!s)MVT.set(m,s={});if(i==0){if(G.time-(s.h===undefined?-9:s.h)<.22&&G.time>=s.h)return true;s.h=G.time;}
+function mVox(m,i,v){const q=m&&(TVOX[m.tn]||MVOX[m.k]),k=q&&q[i];if(!k)return false;let s=MVT.get(m);if(!s)MVT.set(m,s={});if(i==0){if(G.time-(s.h===undefined?-9:s.h)<.22&&G.time>=s.h)return true;s.h=G.time;}
   csfx(k,m.x,m.y,{p:Math.round((q[4]||1)*(m.boss||m.big?.88:1)*100)/100,v:v||1});return true;}
 /* strikes, and a call now and then from creatures that are awake near a player */
 function mVoxTick(dt){if(!G||G.over||!G.mons)return;for(const m of G.mons){if(!m.alive||!MVOX[m.k])continue;let s=MVT.get(m);if(!s)MVT.set(m,s={});const w=m.sw2||0;if(w>(s.w||0)+.05)mVox(m,2);s.w=w;
@@ -1919,7 +1920,7 @@ function sfx(kind,x,y,big){
   const t=AC.currentTime;
   /* chain reactions: at most 4 explosion sounds start in any 80 ms (dozens at once crackled and stalled the audio) */
   if(kind=='boom'){const bq=lastT._bq||(lastT._bq=[]);while(bq.length&&t-bq[0]>.08)bq.shift();if(bq.length>=4)return;bq.push(t);}
-  if(kind!='boom'){if(t-(lastT[kind]||0)<(kind=='dirt'||kind=='stone'||kind=='chop'?.1:.04))return;lastT[kind]=t;}
+  if(kind!='boom'){if(t-(lastT[kind]||0)<(kind=='dirt'||kind=='stone'||kind=='bush'?.1:.04))return;lastT[kind]=t;}
   if(spkPlay(kind,x,y))return;if(SPKB[kind]!==undefined){kind=SPKB[kind];if(!kind)return;}const out=panAt(x,y);
   if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
   const tone=(type,f0,f1,dur,gain)=>{const o=AC.createOscillator(),e=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);e.gain.setValueAtTime(gain*v,t);e.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(e);e.connect(out);o.start(t);o.stop(t+dur);};
@@ -1930,8 +1931,7 @@ function sfx(kind,x,y,big){
     tone('triangle',big?70:90,30,big?.7:.5,.35);
     hiss('lowpass',big?1200:1800,150,big?.35:.22,.3);
     hiss('bandpass',2500,800,.06,.15);}
-  else if(kind=='chop'&&CHOPS.some(Boolean)){const ok=CHOPS.filter(Boolean),b=ok[Math.floor(Math.random()*ok.length)],s=AC.createBufferSource(),e=AC.createGain();s.buffer=b;s.playbackRate.value=(big?.92:1)+Math.random()*.08;e.gain.value=v*.7*(big?1:.8);s.connect(e);e.connect(out);s.start(t);}
-   else if(kind=='dirt'||kind=='chop'){const b=DIGS[Math.floor(Math.random()*2)]||DIGS.find(Boolean);
+  else if(kind=='dirt'){const b=DIGS[Math.floor(Math.random()*2)]||DIGS.find(Boolean);
     if(b){const s=AC.createBufferSource(),e=AC.createGain();s.buffer=b;s.playbackRate.value=(big?.9:1)+Math.random()*.08;e.gain.value=v*(big?1:.8);s.connect(e);e.connect(out);s.start(t);}
     else{hiss('lowpass',700,200,big?.3:.14,.6);tone('sine',140,60,.12,.5);}}
   else if(kind=='stone'&&STONES.some(Boolean)){const b=STONES[Math.floor(Math.random()*2)]||STONES.find(Boolean),s=AC.createBufferSource(),e=AC.createGain();s.buffer=b;s.playbackRate.value=(big?.9:1)+Math.random()*.08;e.gain.value=v*(big?1:.8);s.connect(e);e.connect(out);s.start(t);}
@@ -2068,7 +2068,7 @@ function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&(p.bombs>=bcap(p)||(p.bsup!==un
   const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4-.25*ckLvl(p),r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p,bk:bmOf(p)};G.bombs.push(nb);p.lb=nb;nb.pt=performance.now();p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=bcap(p)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
 const PURSE_MAX=1250,purseSlow=p=>Math.min(.3,.03*Math.floor((p.bag||0)/100));
 function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=t;note(p.x,p.y,'Purse full! $'+PURSE_MAX,'#ff9a3c');}}
-function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else sfx(c==2?(G.kz=='o'?'chop':'dirt'):'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
+function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else if(c==2&&G.kz=='o'){if(dead){sfx('bushgone',x,y,true);sfx('twig',x,y);}else sfx('bush',x,y);}else sfx(c==2?'dirt':'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
   }
 function explode(b){
   G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;BLSQ=b.sq||0;BMK=b.bk||'';try{detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);}finally{BLSQ=0;BMK='';}if(b.slug>0)slugHop(b);}
@@ -3364,7 +3364,7 @@ function grdSpr(m,fl){const GRDS=(m.tn&&costH3D(m))||(m.alpha&&H3D[m.k+'A'])||H3
   else if((ac.p>=0||ac.h>=0)&&GRDS.atk.ok){c=GRDS.atk;f=Math.min(7,Math.floor(crPose(ac)+.35));}
   else{const moving=performance.now()-(st.mvT||0)<160;f=moving?Math.floor((((st.dph%1)+1)%1)*8)%8:8;}
   const ND=c.ND,rw=Math.atan2(fx,fy)/(2*Math.PI)*ND;/* and it keeps its view until it has clearly turned past it */if(st.rN===ND&&st.rw!==undefined){let q=rw-st.rw;q-=Math.round(q/ND)*ND;if(Math.abs(q)>.72)st.rw=Math.round(rw);}else{st.rN=ND;st.rw=Math.round(rw);}
-  const row=((st.rw%ND)+ND)%ND,S=c.S,PS=GRDS.ps||1,D=GRDS.D*S/128/PS,fb=.5+(GRDS.fb-.5)*128*PS/S,x=-D/2+(m.cg=='wind'&&m.alive&&m.k!='ram'&&m.k!='rdd'/* the red line already warns of these two */?Math.sin(performance.now()/25)*GRDS.D/75:0),y=12-fb*D;
+  const row=((st.rw%ND)+ND)%ND,S=c.S,PS=c.ps||GRDS.ps||1,D=GRDS.D*S/128/PS,fb=.5+(GRDS.fb-.5)*128*PS/S,x=-D/2+(m.cg=='wind'&&m.alive&&m.k!='ram'&&m.k!='rdd'/* the red line already warns of these two */?Math.sin(performance.now()/25)*GRDS.D/75:0),y=12-fb*D;
   if(m.alive){if(KCH[m.k])kChLine(m);if(!(KHUM[m.k]&&KHUM[m.k].swim&&G.water&&G.water[m.y]&&G.water[m.y][m.x]))ell(0,12,12*GRDS.D/90,4.5*GRDS.D/90,'rgba(0,0,0,.4)');}/* no ground shadow while swimming */
   const KH=KHUM[m.k],wet3=m.alive&&KH&&KH.swim&&G.water&&G.water[m.y]&&G.water[m.y][m.x],tg=m.alive&&m.sw2>0&&KH&&KH.verb=='Tongue';
   if(tg&&fy<-.3)tongue3(m,GRDS.D,fx,fy,KH,GRDS.mh);/* facing away: the tongue goes behind the body */
@@ -6034,7 +6034,7 @@ function kDecor(x0,x1,y0,y1){const tm=performance.now()/1000,ins=(x,y,w,h)=>x+w>
     if(hz){F[1].push([X,Y+12,T,5],[X,Y+24,T,5]);F[2].push([X+2,Y+4,7,T-6],[X+T-9,Y+4,7,T-6]);}
     else{F[1].push([X+12,Y,5,T],[X+24,Y,5,T]);F[2].push([X+9,Y+3,22,7],[X+9,Y+T-11,22,7]);}}
     ['rgba(0,0,0,.22)','#6b4a2a','#8a6238'].forEach((c,i)=>{if(!F[i].length)return;g.fillStyle=c;g.beginPath();for(const r of F[i])g.rect(r[0],r[1],r[2],r[3]);g.fill();});}
-  if(G.kz=='o')for(let y=Math.max(1,y0-1);y<Math.min(H-1,y1+2);y++)for(let x=Math.max(1,x0-1);x<Math.min(W-1,x1+1);x++){if(G.grid[y][x]!==1||(G.k1&&G.k1[y][x])||G.kgate.some(q=>q.x==x&&q.y==y))continue;const hs=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;if(hs%3||propHid(x,y))continue;if(G.kzt)kProp(G.kzt,x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);else kTree(x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);}
+  if(G.kz=='o')for(let y=Math.max(1,y0-1);y<Math.min(H-1,y1+2);y++)for(let x=Math.max(1,x0-1);x<Math.min(W-1,x1+1);x++){if(G.grid[y][x]!==1||(G.k1&&G.k1[y][x])||G.kgate.some(q=>q.x==x&&q.y==y))continue;const hs=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;if(hs%3||propHid(x,y)||lfDecAt(x,y))continue;if(G.kzt)kProp(G.kzt,x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);else kTree(x*T+20+(hs%9-4),y*T+16+((hs>>4)%7-3),.85+(hs%5)*.07,hs);}
   for(const q of G.kgate){if(!ins(q.x,q.y,1,1))continue;const X=q.x*T,Y=q.y*T,col=C16[q.c||q.g]||'#cfd3da';
     if(q.open){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(X+2,Y+1,T-4,5);continue;}
     if(G.kz=='o'&&!q.bars){g.fillStyle='#7a5530';g.fillRect(X+1,Y+2,T-2,T-6);g.fillStyle='#5a3b22';for(let k=0;k<4;k++)g.fillRect(X+3+k*9.5,Y+2,2,T-6);g.fillStyle='#3a3f48';g.fillRect(X+1,Y+9,T-2,4);g.fillRect(X+1,Y+T-15,T-2,4);}
@@ -7506,6 +7506,7 @@ var TNT={egl:{nm:'Mountain Eagle',c:'#c8a070',sc:1.1},scp:{nm:'Scorpion',c:'#e8b
 function tnOpts(tn,o){const t=TNT[tn];return Object.assign({tn,nm:t.nm},o||{});}
 function tintCv(im,col){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,0,0);q.globalCompositeOperation='multiply';q.fillStyle=col;q.fillRect(0,0,c.width,c.height);q.globalCompositeOperation='destination-in';q.drawImage(im,0,0);return c;}
 function costH3D(m){const t=TNT[m.tn],b=H3D[m.k];if(!t||!b)return null;const key=m.k+'.'+m.tn;let z=H3D[key];if(z)return z;
+  if(t.own){z=H3D[key]=h3d('npc/'+t.own[0],t.own[1],.845,t.own[2]);z.walk.S=192;z.atk.S=240;z.walk.ps=z.atk.ps=1.5;/* sharper: these are drawn big */return z;}/* a body of its own, not a recoloured one */
   const cl=c=>({u:c.u,S:c.S,ND:c.ND});z=H3D[key]=Object.assign({},b,{walk:cl(b.walk),atk:cl(b.atk),die:cl(b.die),D:b.D*(t.sc||1),tn:t.c});return z;}
 function costNPS(m){const t=TNT[m.tn],b=NPS[m.k];if(!t||!b)return null;const key=m.k+'.'+m.tn;let z=NPS[key];if(z)return z;
   z=NPS[key]=Object.assign({},b,{img:null,ok:0,simg:null,sok:0,gen:0,D:b.D*(t.sc||1),tn:t.c});return z;}
@@ -8163,7 +8164,7 @@ Object.assign(KAI,{
   cmd(m,tg,td,dt){const R=zRage(m),was=m.cg;const run=kChRun(m,dt,KCH.cmd);
     /* brushing past a post is enough: a near miss that did not count felt unfair */if(m.cg=='run'&&(G.zp||[]).some(q=>q.k=='pst'&&!q.cut&&Math.hypot(q.x-m.px,q.y-m.py)<1.6)){kChStop(m,1.2,'STUNNED!');m.cdl=KCH.cmd.cd;}
     if(was=='run'&&!m.cg){const o=(G.zp||[]).find(q=>q.k=='pst'&&!q.cut&&Math.hypot(q.x-m.px,q.y-m.py)<2.1);
-      if(o){o.cut=1;m.stn=6;G.zcut=(G.zcut||0)+1;m.flr=G.zcut>=3?1:Math.max(1,m.max*(1-(G.zcut+1)/3));m.hp=Math.max(m.flr,m.hp-m.max*.12);note(o.x,o.y-1,'THE ROPE SNAPS!','#ffd23f');zSnd('chop',o.x,o.y);zSnd('boom',o.x,o.y);G.shake=Math.max(G.shake||0,.5);}else{m.stn=1.8;note(m.x,m.y-1,'Off balance!','#7dffa8');}}
+      if(o){o.cut=1;m.stn=6;G.zcut=(G.zcut||0)+1;m.flr=G.zcut>=3?1:Math.max(1,m.max*(1-(G.zcut+1)/3));m.hp=Math.max(m.flr,m.hp-m.max*.12);note(o.x,o.y-1,'THE ROPE SNAPS!','#ffd23f');zSnd('treehurt',o.x,o.y);zSnd('boom',o.x,o.y);G.shake=Math.max(G.shake||0,.5);}else{m.stn=1.8;note(m.x,m.y-1,'Off balance!','#7dffa8');}}
     if(run)return true;
     if(m.wu>0){m.wu-=dt;mSteer(m,dt,0,0,0);if(m.wu<=0){m.sw2=.3;if(m.cmb>0&&tg){m.cmb--;zWaveCut(m,tg,.5,0);}}return true;}
     /* at the bottom of a third of his health only a cut rope hurts him: then he dashes often, even from close by */const hold=m.flr>1&&m.hp<=m.flr+1;if(hold){m.cdl=Math.min(m.cdl===undefined?1:m.cdl,1.8);m.hn=(m.hn||0)-dt;if(m.hn<=0){m.hn=7;note(m.x,m.y-2,'HIS GUARD HOLDS! MAKE HIM DASH INTO A ROPE POST!','#ffd23f');}}
@@ -8185,7 +8186,7 @@ Object.assign(KAI,{
       if(td<=14){m.cast=0;m.wu=.9;m.at=2.4-R*.35;const[a,b]=zTo(m,tg),A=Math.atan2(b,a),fan=R==2?[-.7,-.35,0,.35,.7]:R?[-.4,0,.4]:[-.16,.16];fan.forEach((o,i)=>{const[x2,y2]=zClip(m.px,m.py-.6,Math.cos(A+o),Math.sin(A+o),16);zAoe({k:'l',x:m.px,y:m.py-.6,x2,y2,w:.42,T:.9,dl:R==2?i*.14:0,d:16,lab:'Eye beam',c:'40,235,200',snd:i?'':'cloak'});});return true;}}
     return zGo(m,tg,td,dt,1.7);}
 });
-function zCleave(m,tg,T0){const[a,b]=zTo(m,tg);kFace(m,tg);m.wu=T0;m.at=T0+1.25;m.nx='';zAoe({k:'l',x:m.px,y:m.py,x2:m.px+a*5,y2:m.py+b*5,w:.95,T:T0,d:14,lab:'Axe',shake:.2,kb:1,snd:'chop'});}
+function zCleave(m,tg,T0){const[a,b]=zTo(m,tg);kFace(m,tg);m.wu=T0;m.at=T0+1.25;m.nx='';zAoe({k:'l',x:m.px,y:m.py,x2:m.px+a*5,y2:m.py+b*5,w:.95,T:T0,d:14,lab:'Axe',shake:.2,kb:1,snd:'treeswing'});}
 function zWaveCut(m,tg,T0,R){const[a,b]=zTo(m,tg),A=Math.atan2(b,a);kFace(m,tg);m.wu=T0;m.at=T0+1;for(const o of R?[-.45,0,.45]:[0]){const[x2,y2]=zClip(m.px,m.py,Math.cos(A+o),Math.sin(A+o),11);zAoe({k:'l',x:m.px,y:m.py,x2,y2,w:.7,T:T0,d:15,lab:'Blade wave',c:'170,90,255',snd:o?'':'sword'});}}
 /* a gallows weight lands: whoever stands there feels it, most of all the Executioner */
 {const _a=zAoeTick;zAoeTick=function(dt){const L=(G.zaoe||[]).filter(o=>o.wg&&!o.done);_a(dt);for(const o of L)if(o.done)for(const m of G.mons){if(!m.alive||Math.hypot(zPx(m)-o.x,zPy(m)-o.y)>o.r+.7)continue;if(m.k=='exe'){m.arm=0;m.abr=12;m.stn=3.2;m.jp=0;m.wu=0;m.cmb=0;m.hp=Math.max(1,m.hp-120);note(m.x,m.y-2,'HIS ARMOUR IS CRACKED! HIT HIM!','#7dffa8');G.zcrk=(G.zcrk||0)+1;}else monHurt(m,120,null,0);}};}
@@ -10441,7 +10442,7 @@ Object.assign(SECL,{
   93:{n:'Under the Hammer',r:'spike_wave',rn:'Spike Wave (a new weapon, now in the shop)',win:'Grudge smashed all four locks of his own vault for you. In the last strongbox lay his favourite toy: the Spike Wave.'},
   98:{n:'The Wyrm\'s Nest',r:'wyrm_fang',rn:'Wyrm Fang (a new weapon, now in the shop)',win:'The last little wyrm is safe, the poachers are gone, and it has given you its very first tooth: the Wyrm Fang.'}});
 Object.assign(SECW,{drill_charge:78,wrecking_ball:83,reverse_polarity:88,spike_wave:93,wyrm_fang:98});
-Object.assign(TNT,{rjk:{nm:'Rockjaw',c:'#8a7a9a',sc:1.55},chp:{nm:'The Undefeated',c:'#e8b83a',sc:1.6},gdr:{nm:'The Ghost Driver',c:'#8ad8e8',sc:1.55},poc:{nm:'Captain Kettle',c:'#7aa05a',sc:1.55},hat:{nm:'Little Wyrm',c:'#ffb050',sc:.8},gho:{nm:'Ghost Guard',c:'#9ad0e0'},poa:{nm:'Poacher',c:'#8aa86a'}});
+Object.assign(TNT,{/* own: [folder, size, step length] of a boss with its own body; m3d/<name>.bin is the same body for the turning camera; at: its level, so it is loaded before it steps out */rjk:{nm:'Rockjaw',c:'#8a7a9a',own:['rockjaw',190,.9],at:1078},chp:{nm:'The Undefeated',c:'#e8b83a',own:['undefeated',175,1],at:1083},gdr:{nm:'The Ghost Driver',c:'#8ad8e8',own:['ghostdriver',170,1.4],at:1088},poc:{nm:'Captain Kettle',c:'#c8a050',own:['kettle',185,1],at:1098},hat:{nm:'Little Wyrm',c:'#ffb050',sc:.8},gho:{nm:'Ghost Guard',c:'#9ad0e0'},poa:{nm:'Poacher',c:'#8aa86a'}});
 Object.assign(CSPK,{hound:['THE HOUND','#ffb27a']});
 /* ---- shared ---- */
 var lsT=1/60;/* seconds in this tick: the clocks below must run the same on every screen */
@@ -10575,7 +10576,7 @@ KLV[1078]={name:'The Lost Shaft',wake:6,
     if(c.go&&S.n<5){S.air-=lsT;if(S.air<25&&!c.lo){c.lo=1;cLive('sn0','The lamps are going out! HURRY!',2);}if(S.air>40)c.lo=0;if(S.air<=0)return lsFail('OUT OF AIR','The lamps went out one by one. The miners need you to be faster.');}
     G.zsh=c.go&&S.n<5?[['AIR',S.air/160,S.air<30?'#ff5a4a':'#4fb8f0',Math.ceil(S.air)+' s   '+S.n+' / 5']]:[];
     if(S.n>=5&&!c.op){c.op=1;zOpen('B','The old depot opens!');lsHeal(p,50);cLive('sn0','That is everyone! But something big is chewing on the depot in the north-west...',3);}
-    if(c.op&&!c.bs&&p.y<=13&&p.x<=21){c.bs=1;zShut('B');const m=ZB_(cMon('slg',12,8,tnOpts('rjk',{hp:1200,max:1200,alert:1,sleep:0,kview:60,zs2:1})));G.mons.push(m);G.zmc[1].st=1;evBanner('ROCKJAW!','He eats bombs for breakfast. A running mine cart is another matter...','#ff9a3c');zSnd('roar',12,8);}
+    if(c.op&&!c.bs&&p.y<=13&&p.x<=21){c.bs=1;zShut('B');const m=ZB_(cMon('slg',12,8,tnOpts('rjk',{zimm:'STONE HIDE',zimmT:'STONE HIDE! Use the cart',hp:1200,max:1200,alert:1,sleep:0,kview:60,zs2:1})));G.mons.push(m);G.zmc[1].st=1;evBanner('ROCKJAW!','He eats bombs for breakfast. A running mine cart is another matter...','#ff9a3c');zSnd('rjroar',12,8);}
     if(c.bs&&!c.bd){const m=G.zsb,q=G.zmc[1];if(m.opn>0){m.opn-=lsT;if(m.opn<=0)note(m.x,m.y-2,'His hide closes up!','#ff7a2e');}m.zimm=m.opn>0?0:'STONE HIDE';m.zimmT='STONE HIDE! Use the cart';
       if(m.alive&&!(m.opn>-3&&m.opn!==undefined&&m.opn<=0&&m.oc>0)&&q.st==1&&!(m.opn>0)&&!(m.oc>0)&&Math.hypot(q.x+q.dx*q.u-zPx(m),q.y+q.dy*q.u-zPy(m))<1.75){m.opn=6.5;m.oc=9;lsHeal(p,12);m.stn=2.4;m.wu=0;note(m.x,m.y-2,'CRACKED! HIT HIM!','#7dffa8');zSnd('boom',m.x,m.y);G.shake=Math.max(G.shake||0,.45);}
       S.cv-=lsT;if(S.cv<=0&&m.alive){S.cv=m.hp<m.max/2?5.5:8;for(let k=0;k<(m.hp<m.max/2?8:5);k++)zAoe({k:'d',x:Math.max(3,Math.min(20,p.x+Math.round((Math.random()-.5)*(k?9:0)))),y:Math.max(3,Math.min(14,p.y+Math.round((Math.random()-.5)*(k?8:0)))),r:1.15,T:1.05,dl:k*.13,d:16,lab:'Falling rock',snd:k%2?'':'stone',shake:.08});}
@@ -10613,7 +10614,7 @@ function lsRound(p,c,n){const S=G.s1083;for(const m of G.mons)if(m.alive){m.aliv
   if(n==2){S.nx='a';S.fw=3;evBanner('ROUND 2: THE FLOOR IS LAVA','Half of it. Then the other half. Watch the glow!','#ff7a2e');zWave([['cbt',7,5],['cbt',32,5],['cbt',19,4],['cbt',30,17],['emh',9,17],['emh',29,8],['emh',19,6]]);}
   if(n==3){G.amb=.95;evBanner('ROUND 3: LIGHTS OUT','Do not trust the quiet.','#8a9ad0');zWave([['clk',7,5],['clk',32,5],['clk',7,18],['clk',32,18],['cbt',19,4],['cbt',12,11],['cbt',27,11]]);}
   if(n==4){p.hp=S.hp=100;if(!S.tr)evBanner('ROUND 4: ONE TOUCH','One hit, and the round starts over.','#ff5a4a');p.inv=0;p.sh=0;zWave([['csm',7,5],['csm',32,5],['clk',19,4],['pwr',6,18],['pwr',33,18],['emh',30,11]]);}
-  if(n==5){for(const v of G.zvn)v.off=0;lsHeal(p,100);const m=ZB_(cMon('clk',19,6,tnOpts('chp',{hp:1300,max:1300,alert:1,sleep:0,kview:60,zs2:1,vote:'s'})));G.mons.push(m);S.vt=0;evBanner('ROUND 5: THE UNDEFEATED','Two hundred fights. No losses. No sense of humour.','#e8b83a');zSnd('roar',19,6);}}
+  if(n==5){for(const v of G.zvn)v.off=0;lsHeal(p,100);const m=ZB_(cMon('clk',19,6,tnOpts('chp',{hp:1300,max:1300,alert:1,sleep:0,kview:60,zs2:1,vote:'s'})));G.mons.push(m);S.vt=0;evBanner('ROUND 5: THE UNDEFEATED','Two hundred fights. No losses. No sense of humour.','#e8b83a');zSnd('chroar',19,6);zSnd('crowd',19,6);}}
 
 /* ---- 88-Secret: The Ghost Train ----
    Four cars and an engine, and the line ends at a cliff. The ticket order is on the wall of the last car: remember it. Between the
@@ -10640,7 +10641,7 @@ KLV[1088]={name:'The Ghost Train',wake:6,
       if(S.bt<=0){S.bt=(c.bs?9:12)+Math.random()*3;S.bw=0;G.shake=Math.max(G.shake||0,.5);zSnd('boom',p.x,p.y);for(const q of G.ps)if(q.alive&&!q.ug)zPush(q,S.bd,0,5);for(const m of G.mons)if(m.alive&&!m.zs2&&m.px!==undefined){const r=mResolve(m,m.px+S.bd*.9,m.py);m.px=m.rx=r[0];m.py=m.ry=r[1];m.x=Math.round(m.px);m.y=Math.round(m.py);}S.bd=-S.bd;}}
     G.zsh=c.bd?[]:[['THE CLIFF',S.t/330,S.t<60?'#ff5a4a':'#8ad8e8',mmss(S.t)]];
     lfOnce(c,'h1',p.x>=37,()=>{lsHeal(p,30);cLive('sn0','Freight car! The belts run the wrong way!',2.2);});lfOnce(c,'h2',p.x>=58,()=>{lsHeal(p,30);cLive('sn0','The boiler wants 17. Not 16. Not 18.',2.2);});
-    if(!c.bs&&p.x>=80){c.bs=1;zShut('d3');lsHeal(p,50);S.t=Math.max(S.t,120);const m=ZB_(cMon('csm',92,8,tnOpts('gdr',{hp:1100,max:1100,alert:1,sleep:0,kview:60,zs2:1})));G.mons.push(m);S.wt=12;evBanner('THE GHOST DRIVER!','You cannot hit what is not there. Get him into the steam!','#8ad8e8');zSnd('roar',92,8);cLive('boss','NO PASSENGERS IN THE ENGINE!',2.2);}
+    if(!c.bs&&p.x>=80){c.bs=1;zShut('d3');lsHeal(p,50);S.t=Math.max(S.t,120);const m=ZB_(cMon('csm',92,8,tnOpts('gdr',{hp:1100,max:1100,alert:1,sleep:0,kview:60,zs2:1})));G.mons.push(m);S.wt=12;evBanner('THE GHOST DRIVER!','You cannot hit what is not there. Get him into the steam!','#8ad8e8');zSnd('whistle',92,8);cLive('boss','NO PASSENGERS IN THE ENGINE!',2.2);}
     if(c.bs&&!c.bd){const m=G.zsb;if(m.opn>0){m.opn-=lsT;if(m.opn<=0){m.oc=3;note(m.x,m.y-2,'He fades away again...','#8ad8e8');}}m.zimm=m.opn>0?0:'GHOST';m.zimmT='It goes right through him!';
       if(!(m.opn>0)&&!(m.oc>0)&&m.alive)for(const v of G.zvn)if(v.x>80&&lfVent(v)==2&&Math.hypot(v.x-zPx(m),v.y-zPy(m))<=v.r+.9){m.opn=6;m.stn=1.8;m.wu=0;lsHeal(p,12);note(m.x,m.y-2,'HE IS SOLID! HIT HIM!','#7dffa8');zSnd('melt',m.x,m.y);break;}
       S.wt-=lsT;if(S.wt<=0&&m.alive){S.wt=m.hp<m.max/2?11:15;lsMore(m.hp<m.max/2?[['clk',80,4,'gho'],['cbt',99,12],['cbt',99,4]]:[['csm',99,4,'gho'],['cbt',80,12]],5);
@@ -10712,7 +10713,7 @@ KLV[1098]={name:'The Wyrm\'s Nest',wake:9,
       if(S.pr>=100){E.hatched=1;G.zsh=[];for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;}G.zaoe=[];for(const k in G.zlr)lfFlow(k,0);G.grid[E.y][E.x]=0;if(G.mc)G.mc[E.y][E.x]=0;if(G.k1)G.k1[E.y][E.x]=0;lsHeal(p,70);
         const w=cMon('lsp',E.x,E.y,tnOpts('hat',{hatch:1,alert:1,sleep:0}));w.px=E.x;w.py=E.y;G.mons.push(w);S.kt=4;evBanner('IT HATCHED!','A tiny wyrm blinks at you, and sneezes fire.','#7dffa8');zSnd('chime',E.x,E.y);cLive('sn0','Oh, look at its little FANGS!',2.4);}
       return 0;}
-    if(!c.bs){S.kt-=lsT;if(S.kt<=0){c.bs=1;const m=ZB_(cMon('csm',22,4,tnOpts('poc',{hp:1150,max:1150,alert:1,sleep:0,kview:60,zs2:1,spd:2.7})));G.mons.push(m);S.wt=13;evBanner('CAPTAIN KETTLE!','His armour laughs at bombs. Wyrm fire is another matter...','#7aa05a');zSnd('roar',22,4);cLive('boss','Baby wyrm soup! Even BETTER!',2.2);}return 0;}
+    if(!c.bs){S.kt-=lsT;if(S.kt<=0){c.bs=1;const m=ZB_(cMon('csm',22,4,tnOpts('poc',{zimm:'ARMOURED',zimmT:'ARMOUR! It needs wyrm fire',hp:1150,max:1150,alert:1,sleep:0,kview:60,zs2:1,spd:2.7})));G.mons.push(m);S.wt=13;evBanner('CAPTAIN KETTLE!','His armour laughs at bombs. Wyrm fire is another matter...','#7aa05a');zSnd('kettle',22,4);cLive('boss','Baby wyrm soup! Even BETTER!',2.2);}return 0;}
     if(!c.bd){const m=G.zsb,w=G.mons.find(q=>q.hatch&&q.alive);if(m.opn>0){m.opn-=lsT;if(m.opn<=0)note(m.x,m.y-2,'He buckles it back on!','#cfd4dc');}m.zimm=m.opn>0?0:'ARMOURED';m.zimmT='ARMOUR! It needs wyrm fire';
       if(w&&m.alive){w.lfx=Math.sign(m.x-w.x);w.lfy=Math.sign(m.y-w.y)||1;S.bt-=lsT;if(S.fr>0){S.fr-=lsT;if(S.fr<=0){const a=S.fa,dx=zPx(m)-w.px,dy=zPy(m)-w.py,u=dx*Math.cos(a)+dy*Math.sin(a),v=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(u>0&&u<7.6&&v<1.5){m.opn=6;m.stn=1.8;m.wu=0;lsHeal(p,12);note(m.x,m.y-2,'HIS ARMOUR MELTS! HIT HIM!','#7dffa8');zSnd('melt',m.x,m.y);}else note(w.x,w.y-1,'Missed! Aww.','#ffb050');}}
         else if(S.bt<=0&&!(m.opn>0)&&Math.hypot(zPx(m)-w.px,zPy(m)-w.py)<=7){S.bt=8;S.fr=.9;S.fa=Math.atan2(zPy(m)-w.py,zPx(m)-w.px);note(w.x,w.y-1,'Hhhhh...','#ffb050');zAoe({k:'l',x:w.px,y:w.py,x2:w.px+Math.cos(S.fa)*7.5,y2:w.py+Math.sin(S.fa)*7.5,w:.7,T:.9,d:15,lab:'Wyrm fire',c:'255,150,40',snd:'flame'});}}
@@ -14002,7 +14003,7 @@ function dgFree(DG){DG.gen=(DG.gen||0)+1;for(const k of['img','dimg','kimg','tim
 /* when a match starts, release the sheets of imps and enemy kinds that are not in it (they load again by themselves if drawn later) */
 var SHT={g:null,t:0};function sheetTrim(){if(!G||DED)return;try{const ui=new Set();for(const p of G.ps||[]){const d=dgOf(p.i);if(d)ui.add(d);}
   if(ui.size)for(const n in DGS){const d=DGS[n];if(!ui.has(d)&&d.img)dgFree(d);}
-  const uk=new Set();for(const m of G.mons||[]){uk.add(m.k);if(m.alpha)uk.add(m.k+'A');if(m.tn)uk.add(m.k+'.'+m.tn);}for(const k in H3D)if(!uk.has(k)&&H3D[k].walk.img)grdFree(H3D[k]);
+  const uk=new Set();for(const n in TNT)if(TNT[n].own&&TNT[n].at==G.camp)for(const k of['slg','clk','csm'])uk.add(k+'.'+n);for(const m of G.mons||[]){uk.add(m.k);if(m.alpha)uk.add(m.k+'A');if(m.tn)uk.add(m.k+'.'+m.tn);}for(const k in H3D)if(!uk.has(k)&&H3D[k].walk.img)grdFree(H3D[k]);
   for(const k in NPS){const c=NPS[k];if(!uk.has(k)&&c.img&&c.ok){c.gen=(c.gen||0)+1;shFree(c.img);c.img=null;c.ok=0;}}
   if(!(G.bosses&&G.bosses.length)&&KB3.walk.img)grdFree(KB3);}catch(e){}}
 /* the server's match engine never draws: skip the 32 big sheets (about 10 MB of AVIF), whose decoding without a GPU froze matches at the start. Game logic only uses the numbers in DGDEF. */
@@ -14650,6 +14651,47 @@ function losClear(x0,y0,x1,y1,grid){let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx
       for(const s of hs)if(losClear(s.x,s.y,x,y,grid)){ok=true;break;}
       if(!ok){vr[x]=2;any=1;}}}
   G.losAny=any;}catch(e){}};}
+/* ---- the machines of the Lava Forge: scenery that stands in the rock and the walls beside the way (land2d/forge, tools/land2d/forge.py; the turning camera: land3d/forge). They only stand on tiles that are solid
+   anyway, so no way changes; one that would stand on a tile a level opens later is not drawn from then on. Level: 'what x,y x,y|what ...', x: its left tile. FDK: [tiles wide, place in the sheet] ---- */
+const FDK={lbraz:[1,0],mono:[2,1],furn:[2,2],valve:[2,3],mcart:[1,4],loco:[3,5],lpil:[1,6],boil:[1,7],icage:[1,8],wboil:[2,9],ithr:[2,10],pipes:[2,11]};
+const LFD={76:'lbraz 30,26 9,26 39,9 26,7 7,9 16,54 29,47 5,51 40,33 40,49 40,19|lpil 17,27 35,44 38,28 33,8 18,7 34,55 6,30 40,37 5,56 40,15 5,14|mcart 17,44 12,8 8,44 25,43 6,34 6,18 25,26',
+  77:'mono 31,3 49,3 16,3 6,3 40,3 10,15 35,12|lpil 55,34 1,7 55,5 20,37 28,11 56,14|lbraz 24,3 56,22 1,31 1,14 55,40 27,40 56,10',
+  78:'furn 33,19 49,2 36,2 7,19 21,19 44,34|loco 23,2 52,30|mcart 14,20 32,34 43,2 24,27 16,5 2,37|boil 31,2 55,3 2,21 53,38 48,31 15,9 1,31 2,41 39,21 57,10 41,28 27,20 39,42 58,33',
+  79:'furn 40,15 12,16 33,37 39,3 13,38 38,44|pipes 19,37 30,4 11,3 41,38 22,15 33,16|boil 6,39 18,46 28,15 34,29 45,18 5,27 46,50 5,48 46,43 6,55 46,26|mcart 6,8 20,3 28,37 45,7 6,18',
+  80:'furn 26,3 34,4 12,3|lbraz 42,17 21,3 42,32 2,33 43,8 2,13 2,26|lpil 7,3 42,21 42,13 2,9 43,28 2,22',
+  81:'wboil 3,12 24,3 47,9 15,12 36,3|pipes 30,3 8,15 27,18|boil 53,9 36,31 17,20 39,20 34,15 17,30 43,12 43,27 39,37 21,39 54,33 21,8 54,26 54,16',
+  82:'pipes 19,64 22,33 24,72 13,33 4,3|furn 25,3 10,3 7,33 8,64 26,64|boil 20,3 19,55 3,72 3,35 3,10 19,23 12,29 12,59 12,51 28,45 28,9 12,19 3,42 3,65 28,38 19,15',
+  84:'furn 48,22 33,15 15,22 38,3 23,2 25,37 9,2 5,35 3,18 36,38 47,35|mcart 17,4 11,8 2,9 52,18 21,39 53,36 12,19 44,38 2,22|boil 40,19 20,43 3,4 14,38 23,15 44,43 33,2 31,37 40,29 17,28 56,42',
+  85:'furn 7,4 27,4|pipes 16,4|wboil 36,4|boil 3,11 42,21 3,28 43,29 43,10 2,18 2,36 21,1',
+  86:'pipes 8,12 27,4 49,33 7,20|wboil 54,5 12,8 1,10 34,5|boil 6,8 17,11 22,18 39,7 40,27 59,27 40,14 59,15 22,29 58,34 1,30|mcart 58,11 40,18 17,15 26,32',
+  87:'mono 5,6 26,5 34,5 19,39 13,5|lpil 4,39 24,10 39,49 17,54 7,21 39,21 39,39 4,10 39,9 40,32 3,46 3,53 40,56 3,32 20,4',
+  88:'valve 27,13 45,2 36,13 56,24 8,13|loco 42,13 18,13|mcart 8,22 50,16 2,16 50,38 51,24|boil 53,1 48,6 2,23 2,37 40,1 19,42 50,34 50,44 1,30',
+  89:'mono 41,4 29,17 7,10 20,17 63,18 58,10 32,4 52,18|lpil 2,10 47,4 13,10 62,13 62,26 48,23 30,24 48,32 30,8 14,25 53,13|icage 56,24 36,8 15,17 14,29 48,28 48,10 30,13 30,33',
+  90:'wboil 38,3 14,3 5,3 29,3 22,15 22,25|lbraz 20,3 2,34 2,14 43,10 43,32|boil 2,25 43,18 43,28 43,5 2,10 2,18 43,36',
+  91:'mono 46,5 21,5 63,12 4,12 29,5 56,5 13,5 38,5|lpil 12,14 58,15 1,17 67,16 67,26 12,28 58,32 1,25',
+  92:'furn 28,3 6,3 28,19|valve 40,3 19,3 17,19|lbraz 12,3 2,16 2,5 2,27 43,16 43,36 43,24 43,8 2,36|mcart 35,3',
+  93:'pipes 12,93 13,73 7,53 21,11 13,33 22,93 13,11 25,33 25,73|wboil 5,33 7,73 19,33 24,53 5,93 13,53 6,11 15,86|icage 19,73 27,83 4,22 4,97 4,44 27,103 4,78 4,107 4,64|lpil 15,62 4,15 27,61 18,4 4,68 27,88 4,82 27,14',
+  94:'mono 40,40 51,13 40,33 28,13 67,33 10,34 31,33 16,42|pipes 22,42 52,42 60,33 8,45 35,12 64,39 44,12 18,34|lbraz 46,34 54,24 22,15 4,36 28,41 55,36 19,46 72,39 36,7 54,48 27,52 73,47 48,54 3,48 22,37 55,16 22,26',
+  95:'mono 14,3 26,3 39,3|lpil 9,4 20,3 33,4 3,9 3,31 2,23 45,28 45,8 45,15 2,16',
+  96:'mono 17,41 8,21 34,41 44,21 18,4 34,21 18,21 35,4|lbraz 24,41 31,9 13,4 24,21 47,26 11,16 40,52 4,36 11,48 11,55 40,44 4,25|icage 29,21 29,41 24,4 4,31 40,15 47,30 40,8 11,8 40,56 47,37 40,48 30,13',
+  97:'lpil 51,20 9,40 57,28 42,24 40,12 59,48 16,16 56,12 9,24 27,8 25,16 34,4 23,48 47,44 7,16 11,48 16,36|icage 55,52 55,4 22,12 19,32 48,8 44,28 19,4 5,8 28,32 4,52 11,12 7,28 21,44 57,20 35,44 19,20 52,40',
+  99:'mono 30,7 11,33 23,97 34,55 10,77 14,97 26,55 24,77 11,7 35,33 8,55 34,77 27,33 18,55 34,97 5,97|lbraz 19,7 19,77 18,33 29,97 37,26 37,67 4,20 4,81 4,43|icage 36,7 6,7 5,33 5,77 4,49 4,110 23,31 37,63 4,26',
+  100:'ithr 31,3|mono 45,3 17,3 37,3 7,3|lbraz 24,3 2,38 49,23 49,14 2,22 2,12 49,32 2,29 2,5 49,40',
+  1078:'loco 25,16 13,1 35,17|mcart 43,33 31,16 48,22 31,1 43,3 19,33 56,18 53,2 9,20 9,1 20,1|lpil 7,33 55,35 2,22 42,22 4,1 48,2 14,21 37,1 37,33 32,20 25,1 26,33 57,6 51,18 22,9 48,41 31,12',
+  1083:'furn 4,2 19,2 25,23 33,2 14,23|lbraz 26,2 3,9 12,29 36,14 3,19|icage 14,2 3,13 36,9 36,19',
+  1088:'loco 99,1 87,1 27,3|valve 10,3 70,3 21,3 56,6 79,1 46,3 35,6|mcart 16,6 53,3 41,3|boil 65,3 95,1 76,6 102,14 57,11 14,12',
+  1093:'wboil 17,1 17,19 36,1 36,37 36,19 18,37|pipes 28,19 28,1 30,37 7,37 11,1 11,19|icage 13,37 25,37 4,26 4,52 40,33 4,40 40,22 6,11|boil 23,1 4,44 4,33 6,15 6,6 40,48 40,41',
+  1098:'mono 26,1 11,2 37,1|lpil 2,19 35,28 2,8 32,2 1,28 42,19 42,4|boil 27,7 6,1 17,1 42,8 42,32 1,33 1,13'};
+var LFDC={g:null,l:[],m:new Map(),im:null};
+function lfDec(){if(LFDC.g!==G){const l=[],m=new Map();LFDC.g=G;for(const q of(G.camp&&LFD[G.camp]||'').split('|')){const[k,...s]=q.split(' ');for(const c of s){const[x,y]=c.split(',').map(Number),d={k,x,y,w:FDK[k][0]};l.push(d);for(let i=0;i<d.w;i++)m.set(y*W+x+i,d);}}LFDC.l=l;LFDC.m=m;}return LFDC.l;}
+const lfDecOn=d=>{for(let i=0;i<d.w;i++)if(!G.grid[d.y]||G.grid[d.y][d.x+i]!==1)return false;return true;};
+/* is a machine drawn on this tile: then no rock or bush of the land stands there */
+function lfDecAt(x,y){if(!LFD[G.camp])return false;lfDec();const d=LFDC.m.get(y*W+x);return!!d&&lfDecOn(d);}
+{const _kd=kDecor;kDecor=function(x0,x1,y0,y1){_kd.apply(this,arguments);if(!LFD[G.camp])return;const l=lfDec();let im=LFDC.im;if(!im){im=LFDC.im=new Image();im.onerror=()=>setTimeout(()=>{LFDC.im=null;},4000);im.src='land2d/forge.webp';}if(!im.complete||!im.naturalWidth)return;
+  for(const d of l){if(d.x>x1+1||d.x+d.w<x0-1||d.y<y0-1||d.y>y1+3||!lfDecOn(d))continue;let hid=true;for(let i=0;i<d.w;i++)if(!propHid(d.x+i,d.y))hid=false;if(hid)continue;const n=FDK[d.k][1];g.drawImage(im,n%4*378,Math.floor(n/4)*297,378,297,(d.x+(d.w-1)/2)*T+20-63,d.y*T+T-4-88,126,99);}};}
+/* ---- end of the machines ---- */
+/* bosses with a body of their own: fetched as their level starts */
+{const _sc=startCampaign0;startCampaign0=function(){const r=_sc.apply(this,arguments);try{for(const n in TNT)if(TNT[n].own&&G&&TNT[n].at==G.camp){const Z=costH3D({k:{rjk:'slg',chp:'clk'}[n]||'csm',tn:n});if(Z&&!Z.walk.img)grdLoad(Z);}}catch(e){}return r;};}
 /* 98-Secret: the egg's tile is solid, but it is no wall: the layer that draws wall tops over the creatures leaves it out */
 {const _wo=wallOver;wallOver=function(){const e=G&&G.camp==1098&&G.segg;if(!e||e.hatched)return _wo.apply(this,arguments);g.save();try{g.beginPath();g.rect(-1e5,-1e5,2e5,2e5);g.rect((e.x-1)*T,(e.y-2)*T,3*T,3*T);g.clip('evenodd');_wo.apply(this,arguments);}finally{g.restore();}};}
 /* 98-Secret: the wyrm egg stands taller than its tile; the shade behind it must not fall on its own top */
