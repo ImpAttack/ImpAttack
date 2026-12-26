@@ -2918,7 +2918,7 @@ function draw(){
     const ny=hy0-(p.hearts.length?14:2);
     if(!(p.cn>0))try{lbFx(p,1,bx0+20,ny+9);}catch(e){}
     /* names over every imp: online, and in offline matches (bots too); the campaign keeps its own speech bubbles */if((ONM.active||!G.camp)&&NAMES[p.i]){g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.65)';g.fillText(NAMES[p.i],bx0+21,ny+1);g.fillStyle=COL[p.i];g.fillText(NAMES[p.i],bx0+20,ny);}
-    g.fillStyle='rgba(0,0,0,.7)';g.fillRect(bx0+6,by0+36,28,5);g.fillStyle=p.hp>60?'#5be37d':p.hp>30?'#ffd23f':'#ff4d4d';g.fillRect(bx0+7,by0+37,26*Math.max(0,p.hp)/100,3);
+    if(!G.cine){g.fillStyle='rgba(0,0,0,.7)';g.fillRect(bx0+6,by0+36,28,5);g.fillStyle=p.hp>60?'#5be37d':p.hp>30?'#ffd23f':'#ff4d4d';g.fillRect(bx0+7,by0+37,26*Math.max(0,p.hp)/100,3);}
     if(p.sh>0){const sx=(p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),sy=(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1);g.strokeStyle='rgba(60,64,76,.55)';g.lineWidth=3;g.beginPath();g.arc(sx,sy,18,0,7);g.stroke();}
     if(p.dig>0){g.strokeStyle='#ff8fa3';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc((p.rx===undefined?p.x:p.rx)*T+20+lgo(p,0),(p.ry===undefined?p.y:p.ry)*T+20+lgo(p,1),23,0,7);g.stroke();g.setLineDash([]);}}
   VWB=[x0,x1,y0,y1];try{drawBoss();drawNpcs();drawMons();drawNpcBars();}finally{VWB=null;}
@@ -3290,7 +3290,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
       if(monFreeAt(m,nx,ny)){m.x=nx;m.y=ny;m.mv=.85;sfx('stone',nx,ny,true);}else m.mv=.3;}}
   G.mons=G.mons.filter(m=>m.alive||m.dead>0);}
 var NBQ=null;/* while drawNpcBars runs, the bars are collected and painted colour by colour */
-function npcBar(cx,y,hp,max,w,col){if(NBQ){NBQ.push([cx,y,(w-2)*Math.max(0,hp)/max,w,col]);return;}g.fillStyle='rgba(0,0,0,.75)';g.fillRect(cx-w/2,y,w,6);g.fillStyle=col;g.fillRect(cx-w/2+1,y+1,(w-2)*Math.max(0,hp)/max,4);}
+function npcBar(cx,y,hp,max,w,col){if(G&&G.cine)return;if(NBQ){NBQ.push([cx,y,(w-2)*Math.max(0,hp)/max,w,col]);return;}g.fillStyle='rgba(0,0,0,.75)';g.fillRect(cx-w/2,y,w,6);g.fillStyle=col;g.fillRect(cx-w/2+1,y+1,(w-2)*Math.max(0,hp)/max,4);}
 function drawNpcBars(){NBQ=[];
   for(const m of G.mons||[]){if(!m.alive||!vs(m.x,m.y)||(m.k=='mol'&&m.st!='up'))continue;const big=m.k=='gol';if(big&&G.camp&&G.camp%5==0)continue;/* boss levels: the Golem's bar is at the top of the screen */npcBar(m.rx*T+20,m.ry*T+(big?(G.camp==25?-114:-46):m.k=='mol'?-14:2),m.hp,m.max,big?(G.camp==25?60:38):28,big?'#d0883a':m.k=='mol'?'#c9a26a':'#d9534f');}
   for(const m of G.mimics||[]){if(!m.alive||!vs(m.x,m.y))continue;npcBar(m.rx*T+20,m.ry*T+2,m.hp,m.max,28,'#e3b341');}
@@ -5279,9 +5279,9 @@ function bubPaint(b,alpha){const at=cSpeakerAt(b.who),cx=Math.round(G.cam.x),cy=
   c.font='bold '+fs+'px Georgia,serif';const lines=bubWrap(c,'“'+b.txt+'”',maxW);c.font='bold 12px sans-serif';const nmW=c.measureText(b.nm).width;
   c.font='bold '+fs+'px Georgia,serif';const tw=Math.max(nmW,...lines.map(l=>c.measureText(l).width)),bw=tw+24,bh=26+lines.length*(fs+4)+(!b.live&&G.hold&&G.hold.wait<=0?14:0);
   /* RULE: a bubble never sits on top of your imp or an enemy bomb. It tries above, below, right and left of the speaker, keeps its side while that stays clear, and glides to a new side when something moves under it */
-  const obs=bubObs(cx,cy),cl=(v,a,b2)=>Math.max(a,Math.min(b2,v));
+  const obs=bubObs(cx,cy),tb=G.cine&&G.cine.bar||0,cl=(v,a,b2)=>Math.max(a,Math.min(b2,v));
   const spot=k=>{let x,y;if(k=='up'){x=sx-bw/2;y=sy-34*Z-bh-12;}else if(k=='down'){x=sx-bw/2;y=sy+26*Z+12;}else if(k=='right'){x=sx+28*Z+14;y=sy-bh/2;}else{x=sx-28*Z-14-bw;y=sy-bh/2;}
-    const fits=x>=4&&x+bw<=VW-4&&y>=4&&y+bh<=VH-4;x=cl(x,6,VW-bw-6);y=cl(y,6,VH-bh-6);
+    const fits=x>=4&&x+bw<=VW-4&&y>=4+tb&&y+bh<=VH-4-tb;x=cl(x,6,VW-bw-6);y=cl(y,6+tb,VH-bh-6-tb);
     let hit=0;for(const o of obs){const nx=cl(o.x,x,x+bw),ny=cl(o.y,y,y+bh),d=Math.hypot(o.x-nx,o.y-ny);if(d<o.r)hit+=o.r-d+10;}return{k,x,y,hit,fits};};
   const order=['up','down','right','left'],all=order.map(spot),keep=b._side&&all.find(s=>s.k==b._side&&s.fits&&!s.hit);
   const pick=keep||all.find(s=>s.fits&&!s.hit)||all.find(s=>!s.hit)||all.slice().sort((p,q)=>p.hit-q.hit)[0];b._side=pick.k;
@@ -5992,7 +5992,7 @@ function kDrawHums(list){const tm=performance.now()/1000,me=G.ps[0];
   for(const a of G.karw||[]){if(!vs(Math.round(a.x),Math.round(a.y)))continue;g.save();g.translate(a.x*T+20,a.y*T+12);g.rotate(Math.atan2(a.vy,a.vx));
     g.strokeStyle='#6b4a2a';g.lineWidth=2;g.beginPath();g.moveTo(-11,0);g.lineTo(8,0);g.stroke();g.fillStyle='#cfd4dc';g.beginPath();g.moveTo(8,-3);g.lineTo(13,0);g.lineTo(8,3);g.fill();g.fillStyle='#f0ece0';g.fillRect(-12,-3,4,2);g.fillRect(-12,1,4,2);g.restore();}
   if(G.knet){G.knet=G.knet.filter(q=>(q.t-=1/60)>0);for(const q of G.knet){g.save();g.strokeStyle='rgba(235,235,255,.8)';g.lineWidth=2;g.setLineDash([3,3]);g.beginPath();g.moveTo(q.ax*T+20,q.ay*T+10);g.lineTo(q.bx*T+20,q.by*T+20);g.stroke();g.restore();}}}
-{const _dm=drawMons;drawMons=function(){if(!G||!G.kz)return _dm.apply(this,arguments);const all=G.mons||[];G.mons=all.filter(m=>!KHUM[m.k]);try{_dm.apply(this,arguments);}finally{G.mons=all;}kDrawHums(all);};}
+{const _dm=drawMons;drawMons=function(){if(!G||!G.kz&&!G.cine)return _dm.apply(this,arguments);const all=G.mons||[];G.mons=all.filter(m=>!KHUM[m.k]);try{_dm.apply(this,arguments);}finally{G.mons=all;}kDrawHums(all);};}
 {const _nb=drawNpcBars;drawNpcBars=function(){if(!G||!G.kz)return _nb.apply(this,arguments);const all=G.mons||[];G.mons=all.filter(m=>!KHUM[m.k]);try{_nb.apply(this,arguments);}finally{G.mons=all;}};}
 
 /* ---- decor: trees, fences, tents, houses, market stalls, campfires and braziers, levers, gates, the cage ---- */
@@ -7512,7 +7512,7 @@ function kPropV(z,x,y,sc,hs){g.save();g.translate(x,y);g.scale(sc,sc);
     g.strokeStyle='#3a6a20';g.lineWidth=1.3;g.beginPath();g.moveTo(-10,-4);g.quadraticCurveTo(-12,6,-9,12);g.moveTo(9,-4);g.quadraticCurveTo(11,4,8,10);g.stroke();}
   g.restore();}
 /* costumes: a stand-in look for an old enemy (tint, size, name). It keeps the old enemy's moves. They become their own 3D models later */
-var TNT={egl:{nm:'Mountain Eagle',c:'#c8a070',sc:1.1},scp:{nm:'Scorpion',c:'#e8b860',sc:1.05},vlt:{nm:'Vulture',c:'#8a7060',sc:1.15},dbn:{nm:'Desert Raider',c:'#f0d098'},snk:{nm:'Sand Snake',c:'#d8c070'},
+var TNT={ovl:{nm:'The Overlord',c:'#8a5fd8',sc:.78},egl:{nm:'Mountain Eagle',c:'#c8a070',sc:1.1},scp:{nm:'Scorpion',c:'#e8b860',sc:1.05},vlt:{nm:'Vulture',c:'#8a7060',sc:1.15},dbn:{nm:'Desert Raider',c:'#f0d098'},snk:{nm:'Sand Snake',c:'#d8c070'},
   crc:{nm:'Crocodile',c:'#7a9a6a',sc:1.12},oth:{nm:'Oasis Thief',c:'#9aa8e8'},cnb:{nm:'Cannibal',c:'#a8704c',sc:.78},cbp:{nm:'Blowpipe Cannibal',c:'#a8704c',sc:.78},jag:{nm:'Jaguar',c:'#f0c050',sc:1.05},
   vin:{nm:'Strangler Vine',c:'#8ab070'},idl:{nm:'The Golden Idol',c:'#ffd040',sc:1.6},exe:{nm:'The Executioner',c:'#b05a5a',sc:1.2},sol:{nm:'Black Guard',c:'#6a6e7a'},mrk:{nm:'Mountain Archer',c:'#a8b0a0'},
   cpr:{nm:'Cannibal Priest',c:'#d09060',sc:.9},rio:{nm:'Rioter',c:'#c8a888'}};
@@ -12816,7 +12816,8 @@ if(!DED)(function(){
     if(go)go.onclick=toMap;if(mp)mp.onclick=toMap;
     if(re)re.onclick=()=>{offCard();showMenu('');startCampaign(lv);};
     {const sb=cwEl.querySelector('#cwsec');if(sb)sb.onclick=()=>{offCard();showMenu('');campMirror();startCampaign(1000+lv);};}
-    if(m.won&&go&&lv<CAMP_MAX){go.insertAdjacentHTML('afterend',' <button id="cwnx">Next level &rarr;</button>');document.getElementById('cwnx').onclick=()=>{offCard();showMenu('');campMirror();startCampaign(lv+1);};}}
+    if(m.won&&go&&lv<CAMP_MAX){go.insertAdjacentHTML('afterend',' <button id="cwnx">Next level &rarr;</button>');document.getElementById('cwnx').onclick=()=>{offCard();showMenu('');campMirror();startCampaign(lv+1);};}
+    if(window.cineOffer)cineOffer(lv,m.won);}
   const _ol=ONL.onmsg;ONL.onmsg=function(p,m){
     if(m&&m.t=='cui'&&ONM.guest){try{if(m.ch&&typeof KMT!='undefined')for(const k in KMT)if(m.ch.indexOf('<b>'+KMT[k][0]+'</b>')===0){S.kseen=S.kseen||{};if(!S.kseen[k]){S.kseen[k]=1;save();}}}catch(e){}chEl.innerHTML=kfix(m.ch);chEl.style.display=cbEl.style.display=m.ch?'block':'none';cmEl.innerHTML=kfix(m.cm);cmEl.style.display=m.cm?'block':'none';return;}
     if(m&&m.t=='cend'&&ONM.guest){campEndShow(m);return;}
@@ -14896,7 +14897,7 @@ function pxGlow(p,cat,x,y,w,h,r){if(PXL[p.i]!==cat||hiHas(cat))return;const u=px
 const pxTb={c:'',f:''};function pxTouch(){if(!document.body.classList.contains('touch'))return;const p=MYP(),u=pxPulse();
   for(const[a,cat]of[['c','main'],['f','sec']]){const v=p&&PXL[p.i]===cat&&!hiHas(cat)?'0 0 0 2px rgba(226,230,236,'+(.25+.35*u).toFixed(2)+'),0 0 10px 2px rgba(214,218,224,'+(.12+.22*u).toFixed(2)+')':'';if(v===pxTb[a])continue;pxTb[a]=v;const b=touchEl.querySelector('.tb[data-a='+a+']');if(b)b.style.boxShadow=v;}}
 function drawPxh(){PXL={};try{pxTiles();}finally{pxTouch();}}
-function pxTiles(){if(DED||!G||G.over||!pxOn())return;const v=viewImp(),me=v?[v]:ONM.active?[]:G.ps.filter(q=>q.human);
+function pxTiles(){if(DED||!G||G.cine||G.over||!pxOn())return;const v=viewImp(),me=v?[v]:ONM.active?[]:G.ps.filter(q=>q.human);
   for(const p of me){if(!p.alive||p.ug||p.tun||p.dash||p.chk>0)continue;const c=pxWhich(p);if(!c)continue;const u=pxPulse();
     for(const[x,y,w]of pxCells(p,p.sel[c])){if(!(x>=0&&y>=0&&x<W&&y<H)||(G.fogOn&&!G.exp[y][x]))continue;PXL[p.i]=c;const X=x*T,Y=y*T-(pxGrid(x,y)>=2?FACEH:0);
       g.fillStyle='rgba(214,218,224,'+((.033+.045*u)*Math.sqrt(w)).toFixed(3)+')';g.fillRect(X+1,Y+1,T-2,T-2);g.strokeStyle='rgba(222,226,232,'+((.09+.115*u)*Math.sqrt(w)).toFixed(3)+')';g.lineWidth=1;g.strokeRect(X+2.5,Y+2.5,T-5,T-5);}}}
@@ -15209,5 +15210,6 @@ function dgPhase(DG,i,x,y,mv,stridePx){const s=DG.trk[i]||(DG.trk[i]={x:x,y:y,ph
 
 
 </script>
+<script src="story.js"></script>
 <script>/* the 3D camera: on unless it is switched off in Settings; ?tp=1 also gives the test buttons */{const c=document.getElementById('cam3');if(c){c.value=cam3On()?'1':'0';c.onchange=()=>cam3Set(c.value=='1');}}if(/[?&]tp=1/.test(location.search)&&/^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(location.hostname)){cam3Load.on=1;document.write('<script src="third-person.js"><\/script>');}else if(cam3On())cam3Load();</script>
 </body></html>
