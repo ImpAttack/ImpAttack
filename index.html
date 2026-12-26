@@ -1726,7 +1726,7 @@ function newGame(n,h){softCancel();setFloor(Math.floor(Math.random()*FLOORS.leng
     const p={x,y,i,human:i<h,bxp:i<h?0:(()=>{const L=1+Math.floor(Math.random()*(lvlOf((S.xp&&S.xp[0])|0)+3)),a=xpCum(L),b=xpCum(L+1);return a+Math.floor(Math.random()*(b-a));})(),base:i<h?'slap':'bomb',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx:0,fy:1,rl:2,rt:0,hearts:[],ammo:{},load:{}};
     if(p.human)impKit(p,i);
     if(!p.human){/* bots carry only weapons a player can get: the starting ones, campaign and secret-level unlocks, Minion (not Crypt Spider, Banshee Wail and the other coming-soon ones) */const BOTW=(typeof CAMP_W!='undefined'&&typeof CUNL!='undefined')?new Set([...CAMP_W,...Object.keys(CUNL.w),...Object.keys(SECW||{}),'minion']):null;
-      const pick=t=>{const l=WEAPONS.filter(w=>w.t==t&&w.k!='burrow'&&!WNEW.has(w.k)&&(!BOTW||BOTW.has(w.k)));return l[Math.floor(Math.random()*l.length)];};
+      const pick=t=>{const l=WEAPONS.filter(w=>w.t==t&&w.k!='burrow'&&(!WNEW.has(w.k)||SECW[w.k])&&(!BOTW||BOTW.has(w.k)));return l[Math.floor(Math.random()*l.length)];};
       const ch=[pick('main'),pick('sec'),WEAPONS.find(w=>w.k==CHARS[CHR[i]].buff)];p.sel={main:ch[0].k,sec:ch[1].k,buff:ch[2].k};let m=1000,g2=0;
       while(g2++<200){const ok=ch.filter(w=>w.c<=m&&(p.ammo[w.k]||0)<capOf(w.k));if(!ok.length)break;const w=ok[Math.floor(Math.random()*ok.length)];m-=w.c;p.ammo[w.k]=(p.ammo[w.k]||0)+1;p.load[w.k]=p.ammo[w.k];}
       /* bots carry a bomb supply like players do: it runs out and they walk home to their Workshop to refill it (before, their bombs never ran out) */
@@ -2395,6 +2395,10 @@ function botWeapon(p){
   if(have('stalactite_rain')&&al&&li===0&&md>=3&&md<=5&&use('stalactite_rain'))return true;
   if(have('gargoyle_gaze')&&li===0&&md>=2&&md<=8&&use('gargoyle_gaze'))return true;
   if(have('wyrm_fang')&&al&&li===0&&md<=3&&use('wyrm_fang'))return true;
+  if(have('spike_wave')&&al&&li===0&&md>=2&&Math.max(Math.abs(dx),Math.abs(dy))<=12&&use('spike_wave'))return true;
+  if(have('wrecking_ball')&&Math.max(Math.abs(dx),Math.abs(dy))<=2&&use('wrecking_ball'))return true;
+  if(have('drill_charge')&&al&&li!==null&&md>=2&&Math.max(Math.abs(dx),Math.abs(dy))<=8&&use('drill_charge'))return true;
+  if(have('reverse_polarity')&&G.bombs.some(b=>b.o!==p&&(b.kx||b.ky)&&Math.abs(b.x-p.x)<=5&&Math.abs(b.y-p.y)<=5)&&use('reverse_polarity'))return true;
   if(have('rotten_egg')&&al&&li===0&&md>=3&&md<=6&&use('rotten_egg'))return true;
   if(have('fungal_spores')&&al&&li===0&&md>=2&&md<=6&&use('fungal_spores'))return true;
   if(have('tar_pit')&&al&&li===0&&md>=2&&md<=4&&use('tar_pit'))return true;
@@ -7114,7 +7118,7 @@ const CAMP_W=new Set(['lightning_strike','pebble_toss','boulder','cave_in','spid
 /* 2026-12-17: level 15 gives Spider Web, and Lava Trap is coming soon. A save or account that had cleared 15 before keeps Lava Trap (lt15) */
 if(!S.wl2){S.wl2=1;if(campCleared(15))S.lt15=1;try{save();}catch(e){}}
 function pAll(){try{return acctOn()&&!!(SRV.prof&&SRV.prof.all);}catch(e){return false;}}/* a tester code unlocked everything, coming soon included */
-function wSoon(k){if(pAll()||wonK(k))return false;if(typeof WNEW!='undefined'&&WNEW.has(k))return true;if(SECW[k])return false;if(k=='lava_trap'&&(acctOn()?!!(SRV.prof&&SRV.prof.lt15):!!S.lt15))return false;const w=WEAPONS.find(x=>x.k==k);return !!w&&(w.t=='main'||w.t=='sec')&&!CAMP_W.has(k)&&k!='minion'&&cunlOn()&&!cunlGrand().old;}
+function wSoon(k){if(pAll()||wonK(k))return false;if(SECW[k])return false;if(typeof WNEW!='undefined'&&WNEW.has(k))return true;if(k=='lava_trap'&&(acctOn()?!!(SRV.prof&&SRV.prof.lt15):!!S.lt15))return false;const w=WEAPONS.find(x=>x.k==k);return !!w&&(w.t=='main'||w.t=='sec')&&!CAMP_W.has(k)&&k!='minion'&&cunlOn()&&!cunlGrand().old;}
 /* Minion unlocks when the first zone (Dirt Caves, levels 1-25) is complete with all 3 stars on every level, new players only. minStars counts only those stars */
 const MINION_STARS=75,campStarTot=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(const k in s)n+=s[k]|0;return n;},minStars=()=>{const s=(S.camp&&S.camp.st)||{};let n=0;for(let l=1;l<=25;l++)n+=Math.min(3,s[l]|0);return n;};
 function wStar(k){return k=='minion'&&cunlOn()&&!cunlGrand().old&&minStars()<MINION_STARS;}
@@ -7133,7 +7137,7 @@ function cunlAnnounce(lv,first,b){if(!cunlOn())return;const c=cwEl.querySelector
 /* a weapon earned in the campaign is unlocked for free (no gold unlock fee). The server does the same for accounts */
 function campFreeUnl(){try{if(!S||!S.cap||!S.cap[0])return;let ch=0;for(const k in CUNL.w)if((S.cap[0][k]|0)<0&&campCleared(CUNL.w[k])){delete S.cap[0][k];ch=1;}if((S.cap[0].minion|0)<0&&minStars()>=MINION_STARS){delete S.cap[0].minion;ch=1;}if(ch)save();}catch(e){}}
 {const _sh=shop;shop=function(){campFreeUnl();return _sh.apply(this,arguments);};}
-function wLocked(k){if(wonK(k))return false;if(wStar(k))return true;if(SECW[k])return cunlOn()&&!cunlGrand().old&&!secOwn(k);if(wSoon(k))return true;const lv=CUNL.w[k];return !!lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().w[k];}
+function wLocked(k){if(wonK(k))return false;if(wStar(k))return true;if(SECW[k])return (WNEW.has(k)?!pAll():cunlOn()&&!cunlGrand().old)&&!secOwn(k);/* the newer weapons are locked for older accounts too */if(wSoon(k))return true;const lv=CUNL.w[k];return !!lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().w[k];}
 /* an imp that is not out yet: locked for everyone but a tester account. The server's match engine trusts the account server, which checks the same thing */
 function impSoon(ci){const c=CHARS[ci];return !!(c&&c.soon&&!pAll()&&!DED&&!wonImp(c.n));}
 function impLockLv(ci){const n=CHARS[ci]&&CHARS[ci].n,lv=CUNL.c[n];return lv&&cunlOn()&&!campCleared(lv)&&!cunlGrand().c[n]?lv:0;}
@@ -9157,7 +9161,7 @@ for(let lv=76;lv<=100;lv++){const L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CST
    NPCs: friendly imps who talk in speech bubbles while you stand next to them (walk away and back to hear them again). */
 function sNpcSet(list){G.snpc=list.map((q,i)=>Object.assign({i,t:0,li:0,near:0},q));for(const q of G.snpc)CSPK['sn'+q.i]=[q.nm.toUpperCase(),q.col||'#c084fc'];}
 {const _sa=cSpeakerAt;cSpeakerAt=function(who){if(typeof who=='string'&&/^sn\d+$/.test(who)&&G&&G.snpc){const q=G.snpc[+who.slice(2)];if(q)return{x:q.x,y:q.y};}return _sa.apply(this,arguments);};}
-function sNpcTick(p,c){const dt=1/60;for(const q of G.snpc||[]){const d=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));
+function sNpcTick(p,c){const dt=lsT;for(const q of G.snpc||[]){if(q.hide)continue;/* not here yet: says nothing */const d=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));
   if(d<=1){if(!q.near){q.near=1;q.li=0;q.t=0;q.seen=1;}q.t-=dt;if(q.t<=0&&q.li<q.lines.length){const last=q.li==q.lines.length-1;cLive('sn'+q.i,q.lines[q.li],q.stayLast&&last?1e6:3.3);if(q.stayLast&&last)q.stuck=1;q.li++;q.t=5.5;if(q.li==q.lines.length&&q.on){const f=q.on;q.on=null;f(q,c);}}}
   else if(d>=3){q.near=0;if(q.stuck){q.stuck=0;G.lbub=(G.lbub||[]).filter(b=>b.who!=='sn'+q.i);}}}}
 /* a clue line (stayLast) keeps its bubble up while you stay near; it goes when you walk away */
@@ -10412,6 +10416,272 @@ function d1073(){const S=G.s1073;if(!S)return;const t=performance.now()/1000,R=S
 
 /* the secret levels need the usual registration */
 for(const n of[53,58,63,68,73]){const lv=1000+n,L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
+/* ======== § LAVA FORGE SECRET LEVELS: 78, 83, 88, 93, 98 ========
+   Each hides behind something risky or odd done in its level, and unlocks a weapon (no gold, no XP). */
+Object.assign(SECL,{
+  78:{n:'The Lost Shaft',r:'drill_charge',rn:'Drill Charge (a new weapon, now in the shop)',win:'All five miners are breathing fresh air, Rockjaw is gravel, and Foreman Dobb has given you the last Drill Charge.'},
+  83:{n:'The Champions\' Cellar',r:'wrecking_ball',rn:'Wrecking Ball (a new weapon, now in the shop)',win:'The Undefeated is defeated, the cellar is roaring your name, and Bruno has handed you the champion\'s Wrecking Ball.'},
+  88:{n:'The Ghost Train',r:'reverse_polarity',rn:'Reverse Polarity (a new weapon, now in the shop)',win:'The Ghost Train has stopped at last, its driver is at rest, and Old Whistle has given you the engine\'s magnet: Reverse Polarity.'},
+  93:{n:'Under the Hammer',r:'spike_wave',rn:'Spike Wave (a new weapon, now in the shop)',win:'Grudge smashed all four locks of his own vault for you. In the last strongbox lay his favourite toy: the Spike Wave.'},
+  98:{n:'The Wyrm\'s Nest',r:'wyrm_fang',rn:'Wyrm Fang (a new weapon, now in the shop)',win:'The last little wyrm is safe, the poachers are gone, and it has given you its very first tooth: the Wyrm Fang.'}});
+Object.assign(SECW,{drill_charge:78,wrecking_ball:83,reverse_polarity:88,spike_wave:93,wyrm_fang:98});
+Object.assign(TNT,{rjk:{nm:'Rockjaw',c:'#8a7a9a',sc:1.55},chp:{nm:'The Undefeated',c:'#e8b83a',sc:1.6},gdr:{nm:'The Ghost Driver',c:'#8ad8e8',sc:1.55},poc:{nm:'Captain Kettle',c:'#7aa05a',sc:1.55},hat:{nm:'Little Wyrm',c:'#ffb050',sc:.8},gho:{nm:'Ghost Guard',c:'#9ad0e0'},poa:{nm:'Poacher',c:'#8aa86a'}});
+Object.assign(CSPK,{hound:['THE HOUND','#ffb27a']});
+/* ---- shared ---- */
+var lsT=1/60;/* seconds in this tick: the clocks below must run the same on every screen */
+{const _u=update;update=function(dt){lsT=dt;return _u.apply(this,arguments);};}
+function lsHeal(p,n){if(!p.alive)return;const h=Math.min(n,100-p.hp);if(h>0){p.hp+=h;note(p.x,p.y-1,'+'+Math.round(h),'#7dffa8');}}
+function lsFail(a,b){if(G.over)return 1;G.sFail=[a,b];campFail();return 1;}
+function lsEnd(x,y,npc){for(const m of G.mons)if(m.alive&&!m.hatch){m.alive=false;m.dead=.6;}G.zaoe=[];G.kdec.push({k:'chest',x,y,on:()=>{G.cp.sdone=1;}});if(npc){npc.hide=0;sNpcSay(npc,npc.lines);}}
+/* bars on screen: G.zsh = [[name, 0..1, colour, words]] */
+function lsBars(hy){const L=G.zsh;if(!L||!L.length||G.over)return;let y=hy+BOSSBAR_DY+(G.zsb&&G.zsb.alive?24:0);const w=Math.min(260,VW*.44),x=(VW-w)/2;
+  for(const[n,f,c,t]of L){g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x-2,y-2,w+4,18);g.fillStyle='#241a1a';g.fillRect(x,y,w,14);g.fillStyle=c;g.fillRect(x,y,w*Math.max(0,Math.min(1,f)),14);g.fillStyle='#fff';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(n+(t?'  '+t:''),VW/2,y+11);y+=21;}}
+{const _zw=zWormBar;zWormBar=function(hy){_zw.apply(this,arguments);try{lsBars(hy);}catch(e){}};}
+/* a boss with m.zs2 cannot be hurt, or killed outright, while m.zimm says why */
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(G&&m&&m.alive){
+    if(m.hatch){return;}
+    if(G.camp==98&&m.k=='emh'&&by&&by.human&&G.s98)G.s98.hurt=1;
+    if(m.zs2){if(m.zimm&&!(m.opn>0)){m.fl=.06;const n=performance.now();if(n-(m.zhT||0)>1300){m.zhT=n;note(m.x,m.y-2,m.zimmT||'No effect!','#cfd4dc');}return;}
+      if(m.vote){const fire=G.fl.some(q=>Math.abs(q.x-m.x)<=1&&Math.abs(q.y-m.y)<=1&&q.t>0),ok=m.vote=='s'?LSLAP:m.vote=='b'?fire&&!LSLAP:1;if(!ok){m.fl=.06;const n=performance.now();if(n-(m.zhT||0)>1300){m.zhT=n;note(m.x,m.y-2,m.vote=='s'?'THE CROWD WANTS SLAPS!':'THE CROWD WANTS BOMBS!','#ffd23f');}return;}if(m.vote=='s')d*=2.6;else if(m.vote=='b')d*=1.4;}
+      kb=0;if(m.opn>0){/* cracked open: everything counts in full */const k=KBYP;KBYP=1;try{return _mh.call(this,m,d,by,0);}finally{KBYP=k;}}}}
+  return _mh.call(this,m,d,by,kb);};}
+{const _mk=monKill;monKill=function(m,by){if(m&&m.alive&&G){if(m.hatch||m.zs2&&m.hp>0)return;if(G.camp==98&&m.k=='emh'&&by&&by.human&&G.s98)G.s98.hurt=1;}return _mk.apply(this,arguments);};}
+var LSLAP=0;
+{const _sh=slapHit;slapHit=function(){LSLAP=1;try{return _sh.apply(this,arguments);}finally{LSLAP=0;}};}
+/* who is talking, and where */
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(G&&(G.camp==98||G.camp>1075&&G.camp<1100)){const at=o=>({x:zPx(o),y:zPy(o)}),p=G.ps[0],m=who=='boss'?G.zsb:who=='grudge'&&G.camp!=98?G.mons.find(q=>q.k=='gru'&&q.alive):who=='hound'?G.mons.find(q=>q.loyal):null;if(m&&m.alive)return at(m);if((who=='grudge'&&G.camp!=98)||who=='hound')return{x:p.x,y:p.y-3};}return _sa.apply(this,arguments);};}
+/* whatever is sent after you in these levels hunts you, wherever you are */
+{const _zv=zWave;zWave=function(){const n=G.mons.length,r=_zv.apply(this,arguments);if(G.camp>1077&&G.camp<1100)for(const m of G.mons.slice(n))m.kview=60;return r;};}
+/* reinforcements, but never a crowd */
+function lsMore(L,n){const a=G.mons.filter(m=>m.alive&&!m.zs2&&!m.hatch&&!m.gd&&m.k!='gru'&&Math.hypot(m.x-G.ps[0].x,m.y-G.ps[0].y)<26).length;L=L.slice(0,Math.max(0,n-a));if(L.length)zWave(L);}
+/* a hammer of Grudge that is about to land on (x, y) */
+function lsHammer(x,y,r){for(const o of G.zaoe||[])if(/Forge hammer|Leap/.test(o.lab||'')&&!o.lsd&&!(o.dl>0)&&o.t<.05&&Math.hypot(o.x-x,o.y-y)<=r){o.lsd=1;return true;}return false;}
+
+/* ================= 78: THE HOLLOW BUFFER =================
+   The middle track of the first line ends at nothing at all. Crash the powder cart there three times and the rock under it gives way. */
+zsHook(78,function(p,c){const s=G.s78;if(!s)return 0;for(const q of G.zmc||[]){if(q.st==2&&!s.was){s.was=1;if(q.x==34&&q.y==24&&s.n<3){s.n++;const x=35,y=24;zSnd('boom',x,y);G.shake=Math.max(G.shake||0,.25+s.n*.12);kPuff(x,y,'150,140,125');
+      if(s.n==1)note(x,y-1,'Crunch...','#b8aca0');else if(s.n==2){note(x,y-1,'It sounds hollow!','#c084fc');cLive('ally','Did the floor just... burp?',2.2);}
+      else{zsStair(x,y,78);evBanner('THE ROCK GIVES WAY!','Under the buffer, an old shaft drops into the dark. Somebody is knocking down there...','#c084fc');}}}}
+  if(!(G.zmc||[]).some(q=>q.st==2))s.was=0;return 0;},function(){G.s78={n:0,was:0};});
+
+/* ================= 83: ONE GEYSER, TWO CHAMPIONS =================
+   Catch Grudge and Panzer in the same burst and the geyser throws its own lid off. */
+zsHook(83,function(p,c){const s=G.s83;if(!s||s.st)return 0;s.t+=lsT;const f=G.ps.filter(q=>q.team===1&&q.alive&&!q.ug);if(f.length<2)return 0;
+  if(!s.say&&s.t>25){s.say=1;cLive('panzer','Boss, do not stand so close to me. Not by the holes.',2.6);}
+  for(const v of G.zvn||[]){if(v.off||lfVent(v)!=2)continue;if(!f.every(q=>Math.hypot(zPx(q)-v.x,zPy(q)-v.y)<=2.2))continue;s.st=1;v.off=1;for(const q of f){q.inv=0;kHit(q,25,'Geyser');}zsStair(v.x,v.y,83);evBanner('BOTH AT ONCE!','The geyser blew its lid clean off. Down below, a crowd is cheering...','#c084fc');cLive('grudge','I TOLD you not to stand so close!',2.2);break;}
+  return 0;},function(){G.s83={st:0,t:0};});
+
+/* ================= 88: HEAD-ON =================
+   Two carts, one crossing. Make them meet. */
+zsHook(88,function(p,c){const s=G.s88;if(!s||s.st)return 0;const[a,b]=G.zmc||[];if(!a||!b||a.st!=1||b.st!=1)return 0;const P=q=>[q.x+q.dx*q.u,q.y+q.dy*q.u],A=P(a),B=P(b);if(Math.hypot(A[0]-B[0],A[1]-B[1])>1.5)return 0;
+  s.st=1;const x=46,y=26;for(const q of[a,b]){q.st=2;q.t=2.4;q.u=0;}zSnd('boom',x,y);G.shake=Math.max(G.shake||0,.7);for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])kPuff(x+dx,y+dy,'255,170,60');for(const q of G.ps)if(q.alive&&!q.ug&&Math.hypot(zPx(q)-x,zPy(q)-y)<2.6)kHit(q,30,'Powder');
+  zsStair(x,y,88);evBanner('HEAD-ON!','Both carts are gone, and so is the floor. Far below, a train whistles. No train has run there for a hundred years...','#c084fc');cLive('ally','That was on my map!',2);return 0;},function(){G.s88={st:0};for(const q of G.zmc||[])q.sp=3.8;});
+
+/* ================= 93: THE SLAB =================
+   A cracked slab in the corner of the third room. Nothing you have can break it. His hammer can: two hits, with you as the bait. */
+zsHook(93,function(p,c){const s=G.s93;if(!s||s.n>=2)return 0;if(lsHammer(s.x,s.y,2.1)){s.n++;zSnd('boom',s.x,s.y);kPuff(s.x,s.y,'150,140,125');if(s.n<2){note(s.x,s.y-1,'CRACK!','#c084fc');cLive('grudge','Hold STILL! You are breaking my floor!',2);}else{zsStair(s.x,s.y,93);evBanner('THE FLOOR BREAKS!','Under Grudge\'s own floor there is a vault. And he has not noticed...','#c084fc');}}return 0;},
+  function(){let b=null;for(let y=56;y<=68;y++)for(let x=6;x<=25;x++){if(!zsOpen(x,y,true)||zpAt(x,y))continue;let n=0;for(let a=-1;a<=1;a++)for(let e=-1;e<=1;e++)if(zsOpen(x+a,y+e,true)&&!zpAt(x+a,y+e))n++;if(n<9)continue;const q=-Math.abs(x-16)-Math.abs(y-61)*.3;if(!b||q<b.q)b={x,y,q};}if(b)G.s93={x:b.x,y:b.y,n:0};});
+
+/* ================= 98: THE HOUND THAT STAYED =================
+   Beat Grudge without ever hurting one of his hounds. One of them has had enough of him, and it knows a place. */
+{const _cw=campWin;campWin=function(){const s=G&&G.camp==98&&G.s98;if(s&&!G.over&&!(G.cp&&G.cp.secf)&&G.zteam&&G.zteam.won&&!s.end){if(s.st)return;const L=G.mons.filter(m=>m.alive&&m.k=='emh');
+    if(!s.hurt&&L.length){const p=G.ps[0];L.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));const h=L[0];for(const m of G.mons)if(m!==h&&m.alive){m.alive=false;m.dead=.6;}
+      const D=zsDist(h.x,h.y,true);let b=null;for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){const d=D[y*W+x];if(d<4||d>16||(G.zvn||[]).some(v=>Math.hypot(v.x-x,v.y-y)<2.2))continue;if(!b||d>b[2])b=[x,y,d];}
+      if(b){s.st=1;s.t=45;s.x=b[0];s.y=b[1];h.loyal=1;h.cr=h.jp=h.wu=0;h.stn=0;G.zaoe=[];for(const v of G.zvn||[])v.off=1;for(const q of G.ps)if(q!==p){q.alive=false;}evBanner('ONE HOUND STAYS','It is not growling. It is wagging its tail. Where does it want to go?','#c084fc');cLive('you','You never wanted to fight either, did you?',2.6);return;}}}
+  return _cw.apply(this,arguments);};}
+zsHook(98,function(p,c){const s=G.s98;if(!s||s.st!=1)return 0;s.t-=lsT;const h=G.mons.find(m=>m.loyal&&m.alive);if(!G.zst&&h&&Math.hypot(h.px-s.x,h.py-s.y)<.9){zsStair(s.x,s.y,98);note(s.x,s.y-1,'Scratch, scratch...','#c084fc');}
+  if(s.t<=0||!h){s.end=1;campWin();return 1;}return 0;},function(){G.s98={st:0,hurt:0};});
+{const _k=KAI.emh;KAI.emh=function(m,tg,td,dt){if(!m.loyal)return lsRaid(m,dt,tg,td)||_k.apply(this,arguments);const s=G.s98,p=G.ps[0];if(!s)return true;if(Math.hypot(p.x-m.x,p.y-m.y)>6||Math.hypot(m.px-s.x,m.py-s.y)<.5)mSteer(m,dt,0,0,0);else mChase(m,{x:s.x,y:s.y},dt,3.6);return true;};}
+
+/* ---- what the triggers and secrets paint on the floor (both views use this picture) ---- */
+function lsFloor(x0,x1,y0,y1){const t=performance.now()/1000,see=(x,y,m)=>x>=x0-m&&x<=x1+m&&y>=y0-m&&y<=y1+m,p=G.ps[0];
+  if(G.camp==93&&G.s93&&G.s93.n<2){const{x,y,n}=G.s93;if(Math.hypot(p.x-x,p.y-y)<4.5&&see(x,y,1)){const X=x*T,Y=y*T;g.save();g.strokeStyle=n?'#c084fc':'rgba(20,14,14,.8)';g.lineWidth=n?3:2;g.beginPath();g.moveTo(X+4,Y+6);g.lineTo(X+18,Y+17);g.lineTo(X+12,Y+34);g.moveTo(X+18,Y+17);g.lineTo(X+36,Y+10);g.moveTo(X+18,Y+17);g.lineTo(X+31,Y+35);g.stroke();g.restore();}}
+  if(G.camp==1083&&G.s1083&&G.s1083.rd==2&&G.s1083.fw<1.2){const R=G.zlr[G.s1083.nx];g.fillStyle='rgba(255,60,20,'+(.2+.2*Math.sin(t*18)).toFixed(2)+')';g.beginPath();for(const[x,y]of R.t)if(see(x,y,1))g.rect(x*T,y*T,T,T);g.fill();}
+  if(G.camp==1093&&G.s1093)for(const m of G.mons){if(!m.gd||!m.alive||!see(m.x,m.y,6))continue;const X=zPx(m)*T+20,Y=zPy(m)*T+20,a=m.ga||0;g.save();g.fillStyle=m.saw>0?'rgba(255,60,40,.42)':'rgba(255,220,110,.26)';g.beginPath();g.moveTo(X,Y);for(let k=-6;k<=6;k++){const q=a+k/6*LSCONE,[ex,ey]=zClip(zPx(m),zPy(m),Math.cos(q),Math.sin(q),LSSEE);g.lineTo(ex*T+20,ey*T+20);}g.fill();g.strokeStyle=m.saw>0?'#ff5a4a':'rgba(255,220,110,.6)';g.lineWidth=1.5;g.stroke();g.restore();}
+  if(G.camp==1093&&G.s1093&&G.s1093.fin)for(let i=0;i<LSLOCK.length;i++){const[x,y]=LSLOCK[i];if(zIsOpen('k'+i)||!see(x,y,2))continue;g.save();g.strokeStyle='rgba(192,132,252,'+(.55+.3*Math.sin(t*4+i)).toFixed(2)+')';g.lineWidth=3;g.setLineDash([9,6]);g.beginPath();g.ellipse(x*T+20,y*T+20,T*1.7,T*1.7,0,0,7);g.stroke();g.restore();}
+  if(G.camp==1098&&G.segg&&G.s1098){const{x,y}=G.segg;if(see(x,y,3)){g.save();g.fillStyle='#5a3a22';g.beginPath();g.ellipse(x*T+20,y*T+22,T*1.35,T*1.2,0,0,7);g.fill();g.strokeStyle='#8a6238';g.lineWidth=4;for(let k=0;k<14;k++){const a=k*.449,b=a+1.1;g.beginPath();g.moveTo(x*T+20+Math.cos(a)*T*1.25,y*T+22+Math.sin(a)*T*1.1);g.lineTo(x*T+20+Math.cos(b)*T*1.15,y*T+22+Math.sin(b)*T);g.stroke();}g.restore();}}}
+{const _kd=kDecor;kDecor=function(x0,x1,y0,y1){_kd.apply(this,arguments);if(G&&(G.camp==93||G.camp>1078&&G.camp<1100))try{lsFloor(x0,x1,y0,y1);}catch(e){}};}
+
+/* ---- 78-Secret: The Lost Shaft ----
+   Five trapped miners, one supply of air. Each is behind a machine of the forge: thin crust, three presses, three lava channels on
+   three valves, a powder cart, and a pressure gauge that must read exactly right. Then Rockjaw: only a running mine cart cracks him. */
+KLV[1078]={name:'The Lost Shaft',wake:6,
+  intro:['78-SECRET: THE LOST SHAFT','A forgotten shaft, and five miners still trapped in it. '+LR(LHOT,'The air is running out')+'. Every miner you reach opens a vent and buys you a little more.<br><br>'+LR('#c084fc','No gold or XP here')+': the prize is a special unlock.'],
+  open:[['you','Hello? Who is knocking?'],['sn0','Down here! Quick! We have hardly any air left!']],
+  steps:[['FOREMAN DOBB','Talk to the foreman.'],['FIVE MINERS','Reach all five miners before the air runs out: west, north, north-east, east and south.'],['ROCKJAW','Lure him onto the rails. Only the cart can crack him!'],['THE DRILL CHEST','Open the chest.']],
+  adv:[(p,c)=>c.go,(p,c)=>G.s1078.n>=5,(p,c)=>c.bd],
+  b(){lfBuild(1078,{w:66,h:44,s:[29,30],ex:null,heal:0,amb:.42,clumps:5,shrubs:4,ber:0,kit:KK('lava_trap',5,'pebble_toss',10),
+    rooms:[[19,17,38,32],[2,19,10,29],[24,2,38,7],[47,2,57,10],[49,18,59,30],[4,34,47,42],[49,35,59,42],[2,2,21,15]],halls:[[11,22,18,26],[28,8,30,16],[39,4,46,6],[39,23,48,25],[28,33,30,34]],
+    doors:[{g:'p',x:45,y:4,v:1,c:2},{g:'w',x:48,y:37,v:1,skin:'crk'},{g:'B',x:19,y:16,c:5}],
+    crust:[[11,22,18,26,.5]],press:[[29,15,0,2.1],[29,12,.7,2.1],[29,9,1.4,2.1]],
+    lav:[{id:'x',c:0,b:[[40,23,41,25]]},{id:'y',c:3,on:1,b:[[43,23,44,25]]},{id:'z',c:4,b:[[46,23,47,25]]}],
+    rails:[[[6,38],[47,38]],[[18,38],[18,35]],[[30,38],[30,41]],[[5,5],[18,5],[18,12],[5,12],[5,5]]],
+    jn:[{i:1,x:18,y:38,a:[1,0],b:[0,-1],s:1,c:0},{i:2,x:30,y:38,a:[1,0],b:[0,1],s:0,c:1}],carts:[[6,38,1,0],[5,5,1,0]],
+    zp:[{k:'lvv',x:21,y:19,f:['x','y']},{k:'lvv',x:36,y:19,f:['y','z']},{k:'lvv',x:21,y:30,f:['x','y','z']},{k:'crt',x:6,y:35,c:0},{k:'swi',x:12,y:41,j:[1,2]},{k:'swi',x:24,y:35,j:[2]},
+      {k:'gau',x:31,y:3,grp:1,g:'p',v:0,lo:11,hi:11,max:14,bad:['cbt','cbt']},{k:'pvl',x:25,y:3,grp:1,v:5},{k:'pvl',x:37,y:3,grp:1,v:-2}],
+    keep:[[30,27,33,30],[3,22,7,26],[24,5,28,7],[50,4,55,8],[52,22,57,26],[52,37,57,40],[2,2,21,15]],
+    mons:[['emh',24,20],['csm',36,21],['cbt',8,21],['csm',8,27],['clk',27,5],['blb',52,5],['clk',55,20],['csm',54,28],['emh',14,36],['slg',36,40],['clk',55,41],['emh',42,36]],
+    done(){G.s1078={n:0,air:130,cv:9};G.zmc[1].sp=7;
+      const mi=['Air! Sweet, dusty air!','I counted the presses. Eleven thousand slams.','Eleven! It had to be ELEVEN! Thank you!','Hot out there, isn\'t it?','You used DYNAMITE? I love you.'],at=[[4,24],[25,6],[54,5],[55,24],[55,39]];
+      sNpcSet([{x:32,y:28,ch:5,nm:'Dobb',col:'#ffd27a',lines:['I am Dobb, the foreman. Five of my crew are cut off, and the air is going bad.','West over the thin crust. North under the presses, and past them a gauge that must read exactly 11.','East: three lava channels, three valves, and each valve turns more than one. South: the old powder cart.','Every miner you reach opens a vent. That buys you half a minute. GO!'],on:(q,c)=>{c.go=1;evBanner('THE AIR IS RUNNING OUT!','Five miners. Move!','#7ad0ff');}},
+        ...at.map(([x,y],i)=>({x,y,ch:i,nm:['Pip','Marn','Olga','Tuck','Bess'][i],col:'#9fd8ff',lines:[mi[i]],on:(q,c)=>{const S=G.s1078;S.n++;S.air=Math.min(160,S.air+32);q.sv=1;note(q.x,q.y-1,'MINER '+S.n+' OF 5!','#7dffa8');zSnd('chime',q.x,q.y);lsHeal(G.ps[0],20);if(S.n<5)zWave(zNearSpots(q,S.n>2?['emh','cbt']:['emh']));}})),
+        {x:12,y:3,ch:5,nm:'Dobb',col:'#ffd27a',hide:1,lines:['He ate three drills and my lunch, that monster. You did it!','Take our last Drill Charge. It goes through ANYTHING. Almost.']}]);}});},
+  logic(p,c){sNpcTick(p,c);const S=G.s1078;for(const q of G.snpc)if(q.sv>0){q.sv-=lsT*.35;if(q.sv<=0)q.hide=1;}
+    if(c.go&&S.n<5){S.air-=lsT;if(S.air<25&&!c.lo){c.lo=1;cLive('sn0','The lamps are going out! HURRY!',2);}if(S.air>40)c.lo=0;if(S.air<=0)return lsFail('OUT OF AIR','The lamps went out one by one. The miners need you to be faster.');}
+    G.zsh=c.go&&S.n<5?[['AIR',S.air/160,S.air<30?'#ff5a4a':'#4fb8f0',Math.ceil(S.air)+' s   '+S.n+' / 5']]:[];
+    if(S.n>=5&&!c.op){c.op=1;zOpen('B','The old depot opens!');lsHeal(p,50);cLive('sn0','That is everyone! But something big is chewing on the depot in the north-west...',3);}
+    if(c.op&&!c.bs&&p.y<=13&&p.x<=21){c.bs=1;zShut('B');const m=ZB_(cMon('slg',12,8,tnOpts('rjk',{hp:1200,max:1200,alert:1,sleep:0,kview:60,zs2:1})));G.mons.push(m);G.zmc[1].st=1;evBanner('ROCKJAW!','He eats bombs for breakfast. A running mine cart is another matter...','#ff9a3c');zSnd('roar',12,8);}
+    if(c.bs&&!c.bd){const m=G.zsb,q=G.zmc[1];if(m.opn>0){m.opn-=lsT;if(m.opn<=0)note(m.x,m.y-2,'His hide closes up!','#ff7a2e');}m.zimm=m.opn>0?0:'STONE HIDE';m.zimmT='STONE HIDE! Use the cart';
+      if(m.alive&&!(m.opn>-3&&m.opn!==undefined&&m.opn<=0&&m.oc>0)&&q.st==1&&!(m.opn>0)&&!(m.oc>0)&&Math.hypot(q.x+q.dx*q.u-zPx(m),q.y+q.dy*q.u-zPy(m))<1.75){m.opn=6.5;m.oc=9;lsHeal(p,12);m.stn=2.4;m.wu=0;note(m.x,m.y-2,'CRACKED! HIT HIM!','#7dffa8');zSnd('boom',m.x,m.y);G.shake=Math.max(G.shake||0,.45);}
+      S.cv-=lsT;if(S.cv<=0&&m.alive){S.cv=m.hp<m.max/2?5.5:8;for(let k=0;k<(m.hp<m.max/2?8:5);k++)zAoe({k:'d',x:Math.max(3,Math.min(20,p.x+Math.round((Math.random()-.5)*(k?9:0)))),y:Math.max(3,Math.min(14,p.y+Math.round((Math.random()-.5)*(k?8:0)))),r:1.15,T:1.05,dl:k*.13,d:16,lab:'Falling rock',snd:k%2?'':'stone',shake:.08});}
+      if(m.alive&&m.hp<m.max*.6&&!c.w1){c.w1=1;zWave([['emh',4,3],['emh',20,14]]);}if(m.alive&&m.hp<m.max*.3&&!c.w2){c.w2=1;zWave([['csm',4,14],['cbt',20,3],['cbt',4,3]]);}
+      if(!m.alive){c.bd=1;G.zmc[1].st=0;lsEnd(11,8,G.snpc[6]);evBanner('ROCKJAW IS GRAVEL!','The miners are cheering all the way up the shaft.','#ffd23f');}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+
+/* ---- 83-Secret: The Champions' Cellar ----
+   Five rounds, five rules. No bombs. The floor is lava. Lights out. Do not get touched. And the Undefeated, who can only be hurt the
+   way the crowd is shouting for. */
+KLV[1083]={name:'The Champions\' Cellar',wake:5,
+  intro:['83-SECRET: THE CHAMPIONS\' CELLAR','Under the ring lies another ring, and this one has '+LR(LHOT,'house rules')+'. Five rounds, a new rule every time, and nobody has ever beaten the last one.<br><br>'+LR('#c084fc','No gold or XP here')+': the prize is a special unlock.'],
+  open:[['sn0','FRESH MEAT! Ladies and gentlegoblins, we have a CHALLENGER!'],['you','I just fell down a hole.'],['sn0','They ALL just fell down a hole!']],
+  steps:[['BRUNO','Talk to Bruno, the ring master.'],['ROUND 1: NO BOMBS','Slaps and weapons only.'],['ROUND 2: THE FLOOR IS LAVA','Half the ring turns to lava, then the other half.'],['ROUND 3: LIGHTS OUT','Clockwork guards, in the dark.'],['ROUND 4: ONE TOUCH','One hit and the round starts over.'],['ROUND 5: THE UNDEFEATED','Do what the crowd shouts for!'],['THE CHAMPION\'S CHEST','Open the chest.']],
+  adv:[(p,c)=>G.s1083.rd>=1,(p,c)=>G.s1083.rd>=2,(p,c)=>G.s1083.rd>=3,(p,c)=>G.s1083.rd>=4,(p,c)=>G.s1083.rd>=5,(p,c)=>c.bd],
+  b(){const V=[[9,7],[30,7],[9,16],[30,16],[19,11]];lfBuild(1083,{w:40,h:33,s:[19,29],ex:null,heal:0,amb:.24,clumps:0,shrubs:0,ber:0,kit:KK('lava_trap',5,'pebble_toss',10),rooms:[[4,3,35,20],[13,24,26,31]],halls:[[18,21,20,23]],keep:[[4,3,35,20],[13,24,26,31]],doors:[{g:'G',x:18,y:22,c:0}],
+    lav:[{id:'a',b:[[4,3,9,20],[14,3,17,20],[22,3,25,20],[30,3,35,20]]},{id:'b',b:[[10,3,13,20],[18,3,21,20],[26,3,29,20]]}],vents:V.map(([x,y],i)=>[x,y,i*.9,4.5,0,1.3]),
+    pre(M){for(const[x,y]of[[12,6],[27,6],[12,17],[27,17]])kFireAt(M,x,y,'braz',3.2);},mons:[],
+    done(){for(const v of G.zvn)v.off=1;G.s1083={rd:0,w:0,t:0,nx:'a',fw:3,tr:0,vt:0};
+      sNpcSet([{x:22,y:27,ch:8,nm:'Bruno',col:'#ffb03a',stayLast:1,lines:['Bruno is the name, and these are the rules: there is ALWAYS a rule.','Round one, no bombs. Round two, the floor is lava. Round three, lights out.','Round four, one touch and you start the round again. Win them all and you meet the Undefeated.','He only feels what the crowd is shouting for. Go on in!'],on:(q,c)=>{G.s1083.w=1;zOpen('G','The ring is open!');}},{x:17,y:11,ch:8,nm:'Bruno',col:'#ffb03a',hide:1,lines:['TWO HUNDRED FIGHTS! And you... you SLAPPED him!','The champion\'s Wrecking Ball is yours. Try not to swing it indoors.']}]);}});},
+  logic(p,c){sNpcTick(p,c);const S=G.s1083;if(S.rd==0){if(S.w&&p.y<=19){zShut('G');lsRound(p,c,1);}return 0;}
+    S.t+=lsT;const live=G.mons.some(m=>m.alive);
+    if(S.rd==1)for(const b of G.bombs.slice())if(b.o&&b.o.human){if(!b.free)b.o.bombs=Math.max(0,b.o.bombs-1);G.bombs.splice(G.bombs.indexOf(b),1);note(b.x,b.y-1,'NO BOMBS!','#ff5a4a');zSnd('melt',b.x,b.y);}
+    if(S.rd==2){S.fw-=lsT;if(S.fw<=0){const o=S.nx=='a'?'b':'a';lfFlow(o,0);lfFlow(S.nx,1);S.nx=o;S.fw=S.t>25?2.7:3.6;zSnd('flame',p.x,p.y);}}
+    if(S.rd==4&&p.hp<S.hp&&p.alive){S.tr++;note(p.x,p.y-2,'TOUCHED! AGAIN!','#ff5a4a');zSnd('bell',p.x,p.y);lsRound(p,c,4);return 0;}
+    if(S.rd<5&&S.t>1.5&&!live){if(S.br===undefined||S.br<=0){S.br=3;lsHeal(p,50);lfFlow('a',0);lfFlow('b',0);G.amb=.24;note(p.x,p.y-2,'ROUND '+S.rd+' WON!','#7dffa8');zSnd('bell',p.x,p.y);S.rn=S.rd+1;S.rd=S.rd+.5;}}
+    if(S.rd%1){S.br-=lsT;if(S.br<=0)lsRound(p,c,S.rn);}
+    if(S.rd==5&&!c.bd){const m=G.zsb;S.vt-=lsT;if(S.vt<=0){S.vt=13;S.vi=((S.vi===undefined?-1:S.vi)+1)%3;m.vote=['s','b',''][S.vi];const w=['SLAPS! SLAPS! SLAPS!','BOMBS! BOMBS! BOMBS!','ANYTHING GOES!'][S.vi];evBanner(w,'The crowd has spoken.','#ffd23f');zSnd('bell',p.x,p.y);}
+      G.zsh=m.alive?[['THE CROWD WANTS:',S.vt/13,['#ff9a3c','#ff5a4a','#7dffa8'][S.vi],['SLAPS','BOMBS','ANYTHING'][S.vi]]]:[];
+      if(m.alive&&m.hp<m.max*.6&&!c.w1){c.w1=1;zWave([['cbt',7,5],['cbt',32,5]]);}if(m.alive&&m.hp<m.max*.3&&!c.w2){c.w2=1;zWave([['emh',7,18],['emh',32,18],['pwr',19,4]]);for(const v of G.zvn)v.per=3.4;}
+      if(!m.alive){c.bd=1;G.zsh=[];for(const v of G.zvn)v.off=1;lsEnd(20,11,G.snpc[1]);evBanner('DEFEATED!','The cellar goes completely silent. Then it goes completely mad.','#ffd23f');}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+function lsRound(p,c,n){const S=G.s1083;for(const m of G.mons)if(m.alive){m.alive=false;m.dead=0;}G.zaoe=[];G.orbs=G.orbs?[]:G.orbs;S.rd=n;S.t=0;S.br=0;G.zsh=[];p.inv=Math.max(p.inv||0,1);
+  if(n==1){evBanner('ROUND 1: NO BOMBS','Slaps and weapons only.','#ffd23f');zWave([['emh',7,5],['emh',32,5],['emh',19,4],['csm',9,11],['csm',30,11],['clk',19,8]]);}
+  if(n==2){S.nx='a';S.fw=3;evBanner('ROUND 2: THE FLOOR IS LAVA','Half of it. Then the other half. Watch the glow!','#ff7a2e');zWave([['cbt',7,5],['cbt',32,5],['cbt',19,4],['cbt',30,17],['emh',9,17],['emh',29,8],['emh',19,6]]);}
+  if(n==3){G.amb=.95;evBanner('ROUND 3: LIGHTS OUT','Do not trust the quiet.','#8a9ad0');zWave([['clk',7,5],['clk',32,5],['clk',7,18],['clk',32,18],['cbt',19,4],['cbt',12,11],['cbt',27,11]]);}
+  if(n==4){p.hp=S.hp=100;if(!S.tr)evBanner('ROUND 4: ONE TOUCH','One hit, and the round starts over.','#ff5a4a');p.inv=0;p.sh=0;zWave([['csm',7,5],['csm',32,5],['clk',19,4],['pwr',6,18],['pwr',33,18],['emh',30,11]]);}
+  if(n==5){for(const v of G.zvn)v.off=0;lsHeal(p,100);const m=ZB_(cMon('clk',19,6,tnOpts('chp',{hp:1300,max:1300,alert:1,sleep:0,kview:60,zs2:1,vote:'s'})));G.mons.push(m);S.vt=0;evBanner('ROUND 5: THE UNDEFEATED','Two hundred fights. No losses. No sense of humour.','#e8b83a');zSnd('roar',19,6);}}
+
+/* ---- 88-Secret: The Ghost Train ----
+   Four cars and an engine, and the line ends at a cliff. The ticket order is on the wall of the last car: remember it. Between the
+   cars the floor is thin. Every now and then the train BRAKES and everybody flies. The driver is a ghost: only steam makes him solid. */
+KLV[1088]={name:'The Ghost Train',wake:6,
+  intro:['88-SECRET: THE GHOST TRAIN','A hundred years ago a train went into this mountain and never came out. It is still running, and '+LR(LHOT,'the line ends at a cliff')+'. Get to the engine before it does.<br><br>'+LR('#c084fc','No gold or XP here')+': the prize is a special unlock.'],
+  open:[['you','I fell onto a train. Of course I did.'],['sn0','Tickets, please! Oh. You are... warm. A LIVING one!']],
+  steps:[['OLD WHISTLE','Talk to the conductor.'],['THE PASSENGER CAR','Slap the ticket stones in the order you saw in the last car.'],['THE FREIGHT CAR','Slap the clock lever and beat the belts to the door.'],['THE BOILER CAR','Pressure: 17 exactly.'],['THE GHOST DRIVER','Only steam makes him solid!'],['THE ENGINE CHEST','Open the chest.']],
+  adv:[(p,c)=>c.go,(p,c)=>p.x>=37,(p,c)=>p.x>=58,(p,c)=>p.x>=78,(p,c)=>c.bd],
+  b(){const sq=zShuf(cRng(Date.now()%99991),[0,1,2,3,4]);lfBuild(1088,{fill:2,w:104,h:17,s:[4,8],f:[1,0],ex:null,heal:0,amb:.5,clumps:0,shrubs:0,ber:0,kit:KK('lava_trap',5,'pebble_toss',10),
+    rooms:[[2,4,13,12],[17,4,32,12],[37,4,53,12],[58,4,73,12],[78,2,101,14]],halls:[[14,7,16,9],[33,7,36,9],[54,7,57,9],[74,7,77,9]],
+    doors:[{g:'d0',x:14,y:7,v:1,c:0},{g:'d1',x:33,y:7,v:1,c:1},{g:'d2',x:54,y:7,v:1,c:2},{g:'d3',x:74,y:7,v:1,c:3}],
+    crust:[[15,7,16,9,.45],[34,7,36,9,.45],[55,7,57,9,.45],[75,7,77,9,.45]],belts:[[40,4,52,12,-1,0,3.2,'-',1]],press:[[43,6,0,2.2],[43,10,1.1,2.2],[48,8,.5,2.2]],
+    vents:[[62,6,0,3,1,1.3],[66,10,1,3,1,1.3],[70,6,2,3,1,1.3],[84,5,0,5,1,1.6],[95,5,1.2,5,1,1.6],[84,11,2.5,5,1,1.6],[95,11,3.7,5,1,1.6]],
+    zp:[{k:'tab',x:8,y:5,sy:sq,txt:'Five signs. I had better remember these.'},{k:'pad',x:19,y:5,i:0,grp:2},{k:'pad',x:30,y:11,i:1,grp:2},{k:'pad',x:25,y:5,i:2,grp:2},{k:'pad',x:19,y:11,i:3,grp:2},{k:'pad',x:30,y:5,i:4,grp:2},{k:'ctl',x:0,y:0,grp:2,mode:'ord',seq:sq,i:0,st:0,g:'d1',bad:['cbt','emh']},
+      {k:'tlv',x:38,y:5,g:'d2',tm:6,t:0,c:2},{k:'gau',x:66,y:5,grp:1,g:'d3',v:0,lo:17,hi:17,max:20,bad:['cbt','csm']},{k:'pvl',x:59,y:11,grp:1,v:7},{k:'pvl',x:72,y:11,grp:1,v:-2},{k:'pvl',x:59,y:5,grp:1,v:4}],
+    pre(M){for(const x of[4,24,41,61,81,98])kFireAt(M,x,x==41?12:4,'braz',3.2);for(const[x,y]of[[22,8],[27,8],[89,4],[89,12],[81,8],[98,8]])k1Set(M,x,y,3);},
+    mons:[['clk',24,10,'gho'],['clk',29,7,'gho'],['csm',21,7,'gho'],['cbt',45,5],['cbt',46,11],['clk',61,9,'gho'],['clk',69,9,'gho'],['csm',65,8,'gho']],
+    done(){G.s1088={t:330,bt:14,bw:0,bd:1};
+      sNpcSet([{x:9,y:10,ch:7,nm:'Old Whistle',col:'#8ad8e8',stayLast:1,lines:['Old Whistle, conductor. Dead for ninety-nine years. Tickets are on the wall there: remember the five signs, in order!','The line ends at a cliff, and our driver will never stop. When I shout BRAKES, hold on to something!','He is a ghost, like me. You cannot touch him... unless the steam gets into his bones.'],on:(q,c)=>{c.go=1;zOpen('d0','All aboard!');evBanner('NEXT STOP: THE CLIFF','You have five and a half minutes.','#8ad8e8');}},{x:88,y:7,ch:7,nm:'Old Whistle',col:'#8ad8e8',hide:1,lines:['We... stopped. After ninety-nine years, we stopped.','The engine\'s magnet is yours. Bombs fly right back where they came from!']}]);}});},
+  logic(p,c){sNpcTick(p,c);const S=G.s1088;if(!c.go)return 0;
+    if(!c.bd){S.t-=lsT;if(S.t<40&&!c.lo){c.lo=1;evBanner('THE CLIFF IS CLOSE!','Forty seconds!','#ff5a4a');}if(S.t<=0)return lsFail('END OF THE LINE','The Ghost Train went over the cliff again, exactly on time.');
+      S.bt-=lsT;if(S.bt<=1.3&&!S.bw){S.bw=1;note(p.x,p.y-2,S.bd>0?'BRAKES! >>>':'FULL STEAM! <<<','#ffd23f');zSnd('bell',p.x,p.y);}
+      if(S.bt<=0){S.bt=(c.bs?9:12)+Math.random()*3;S.bw=0;G.shake=Math.max(G.shake||0,.5);zSnd('boom',p.x,p.y);for(const q of G.ps)if(q.alive&&!q.ug)zPush(q,S.bd,0,5);for(const m of G.mons)if(m.alive&&!m.zs2&&m.px!==undefined){const r=mResolve(m,m.px+S.bd*.9,m.py);m.px=m.rx=r[0];m.py=m.ry=r[1];m.x=Math.round(m.px);m.y=Math.round(m.py);}S.bd=-S.bd;}}
+    G.zsh=c.bd?[]:[['THE CLIFF',S.t/330,S.t<60?'#ff5a4a':'#8ad8e8',mmss(S.t)]];
+    lfOnce(c,'h1',p.x>=37,()=>{lsHeal(p,30);cLive('sn0','Freight car! The belts run the wrong way!',2.2);});lfOnce(c,'h2',p.x>=58,()=>{lsHeal(p,30);cLive('sn0','The boiler wants 17. Not 16. Not 18.',2.2);});
+    if(!c.bs&&p.x>=80){c.bs=1;zShut('d3');lsHeal(p,50);S.t=Math.max(S.t,120);const m=ZB_(cMon('csm',92,8,tnOpts('gdr',{hp:1100,max:1100,alert:1,sleep:0,kview:60,zs2:1})));G.mons.push(m);S.wt=12;evBanner('THE GHOST DRIVER!','You cannot hit what is not there. Get him into the steam!','#8ad8e8');zSnd('roar',92,8);cLive('boss','NO PASSENGERS IN THE ENGINE!',2.2);}
+    if(c.bs&&!c.bd){const m=G.zsb;if(m.opn>0){m.opn-=lsT;if(m.opn<=0){m.oc=3;note(m.x,m.y-2,'He fades away again...','#8ad8e8');}}m.zimm=m.opn>0?0:'GHOST';m.zimmT='It goes right through him!';
+      if(!(m.opn>0)&&!(m.oc>0)&&m.alive)for(const v of G.zvn)if(v.x>80&&lfVent(v)==2&&Math.hypot(v.x-zPx(m),v.y-zPy(m))<=v.r+.9){m.opn=6;m.stn=1.8;m.wu=0;lsHeal(p,12);note(m.x,m.y-2,'HE IS SOLID! HIT HIM!','#7dffa8');zSnd('melt',m.x,m.y);break;}
+      S.wt-=lsT;if(S.wt<=0&&m.alive){S.wt=m.hp<m.max/2?11:15;lsMore(m.hp<m.max/2?[['clk',80,4,'gho'],['cbt',99,12],['cbt',99,4]]:[['csm',99,4,'gho'],['cbt',80,12]],5);
+        for(let y=3;y<=13;y+=m.hp<m.max/2?3:5)zAoe({k:'l',x:79,y,x2:100,y2:y,w:.55,T:1.3,dl:(y%2)*.35,d:18,lab:'Whistle blast',c:'150,220,240',snd:y==3?'flame':''});}
+      if(!m.alive){c.bd=1;G.zsh=[];lsEnd(91,8,G.snpc[1]);evBanner('THE TRAIN STOPS!','Two wheels over the edge. But it stops.','#ffd23f');}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+
+/* ---- 93-Secret: Under the Hammer ----
+   Grudge is right above you, listening. Running, slapping, shooting and bombs make noise; standing still lets it die down; the guards'
+   lanterns see everything in front of them. When the noise bar is full he drops through the ceiling. In the last room he comes for good,
+   and only his own hammer can break the four locks. */
+const LSSEE=5.5,LSCONE=.5,LSLOCK=[[12,6],[32,6],[12,14],[32,14]];
+KLV[1093]={name:'Under the Hammer',wake:0,
+  intro:['93-SECRET: UNDER THE HAMMER','Grudge\'s private vault, right under his feet, and he is '+LR(LHOT,'listening')+'. Everything you do makes '+LR(LGOLD,'noise')+': running a little, slaps and weapons more, bombs a lot. Stand still and it dies down.<br><br>Stay out of the guards\' '+LR(LGOLD,'lantern light')+'. '+LR('#c084fc','No gold or XP here')+': the prize is a special unlock.'],
+  open:[['you','(whispering) He is walking around right above me.'],['you','(whispering) Nobody sneeze.']],
+  steps:[['THE GUARD HALL','Slap the clock lever, then slip through the door. Quietly!'],['THE STRONGROOM','The tablet shows the order of the stones.'],['THE FOUR LOCKS','Make Grudge smash all four locks with his own hammer!'],['THE LAST STRONGBOX','Open the chest.']],
+  adv:[(p,c)=>p.y<=34,(p,c)=>G.s1093.fin,(p,c)=>c.bd],
+  b(){const sq=zShuf(cRng(Date.now()%99991),[0,1,2,3,4]);lfBuild(1093,{w:46,h:56,s:[22,51],ex:null,heal:0,amb:.42,clumps:0,shrubs:0,ber:0,kit:KK('lava_trap',4,'pebble_toss',10),rooms:[[5,38,39,53],[5,20,39,35],[7,2,37,17]],halls:[[21,36,23,37],[21,18,23,19]],keep:[[5,38,39,53],[5,20,39,35],[7,2,37,17]],
+    doors:[{g:'v1',x:21,y:37,c:0},{g:'v2',x:21,y:19,c:1},...LSLOCK.map(([x,y],i)=>({g:'k'+i,x,y,n:1,free:1,skin:'crk'}))],crust:[[17,26,27,29,.7]],
+    zp:[{k:'tlv',x:8,y:41,g:'v1',tm:9,t:0,c:0},{k:'tab',x:36,y:33,sy:sq,txt:'(whispering) Five signs, in this order.'},{k:'pad',x:7,y:33,i:0,grp:2},{k:'pad',x:37,y:22,i:1,grp:2},{k:'pad',x:7,y:22,i:2,grp:2},{k:'pad',x:30,y:28,i:3,grp:2},{k:'pad',x:14,y:28,i:4,grp:2},{k:'ctl',x:0,y:0,grp:2,mode:'ord',seq:sq,i:0,st:0,g:'v2'}],
+    pre(M){for(const[a,b,e,f]of[[10,43,13,44],[18,41,20,42],[24,46,27,47],[33,42,34,45],[14,48,16,49],[31,49,33,50],[11,24,12,30],[32,24,33,30],[19,23,20,24],[24,31,25,32]])for(let y=b;y<=f;y++)for(let x=a;x<=e;x++)k1Set(M,x,y,3);for(const[x,y]of[[6,52],[38,52],[6,20],[38,35],[8,3],[36,3]])kFireAt(M,x,y,'braz',3);},mons:[],
+    done(M,p){G.s1093={nz:0,lx:p.x,ly:p.y,st:0,ht:0,fin:0,lk:0,am:0,rt:6};
+      for(const way of[[[8,46],[29,45]],[[36,40],[22,44],[36,48]],[[17,51],[8,51],[8,43]],[[8,32],[8,23],[16,23]],[[36,24],[36,31],[28,31]],[[15,34],[29,34]],[[22,22],[35,22]]]){const m=cMon('clk',way[0][0],way[0][1],{gd:1,hatch:1,way,wi:0,alert:1,sleep:0,ga:0,kview:0});m.px=m.x;m.py=m.y;G.mons.push(m);}}});},
+  logic(p,c){const S=G.s1093,h=G.mons.find(m=>m.k=='gru'&&m.alive);
+    if(!S.fin){/* noise */if(p.x!=S.lx||p.y!=S.ly){S.nz+=2.1*Math.max(Math.abs(p.x-S.lx),Math.abs(p.y-S.ly));S.lx=p.x;S.ly=p.y;S.st=0;}else{S.st+=lsT;if(S.st>.22)S.nz-=15*lsT;}
+      const am=Object.values(p.ammo||{}).reduce((a,b)=>a+b,0);if(am<S.am)S.nz+=14;S.am=am;if(LSNOISE){S.nz+=LSNOISE;LSNOISE=0;}
+      let saw=0;for(const m of G.mons){if(!m.gd||!m.alive)continue;const a=Math.atan2(zPy(p)-zPy(m),zPx(p)-zPx(m)),d=Math.hypot(zPx(p)-zPx(m),zPy(p)-zPy(m));let q=Math.abs(a-m.ga)%6.2832;if(q>3.1416)q=6.2832-q;m.saw=Math.max(0,(m.saw||0)-lsT);if(p.alive&&!p.ug&&d<=LSSEE+.3&&(q<=LSCONE||d<.9)&&los(m.x,m.y,p.x,p.y)){saw=1;if(!m.saw){note(m.x,m.y-1,'!','#ff5a4a');zSnd('bell',m.x,m.y);}m.saw=.4;}}
+      if(saw&&!h)S.nz+=75*lsT;S.nz=Math.max(0,Math.min(100,S.nz));if(S.nz>=70&&!S.wn&&!h){S.wn=1;cLive('grudge',['WHO is down there?','I can HEAR you!','Rats? Big rats?'][S.ht%3],1.8);}if(S.nz<40)S.wn=0;
+      if(S.nz>=100&&!h){S.ht++;S.hu=11;const b=lsDrop(p,6);const m=cMon('gru',b[0],b[1],{hunt:1,sleep:0,alert:1,kview:90,spd:3.5+Math.min(1,S.ht*.2),hb:4,at:1});m.px=b[0];m.py=b[1];m.lfx=0;m.lfy=1;G.mons.push(m);evBanner('HE HEARD YOU!','Run until he loses interest!','#ff5a4a');zSnd('boom',b[0],b[1]);G.shake=Math.max(G.shake||0,.6);zAoe({k:'r',x:b[0],y:b[1],ri:0,r:3,T:.5,d:15,lab:'Crash',shake:.3,kb:2});}
+      if(h){S.hu-=lsT;S.nz=100*Math.max(.3,S.hu/11);if(S.hu<=0){G.mons.splice(G.mons.indexOf(h),1);S.nz=25;note(h.x,h.y-1,'Bah. Rats.','#ff9a3c');zSnd('boom',h.x,h.y);kPuff(h.x,h.y,'150,140,125');}}
+      G.zsh=[[h?'GRUDGE IS HERE':'NOISE',S.nz/100,S.nz>70?'#ff5a4a':S.nz>40?'#ffb03a':'#7dc87a','']];
+      lfOnce(c,'r2',p.y<=35,()=>lsHeal(p,40));
+      if(p.y<=16){S.fin=1;S.rt=5;zShut('v2');lsHeal(p,60);G.zsh=[];for(const m of G.mons.slice())if(m.alive){m.hatch=0;m.alive=false;m.dead=0;}const m=cMon('gru',22,3,{hunt:1,sleep:0,alert:1,kview:90,spd:3.3,hb:4,at:1.5});m.px=22;m.py=3;m.lfx=0;m.lfy=1;G.mons.push(m);evBanner('THE FOUR LOCKS','You cannot break them. HE can.','#ff5a4a');cLive('grudge','MY VAULT! MY FLOOR! MY TOYS!',2.2);zSnd('roar',22,3);}
+      return 0;}
+    if(!c.bd){for(let i=0;i<4;i++){const[x,y]=LSLOCK[i];if(zIsOpen('k'+i)||!lsHammer(x,y,1.9))continue;zCrack(x,y);S.lk++;lsHeal(p,12);if(h){h.spd=3.3+S.lk*.4;h.stn=1.2;}cLive('grudge',['','That was MY lock!','STOP standing near my things!','ONE LEFT! Do NOT make me...','...oh no.'][S.lk],2);
+        if(S.lk==1)zWave([['emh',10,16],['emh',34,16]]);if(S.lk==2)zWave([['csm',10,3],['csm',34,3],['cbt',22,16]]);if(S.lk==3)zWave([['emh',10,16],['emh',34,16],['clk',10,3],['cbt',34,3]]);break;}
+      G.zsh=[['LOCKS SMASHED',S.lk/4,'#c084fc',S.lk+' / 4']];S.rt-=lsT;if(S.rt<=0&&h){S.rt=6.5-S.lk;for(let k=0;k<3+S.lk;k++)zAoe({k:'d',x:Math.max(8,Math.min(36,p.x+Math.round((Math.random()-.5)*(k?9:0)))),y:Math.max(3,Math.min(16,p.y+Math.round((Math.random()-.5)*(k?8:0)))),r:1.2,T:1.15,dl:k*.13,d:14,lab:'Molten slag',fly:'bomb',fx:h.px,fy:h.py,lp:k%2?0:2.5,snd:k%3?'':'flame'});}
+      if(S.lk>=4){c.bd=1;G.zsh=[];if(h){kPuff(h.x,h.y,'150,140,125');zSnd('boom',h.x,h.y);h.hunt=0;h.alive=false;h.dead=0;}G.shake=Math.max(G.shake||0,.8);lsEnd(22,9);evBanner('THE CEILING COMES DOWN!','Right on top of Grudge. You can hear him shouting under it.','#ffd23f');}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+var LSNOISE=0;
+function lsDrop(p,r){let b=null;for(let k=0;k<60;k++){const a=Math.random()*6.28,x=Math.round(p.x+Math.cos(a)*r),y=Math.round(p.y+Math.sin(a)*r);if(x>1&&y>1&&x<W-2&&y<H-2&&zsOpen(x,y)&&!lfWet(x,y)&&!(G.zth&&lfCrust(x,y))){b=[x,y];if(los(x,y,p.x,p.y))break;}}return b||lfNear(p.x+3,p.y);}
+{const _sh=slapHit;slapHit=function(p){if(G&&G.camp==1093&&p&&p.human)LSNOISE+=7;return _sh.apply(this,arguments);};}
+{const _ex=explode;explode=function(b){if(G&&G.camp==1093)LSNOISE+=45;return _ex.apply(this,arguments);};}
+/* the guards walk their round and look where they walk */
+{const _k=KAI.clk;KAI.clk=function(m,tg,td,dt){if(!m.gd)return lsRaid(m,dt,tg,td)||_k.apply(this,arguments);const q=m.way[m.wi];if(m.px===undefined){m.px=m.x;m.py=m.y;}if(m.gw>0){m.gw-=dt;mSteer(m,dt,0,0,0);m.ga+=dt*1.5*(m.wi%2?1:-1);}else if(m.saw>0){mSteer(m,dt,0,0,0);const p=G.ps[0];m.ga=Math.atan2(zPy(p)-zPy(m),zPx(p)-zPx(m));}
+    else if(Math.hypot(q[0]-m.px,q[1]-m.py)<.6){m.wi=(m.wi+1)%m.way.length;m.gw=1.3;}else{const x=m.px,y=m.py;mChase(m,{x:q[0],y:q[1]},dt,2.1);if(Math.hypot(m.px-x,m.py-y)>.005){const a=Math.atan2(m.py-y,m.px-x);let d=a-m.ga;while(d>3.1416)d-=6.2832;while(d<-3.1416)d+=6.2832;m.ga+=d*Math.min(1,dt*5);}}
+    m.lfx=Math.cos(m.ga);m.lfy=Math.sin(m.ga);return true;};}
+
+/* ---- 98-Secret: The Wyrm's Nest ----
+   The last wyrm egg needs heat and quiet. Four lava canals keep it warm, and they clog; poachers come from every side and go for the
+   egg, not for you. Then it hatches, and its breath is the only thing that opens Captain Kettle's armour. */
+KLV[1098]={name:'The Wyrm\'s Nest',wake:9,
+  intro:['98-SECRET: THE WYRM\'S NEST','The hound led you to the last wyrm egg in the world, and the '+LR(LHOT,'poachers')+' followed. They want the '+LR(LGOLD,'egg')+', not you. The four lava canals keep it warm, but they clog: slap the '+LR(LGOLD,'valves')+' to open them again.<br><br>This is the hardest secret of all. '+LR('#c084fc','No gold or XP here')+': the prize is a special unlock.'],
+  open:[['hound','Wuff.'],['you','An egg! And it is moving!'],['sn0','Shhh! You will wake it. No... on second thought, it needs waking.']],
+  steps:[['ASHA','Talk to Asha, the wyrm keeper.'],['KEEP IT WARM, KEEP IT SAFE','Open clogged canals and drive the poachers off until it hatches.'],['CAPTAIN KETTLE','Lure him close to the little wyrm. Its breath melts his armour!'],['THE NEST CHEST','Open the chest.']],
+  adv:[(p,c)=>c.go,(p,c)=>G.segg&&G.segg.hatched,(p,c)=>c.bd],
+  b(){lfBuild(1098,{w:44,h:36,s:[22,30],ex:null,heal:0,amb:.3,clumps:6,shrubs:6,ber:0,kit:KK('lava_trap',6,'pebble_toss',10),rooms:[[2,2,41,33]],keep:[[15,9,29,25],[20,27,26,32],[2,2,6,6],[37,2,41,6],[2,29,6,33],[37,29,41,33]],
+    lav:[{id:'n',c:0,on:1,b:[[17,10,27,11]]},{id:'s',c:1,on:1,b:[[17,23,27,24]]},{id:'w',c:3,on:1,b:[[11,12,12,22]]},{id:'e',c:4,on:1,b:[[32,12,33,22]]}],
+    zp:[{k:'lvv',x:22,y:7,f:['n']},{k:'lvv',x:22,y:27,f:['s']},{k:'lvv',x:8,y:17,f:['w']},{k:'lvv',x:36,y:17,f:['e']}],mons:[],
+    done(){const x=22,y=17;G.segg={x,y,hatched:0};G.grid[y][x]=1;G.hp[y][x]=0;if(G.mc)G.mc[y][x]=1;if(G.k1)G.k1[y][x]=3;G.s1098={hp:100,pr:0,cl:9,w:0,wt:4,bt:6};
+      sNpcSet([{x:25,y:29,ch:8,nm:'Asha',col:'#ffb050',stayLast:1,lines:['I am Asha. This is the last wyrm egg there is, and Captain Kettle wants it for soup.','Four canals keep it warm. The more of them flow, the faster it hatches. They clog. Slap the valves! With all four open, even its shell mends.','His poachers will run straight for the egg. Do not let them touch it!'],on:(q,c)=>{c.go=1;evBanner('THE POACHERS ARE COMING!','Protect the egg until it hatches!','#ff7a2e');}},{x:20,y:20,ch:8,nm:'Asha',col:'#ffb050',hide:1,lines:['Listen to it purr! It thinks you are its mother.','It lost its first tooth on that armour. It wants YOU to have it.']}]);}});},
+  logic(p,c){sNpcTick(p,c);const S=G.s1098,E=G.segg;if(!c.go)return 0;
+    if(!E.hatched){const on=Object.values(G.zlr).filter(q=>q.on).length;S.pr+=lsT*.2*on;if(!on)S.hp-=lsT*2.5;else if(on==4)S.hp=Math.min(100,S.hp+lsT*.7);c.emb=on>2?3:on;
+      S.cl-=lsT;if(S.cl<=0){S.cl=S.pr>60?7:10;const L=Object.keys(G.zlr).filter(k=>G.zlr[k].on);if(L.length){const k=L[Math.floor(Math.random()*L.length)];lfFlow(k,0);const q=G.zp.find(o=>o.k=='lvv'&&o.f[0]==k);note(q.x,q.y-1,'CLOGGED!','#ff9a3c');zSnd('stone',q.x,q.y);cLive('sn0','The '+({n:'north',s:'south',w:'west',e:'east'})[k]+' canal is clogged!',1.6);}}
+      S.wt-=lsT;if(S.wt<=0&&G.mons.filter(m=>m.alive).length<13){S.wt=S.w<3?17:14;const A=[[4,4],[39,4],[4,31],[39,31]],W0=[['csm','emh'],['emh','emh','csm'],['pwr','csm','cbt'],['clk','emh','emh','pwr'],['csm','csm','pwr','cbt'],['clk','pwr','emh','emh','csm'],['pwr','pwr','clk','csm','emh','emh'],['blb','pwr','csm','emh','emh','cbt']],l=W0[Math.min(S.w,7)],a0=S.w%4;if(S.w++)lsHeal(p,15);const n0=G.mons.length;zWave(l.map((k,i)=>{const q=A[(a0+(i%2)*2+(S.w>5?i:0))%4];return[k,q[0]+i%2,q[1]+(i>>1)%2,k=='csm'||k=='clk'?'poa':undefined];}));for(const m of G.mons.slice(n0))m.eg=1;note(A[a0][0],A[a0][1],'Poachers!','#ff5a4a');}
+      G.zsh=[['EGG',S.hp/100,S.hp<35?'#ff5a4a':'#ffb050',Math.ceil(Math.max(0,S.hp))+''],['HATCHING',S.pr/100,'#7dffa8',on+' / 4 canals']];
+      if(S.hp<=0)return lsFail('THE EGG IS GONE','Captain Kettle is having soup tonight. The nest needs a faster guardian.');
+      if(S.hp<40&&!c.lo){c.lo=1;cLive('sn0','The shell is cracking! Get them AWAY from it!',2);}
+      if(S.pr>=100){E.hatched=1;G.zsh=[];for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;}G.zaoe=[];for(const k in G.zlr)lfFlow(k,0);G.grid[E.y][E.x]=0;if(G.mc)G.mc[E.y][E.x]=0;if(G.k1)G.k1[E.y][E.x]=0;lsHeal(p,70);
+        const w=cMon('lsp',E.x,E.y,tnOpts('hat',{hatch:1,alert:1,sleep:0}));w.px=E.x;w.py=E.y;G.mons.push(w);S.kt=4;evBanner('IT HATCHED!','A tiny wyrm blinks at you, and sneezes fire.','#7dffa8');zSnd('chime',E.x,E.y);cLive('sn0','Oh, look at its little FANGS!',2.4);}
+      return 0;}
+    if(!c.bs){S.kt-=lsT;if(S.kt<=0){c.bs=1;const m=ZB_(cMon('csm',22,4,tnOpts('poc',{hp:1150,max:1150,alert:1,sleep:0,kview:60,zs2:1,spd:2.7})));G.mons.push(m);S.wt=13;evBanner('CAPTAIN KETTLE!','His armour laughs at bombs. Wyrm fire is another matter...','#7aa05a');zSnd('roar',22,4);cLive('boss','Baby wyrm soup! Even BETTER!',2.2);}return 0;}
+    if(!c.bd){const m=G.zsb,w=G.mons.find(q=>q.hatch&&q.alive);if(m.opn>0){m.opn-=lsT;if(m.opn<=0)note(m.x,m.y-2,'He buckles it back on!','#cfd4dc');}m.zimm=m.opn>0?0:'ARMOURED';m.zimmT='ARMOUR! It needs wyrm fire';
+      if(w&&m.alive){w.lfx=Math.sign(m.x-w.x);w.lfy=Math.sign(m.y-w.y)||1;S.bt-=lsT;if(S.fr>0){S.fr-=lsT;if(S.fr<=0){const a=S.fa,dx=zPx(m)-w.px,dy=zPy(m)-w.py,u=dx*Math.cos(a)+dy*Math.sin(a),v=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(u>0&&u<7.6&&v<1.5){m.opn=6;m.stn=1.8;m.wu=0;lsHeal(p,12);note(m.x,m.y-2,'HIS ARMOUR MELTS! HIT HIM!','#7dffa8');zSnd('melt',m.x,m.y);}else note(w.x,w.y-1,'Missed! Aww.','#ffb050');}}
+        else if(S.bt<=0&&!(m.opn>0)&&Math.hypot(zPx(m)-w.px,zPy(m)-w.py)<=7){S.bt=8;S.fr=.9;S.fa=Math.atan2(zPy(m)-w.py,zPx(m)-w.px);note(w.x,w.y-1,'Hhhhh...','#ffb050');zAoe({k:'l',x:w.px,y:w.py,x2:w.px+Math.cos(S.fa)*7.5,y2:w.py+Math.sin(S.fa)*7.5,w:.7,T:.9,d:15,lab:'Wyrm fire',c:'255,150,40',snd:'flame'});}}
+      S.wt-=lsT;if(S.wt<=0&&m.alive){const r=m.hp<m.max/2;S.wt=r?15:18;lsMore(r?[['emh',4,4],['emh',39,4],['clk',39,31,'poa'],['pwr',4,31]]:[['emh',4,31],['csm',39,31,'poa']],4);for(let k=0;k<(r?7:4);k++)zAoe({k:'d',x:Math.max(3,Math.min(W-4,p.x+Math.round((Math.random()-.5)*(k?9:0)))),y:Math.max(3,Math.min(H-4,p.y+Math.round((Math.random()-.5)*(k?9:0)))),r:1.4,T:1.2,dl:k*.15,d:16,lab:'Hot soup',fly:'bomb',fx:m.px||m.x,fy:m.py||m.y,lp:3,snd:k%2?'':'flame'});cLive('boss',r?'Get the CROUTONS!':'More salt!',1.6);}
+      if(!m.alive){c.bd=1;lsEnd(24,19,G.snpc[1]);evBanner('KETTLE BOILS OVER!','He runs for the tunnel with his trousers on fire.','#ffd23f');}}
+    if(c.sdone&&!G.over){campWin();return 1;}}};
+/* poachers go for the egg unless you are in their way */
+function lsRaid(m,dt,tg,td){if(!m.eg||!G.segg||G.segg.hatched||m.wu>0||m.jp||m.cr>0||m.brt>0)return false;const S=G.s1098,E=G.segg;if(!S)return false;if(m.px===undefined){m.px=m.x;m.py=m.y;}if(tg&&td<=(m.k=='pwr'?0:2))return false;
+  if(Math.hypot(m.px-E.x,m.py-E.y)<=1.75){mSteer(m,dt,0,0,0);m.bi=(m.bi===undefined?.6:m.bi)-dt;if(m.bi<=0){m.bi=1.2;m.sw2=.3;const d=m.k=='pwr'?12:m.k=='blb'?6:2.5;S.hp-=d;note(E.x,E.y-1,'-'+Math.round(d),'#ff5a4a');zSnd(m.k=='pwr'?'boom':'stone',E.x,E.y);if(m.k=='pwr'){kPuff(m.x,m.y,'255,150,50');G.shake=Math.max(G.shake||0,.3);m.alive=false;m.dead=.6;}}return true;}
+  let b=null;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=E.x+dx,y=E.y+dy;if(!zsOpen(x,y))continue;const d=Math.hypot(x-m.px,y-m.py);if(!b||d<b[2])b=[x,y,d];}if(!b)return false;mChase(m,{x:b[0],y:b[1]},dt,(KHUM[m.k].sp||2.4)*.9);return true;}
+for(const k of['csm','pwr','blb','cbt'])if(k!='cbt'){const _k=KAI[k];KAI[k]=function(m,tg,td,dt){return lsRaid(m,dt,tg,td)||_k.apply(this,arguments);};}
+{const _k=KAI.lsp;KAI.lsp=function(m,tg,td,dt){if(!m.hatch)return _k.apply(this,arguments);if(m.px===undefined){m.px=m.x;m.py=m.y;}m.vx=m.vy=0;m.rx=m.px;m.ry=m.py;m.und=0;return true;};}
+for(const n of[78,83,88,93,98]){const lv=1000+n,L=KLV[lv];CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
+/* ======== end of the Lava Forge secrets ======== */
 
 
 

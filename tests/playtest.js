@@ -8,8 +8,8 @@
 const D = require('./driver.js');
 const SECS = +(process.env.SECS || 16);
 module.exports = async (run, only) => {
-  const lvs = only ? [+only] : Array.from({ length: 100 }, (_, i) => i + 1).concat(Array.from({ length: 15 }, (_, i) => 1003 + 5 * i));
-  await run('playtest: ' + (only || '100 levels and 15 secret levels') + ' play smoothly' + (process.env.PHONE ? ' (phone)' : ''), async (page, errs) => {
+  const lvs = only ? [+only] : Array.from({ length: 100 }, (_, i) => i + 1).concat(Array.from({ length: 20 }, (_, i) => 1003 + 5 * i));
+  await run('playtest: ' + (only || '100 levels and 20 secret levels') + ' play smoothly' + (process.env.PHONE ? ' (phone)' : ''), async (page, errs) => {
     const bad = [], rows = [];
     const K = await page.evaluate(() => KEYS[0]);
     /* frame times; frames the test itself holds up (its path finder runs inside the page) are left out */
