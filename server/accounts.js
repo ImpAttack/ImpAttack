@@ -201,7 +201,7 @@ function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh(); o.cap = {}; /* a profile only keeps capacity 0 if it says so itself (nc marks the new-start rules; older rows never had capacity 0 as a start) */
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
-  o.wl2 = 1; if (p.lt15) o.lt15 = 1;
+  o.wl2 = 1; o.hrd = 1; if (p.lt15) o.lt15 = 1;
   o.sfp = int(p.sfp, 0, 20, 0); /* extra level points from secret levels */
   o.ppt = int(p.ppt, 0, 100, 0); /* extra level points from promo codes */
   o.cpt = int(p.cpt, 0, 5000, 0); o.tk = int(p.tk, 0, 99999, 0); o.dg = int(p.dg, 0, 1e6, 0); o.sct = int(p.sct, 0, 999, 0); /* level points and wheel tokens from challenges and the Fortune Wheel */
@@ -240,7 +240,10 @@ function clean(p) {
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
 /* 2026-12-17: level 15 gives Spider Web instead of Lava Trap (now coming soon). Accounts that had cleared 15 before keep Lava Trap (lt15); wl2 marks the check done */
 function migrateWl(raw) { if (raw.wl2) return false; raw.wl2 = 1; if (raw.newc && raw.camp && raw.camp.done && raw.camp.done[15] !== undefined) raw.lt15 = 1; return true; }
-function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw), d = migratePact(raw); return a || b || c || d; }
+function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw), d = migratePact(raw), e = migrateHoard(raw); return a || b || c || d || e; }
+/* 2026-12-26: the Golden Idol (level 75) and Grudge (level 100) did not drop their gold until this day. Accounts that had already beaten them get it once; hrd marks the check done, so nobody is paid for a win made after it */
+const HOARD = { 75: 600, 100: 800 };
+function migrateHoard(raw) { if (raw.hrd) return false; raw.hrd = 1; const d = (raw.camp && raw.camp.done) || {}; let n = 0; for (const lv in HOARD) if (d[lv] !== undefined) n += HOARD[lv]; if (n) raw.w = int((+raw.w || 0) + n, 0, MAX_CASH, 0); return true; }
 /* 2026-12-22: Blood Pact never uses up its charge, so only 1 can be carried: extras already bought are refunded at their price (spent capacity points come back by themselves) */
 function migratePact(raw) { const t = ITEM.get('blood_pact'), n = int(raw.inv && raw.inv.blood_pact, 0, 999, 0); if (!t || t.cap !== 1 || n <= 1) return false; raw.w = int((+raw.w || 0) + (n - 1) * t.c, 0, MAX_CASH, 0); raw.inv.blood_pact = 1; return true; }
 /* one-time move to the new-start rules (nc): every primary and secondary weapon goes to capacity 0. Each unit of capacity taken is refunded $250 in cash,
