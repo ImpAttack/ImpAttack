@@ -566,7 +566,7 @@ function wtTag(t){if(!t||(t.t!='main'&&t.t!='sec'&&t.t!='base'))return '';const 
    Unlocks count PUBLIC matches on the account (bst: p played, s survived, w won). Keep need in step with BOMBN in server/accounts.js */
 const BOMBT={fire:{n:'Fire Bomb',wt:'fire',c:'#ff8a3a',dm:40,pk:'The standard bomb.',ar:'Ember Plate'},
  poison:{n:'Poison Bomb',wt:'poison',c:'#9fe870',dm:35,pk:'Then 5 more poison damage, 1 every second.',ar:'Toxin Mail',st:'s',need:1,how:'Survive 1 public match'},
- lightning:{n:'Lightning Bomb',wt:'lightning',c:'#7df9ff',dm:35,pk:'Stuns for 1 second.',ar:'Storm Cloak',st:'p',need:5,how:'Play 5 public matches'},
+ lightning:{n:'Lightning Bomb',wt:'lightning',c:'#7df9ff',dm:35,pk:'Stuns for half a second.',ar:'Storm Cloak',st:'p',need:5,how:'Play 5 public matches'},
  frost:{n:'Frost Bomb',wt:'ice',c:'#9fdcff',dm:35,pk:'Slows by 25% for 2 seconds.',ar:'Frost Guard',st:'w',need:5,how:'Win 5 public matches'}},BOMBK=Object.keys(BOMBT);
 var BMK='',BMI=0;
 /* the bomb this imp carries: its own account's choice; bots carry the standard one */
@@ -575,7 +575,7 @@ function bmOpen(k){const b=BOMBT[k];if(!b)return false;if(!b.need||pAll())return
 function bmCnt(k){const s=(acctOn()&&SRV.prof&&SRV.prof.bst)||{};return Math.min(BOMBT[k].need,s[BOMBT[k].st]|0);}
 /* a bomb's perk on an imp its blast just hurt (every bomb whose blast is on that tile adds its own) */
 function bombPerks(p){for(const f of G.fl){if(!f.bk||f.x!==p.x||f.y!==p.y||(f.o&&f.o!==p&&!G.tdm&&f.o.team!==undefined&&f.o.team===p.team))continue;
-  if(f.bk=='poison'){p.bpT=5;p.bpAc=0;p.bpO=f.o;}else if(f.bk=='lightning'){if(!(p.stn>1)){p.stn=1;note(p.x,p.y-.4,'Stunned!','#7df9ff');}}else if(f.bk=='frost'){if(!(p.fsl>0))note(p.x,p.y-.4,'Chilled!','#bfe9ff');p.fsl=2;}}}
+  if(f.bk=='poison'){p.bpT=5;p.bpAc=0;p.bpO=f.o;}else if(f.bk=='lightning'){if(!(p.stn>.5)){p.stn=.5;note(p.x,p.y-.4,'Stunned!','#7df9ff');}}else if(f.bk=='frost'){if(!(p.fsl>0))note(p.x,p.y-.4,'Chilled!','#bfe9ff');p.fsl=2;}}}
 /* bomb perks over time, and on creatures: a bomb works on each of them once (bosses can be poisoned, not stunned or slowed) */
 function bombTick(dt){if(!G||!G.ps||G.over||(ONM.active&&ONM.guest))return;
   for(const p of G.ps){if(p.human)p.bm=bmOf(p);if(p.fsl>0)p.fsl-=dt;}
@@ -585,7 +585,7 @@ function bombTick(dt){if(!G||!G.ps||G.over||(ONM.active&&ONM.guest))return;
     if(m.bpT>0){m.bpT-=dt;m.bpAc=(m.bpAc||0)+dt;if(m.bpAc>=1){m.bpAc-=1;hurt(m,m.bpO);if(!m.alive)continue;}}
     if(!on.length||m.fly||(m.k=='mol'&&m.st!='up')||(!small&&m.drop>0))continue;const x=Math.round(m.x),y=Math.round(m.y);
     for(const f of on){if(f.x!==x||f.y!==y||(m.bmh&&m.bmh[f.bk]>=f.bi)||(small&&f.o&&l===G.mons&&mAlly(f.o,m)))continue;(m.bmh=m.bmh||{})[f.bk]=f.bi;
-      if(f.bk=='poison'){m.bpT=5;m.bpAc=0;m.bpO=f.o;}else if(small&&f.bk=='lightning')m.stn=Math.max(m.stn||0,1);else if(small&&f.bk=='frost')m.fsl=2;}}}
+      if(f.bk=='poison'){m.bpT=5;m.bpAc=0;m.bpO=f.o;}else if(small&&f.bk=='lightning')m.stn=Math.max(m.stn||0,.5);else if(small&&f.bk=='frost')m.fsl=2;}}}
 /* Word of Power: one bomb of each kind, 2 tiles away on each side; a side that is blocked uses the nearest open tile instead */
 function wopTiles(p,ok){const o=[],u=new Set(),go=(i,x,y)=>{const k=x+','+y;if(u.has(k)||!ok(x,y))return false;u.add(k);o.push([x,y,BOMBK[i]]);return true;},left=[];
   [[2,0],[-2,0],[0,2],[0,-2]].forEach(([a,b],i)=>{if(!go(i,p.x+a,p.y+b))left.push(i);});
@@ -2068,8 +2068,10 @@ function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&(p.bombs>=bcap(p)||(p.bsup!==un
   const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4-.25*ckLvl(p),r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p,bk:bmOf(p)};G.bombs.push(nb);p.lb=nb;nb.pt=performance.now();p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=bcap(p)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
 const PURSE_MAX=1250,purseSlow=p=>Math.min(.3,.03*Math.floor((p.bag||0)/100));
 function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=t;note(p.x,p.y,'Purse full! $'+PURSE_MAX,'#ff9a3c');}}
-function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else if(c==2&&G.kz=='o'){if(dead){sfx('bushgone',x,y,true);sfx('twig',x,y);}else sfx('bush',x,y);}else sfx(c==2?'dirt':'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
+function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else if(c==2&&G.kz=='o'&&!kShroom()){if(dead){sfx('bushgone',x,y,true);sfx('twig',x,y);}else sfx('bush',x,y);}else sfx(c==2?'dirt':'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
   }
+/* a bomb that touches lava goes off at once: kicked in, rolled in, dropped on it, or caught when the lava comes to it */
+function bombHot(b){const r=G.lava&&G.lava[b.y];return !!(r&&r[b.x])&&!b.hole&&G.grid[b.y][b.x]===0;}
 function explode(b){
   G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;BLSQ=b.sq||0;BMK=b.bk||'';try{detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);}finally{BLSQ=0;BMK='';}if(b.slug>0)slugHop(b);}
 function nearLair(x,y){return G.lairs.some(l=>Math.abs(x-l.x)<=3&&Math.abs(y-l.y)<=3);}
@@ -2548,7 +2550,7 @@ function update(dt){
     {const hb=G.grid[ny][nx]===0&&!G.water[ny][nx]?bombAt(nx,ny):null;if(hb&&hb!==b&&!hb.sl){hb.sl={dx:b.sl.dx,dy:b.sl.dy,n:3,cd:0,kb:b.sl.kb,ig:b.sl.ig};note(nx,ny,'Bump!','#ffd23f');sfx('stone',nx,ny,false);b.sl=null;continue;}}
     if(G.grid[ny][nx]!==0||G.water[ny][nx]||bombAt(nx,ny)||G.ps.some(q=>q!==b.sl.ig&&q!==b.sl.kb&&q.alive&&!q.ug&&q.x==nx&&q.y==ny)||G.prj.some(r=>r.x==nx&&r.y==ny)||(b.sl.dx&&b.sl.dy&&!diagOK(b.x,b.y,b.sl.dx,b.sl.dy))){b.sl=null;continue;}
     b.x=nx;b.y=ny;if(--b.sl.n<=0)b.sl=null;}
-  for(const b of G.bombs.slice()){if(!niHeld(b))b.t-=dt;if(b.t<=0&&G.bombs.includes(b))explode(b);}
+  for(const b of G.bombs.slice()){if(bombHot(b))b.t=0;else if(!niHeld(b))b.t-=dt;if(b.t<=0&&G.bombs.includes(b))explode(b);}
   fqStep(dt);G.fl=G.fl.filter(f=>(f.t-=dt)>0);G.bolts=G.bolts.filter(b=>(b.t-=dt)>0);G.notes=G.notes.filter(n=>(n.t-=dt)>0);
   for(const m of G.mines.slice()){m.arm-=dt;if(m.arm>0)continue;
     if(G.ps.some(p=>p.alive&&!p.ug&&p!==m.o&&p.x==m.x&&p.y==m.y)||bossAt(m.x,m.y)||(G.mons||[]).some(q=>q.alive&&!mAlly(m.o,q)&&q.x==m.x&&q.y==m.y&&!(q.k=='mol'&&q.st!='up'))){/* creatures and NPCs set it off too */G.mines=G.mines.filter(q=>q!==m);detonate(m.x,m.y,2,60,1,m.o,true,true);try{lavaPool(m.x,m.y,m.o);}catch(e){}}}
@@ -2620,7 +2622,7 @@ function update(dt){
     if(!G.tdm&&!G.sbx)for(const l of G.lairs)if(l.i!==p.i&&p.x==l.x&&p.y==l.y&&inGame(G.ps[l.i])&&!p.hearts.includes(l.i)&&!(p.sto&&p.sto.includes(l.i))){p.hearts.push(l.i);(p.sto=p.sto||[]).push(l.i);heartSfx(0,p.x,p.y);note(p.x,p.y,NAMES[l.i]+': heart stolen!',COL[l.i]);}
     if(!p.ug&&(!G.camp||G.cnpc||G.tw)&&G.tch&&!p.cbot&&!p.cally){const ci=G.tch.findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.tch.splice(ci,1)[0];
       if(c.mim){mimicReveal(c.x,c.y,p,true);}else if(G.camp&&(G.camp<4||G.cbank)){const am=c.v||250;p.cash+=am;p.bk=(p.bk||0)+am;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$'+am,'#ffd23f');}else if(G.camp){const am=Math.min(c.v||250,PURSE_MAX-(p.bag||0));p.bag=(p.bag||0)+am;p.hv=(p.hv||0)+am;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$'+am,'#ffd23f');}else{p.cash+=500;p.tch=(p.tch||0)+500;chestSfx(p.x,p.y);coinSfx(100,p.x,p.y);note(p.x,p.y,'Treasure chest! +$500','#ffd23f');}}}
-    const t=(p.ug||p.cbot||p.cally)?-1:G.tr.findIndex(u=>u.x==p.x&&u.y==p.y);
+    const t=(p.ug||p.cbot)?-1:G.tr.findIndex(u=>u.x==p.x&&u.y==p.y&&!(u.m&&p.cally));
     if(t>=0&&G.tr[t].m&&(!G.camp||G.cnpc)){G.tr.splice(t,1);mimicReveal(p.x,p.y,p);}else if(t>=0){const gv=Math.round(G.tr[t].v*(p.gd>0?1.5:1));if((p.bag||0)+gv<=PURSE_MAX){if(G.camp){if(G.tr[t].c)note(p.x,p.y-1,'Already claimed: pays $0','#9a8f84');else if(!G.tr[t].x2){G.cp.newTr=(G.cp.newTr||0)+gv;(G.cp.picked=G.cp.picked||[]).push(G.tr[t].x+','+G.tr[t].y);}}p.bag=(p.bag||0)+gv;p.hv=(p.hv||0)+gv;coinSfx(G.tr[t].v,p.x,p.y);if(G.camp&&(G.camp<4||G.cbank)){p.cash+=gv;p.bk=(p.bk||0)+gv;p.bag-=gv;G.cp.coins++;note(p.x,p.y,'+$'+gv,'#ffd23f');}G.tr.splice(t,1);}else purseFull(p);}
     {const ci=p.ug?-1:(G.chests||[]).findIndex(c=>c.x==p.x&&c.y==p.y);if(ci>=0){const c=G.chests[ci],am=Math.min(c.v,PURSE_MAX-(p.bag||0));if(am>0){p.bag=(p.bag||0)+am;if(c.o!==p){p.chIn=(p.chIn||0)+am;if(c.o)c.o.chOut=(c.o.chOut||0)+am;}c.v-=am;note(p.x,p.y,'+$'+am+' chest','#ffd23f');chestSfx(p.x,p.y);if(c.v<=0)G.chests.splice(ci,1);else purseFull(p);}else purseFull(p);}}
     const u=p.ug?-1:G.pu.findIndex(u=>u.x==p.x&&u.y==p.y);
@@ -4860,7 +4862,12 @@ function starsHtml(n,sz){let h='<div style="font-size:'+sz+'px;letter-spacing:4p
 function campMarkClaimed(lv){const got=(S.camp&&S.camp.got&&S.camp.got[lv])||[];if(G&&G.tr)for(const t of G.tr)if(!t.m&&got.includes(t.x+','+t.y))t.c=1;}
 function campPay(lv,p){const S2=S.camp;S2.got=S2.got||{};S2.paid1=S2.paid1||{};const newTr=G.cp.newTr||0,extra=Math.max(0,p.cash-newTr),first=!S2.paid1[lv];
   S2.got[lv]=Array.from(new Set((S2.got[lv]||[]).concat(G.cp.picked||[])));S2.paid1[lv]=1;return Math.min(p.cash,newTr+(first?extra:0));}
-function campWin(){if(G.over)return;G.over=true;winPlay();const p=G.ps[0],lv=G.camp,tm=Math.round((performance.now()-G.cp.t0)/1000);
+/* campaign: whatever gold a teammate picks up, digs out or earns belongs to the player. It goes to the player's purse; what does not fit waits with the teammate until there is room */
+function allyGold(all){const p=G.ps[0];if(!p||!p.human||!(p.alive||all))return;for(const a of G.ps){if(a===p||a.human||a.cbot||!(a.cally||a.team!==undefined&&a.team===p.team))continue;
+  if(a.cash>0){p.cash+=a.cash;p.bk=(p.bk||0)+a.cash;a.cash=0;}
+  if(a.bag>0){if(all||G.camp<4||G.cbank){p.cash+=a.bag;p.bk=(p.bk||0)+a.bag;p.hv=(p.hv||0)+a.bag;a.bag=0;}else{const n=Math.min(a.bag,PURSE_MAX-(p.bag||0));if(n>0){a.bag-=n;p.bag=(p.bag||0)+n;p.hv=(p.hv||0)+n;}}}}}
+{const _ug=update;update=function(){const r=_ug.apply(this,arguments);if(G&&G.camp&&!G.over&&!ONM.guest)allyGold();return r;};}
+function campWin(){if(G.over)return;allyGold(1);G.over=true;winPlay();const p=G.ps[0],lv=G.camp,tm=Math.round((performance.now()-G.cp.t0)/1000);
   S.camp=S.camp||{done:{}};const best=S.camp.done[lv];if((p.bag||0)>0){p.cash+=p.bag;p.bag=0;}S.camp.done[lv]=Math.max(best||0,p.cash);if(lv==3)S.camp.lair=1;const stars=campStars(p.cash,G.lvlGold);S.camp.st=S.camp.st||{};S.camp.st[lv]=Math.max(S.camp.st[lv]||0,stars);const paid=campPay(lv,p);S.w[0]+=paid;campFreeUnl();save();
   cmEl.style.display='none';
   cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(lv==25?'DIRT CAVES CONQUERED!':lv==15?'THE KNIGHT IS DEFEATED!':lv==30?'THE SHERIFF IS DOWN!':lv==35?'THE WARDEN FALLS!':lv==40?'THE GIANT BOAR FALLS!':lv==45?'THE WITCH IS BEATEN!':lv==50?'THE KING IS DEFEATED!':'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'The Rock Golem is rubble.',15:'You and Swoop beat the Knight and broke out of the cage.',16:'Every lock solved. Nice rolling!',20:'The Goblin King sank into the lava.',25:'The Golem King has fallen. Next stop: The Kingdom.'}[lv]||(typeof KLV!='undefined'&&KLV[lv]&&KLV[lv].win)||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div><div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div><div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
@@ -6480,7 +6487,7 @@ function kCackle(m){if(G.time-(m.ckl===undefined?-99:m.ckl)<5)return;m.ckl=G.tim
 {const _ka=kHumAI;kHumAI=function(m,tg,td,dt){
   /* fungal spores leave a creature confused: it wanders, and bites whatever creature is next to it */
   if(m.cnf>0){m.cnf-=dt;mWander(m,dt,(KHUM[m.k].sp||2)*.6);m.cft=(m.cft||0)-dt;if(m.cft<=0){m.cft=1;const o=G.mons.find(q=>q!==m&&q.alive&&Math.max(Math.abs(q.x-m.x),Math.abs(q.y-m.y))<=1);if(o){monHurt(o,12,null,0);note(o.x,o.y,'Bitten by a friend!','#c9a6ff');}}return;}
-  const f=KAI[m.k];if(f&&!m.calm&&f(m,tg,td,dt))return;return _ka.apply(this,arguments);};}
+  const f=KAI[m.k];if(f&&(!m.calm||m.act)&&f(m,tg,td,dt))return;return _ka.apply(this,arguments);};}
 
 /* ---- drawing the new creatures (by hand, like the humans). Origin = feet, facing right ---- */
 var KBEAST={
@@ -7027,12 +7034,13 @@ KBEAST.brb=function(m,fl,sw){const C=c=>fl?'#fff':c,wind=m.cg=='wind'?1:0,run=m.
 /* ======== § CAMPAIGN ARMOURY (2026-12-15): won back with your gear on level 31, then waiting at the start of every later level
    (not on the levels that teach you a new weapon). Stand on it and press the switch key: the level's own kit, then your 3 menu loadouts.
    Only weapons you own or have unlocked; in the campaign nothing is used up, and the Workshop refills them like the kit ======== */
-const CARM_SKIP=new Set([33,36]);
+/* the levels that hand you a weapon of their own (they teach it, or cannot be solved without it): m = the primary is the level's, s = the secondary is. Every other slot on every other level is what you have equipped on the main screen */
+const CFEAT={12:'m',13:'m',15:'m',16:'m',20:'ms',21:'m',22:'m',28:'m',33:'m',34:'m',36:'ms',46:'m',1023:'m',1028:'m',1033:'m'};
 function cArmOk(k){if(!k)return false;const w=WEAPONS.find(x=>x.k==k);if(!w||(w.t!='main'&&w.t!='sec'))return false;
   const inv=(S.inv&&S.inv[0])||{},cap=((S.cap||[])[0])||{};if((cap[k]|0)<0)return false;return (inv[k]|0)>0||k=='lightning_strike'||(CUNL.w[k]!==undefined&&campCleared(CUNL.w[k]));}
 function cArmGive(p){if(!p||!p.human||p.i!==0||p.lo&&p.cArm)return;/* the level's kit: only weapons it actually hands out (a slot it leaves empty shows your menu pick with no charges) */const kit={main:p.load[p.sel.main]>0?p.sel.main:null,sec:p.load[p.sel.sec]>0?p.sel.sec:null};p.kitA=Object.assign({},p.load);
   let los=[];try{los=loOf(0)||[];}catch(e){}
-  p.lo=[{main:kit.main||p.sel.main,sec:kit.sec||p.sel.sec,buff:p.sel.buff,kit:1}].concat(los.map(sl=>{const m=eqSN(0,sl,'main'),s=eqSN(0,sl,'sec');return{main:cArmOk(m)?m:kit.main,sec:cArmOk(s)?s:kit.sec,buff:p.sel.buff};}));
+  p.lo=[{main:kit.main||p.sel.main,sec:kit.sec||p.sel.sec,buff:p.sel.buff,kit:1}].concat(los.map(sl=>{const m=eqSN(0,sl,'main'),s=eqSN(0,sl,'sec');const ft=CFEAT[G.camp]||'';return{main:!ft.includes('m')&&cArmOk(m)?m:kit.main,sec:!ft.includes('s')&&cArmOk(s)?s:kit.sec,buff:p.sel.buff};}));
   p.lc=0;p.cArm=1;}
 {const _ac=armCycle;armCycle=function(p){if(!G||!G.camp||!p.cArm)return _ac.apply(this,arguments);
   p.lc=((p.lc|0)+1)%p.lo.length;const s=p.lo[p.lc];p.sel={main:s.main,sec:s.sec,buff:p.sel.buff};
@@ -7067,12 +7075,11 @@ function cBossBars(hy){if(!G||G.over||!G.camp||G.camp%5)return;const L=[];
 {const _bh=drawBossHud;drawBossHud=function(hy){const r=_bh.apply(this,arguments);try{cBossBars(hy);}catch(e){}return r;};}
 /* ======== § CAMPAIGN LOADOUTS (2026-12-15): from level 5 on (the Armoury is unlocked by clearing level 4), a level that does not need its own weapon
    starts you with the loadout picked on the campaign map (Loadout 1 unless you pick another), and an Armoury waits beside you to switch.
-   A level "needs" its kit when the kit has any weapon other than Pebble Toss, Spider Web and Lava Trap (the levels that teach or need a weapon), and up to level 4 ======== */
-function cKitNeeded(lv,p){if(lv<=4||CARM_SKIP.has(lv))return true;const kw=[p.sel.main,p.sel.sec].filter(k=>k&&p.load[k]>0);
-  if(!kw.length)return true;return kw.some(k=>k!='pebble_toss'&&k!='lava_trap'&&k!='spider_web');}
+   A level "needs" its whole kit when it hands out no weapons at all, when both slots are its own (CFEAT), and up to level 4 ======== */
+function cKitNeeded(lv,p){if(lv<=4||(CFEAT[lv]||'').length>1)return true;return ![p.sel.main,p.sel.sec].some(k=>k&&p.load[k]>0);}
 function cLoStart(lv){if(!G||G.camp!=lv||lv<5)return;const p=G.ps[0];if(!p||!p.human||cKitNeeded(lv,p))return;
   cArmGive(p);if(!p.cArm)return;let want=0;try{loOf(0);want=S.lc[0]|0;}catch(e){}
-  if(want>0||p.lo[1].main!==p.sel.main||p.lo[1].sec!==p.sel.sec){p.lc=want;/* armCycle steps to the next entry: 0 is the level kit, 1-3 your loadouts; quiet: no Armoury sound for the switch made as the level loads */p._armQ=1;try{armCycle(p);}finally{p._armQ=0;}}
+  if(want>0||['main','sec'].some(k=>p.lo[1][k]!==p.sel[k]||p.lo[1][k]&&!(p.load[p.lo[1][k]]>0))){p.lc=want;/* armCycle steps to the next entry: 0 is the level kit, 1-3 your loadouts; quiet: no Armoury sound for the switch made as the level loads */p._armQ=1;try{armCycle(p);}finally{p._armQ=0;}}
   cArmPlace(p,p.x,p.y);}
 /* the first clear of level 4 puts Pebble Toss in Loadout 1's primary; level 15 puts Spider Web in its secondary. Signed in, the server does this itself */
 const CAUTO={4:['main','pebble_toss'],15:['sec','spider_web']};
@@ -8182,14 +8189,14 @@ Object.assign(KAI,{
       m.at=.3;}
     return zGo(m,tg,td,dt,1.5);},
   /* the Golden Idol: solid gold until a sunbeam touches it; then it is soft for 8 seconds */
-  idl(m,tg,td,dt){const R=zRage(m);if(m.sun>0)m.sun-=dt;if(m.oc>0)m.oc-=dt;
+  idl(m,tg,td,dt){const R=zRage(m),q2=m.q2?.62:1,g2=m.q2?.5:1;/* level 75: it walks and strikes twice as fast, with a little shorter warning */if(m.sun>0)m.sun-=dt;if(m.oc>0)m.oc-=dt;
     if(m.opn>0){m.opn-=dt;if(m.opn<=0){m.opn=0;m.oc=4;note(m.x,m.y-2,'The gold hardens!','#ffd23f');cLive('idol','MY LIGHT! TURN... AWAY!',1.6);for(const o of G.zp||[])if(o.k=='mir'&&Math.random()<.6)o.d=o.d?0:1;zSnd('stone',m.x,m.y);}}
     else if(m.sun>0&&!(m.oc>0)){m.opn=8;m.stn=1.6;m.wu=0;note(m.x,m.y-2,'THE SUN MELTS ITS SHELL! ATTACK!','#ff9a3c');zSnd('boom',m.x,m.y);G.shake=Math.max(G.shake||0,.4);}
     if(m.wu>0){m.wu-=dt;mSteer(m,dt,0,0,0);if(m.wu<=0)m.sw2=.3;return true;}if(!tg)return zGo(m,tg,td,dt,1.4);
     if(m.at<=0){const q=Math.random();kFace(m,tg);
-      if(td<=2&&q<.5){const[a,b]=zTo(m,tg);m.wu=.95-R*.12;m.at=m.wu+.9;zAoe({k:'d',x:m.px+a*1.4,y:m.py+b*1.4,r:2.3,T:m.wu,d:22,lab:'Golden fists',shake:.35,kb:2});return true;}
-      if(q<.72){m.wu=1;m.at=2.5-R*.3;for(let k=0;k<3+(R==2?1:0);k++)zAoe({k:'r',x:m.px,y:m.py,ri:k?k*2.1:0,r:(k+1)*2.1,T:1,dl:k*.5,d:13,lab:'Stomp',shake:.2,kb:1});return true;}
-      if(td<=14){m.cast=0;m.wu=.9;m.at=2.4-R*.35;const[a,b]=zTo(m,tg),A=Math.atan2(b,a),fan=R==2?[-.7,-.35,0,.35,.7]:R?[-.4,0,.4]:[-.16,.16];fan.forEach((o,i)=>{const[x2,y2]=zClip(m.px,m.py-.6,Math.cos(A+o),Math.sin(A+o),16);zAoe({k:'l',x:m.px,y:m.py-.6,x2,y2,w:.42,T:.9,dl:R==2?i*.14:0,d:16,lab:'Eye beam',c:'40,235,200',snd:i?'':'cloak'});});return true;}}
+      if(td<=2&&q<.5){const[a,b]=zTo(m,tg);m.wu=(.95-R*.12)*q2;m.at=m.wu+.9*g2;zAoe({k:'d',x:m.px+a*1.4,y:m.py+b*1.4,r:2.3,T:m.wu,d:22,lab:'Golden fists',shake:.35,kb:2});return true;}
+      if(q<.72){m.wu=q2;m.at=(2.5-R*.3)*g2;for(let k=0;k<3+(R==2?1:0);k++)zAoe({k:'r',x:m.px,y:m.py,ri:k?k*2.1:0,r:(k+1)*2.1,T:q2,dl:k*.5*q2,d:13,lab:'Stomp',shake:.2,kb:1});return true;}
+      if(td<=14){m.cast=0;m.wu=.9*q2;m.at=(2.4-R*.35)*g2;const[a,b]=zTo(m,tg),A=Math.atan2(b,a),fan=R==2?[-.7,-.35,0,.35,.7]:R?[-.4,0,.4]:[-.16,.16];fan.forEach((o,i)=>{const[x2,y2]=zClip(m.px,m.py-.6,Math.cos(A+o),Math.sin(A+o),16);zAoe({k:'l',x:m.px,y:m.py-.6,x2,y2,w:.42,T:.9*q2,dl:R==2?i*.14*q2:0,d:16,lab:'Eye beam',c:'40,235,200',snd:i?'':'cloak'});});return true;}}
     return zGo(m,tg,td,dt,1.7);}
 });
 function zCleave(m,tg,T0){const[a,b]=zTo(m,tg);kFace(m,tg);m.wu=T0;m.at=T0+1.25;m.nx='';zAoe({k:'l',x:m.px,y:m.py,x2:m.px+a*5,y2:m.py+b*5,w:.95,T:T0,d:14,lab:'Axe',shake:.2,kb:1,snd:'treeswing'});}
@@ -8499,7 +8506,7 @@ Object.assign(KLV,{
     zp:[{k:'src',x:3,y:13,dx:1,dy:0},{k:'src',x:44,y:28,dx:-1,dy:0},{k:'mir',x:14,y:13,d:0},{k:'mir',x:33,y:13,d:1},{k:'mir',x:14,y:28,d:1},{k:'mir',x:33,y:28,d:0}],keep:[[8,8,39,34]],
     pre(M){for(let y=7;y<=36;y++)for(let x=6;x<=41;x++)if(M.grid[y][x]===0&&(x+y*3)%11)M.road[y][x]=1;for(const[x,y]of[[9,8],[37,8],[9,33],[37,33],[23,35]])kRectK(M,x,y,x+1,y+1,2);for(const[x,y]of[[3,5],[44,5],[3,39],[44,39],[18,5],[29,5],[3,21],[44,21]])kFireAt(M,x,y,'braz',4.4);M.dec.push({k:'banner',x:21,y:3,c:'#c9a227'},{k:'banner',x:26,y:3,c:'#c9a227'});},
     shrubs:8,ber:.6,tr:[[5,36,100],[42,36,100],[5,8,100],[42,8,100]],
-    extra(M,R,u,tr,mons){const b=cMon('idl',24,16,{sleep:1,home:[24,16],kview:50});mons.push(b);window.ZB=b;}});G.kboss=window.ZB;},
+    extra(M,R,u,tr,mons){const b=cMon('idl',24,16,{sleep:1,home:[24,16],kview:50,spd:2.5,q2:1});mons.push(b);window.ZB=b;}});G.kboss=window.ZB;},
   logic(p,c){const b=G.kboss;
     if(!c.kf&&p.y<=34){b.sleep=0;b.alert=1;c.kf=1;c.q=[['idol','YOU... WILL... FEED... MY PRIESTS!'],['you','Not today! Turn those mirrors!']];zWave([['cpr',6,7],['cnb',7,30],['cnb',40,30]]);}
     if(cScript(c))return 1;if(!c.kf||c.dead)return;
@@ -10221,19 +10228,21 @@ function zsMapHud(){const s=G.s68;if(!s||!(s.show>0)||G.camp!=68)return;const w=
 {const _zw=zWormBar;zWormBar=function(hy){_zw.apply(this,arguments);try{zsMapHud();zsTimerHud();}catch(e){}};}
 
 /* ================= 73: THE SKULL IDOL =================
-   Behind the priest's tent lies a skull idol. Take it, and the whole village wakes, and a Jaguar Spirit that nothing can hurt
+   Somewhere in the bushes inside the camp lies a skull idol: dig it out. Take it, and the whole village wakes, and a Jaguar Spirit that nothing can hurt
    hunts you. Carry the idol to all four village fires within 45 seconds; then the spirit bows, and the ground in the middle of
    the village opens. Run out of time and the idol vanishes back to its place. */
-zsHook(73,function(p,c){const s=G.s73;if(!s)return 0;const dt=1/60;
+zsHook(73,function(p,c){const s=G.s73;if(!s)return 0;const dt=sDt();
+  if(s.st==0&&p.alive&&Math.hypot(p.x-s.ix,p.y-s.iy)<=3.5){s.w=(s.w||0)-dt;if(s.w<=0){s.w=.9;try{kPuff(s.ix,s.iy,'170,130,255');}catch(e){}}}/* close by, something in the bush breathes a violet mist */
   if(s.st==0&&p.alive&&p.x==s.ix&&p.y==s.iy){s.st=1;s.t=45;s.lit=[0,0,0,0];for(const m of G.mons)if(m.alive){m.sleep=0;m.alert=1;}cLive('priest','THE SKULL! THE SPIRIT WILL EAT YOU, THIEF!',2.6);evBanner('THE JAGUAR SPIRIT WAKES!','Carry the skull to all four fires, fast!','#a080ff');
     const sp=[[30,24],[30,35],[21,27]].find(([x,y])=>zsOpen(x,y,true))||[s.ix,s.iy+2];s.sp=zcNew({k:'spirit',x:sp[0],y:sp[1],sp:.27,mode:'chase',fire:false,onTouch:(q,pl)=>{pl.inv=0;kHit(pl,15,'Spirit');}});}
   if(s.st==1){s.t-=dt;s.F.forEach(([x,y],i)=>{if(!s.lit[i]&&Math.max(Math.abs(p.x-x),Math.abs(p.y-y))<=1){s.lit[i]=1;const n=s.lit.filter(Boolean).length;note(x,y-1,'The fire flares! '+n+'/4','#c8ff5a');try{sfx('flame',x,y,true);smokePuff(x,y,.6);}catch(e){}s.t=Math.min(45,s.t+4);}});
     if(s.lit.every(Boolean)){s.st=2;s.sp.alive=false;zsStair(s.cx,s.cy,73);evBanner('THE SPIRIT BOWS!','The skull crumbles, and the ground in the heart of the village opens...','#c084fc');}
-    else if(s.t<=0||!p.alive){s.st=0;s.sp.alive=false;note(p.x,p.y-1,'The skull is gone...','#a080ff');cLive('you','The skull vanished! It must be back behind the tent.',2.6);}}
-  return 0;},function(){const D=zsDist(G.ps[0].x,G.ps[0].y,true);let best=null;for(let y=6;y<=12;y++)for(let x=25;x<=35;x++){if(D[y*W+x]<0)continue;const s0=Math.abs(x-28)+Math.abs(y-8);if(!best||s0<best.s)best={x,y,s:s0};}
-  if(!best){G.s73=null;return;}G.s73={st:0,ix:best.x,iy:best.y,F:[[22,24],[38,24],[30,31],[30,17]],cx:30,cy:24};});
+    else if(s.t<=0||!p.alive){s.st=0;s.sp.alive=false;note(p.x,p.y-1,'The skull is gone...','#a080ff');cLive('you','The skull vanished! It must be back in the bushes.',2.6);}}
+  return 0;},function(){/* the bush deepest inside a thicket of the camp, away from the fires, the cages and the tents' doors */let best=null;const bu=(x,y)=>G.grid[y]&&G.grid[y][x]===2,F=[[22,24],[38,24],[30,31],[30,17]];
+  for(let y=14;y<=36;y++)for(let x=14;x<=46;x++){if(!bu(x,y)||G.tr.some(t=>t.x==x&&t.y==y))continue;let n=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(bu(x+a,y+b))n++;const s0=n*3+Math.min(6,...F.map(f=>Math.hypot(f[0]-x,f[1]-y)))+Math.min(4,Math.hypot(x-30,y-37)*.25);if(!best||s0>best.s)best={x,y,s:s0};}
+  if(!best){G.s73=null;return;}G.s73={st:0,ix:best.x,iy:best.y,F,cx:30,cy:24};});
 function d73(){const s=G.s73;if(!s)return;const t=performance.now()/1000,p=G.ps[0];
-  if(s.st==0&&vs(s.ix,s.iy)&&Math.max(Math.abs(p.x-s.ix),Math.abs(p.y-s.iy))<=2){const X=s.ix*T+20,Y=s.iy*T+22;g.save();g.fillStyle='#e8e0d0';g.beginPath();g.arc(X,Y-4,7,0,7);g.fill();g.fillRect(X-4,Y,8,5);g.fillStyle='#200';g.fillRect(X-4,Y-6,3,3);g.fillRect(X+1,Y-6,3,3);g.globalCompositeOperation='lighter';g.fillStyle='rgba(160,128,255,'+(.15+.15*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(X,Y-2,16,0,7);g.fill();g.restore();}
+  if(s.st==0&&G.grid[s.iy][s.ix]===0&&vs(s.ix,s.iy)&&Math.max(Math.abs(p.x-s.ix),Math.abs(p.y-s.iy))<=4){const X=s.ix*T+20,Y=s.iy*T+22;g.save();g.fillStyle='#e8e0d0';g.beginPath();g.arc(X,Y-4,7,0,7);g.fill();g.fillRect(X-4,Y,8,5);g.fillStyle='#200';g.fillRect(X-4,Y-6,3,3);g.fillRect(X+1,Y-6,3,3);g.globalCompositeOperation='lighter';g.fillStyle='rgba(160,128,255,'+(.15+.15*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(X,Y-2,16,0,7);g.fill();g.restore();}
   if(s.st==1){const X=p.rx*T+20,Y=p.ry*T-14;g.save();g.fillStyle='#e8e0d0';g.beginPath();g.arc(X,Y,5,0,7);g.fill();g.fillStyle='#200';g.fillRect(X-3,Y-2,2,2);g.fillRect(X+1,Y-2,2,2);g.restore();
     s.F.forEach(([x,y],i)=>{if(s.lit[i]||!vs(x,y))return;g.save();g.strokeStyle='rgba(200,255,90,'+(.35+.3*Math.sin(t*5+i)).toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(x*T+20,y*T+22,30,0,7);g.stroke();g.restore();});}}
 /* a countdown on screen for the timed parts */
@@ -12067,7 +12076,7 @@ function frTick(dt){if(!G||!G.bombs||G.over)return;for(const b of G.bombs.slice(
     const n=Math.max(1,Math.ceil(Math.hypot(s.vx,s.vy)*dt/.08)),bn=s.bn||0;let go=true;
     for(let i=0;i<n&&go;i++){go=frStep(s,b,dt/n);const tx=Math.round(s.x),ty=Math.round(s.y);
       if(tx!==b.x||ty!==b.y){if(G.water[ty][tx]){G.bombs=G.bombs.filter(q=>q!==b);if(!b.free&&b.o)b.o.bombs--;note(tx,ty,'Splash!','#7fc8ff');sfx('splash',tx,ty,false);go=false;break;}
-        if(bombStrike(b,tx,ty)){go=false;break;}if(holeAt(tx,ty)){b.tpr=null;b.ox=b.oy=0;burrowCollapse(b,tx,ty);go=false;break;}b.x=tx;b.y=ty;}
+        if(bombStrike(b,tx,ty)){go=false;break;}if(G.lava&&G.lava[ty]&&G.lava[ty][tx]){b.x=tx;b.y=ty;b.ox=s.x-tx;b.oy=s.y-ty;b.t=0;go=false;break;}if(holeAt(tx,ty)){b.tpr=null;b.ox=b.oy=0;burrowCollapse(b,tx,ty);go=false;break;}b.x=tx;b.y=ty;}
       b.ox=s.x-b.x;b.oy=s.y-b.y;}
     if((s.bn||0)>bn)sfx('stone',b.x,b.y,false);if(!go)b.tpr=null;}}
 /* the match engine: a player on the 3D camera faces their pointer, also while walking another way */
