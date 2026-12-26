@@ -1,6 +1,6 @@
 /* Cosmetics on accounts: the rules in the account code, then a real server with two signed-in players who see each other's looks.
    First: cd server && node mkecon.js     Then: node tests/looks-server.js [rules|match]   (PHONE=1, SHOT=<folder>)   Needs CHROME_PATH for the match */
-require('./flat.js');
+require('./gpu.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), only = process.argv[2];
 const R = path.join(__dirname, '..'), sleep = ms => new Promise(r => setTimeout(r, ms)), pass = () => crypto.randomBytes(9).toString('hex');
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
@@ -26,9 +26,9 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
   const srv = cp.spawn(process.execPath, ['--require', hook, 'server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { PORT: port, DATA_DIR: tmp, START_CASH: 30000, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] }); let b;
   try {
     await sleep(2500); b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] }); const errs = [];
-    const join = async (nm, cam) => { const c = await b.newContext(PH ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } }), p = await c.newPage(); p.on('pageerror', e => errs.push(nm + ' ' + e.message)); if (cam) await p.addInitScript(() => localStorage.setItem('impCam3', '1'));
+    const join = async (nm) => { const c = await b.newContext(PH ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } }), p = await c.newPage(); p.on('pageerror', e => errs.push(nm + ' ' + e.message)); 
       await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(1000); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1); await p.evaluate(([n, w]) => srvSend({ ctl: 'register', name: n, pass: w }), [nm + Date.now().toString(36).slice(-6), pass()]); await p.waitForFunction(() => SRV.acct && SRV.prof); await sleep(400); return p; };
-    const [A, B] = await Promise.all([join('la', 0), join('lb', 1)]);
+    const [A, B] = await Promise.all([join('la'), join('lb')]);
     const click = (p, s) => p.evaluate(s => { const e = document.querySelector('#scrI ' + s); if (!e || e.disabled) return false; e.click(); return true; }, s), who = p => p.evaluate(() => CHARS[S.ch].n);
     /* A buys Diggler's second look on the page; B only tries one on */
     const nA = await who(A); ok('a new account starts on an imp with looks', await A.evaluate(() => document.querySelectorAll('.skr button').length) == 4, nA); const w0 = await A.evaluate(() => SRV.prof.w);

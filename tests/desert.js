@@ -2,7 +2,7 @@
    Checks the vote buttons, all lands and their events, creatures moving smoothly on both pages, lost updates, and that challenges and the weekly board count.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
    node tests/desert.js [land ...]   lands: des oas jun mtn (default all; run them in parallel to save time). SHOT=<folder> saves pictures */
-require('./flat.js');
+require('./gpu.js');
 const SHOT = process.env.SHOT || '', EVL = { des: ['ss', 'worm'], oas: ['wsp', 'qsd'], jun: ['gas', 'ss'], mtn: ['ava', 'ss'] }, LANDS = (process.argv.length > 2 ? process.argv.slice(2) : Object.keys(EVL)).map(z => [z, EVL[z]]);
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));

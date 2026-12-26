@@ -1,7 +1,7 @@
 /* ======== STORY SCENES: the intro before level 1 and a short scene after every boss level of the campaign.
    They are filmed in the game itself: each shot builds a real level map, clears it, puts actors on it and moves the camera; no level logic runs.
    A scene plays once by itself (after the win card, on the way to the map or the next level) and again from the card's Story button. Any key, tap or controller button moves the talk on; Skip or Esc ends the scene.
-   The 3D camera reads CINE.cam (third-person.js); the normal view is centred on the same spot. ======== */
+   The 3D camera reads CINE.cam (third-person.js). ======== */
 var CINE = null, CINESHADE = null;
 if (!DED) (function () {
   const KEY = 'ia_story', seen = k => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').includes(k); } catch (e) { return false; } }, mark = k => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!l.includes(k)) l.push(k); localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { } };
@@ -35,24 +35,8 @@ if (!DED) (function () {
     put(a, x, y); if (a.kind == 'me' || G.ps.includes(o)) { o.mt = performance.now() / 1000; o.dv = null; } a.stp = (a.stp || 0) - dt; if (a.stp <= 0 && a.h > 2) { a.stp = .55; if (a.kind != 'ovl') try { sfx('stone', x, y); } catch (e) { } }
   }
 
-  /* ---------- the Overlord: a great cloud of dark smoke with a pair of clawed hands (npc/overlord/hands.webp: four pictures, the fingers closing). Drawn here for both views; the 3D camera stands the picture up ---------- */
-  MON.ovl = { hp: 100, rw: 0, xp: 0, nm: 'The Overlord' }; const HND = new Image(); let puffs = null; const handsUp = () => HND.complete && HND.naturalWidth > 0;
-  const PUFFC = [['#a58cc4', '#5b4679', '#2a1c3c'], ['#7d669e', '#40305a', '#1c1229'], ['#4c3a66', '#271b39', '#120b1c']];
-  function puffArt() { let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; return PUFFC.map(C => [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = 96; const q = c.getContext('2d'); for (let k = 0; k < 15; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 23, R = 13 + r() * 12, x = 48 + Math.cos(a) * d, y = 48 + Math.sin(a) * d, m = q.createRadialGradient(x - R * .3, y - R * .4, 0, x, y, R); m.addColorStop(0, C[0]); m.addColorStop(.45, C[1]); m.addColorStop(1, C[2] + '00'); q.globalAlpha = .8; q.fillStyle = m; q.beginPath(); q.arc(x, y, R, 0, 7); q.fill(); } return c; })); }
-  function drawOvl(m) {
-    if (!HND.src) HND.src = 'npc/overlord/hands.webp'; if (!puffs) puffs = puffArt(); const nw = performance.now(), dt = Math.min(.1, (nw - (m.nw || nw)) / 1000), t = nw / 1000, to = (k, v, w) => { m[k] = m[k] === undefined ? v : m[k] + (v - m[k]) * Math.min(1, dt * w); return m[k]; }; m.nw = nw;
-    if (m.wu > 0 && !(m.wu0 > 0)) m.at0 = nw; m.wu0 = m.wu; const hitU = m.at0 ? (nw - m.at0) / 700 : 9, talk = !!(G.bub && CINE && CINE.act[G.bub.who] && CINE.act[G.bub.who].o === m), px = m.px0 === undefined ? m.rx : m.px0, py = m.py0 === undefined ? m.ry : m.py0, vx = dt ? (m.rx - px) / dt : 0, vy = dt ? (m.ry - py) / dt : 0; m.px0 = m.rx; m.py0 = m.ry;
-    const slp = to('kS', m.sleep ? 1 : 0, 3), tk = to('kT', talk || hitU < 1 ? 1 : 0, 6), lean = to('kL', Math.max(-1, Math.min(1, vx / 5)), 5), run = to('kR', Math.min(1, Math.hypot(vx, vy) / 4), 5), H = (112 - 44 * slp) * (1 + .035 * Math.sin(t * (m.sleep ? 1.3 : 2.3)) + .07 * tk), WD = 47 + 9 * slp + 3 * tk;
-    g.save(); g.translate(m.rx * T + 20, m.ry * T + 30); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(0, 0, 50, 15, 0, 0, 7); g.fill();
-    /* the cloud: dark at the back, lighter in front, every puff climbing out of the floor, swelling and thinning at the top */
-    const N = 40, spd = .2 + .12 * tk + .1 * run - .09 * slp; m.ph0 = (m.ph0 || 0) + dt * spd; const P = []; for (let i = 0; i < N; i++) { const l = i < 15 ? 2 : i < 29 ? 1 : 0, u = (m.ph0 * (1 + .25 * (i % 3)) + i * .6180339) % 1, w = Math.sin(Math.min(1, u * 1.15 + .2) * Math.PI) * .75 + .3, a = i * 2.39996 + t * (.35 + .25 * tk) * (l == 1 ? -1 : 1), x = Math.cos(a) * WD * w * (l == 2 ? .75 : l ? .95 : .7) - lean * 34 * u * u, y = -8 - u * H + Math.sin(a) * 9, R = (l == 2 ? 41 : l ? 33 : 24) * (.72 + .5 * Math.sin(u * Math.PI)); P.push([l, i % 3, x, y, R, Math.min(1, u * 6, (1 - u) * 3.2) * (l == 2 ? 1 : l ? .95 : .75), a]); }
-    for (const l of [2, 1, 0]) { for (const [L, v, x, y, R, al, a] of P) if (L == l) { g.globalAlpha = al; g.save(); g.translate(x, y); g.rotate(a * .35); g.drawImage(puffs[l][v], -R, -R, R * 2, R * 2); g.restore(); } if (l == 1) { g.save(); g.globalCompositeOperation = 'lighter'; const k = .16 + .3 * tk + .05 * Math.sin(t * 5), q = g.createRadialGradient(-lean * 10, -H * .5, 2, -lean * 10, -H * .5, 40); q.addColorStop(0, `rgba(170,80,255,${k * (1 - .7 * slp)})`); q.addColorStop(1, 'rgba(120,40,220,0)'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(-60, -H - 20, 120, H + 20); g.restore(); } }
-    /* the hands: resting and drumming, thrown wide when he speaks, brought down together when he strikes */
-    if (handsUp()) for (const s of [-1, 1]) { const w = t * 2.1 + s * .8, sl = hitU < 1 ? hitU < .35 ? Math.sin(hitU / .35 * 1.57) : Math.cos(Math.min(1, (hitU - .35) / .2) * 1.57) : 0, dn = hitU >= .35 && hitU < 1 ? Math.sin(Math.min(1, (hitU - .35) / .15) * 1.57) * (1 - Math.max(0, (hitU - .7) / .3)) : 0, up = Math.max(0, tk * (.72 + .28 * Math.sin(t * 5.3 + s)) * (hitU < 1 ? 0 : 1)); const x = s * (36 + 16 * up + 6 * sl - 12 * dn + 3 * Math.sin(w * .6)) - lean * 8 + (run > .3 ? lean * 20 * run : 0), y = -H * (.6 - .16 * slp) - 22 * up - 26 * sl + 12 * dn + 3 * Math.sin(w), an = -s * (.28 + 1.55 * up + 2.1 * sl - .1 * dn + .06 * Math.sin(w * 1.3)) * (1 - .6 * slp), f = Math.max(0, Math.min(3, Math.round(slp > .5 ? 1.4 : hitU < 1 ? (sl > .4 ? 0 : 3) : up > .4 ? 1.5 + 1.5 * Math.sin(t * 6 + s) : .9 + .9 * Math.sin(t * 2.6 + s * 1.1)))), h = 86;
-      g.globalAlpha = 1; g.save(); g.translate(x, y); g.scale(-s, 1); g.rotate(an * -s); g.drawImage(HND, f * 160, 0, 160, 240, -h * .667 * .22, -4, h * .667, h); g.restore(); /* smoke round the wrist, so the hand grows out of the cloud */ for (let k = 0; k < 4; k++) { const a = t * .9 + k * 1.57 + s, R = 20 + 3 * Math.sin(a * 1.7); g.globalAlpha = .85; g.drawImage(puffs[k & 1][k % 3], x - s * 5 + Math.cos(a) * 6 - R, y - 1 + Math.sin(a) * 5 - R, R * 2, R * 2); } }
-    g.restore();
-  }
-  { const _d = drawMons; drawMons = function () { const l = G && G.mons, o = G && G.cine && l && l.filter(m => m.k == 'ovl'); if (!o || !o.length) return _d.apply(this, arguments); G.mons = l.filter(m => m.k != 'ovl'); try { _d.apply(this, arguments); } finally { G.mons = l; } for (const m of o) if (vs(Math.round(m.rx), Math.round(m.ry))) drawOvl(m); }; }
+  /* the Overlord: a great cloud of dark smoke with a pair of clawed hands, made of puffs and solid hands by third-person.js (ovlUp) */
+  MON.ovl = { hp: 100, rw: 0, xp: 0, nm: 'The Overlord' };
 
   /* ---------- what a shot can do ---------- */
   function kit(C) {
@@ -85,7 +69,7 @@ if (!DED) (function () {
     eC.style.opacity = eT.style.opacity = 0; C.dk = 0; C.c = kit(C); C.gen = s.go(C.c); C.wait = C.gen.next().value; /* a shot's first yield comes after its actors and camera are set */ aim(C, 0); cv.style.display = ''; document.getElementById('menu').classList.add('hide'); touchUpdate(); frameBars();
   }
   /* are the models of this shot here (the 3D camera), so nobody pops up late? */
-  function ready() { try { if (G.mons.some(m => m.k == 'ovl') && !handsUp()) { if (!HND.src) HND.src = 'npc/overlord/hands.webp'; return false; } if (window.TP && TP.g === G && TP.castUp) return TP.castUp(); return G.ps.every(p => { const d = dgOf(p.i); return !d || d.ok; }); } catch (e) { return true; } }
+  function ready() { try { if (window.TP && TP.g === G && TP.castUp) return TP.castUp(); return G.ps.every(p => { const d = dgOf(p.i); return !d || d.ok; }); } catch (e) { return true; } }
   function aim(C, dt) { const m = C.mv, q = C.cam; if (m) { const k = ease(cl((C.t - m.a) / m.s, 0, 1)); for (const n in m.t) q[n] = m.f[n] + (m.t[n] - m.f[n]) * k; if (C.t - m.a >= m.s) C.mv = null; } Object.assign(C.ear, { x: q.x, y: q.y, rx: q.x, ry: q.y }); C.shk = Math.max(0, (C.shk || 0) - dt * 2); const j = () => (Math.random() - .5) * C.shk * 14; if (!(window.TP && TP.on)) Z = cl(VH / (T * TYS * (q.hd * (VW < VH ? 1.15 : .85) + 1.5 + (q.z - .5) * 1.6)), .35, 2.4); G.cam.x = q.x * T + 20 - VW / Z / 2 + j(); G.cam.y = (q.y - (q.z - .5) * 1.3) * T + 20 - VH / (Z * TYS) / 2 + j(); }
   function next(C) { let n = 0; while (n++ < 60) { const w = C.wait; if (typeof w == 'number') { if (C.wT === undefined) C.wT = C.t + w; if (C.t < C.wT) return false; C.wT = undefined; } else if (typeof w == 'function' && !w()) return false; const r = C.gen.next(); if (r.done) return true; C.wait = r.value; } return false; }
   function tick(dt) {

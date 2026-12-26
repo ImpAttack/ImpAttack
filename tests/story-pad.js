@@ -5,7 +5,7 @@
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..'), { chromium } = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms)), ON = process.argv[2] == 'online'; let bad = 0;
 const ok = (c, n, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
-const pad = () => { const B = Array(17).fill(0), A = [0, 0, 0, 0]; window.__pad = { B, A }; navigator.getGamepads = () => [{ connected: true, id: 'Test pad', index: 0, mapping: 'standard', axes: A.slice(), buttons: B.map(v => ({ pressed: !!v, value: v })), timestamp: performance.now() }]; localStorage.setItem('impCam3', '0'); };
+const pad = () => { const B = Array(17).fill(0), A = [0, 0, 0, 0]; window.__pad = { B, A }; navigator.getGamepads = () => [{ connected: true, id: 'Test pad', index: 0, mapping: 'standard', axes: A.slice(), buttons: B.map(v => ({ pressed: !!v, value: v })), timestamp: performance.now() }]; 0; };
 const press = async (p, i, ms) => { await p.evaluate(i => { __pad.B[i] = 1; }, i); await sleep(ms || 130); await p.evaluate(i => { __pad.B[i] = 0; }, i); await sleep(150); };
 const st = p => p.evaluate(() => ({ el: PNAV.el ? (PNAV.el.id || (PNAV.el.textContent || '').trim().slice(0, 20)) : null, on: PNAV.on, ring: PNAV.ring ? PNAV.ring.style.display : '', G: !!G, camp: G && G.camp, over: G && G.over, cine: !!CINE, act: ONM.active, guest: ONM.guest, menu: !document.getElementById('menu').classList.contains('hide'), card: cwEl.classList.contains('on'), map: document.getElementById('camp').classList.contains('on'), paused }));
 /* the ring shows, and the D-pad moves it to something else */

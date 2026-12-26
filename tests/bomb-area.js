@@ -1,11 +1,11 @@
-/* The faint red area round a bomb: exactly the tiles its blast hits, in the normal view and the turning camera, for straight and diagonal bombs of every size;
+/* The faint red area round a bomb: exactly the tiles its blast hits, in the picture, for straight and diagonal bombs of every size;
    stronger just before it goes off; none for bombs or tiles you cannot see; nothing extra sent to other players. Usage: node bomb-area.js (desktop and phone) */
 const pw=require('../server/node_modules/playwright'),D=require('./driver.js'),http=require('http'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
 let bad=0;const ok=(c,t)=>{console.log((c?'ok   ':'FAIL ')+t);if(!c)bad++;};
 (async()=>{const s=http.createServer((q,r)=>{const u=decodeURIComponent(new URL(q.url,'http://x').pathname);fs.readFile(path.join(R,u),(e,b)=>{r.writeHead(e?404:200,{'content-type':{html:'text/html',js:'text/javascript'}[u.split('.').pop()]||'application/octet-stream'});r.end(b);});});await new Promise(r=>s.listen(0,'127.0.0.1',r));
 const b=await pw.chromium.launch({executablePath:process.env.CHROME_PATH,args:['--mute-audio','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});
 await Promise.all(['desktop','phone'].map(async dev=>{const p=await(await b.newContext(dev=='phone'?{viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1200,height:760}})).newPage();const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>{if(/tp ground|bomb area/.test(m.text()))er.push(m.text());});
-await p.addInitScript(()=>localStorage.setItem('impCam3','1'));await D.open(p,'http://127.0.0.1:'+s.address().port+'/index.html?nogate=1&tp=1');await p.waitForFunction(()=>window.TP&&TP.want);
+await D.open(p,'http://127.0.0.1:'+s.address().port+'/index.html?nogate=1&tp=1');await p.waitForFunction(()=>window.TP && TP.start);
 const r=await p.evaluate(()=>{DSLAND='';TP.bio='c';/* a map with enough open floor round you: some have almost none */for(let i=0,n=0;i<20&&n<4;i++){TP.start(8,'top');const q=G.ps[0];n=0;for(let y=6;y<H-6;y+=3)for(let x=6;x<W-6;x+=3)if(G.grid[y][x]===0&&!G.water[y][x]&&Math.abs(x-q.x)<9&&Math.abs(y-q.y)<6)n++;}G.evPlan=[];G.subPlan=[];G.mons=[];const me=G.ps[0],out={};
   /* what bombArea paints, as tiles with their strength */
   const seen=()=>{const M=new Map(),q=g,R=[],b=q.beginPath;/* all tiles of one strength are one shape */q.beginPath=function(){R.length=0;b.call(q);};q.rect=(x,y)=>R.push(x/T+','+y/T);q.fill=()=>{for(const k of R)M.set(k,+/([\d.]+)\)$/.exec(q.fillStyle.replace(/^#.*/,'1)'))[1]);};try{bombArea();}finally{delete q.beginPath;delete q.rect;delete q.fill;}return M;};
