@@ -1,6 +1,6 @@
 /* Level 38: the wolves wait in the top left, a bear trap holds a wolf for 15 seconds, then it is loose and the trap sets itself again;
    the secret (free all three) still works. node tests/wolves.js */
-require('./flat.js');
+require('./gpu.js');
 const D = require('./driver.js'), path = require('path'), { chromium } = require('../server/node_modules/playwright'); let bad = 0; const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : '  ' + JSON.stringify(x))); if (!c) bad++; };
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] }), p = await (await b.newContext({ viewport: { width: 1000, height: 650 } })).newPage(), er = []; p.on('pageerror', e => er.push(e.message));
