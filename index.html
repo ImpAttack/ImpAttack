@@ -6681,7 +6681,7 @@ Object.assign(KLV,{
     kShrubs(M,r,16,[3,2,42,29],[1,2.2],.3,av);kRocks(M,r,7,[3,2,42,29],1,av);kOpen(M,1,25,4,29);
     const R=kFlood(M,sx,sy),u=new Set([sx+','+sy]);
     const tr=kTr(M,R,[[22,12,100],[28,13,100],[22,18,75],[29,17,75],[8,6,50],[40,25,75],[12,17,50],[36,4,100],[38,15,75],[6,20,50]],u);
-    const mons=kMons(M,R,[['hnt',21,9,{post:1}],['hnt',30,9,{post:1}],['hnt',24,20],['hnt',35,13],['hnt',14,22],['hnt',39,7],['wlf',26,12],['wlf',23,16],['wlf',27,19],['thg',18,15],['thg',32,16]],u);
+    const mons=kMons(M,R,[['hnt',21,9,{post:1}],['hnt',30,9,{post:1}],['hnt',24,20],['hnt',35,13],['hnt',14,22],['hnt',39,7],['wlf',4,3],['wlf',3,5],['wlf',5,4],['thg',18,15],['thg',32,16]],u);
     /* bear traps: in the grass around the camp and on the way in, never on the trail */
     const traps=[],tk=new Set(tr.map(t=>t.x+','+t.y).concat(mons.map(m=>m.x+','+m.y)));
     for(let t=0;t<600&&traps.length<18;t++){const x=4+Math.floor(r()*38),y=2+Math.floor(r()*28);if(!R[y][x]||M.grid[y][x]!==0||M.road[y][x]||M.fire.some(f=>f.x==x&&f.y==y)||tk.has(x+','+y)||Math.abs(x-sx)+Math.abs(y-sy)<7)continue;
@@ -9779,19 +9779,24 @@ KLV[1033]={name:'The Deep Quarry',wake:5,
     if(c.sdone&&!G.over){campWin();return 1;}}};
 /* ======== 38's hidden way into 38-Secret ========
    The hunters' bear traps catch wolves too. A wolf caught in a trap is held there whimpering; a slap opens the trap instead of
-   hurting it, and the wolf runs free. Free all three wolves, and let none of them die, and they wait for you at a den hidden in
+   hurting it, and the wolf runs free. Left alone it bites itself loose after S38.hold seconds and hunts you again, and that
+   trap sets itself again once nobody stands on it. The wolves live in the top left; lure them to the traps round the camp. Free all three wolves, and let none of them die, and they wait for you at a den hidden in
    the woods by the start: the way into 38-Secret. */
-const S38={den:{x:2,y:19}};
+const S38={den:{x:2,y:19},hold:15,arm:4};
 /* hold a monster on a tile (Kingdom monsters move by px/py and speed, so all of them are set) */
 function sHold(m,x,y){m.x=x;m.y=y;if(m.px!==undefined){m.px=x;m.py=y;m.vx=0;m.vy=0;}}
 {const L=KLV[38],_b=L.b,_lg=L.logic;
   L.b=function(){_b.apply(this,arguments);G.s38={w:G.mons.filter(m=>m.k=='wlf'),fr:0,st:0};};
   L.logic=function(p,c){if(s38Tick(p,c))return 1;return _lg?_lg.apply(this,arguments):0;};}
-function s38Tick(p,c){const s=G.s38;if(!s||G.over)return 0;
+/* the trap a wolf broke out of sets itself again in S38.arm seconds, so the traps cannot run out */
+function s38Reset(m){const t=(G.ktrap||[]).find(t=>t.x==m.cx&&t.y==m.cy);if(t)t.re=S38.arm;}
+function s38Tick(p,c){const s=G.s38;if(!s||G.over)return 0;const dt=sDt();
+  for(const t of G.ktrap||[])if(t.re>0&&(t.re-=dt)<=0){if(G.ps.concat(G.mons).some(q=>q.alive&&q.x==t.x&&q.y==t.y))t.re=.5;else{t.re=0;t.armed=1;}}
   if(!s.st&&s.w.some(m=>!m.alive&&!m.freed))s.st=9;/* a wolf died: the way stays shut */
   for(const m of s.w){if(!m.alive||m.freed)continue;
-    if(m.caught){sHold(m,m.cx,m.cy);m.calm=1;m.sleep=1;continue;}
-    const t=(G.ktrap||[]).find(t=>t.armed&&t.x==m.x&&t.y==m.y);if(t){t.armed=0;m.caught=1;m.cx=t.x;m.cy=t.y;sHold(m,t.x,t.y);m.calm=1;m.sleep=1;note(t.x,t.y,'SNAP!','#ff8a6b');note(t.x,t.y-1,'*whimper*','#cfd4dc');try{sfx('stone',t.x,t.y,true);}catch(e){}}}
+    if(m.caught){sHold(m,m.cx,m.cy);m.calm=1;m.sleep=1;const n=Math.ceil(m.ctl);m.ctl-=dt;if(m.ctl>0){if(n<=5&&Math.ceil(m.ctl)<n)note(m.x,m.y-1,''+Math.ceil(m.ctl),'#ffd23f');continue;}
+      m.caught=0;m.calm=0;m.sleep=0;m.alert=1;s38Reset(m);note(m.x,m.y-1,'It broke loose!','#ff8a6b');try{csfx('snarl',m.x,m.y);}catch(e){}continue;}
+    const t=(G.ktrap||[]).find(t=>t.armed&&t.x==m.x&&t.y==m.y);if(t){t.armed=0;m.caught=1;m.ctl=S38.hold;m.cx=t.x;m.cy=t.y;sHold(m,t.x,t.y);m.calm=1;m.sleep=1;note(t.x,t.y,'SNAP!','#ff8a6b');note(t.x,t.y-1,'*whimper*','#cfd4dc');try{sfx('stone',t.x,t.y,true);}catch(e){}}}
   if(!s.st&&s.fr>=3){s.st=1;const d=S38.den;for(let y=d.y-1;y<=24;y++)for(let x=d.x-1;x<=d.x+1;x++){if(y>d.y+1&&x!=d.x)continue;if(G.grid[y]&&G.grid[y][x]!==0){cTwSet(x,y,0);if(G.k1&&G.k1[y])G.k1[y][x]=0;}}
     try{csfx('howl',d.x,d.y,true);}catch(e){}cLive('you','Howling... from the woods where I came in. All three of them!',3);}
   if(s.st==1){const d=S38.den;if(p.x==d.x&&p.y==d.y){cSecFound(38);return 1;}}
@@ -9801,7 +9806,8 @@ function s38Tick(p,c){const s=G.s38;if(!s||G.over)return 0;
       cLive('you',['Go on, get out of here! ...It looked back at me. Weird.','Another one free. It ran off toward the woods by the start.','That\'s all three.'][Math.min(2,s.fr-1)],2.6);return true;}}}catch(e){}
   return _sh.apply(this,arguments);};}
 function drawS38(){const s=G.s38;if(!s)return;const t=performance.now()/1000;
-  for(const m of s.w)if(m.alive&&m.caught&&vs(m.x,m.y)){const X=m.x*T+20,Y=m.y*T+30;g.save();g.strokeStyle='#cfd4dc';g.lineWidth=2.5;g.beginPath();g.arc(X,Y,10,Math.PI*.1,Math.PI*.9,true);g.stroke();for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(X+k*4,Y-8);g.lineTo(X+k*4,Y-3);g.stroke();}g.restore();}
+  for(const m of s.w)if(m.alive&&m.caught&&vs(m.x,m.y)){const X=m.x*T+20,Y=m.y*T+30;g.save();g.strokeStyle='#cfd4dc';g.lineWidth=2.5;g.beginPath();g.arc(X,Y,10,Math.PI*.1,Math.PI*.9,true);g.stroke();for(let k=-2;k<=2;k++){g.beginPath();g.moveTo(X+k*4,Y-8);g.lineTo(X+k*4,Y-3);g.stroke();}
+    /* the time left before it is loose: a ring that runs out */const k=Math.max(0,Math.min(1,m.ctl/S38.hold));g.lineWidth=5;g.strokeStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(X,Y-8,21,0,7);g.stroke();g.lineWidth=3;g.strokeStyle=m.ctl<=5?'#ff6b4a':'#ffd23f';g.beginPath();g.arc(X,Y-8,21,-Math.PI/2,-Math.PI/2+Math.PI*2*k);g.stroke();g.restore();}
   if(s.st==1){const d=S38.den;if(vs(d.x,d.y)){const X=d.x*T+20,Y=d.y*T+22;g.save();g.fillStyle='#120c08';g.beginPath();g.ellipse(X,Y+4,15,10,0,0,7);g.fill();g.fillStyle='#3a2c20';g.beginPath();g.ellipse(X,Y-4,17,6,0,Math.PI,0);g.fill();
     for(const[dx,dy,f]of[[-26,-6,1],[26,-4,-1],[0,-24,1]]){const x=X+dx,y=Y+dy;g.save();g.translate(x,y);g.scale(f,1);g.fillStyle='#6a6e76';g.beginPath();g.ellipse(0,4,8,6,0,0,7);g.fill();g.beginPath();g.arc(5,-4,5,0,7);g.fill();g.beginPath();g.moveTo(3,-8);g.lineTo(5,-14);g.lineTo(7,-8);g.fill();g.beginPath();g.moveTo(7,-8);g.lineTo(10,-13);g.lineTo(10,-6);g.fill();
       g.fillStyle='#ffd23f';g.fillRect(6,-5,1.6,1.6);g.restore();}g.restore();}}}
