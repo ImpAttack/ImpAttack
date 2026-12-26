@@ -6121,9 +6121,6 @@ function kLogic(p,c){const L=KLV[G.camp];cWake(p,L.wake||6);
   if(L.logic&&L.logic(p,c))return 1;
   kChat(p,c);}
 function kBuild(lv){KLV[lv].b();}
-function kArrest(){const p=G.ps[0];let n=0;for(let i=0;i<14&&n<10;i++){const a=i/14*6.28,x=Math.round(p.x+Math.cos(a)*4),y=Math.round(p.y+Math.sin(a)*3);
-  if(G.grid[y]&&G.grid[y][x]===0&&!G.ps.some(q=>q.x==x&&q.y==y)){const m=cMon(n%3?'grd':'arc',x,y,{sleep:0,calm:1});G.mons.push(m);if(!G.kspk)G.kspk=m;n++;}}
-  try{sfx('boom',p.x,p.y,true);}catch(e){}evBanner('SURROUNDED!','The King\'s soldiers!','#ff6b4a');}
 const KK=(main,n,sec,ns)=>{const k={main,buff:'flesh_mushroom',n:{flesh_mushroom:3}};k.n[main]=n;if(sec){k.sec=sec;k.n[sec]=ns;}return k;};
 
 /* ---- the levels ---- */
@@ -6245,8 +6242,7 @@ var KLV={
         for(const[dx,dy]of DIRS8){const x=cg.x+dx,y=cg.y+dy;if(G.grid[y][x]===3)G.hp[y][x]=240;}
         c.q=[['marshal','Ugh... beaten... by... VERMIN...'],['skrrt','WOO-HOO! You did it! Now get me OUT of here!'],['tip',['BREAK THE CAGE!','The bars are loose now. Smash one side of the cage (north, south, east or west) to set the imp free.']]];return cScript(c);}}
     if(c.sdead&&!c.free&&[[0,-1],[0,1],[1,0],[-1,0]].some(([dx,dy])=>G.grid[cg.y+dy][cg.x+dx]!==3)){c.free=1;cg.free=1;
-      c.q=[['skrrt','FREEDOM! Thank you, thank you! You two are the BEST!'],['you','We\'re off to find a witch who sells magic. Want to come?'],['skrrt','A road trip? With snacks? I\'m IN!'],()=>{kArrest();},
-        ['captain','BY ORDER OF THE KING! Drop your... um... everything! You are ALL under arrest!'],['ally','Oh no.'],['skrrt','Oh no no no.'],['you','...We really should have shopped faster.'],()=>{campWin();}];return cScript(c);}}},
+      /* no talk here: the story scene (story.js, SCENES[30]) shows the thanks and the arrest, and starts by itself */campWin();return 1;}}},
 31:{name:'The Cells',wake:4,
   intro:['THE CELLS','The castle dungeon. They took your weapons, and your friends are locked up somewhere down here. It is the middle of the night and the guards are dozing...<br><br>One stone at the back of your cell looks <b style="display:inline;color:#ffd23f">loose</b>. Dig into it: walk into it again and again.'],
   open:[['you','Ugh. My head. Where... oh. Bars. Great.'],['ally','Psst! Is that you? It\'s me, Skrrt! I\'m two cells down! Get me out of here!']],
@@ -7766,6 +7762,11 @@ function zFly(m,dt,gx,gy,sp,soft){if(m.px===undefined){m.px=m.x;m.py=m.y;}const 
   m.px=Math.max(1,Math.min(W-2,m.px));m.py=Math.max(1,Math.min(H-2,m.py));m.rx=m.px;m.ry=m.py;m.x=Math.round(m.px);m.y=Math.round(m.py);m.vx=m.vy=0;return l;}
 /* a leap to a marked spot */
 function zLeap(m,dt,sp){{/* land on open ground from the start, not in a wall or (unless it swims) in water */const a=Math.round(m.jx),b=Math.round(m.jy);if(!G.grid[b]||G.grid[b][a]!==0||(G.water[b][a]&&!KHUM[m.k].swim)){const s=zNearOpen(a,b);m.jx=s[0];m.jy=s[1];}}const l=zFly(m,dt,m.jx,m.jy,sp);if(l<.12||(m.jt-=dt)<=0){m.jp=0;if(G.grid[m.y][m.x]!==0||(G.water[m.y][m.x]&&!KHUM[m.k].swim)){const s=zNearOpen(m.x,m.y);m.px=m.rx=s[0];m.py=m.ry=s[1];m.x=s[0];m.y=s[1];}return true;}return false;}
+/* a fallen boss's hoard: n gold bars of $100 on the nearest free tiles you can walk to. They are the level's bgold, which counts toward the star goal. Paid the first time the level is won, like a gold vein (faint after that) */
+function zHoard(m,n){const x0=Math.round(m.x),y0=Math.round(m.y),q=[[x0,y0]],seen=new Set([x0+','+y0]),c=S.camp&&S.camp.paid1&&S.camp.paid1[G.camp]?1:0;let k=0;
+  while(q.length&&k<n){const[x,y]=q.shift();if(zsOpen(x,y)&&!(G.lava&&G.lava[y][x])&&!zpAt(x,y)&&!G.tr.some(t=>t.x==x&&t.y==y)){const t={x,y,v:100,x2:1};if(c)t.c=1;G.tr.push(t);k++;}
+    for(const[a,b]of DIRS8){const X=x+a,Y=y+b,i=X+','+Y;if(!seen.has(i)&&zsOpen(X,Y)&&!zpAt(X,Y)){seen.add(i);q.push([X,Y]);}}}
+  note(m.x,m.y-.9,k+' gold bars dropped!','#ffd23f');try{sfx('coin',m.x,m.y,true);}catch(e){}}
 function zNearOpen(x,y){for(let d=0;d<8;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!=d)continue;const a=x+dx,b=y+dy;if(a>0&&b>0&&a<W-1&&b<H-1&&G.grid[b][a]===0&&!G.water[b][a])return[a,b];}return[x,y];}
 /* a straight charge used by rams, raiders and the Commander: cg 'wind' then 'run'. on(tx,ty) decides what a blocked tile does */
 Object.assign(KCH,{ram:{sp:11,dur:1.5,wind:.7,dmg:22,stun:2.4,cd:3.2,min:2,max:11,cry:'SNORT!',verb:'Ram'},rdd:{sp:13,dur:.42,wind:.45,dmg:16,stun:.6,cd:3.4,min:2,max:6,cry:'HAI!',verb:'Scimitar'},cmd:{sp:15,dur:1.2,wind:.75,dmg:20,stun:1.2,cd:5,cdLow:3.4,min:3,max:14,cry:'YOU ARE MINE!',verb:'Charge'}});
@@ -8533,7 +8534,7 @@ Object.assign(KLV,{
     if(cScript(c))return 1;if(!c.kf||c.dead)return;
     if(!c.a1&&b.hp<=b.max*2/3){c.a1=1;cLive('priest','PROTECT THE IDOL!',2.2);zWave([['cpr',41,7],['cnb',4,18],['cnb',43,18],['cbp',24,38],['jag',5,34]]);}
     if(!c.a2&&b.hp<=b.max/3){c.a2=1;cLive('idol','I... AM... ETERNAL!',2.2);zWave([['stg',20,6],['stg',28,6],['cpr',6,7],['cbp',42,34],['jag',42,10]]);}
-    if(!b.alive&&!c.dead){c.dead=1;G.zaoe=[];for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(24,0);c.q=[['ally','GOLD! A MOUNTAIN of it!'],['you','Grab what you can carry. North!']];return cScript(c);}}},
+    if(!b.alive&&!c.dead){c.dead=1;G.zaoe=[];for(const m of G.mons)if(m.alive){m.alive=false;m.dead=.6;note(m.x,m.y,'Flees!','#cfc6be');}zExit(24,0);zHoard(b,6);c.q=[['ally','GOLD! A MOUNTAIN of it!'],['you','Grab what you can carry. North!']];return cScript(c);}}},
 });
 /* stronger rival imps in the later 2v2 arenas and the Sett duel */
 function zTough(mx,r,sp,rl){for(const q of G.ps)if(q.team===1)Object.assign(q,{max:mx,r,sp,rl});}
@@ -9199,7 +9200,7 @@ Object.assign(KLV,{
     if(b.ph3==1&&b.hp<=b.max*.68){b.ph3=2;b.hp=Math.round(b.max*.68);b.opn=0;b.stn=0;b.alive=true;for(const v of G.zvn)if(v.s)v.off=0;c.q=[['grudge','You want HEAT? I will show you HEAT!'],['ally','His armour is glowing! He hates steam! I had to iron his capes!']];zWave([['emh',5,10],['emh',46,10],['csm',5,34],['csm',46,34]]);evBanner('RED-HOT ARMOUR','Only steam can cool him down!','#ff7a2e');return cScript(c);}
     if(b.ph3==2&&b.hp<=b.max*.35){b.ph3=3;b.hp=Math.round(b.max*.35);b.opn=0;b.stn=0;b.alive=true;for(const v of G.zvn)v.off=v.s?1:0;c.q=[['grudge','ENOUGH! I will bring the whole mountain down!'],['ally','The presses! I know those buttons! SLAP THE BUTTONS!']];zWave([['clk',5,10],['clk',46,10],['slg',5,34],['slg',46,34]]);evBanner('THE MOUNTAIN SHAKES','Geysers everywhere. Use the presses!','#ff5a3a');return cScript(c);}
     lfOnce(c,'a3',b.ph3==3&&b.hp<=b.max*.16,()=>{cLive('grudge','PANZER! HELP ME! ...PANZER?',2.2);zWave([['cbt',6,20],['cbt',45,20],['emh',26,38]]);});
-    if(!b.alive){c.dead=1;G.zaoe=[];lfFlee();zExit(26,0);c.q=[['grudge','My forge... my lovely forge...'],['ally','No hard feelings, boss.'],['you','And we will take our gold back now. North!']];return cScript(c);}}},
+    if(!b.alive){c.dead=1;G.zaoe=[];lfFlee();zExit(26,0);zHoard(b,8);c.q=[['grudge','My forge... my lovely forge...'],['ally','No hard feelings, boss.'],['you','And we will take our gold back now. North!']];return cScript(c);}}},
 });
 for(let lv=76;lv<=100;lv++){const L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=L.name;}
 /* ======== end of the Lava Forge ======== */
