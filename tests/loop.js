@@ -22,6 +22,7 @@ module.exports = async run => {
     if (used < 1) throw new Error('the Boulder was not fired (ammo ' + JSON.stringify(await page.evaluate(() => G.ps[0].ammo)) + ')');
     const w0 = await page.evaluate(() => S.w[0]), dbg0 = await page.evaluate(() => JSON.stringify({ inv: S.inv[0], cap: capP(0, 'boulder'), ab: S.ab[0], lo: S.lo[0][0], carry: G.ps[0].carry, ammo: G.ps[0].ammo }));
     await page.evaluate(() => { G.time = 0.5; }); /* the shortcut: end the match now */
+    await page.waitForSelector('#pod.on', { timeout: 20000 }); await page.click('#podG'); /* the podium comes first */
     await page.waitForSelector('#rgo', { timeout: 20000 });
     await page.click('#rsk').catch(() => {});
     await page.waitForSelector('#rgo:not([disabled])', { timeout: 20000 });

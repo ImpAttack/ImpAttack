@@ -32,8 +32,27 @@ if (!DED) (function () {
   function die(a) { const o = a.o; a.path = []; if (a.kind == 'gk') { o.state = 'dead'; o.dead = 2.2; a.sink = 1; return; } o.alive = false; o.dead = a.kind == 'kbs' ? 1.3 : KHUM[a.kind] ? .27 : .34; }
   function walk(C, a, dt) {
     if (!a.path.length) return; const o = a.o; let d = a.sp * dt, { x, y } = pos(a); while (d > 0 && a.path.length) { const [tx, ty] = a.path[0], l = Math.hypot(tx - x, ty - y); if (l > .01) face(a, tx - x, ty - y); if (l <= d) { x = tx; y = ty; d -= l; a.path.shift(); } else { x += (tx - x) / l * d; y += (ty - y) / l * d; d = 0; } }
-    put(a, x, y); if (a.kind == 'me' || G.ps.includes(o)) { o.mt = performance.now() / 1000; o.dv = null; } a.stp = (a.stp || 0) - dt; if (a.stp <= 0 && a.h > 2) { a.stp = .55; try { sfx('stone', x, y); } catch (e) { } }
+    put(a, x, y); if (a.kind == 'me' || G.ps.includes(o)) { o.mt = performance.now() / 1000; o.dv = null; } a.stp = (a.stp || 0) - dt; if (a.stp <= 0 && a.h > 2) { a.stp = .55; if (a.kind != 'ovl') try { sfx('stone', x, y); } catch (e) { } }
   }
+
+  /* ---------- the Overlord: a great cloud of dark smoke with a pair of clawed hands (npc/overlord/hands.webp: four pictures, the fingers closing). Drawn here for both views; the 3D camera stands the picture up ---------- */
+  MON.ovl = { hp: 100, rw: 0, xp: 0, nm: 'The Overlord' }; const HND = new Image(); let puffs = null; const handsUp = () => HND.complete && HND.naturalWidth > 0;
+  const PUFFC = [['#a58cc4', '#5b4679', '#2a1c3c'], ['#7d669e', '#40305a', '#1c1229'], ['#4c3a66', '#271b39', '#120b1c']];
+  function puffArt() { let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; return PUFFC.map(C => [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = 96; const q = c.getContext('2d'); for (let k = 0; k < 15; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 23, R = 13 + r() * 12, x = 48 + Math.cos(a) * d, y = 48 + Math.sin(a) * d, m = q.createRadialGradient(x - R * .3, y - R * .4, 0, x, y, R); m.addColorStop(0, C[0]); m.addColorStop(.45, C[1]); m.addColorStop(1, C[2] + '00'); q.globalAlpha = .8; q.fillStyle = m; q.beginPath(); q.arc(x, y, R, 0, 7); q.fill(); } return c; })); }
+  function drawOvl(m) {
+    if (!HND.src) HND.src = 'npc/overlord/hands.webp'; if (!puffs) puffs = puffArt(); const nw = performance.now(), dt = Math.min(.1, (nw - (m.nw || nw)) / 1000), t = nw / 1000, to = (k, v, w) => { m[k] = m[k] === undefined ? v : m[k] + (v - m[k]) * Math.min(1, dt * w); return m[k]; }; m.nw = nw;
+    if (m.wu > 0 && !(m.wu0 > 0)) m.at0 = nw; m.wu0 = m.wu; const hitU = m.at0 ? (nw - m.at0) / 700 : 9, talk = !!(G.bub && CINE && CINE.act[G.bub.who] && CINE.act[G.bub.who].o === m), px = m.px0 === undefined ? m.rx : m.px0, py = m.py0 === undefined ? m.ry : m.py0, vx = dt ? (m.rx - px) / dt : 0, vy = dt ? (m.ry - py) / dt : 0; m.px0 = m.rx; m.py0 = m.ry;
+    const slp = to('kS', m.sleep ? 1 : 0, 3), tk = to('kT', talk || hitU < 1 ? 1 : 0, 6), lean = to('kL', Math.max(-1, Math.min(1, vx / 5)), 5), run = to('kR', Math.min(1, Math.hypot(vx, vy) / 4), 5), H = (112 - 44 * slp) * (1 + .035 * Math.sin(t * (m.sleep ? 1.3 : 2.3)) + .07 * tk), WD = 47 + 9 * slp + 3 * tk;
+    g.save(); g.translate(m.rx * T + 20, m.ry * T + 30); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(0, 0, 50, 15, 0, 0, 7); g.fill();
+    /* the cloud: dark at the back, lighter in front, every puff climbing out of the floor, swelling and thinning at the top */
+    const N = 40, spd = .2 + .12 * tk + .1 * run - .09 * slp; m.ph0 = (m.ph0 || 0) + dt * spd; const P = []; for (let i = 0; i < N; i++) { const l = i < 15 ? 2 : i < 29 ? 1 : 0, u = (m.ph0 * (1 + .25 * (i % 3)) + i * .6180339) % 1, w = Math.sin(Math.min(1, u * 1.15 + .2) * Math.PI) * .75 + .3, a = i * 2.39996 + t * (.35 + .25 * tk) * (l == 1 ? -1 : 1), x = Math.cos(a) * WD * w * (l == 2 ? .75 : l ? .95 : .7) - lean * 34 * u * u, y = -8 - u * H + Math.sin(a) * 9, R = (l == 2 ? 41 : l ? 33 : 24) * (.72 + .5 * Math.sin(u * Math.PI)); P.push([l, i % 3, x, y, R, Math.min(1, u * 6, (1 - u) * 3.2) * (l == 2 ? 1 : l ? .95 : .75), a]); }
+    for (const l of [2, 1, 0]) { for (const [L, v, x, y, R, al, a] of P) if (L == l) { g.globalAlpha = al; g.save(); g.translate(x, y); g.rotate(a * .35); g.drawImage(puffs[l][v], -R, -R, R * 2, R * 2); g.restore(); } if (l == 1) { g.save(); g.globalCompositeOperation = 'lighter'; const k = .16 + .3 * tk + .05 * Math.sin(t * 5), q = g.createRadialGradient(-lean * 10, -H * .5, 2, -lean * 10, -H * .5, 40); q.addColorStop(0, `rgba(170,80,255,${k * (1 - .7 * slp)})`); q.addColorStop(1, 'rgba(120,40,220,0)'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(-60, -H - 20, 120, H + 20); g.restore(); } }
+    /* the hands: resting and drumming, thrown wide when he speaks, brought down together when he strikes */
+    if (handsUp()) for (const s of [-1, 1]) { const w = t * 2.1 + s * .8, sl = hitU < 1 ? hitU < .35 ? Math.sin(hitU / .35 * 1.57) : Math.cos(Math.min(1, (hitU - .35) / .2) * 1.57) : 0, dn = hitU >= .35 && hitU < 1 ? Math.sin(Math.min(1, (hitU - .35) / .15) * 1.57) * (1 - Math.max(0, (hitU - .7) / .3)) : 0, up = Math.max(0, tk * (.72 + .28 * Math.sin(t * 5.3 + s)) * (hitU < 1 ? 0 : 1)); const x = s * (36 + 16 * up + 6 * sl - 12 * dn + 3 * Math.sin(w * .6)) - lean * 8 + (run > .3 ? lean * 20 * run : 0), y = -H * (.6 - .16 * slp) - 22 * up - 26 * sl + 12 * dn + 3 * Math.sin(w), an = -s * (.28 + 1.55 * up + 2.1 * sl - .1 * dn + .06 * Math.sin(w * 1.3)) * (1 - .6 * slp), f = Math.max(0, Math.min(3, Math.round(slp > .5 ? 1.4 : hitU < 1 ? (sl > .4 ? 0 : 3) : up > .4 ? 1.5 + 1.5 * Math.sin(t * 6 + s) : .9 + .9 * Math.sin(t * 2.6 + s * 1.1)))), h = 86;
+      g.globalAlpha = 1; g.save(); g.translate(x, y); g.scale(-s, 1); g.rotate(an * -s); g.drawImage(HND, f * 160, 0, 160, 240, -h * .667 * .22, -4, h * .667, h); g.restore(); /* smoke round the wrist, so the hand grows out of the cloud */ for (let k = 0; k < 4; k++) { const a = t * .9 + k * 1.57 + s, R = 20 + 3 * Math.sin(a * 1.7); g.globalAlpha = .85; g.drawImage(puffs[k & 1][k % 3], x - s * 5 + Math.cos(a) * 6 - R, y - 1 + Math.sin(a) * 5 - R, R * 2, R * 2); } }
+    g.restore();
+  }
+  { const _d = drawMons; drawMons = function () { const l = G && G.mons, o = G && G.cine && l && l.filter(m => m.k == 'ovl'); if (!o || !o.length) return _d.apply(this, arguments); G.mons = l.filter(m => m.k != 'ovl'); try { _d.apply(this, arguments); } finally { G.mons = l; } for (const m of o) if (vs(Math.round(m.rx), Math.round(m.ry))) drawOvl(m); }; }
 
   /* ---------- what a shot can do ---------- */
   function kit(C) {
@@ -66,7 +85,7 @@ if (!DED) (function () {
     eC.style.opacity = eT.style.opacity = 0; C.dk = 0; C.c = kit(C); C.gen = s.go(C.c); C.wait = C.gen.next().value; /* a shot's first yield comes after its actors and camera are set */ aim(C, 0); cv.style.display = ''; document.getElementById('menu').classList.add('hide'); touchUpdate(); frameBars();
   }
   /* are the models of this shot here (the 3D camera), so nobody pops up late? */
-  function ready() { try { if (window.TP && TP.g === G && TP.castUp) return TP.castUp(); return G.ps.every(p => { const d = dgOf(p.i); return !d || d.ok; }); } catch (e) { return true; } }
+  function ready() { try { if (G.mons.some(m => m.k == 'ovl') && !handsUp()) { if (!HND.src) HND.src = 'npc/overlord/hands.webp'; return false; } if (window.TP && TP.g === G && TP.castUp) return TP.castUp(); return G.ps.every(p => { const d = dgOf(p.i); return !d || d.ok; }); } catch (e) { return true; } }
   function aim(C, dt) { const m = C.mv, q = C.cam; if (m) { const k = ease(cl((C.t - m.a) / m.s, 0, 1)); for (const n in m.t) q[n] = m.f[n] + (m.t[n] - m.f[n]) * k; if (C.t - m.a >= m.s) C.mv = null; } Object.assign(C.ear, { x: q.x, y: q.y, rx: q.x, ry: q.y }); C.shk = Math.max(0, (C.shk || 0) - dt * 2); const j = () => (Math.random() - .5) * C.shk * 14; if (!(window.TP && TP.on)) Z = cl(VH / (T * TYS * (q.hd * (VW < VH ? 1.15 : .85) + 1.5 + (q.z - .5) * 1.6)), .35, 2.4); G.cam.x = q.x * T + 20 - VW / Z / 2 + j(); G.cam.y = (q.y - (q.z - .5) * 1.3) * T + 20 - VH / (Z * TYS) / 2 + j(); }
   function next(C) { let n = 0; while (n++ < 60) { const w = C.wait; if (typeof w == 'number') { if (C.wT === undefined) C.wT = C.t + w; if (C.t < C.wT) return false; C.wT = undefined; } else if (typeof w == 'function' && !w()) return false; const r = C.gen.next(); if (r.done) return true; C.wait = r.value; } return false; }
   function tick(dt) {
@@ -87,7 +106,7 @@ if (!DED) (function () {
 
   /* ---------- hooks: while a scene plays, nothing of the game itself runs ---------- */
   const _u = update; update = function (dt) { if (!CINE) return _u.apply(this, arguments); try { tick(dt); } catch (e) { errBanner(e); finish(); } };
-  const _pp = padPoll; let pb = [1]; padPoll = function () { if (!CINE) return _pp.apply(this, arguments); let b = []; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) { b = g.buttons.map(q => q.pressed ? 1 : 0); break; } } catch (e) { } const e = i => b[i] && !pb[i]; if (CINE.age > .3) { if (e(8) || e(9)) skip(); else if (b.some((v, i) => v && !pb[i])) on(); } pb = b; };
+  const _pp = padPoll; let pb = [1]; padPoll = function () { if (!CINE) return _pp.apply(this, arguments); let b = []; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) { b = g.buttons.map(q => q.pressed ? 1 : 0); break; } } catch (e) { } const e = i => b[i] && !pb[i]; if (CINE.age > .3) { if (e(8) || e(9)) skip(); else if (b.some((v, i) => v && !pb[i])) on(); } pb = b; padPrev = b.slice(); /* the button that ended the scene is not pressed again in the window after it */ };
   const _po = pauseOpen; pauseOpen = function () { if (!CINE) return _po.apply(this, arguments); };
   const _ms = showMenuSoft; showMenuSoft = function () { if (!CINE) return _ms.apply(this, arguments); }; /* the finished level's room closes while the scene plays */
   const _li = listener; listener = function () { return CINE && G && G.cine ? CINE.ear : _li.apply(this, arguments); };
@@ -115,23 +134,23 @@ if (!DED) (function () {
     const M = cMap(37, 21, 2); cRect(M, 4, 4, 22, 14, 0); cRect(M, 11, 3, 15, 3, 0); for (const [x, y] of [[7, 7], [19, 7], [7, 12], [19, 12]]) cSet(M, x, y, 1); cRect(M, 27, 8, 35, 10, 0); cRect(M, 10, 2, 16, 2, 1); cRect(M, 27, 7, 35, 7, 1); cRect(M, 27, 11, 35, 11, 1); for (const [x, y] of [[2, 6], [3, 9], [23, 5], [24, 13], [9, 16], [17, 17], [13, 17]]) cSet(M, x, y, 6);
     const tr = cTr(M, [[10, 4, 100], [11, 3, 100], [12, 3, 75], [14, 3, 75], [15, 3, 100], [16, 4, 100], [11, 4, 50], [15, 4, 50], [10, 5, 50], [16, 5, 50]]); cStart(1, M, cImp(20, 9, 1, 0, {}), { tr });
   }
-  const OV = { tn: 'ovl', nm: 'THE OVERLORD', col: '#5b2a86', h: 2.5 }, KG = { nm: "KING'S GUARD", col: '#44506a' };
+  const OV = { tn: 'ovl', nm: 'THE OVERLORD', col: '#5b2a86', h: 3.2 }, KG = { nm: "KING'S GUARD", col: '#44506a' };
   const SCENES = {
     /* Diggler digs for the Overlord until one night he keeps a coin */
     intro: [
       S1(mine, function* (c) {
-        c.add('o', 'exe', 13, 5, OV); c.add('me', 'me', 20, 9, { fx: 1 }); c.add('i1', 'imp:Skrrt', 5, 8, { fx: -1 }); c.add('i2', 'imp:Glutt', 9, 13, { fy: 1 }); c.add('i3', 'imp:Galvic', 17, 13, { fy: 1 }); c.cut(13, 8.5, 15, 0, .85, 1); c.cap('Deep under the mountain, the Overlord’s imps dig. Day and night.'); yield .6;
-        c.pan(4.5, 13, 7, 10.5, 0, .75, 1.3); for (let k = 0; k < 8; k++) { c.dig(['me', 'i1', 'i2', 'i3'][k % 4]); if (k % 2) c.dig(['i2', 'i3', 'i1', 'me'][k % 4]); yield .5; } c.cap('');
+        c.add('o', 'ovl', 13, 5, OV); c.add('me', 'me', 20, 9, { fx: 1 }); c.add('i1', 'imp:Skrrt', 5, 8, { fx: -1 }); c.add('i2', 'imp:Glutt', 9, 13, { fy: 1 }); c.add('i3', 'imp:Galvic', 17, 13, { fy: 1 }); c.cut(13, 8.5, 15, 0, .85, 1); c.cap('Deep under the mountain, the Overlord’s imps dig. Day and night.'); yield .6;
+        c.pan(4.5, 13, 5.2, 10.5, 0, .75, 1.3); for (let k = 0; k < 8; k++) { c.dig(['me', 'i1', 'i2', 'i3'][k % 4]); if (k % 2) c.dig(['i2', 'i3', 'i1', 'me'][k % 4]); yield .5; } c.cap('');
         c.atk('o'); c.shake(.5); c.snd('ogre', 13, 5); yield c.say('o', 'DIG! Faster! Every coin in this mountain is MINE!');
-        c.go('me', [20, 7], [16, 7], [13, 8.3]); c.pan(2, 13, 6.8, 8.6, 0, .72, 1.3); yield c.arr('me'); c.look('me', 0, -1); yield c.say('me', 'I found this one all by myself, boss. Can I...'); c.atk('o'); c.snd('ogre', 13, 5); c.shake(.5); yield c.say('o', 'MINE!');
+        c.go('me', [20, 7], [16, 7], [13, 8.3]); c.pan(2, 13, 5.6, 9.6, 0, .72, 1.3); yield c.arr('me'); c.look('me', 0, -1); yield c.say('me', 'I found this one all by myself, boss. Can I...'); c.atk('o'); c.snd('ogre', 13, 5); c.shake(.5); yield c.say('o', 'MINE!');
         c.gold(13, 4, 25); c.snd('coin'); c.look('me', 0, 1); yield .5; yield c.say('me', '...keep it?');
       }),
       S1(mine, function* (c) {
-        c.add('o', 'exe', 13, 4, OV); c.a('o').o.sleep = 1; c.add('me', 'me', 20, 9, { fx: -1 }); c.gold(13, 5, 25); c.dark(.5); c.cut(20.5, 9, 7, .25, .75); c.cap('That night...'); yield 1.4; c.cap('');
+        c.add('o', 'ovl', 13, 4, OV); c.a('o').o.sleep = 1; c.add('me', 'me', 20, 9, { fx: -1 }); c.gold(13, 5, 25); c.dark(.5); c.cut(16.5, 7, 10, .1, .78); c.cap('That night...'); yield 1.5; c.pan(1.6, 20.5, 9, 7, .25, .75); yield 1.2; c.cap('');
         yield c.say('me', 'A thousand coins I dug up. And not ONE of them is mine.'); c.look('me', 1, 0); yield c.say('me', 'If I can dig for him... I can dig for ME.');
         c.pan(3.2, 23.5, 9, 8, .1); c.go('me', [22, 9]); yield c.arr('me'); for (const x of [23, 24, 25, 26]) { c.dig('me'); yield .32; c.dig('me', x, 9); yield .14; yield c.go('me', [x, 9]); }
-        c.a('o').o.sleep = 0; c.shake(.9); c.snd('roar', 20, 8); yield c.say('o', 'WHO is digging without my ORDER?!'); c.look('me', -1, 0); yield c.say('me', 'ME! And from now on it is all for ME!');
-        c.go('o', [13, 9], [21, 9], 5); c.go('me', [34, 9], 4.6); c.pan(2.2, 28, 9, 9, 0); yield 1.5; c.boom(25, 9, 1); yield .15; c.boom(24, 9, 1); c.map(g => { for (const [x, y] of [[23, 9], [24, 9], [25, 9], [26, 9]]) { g.grid[y][x] = 3; g.hp[y][x] = 240; g.mc[y][x] = 3; } }); c.snd('rockdie', 26, 9); yield 1.1;
+        c.a('o').o.sleep = 0; c.cut(13, 5, 9, 0, .75, 1.2); yield .35; c.atk('o'); c.shake(.9); c.snd('roar', 13, 5); yield c.say('o', 'WHO is digging without my ORDER?!'); c.cut(24, 9, 8, .1); c.look('me', -1, 0); yield c.say('me', 'ME! And from now on it is all for ME!');
+        c.go('o', [13, 9], [21, 9], 5); c.go('me', [34, 9], 4.6); c.pan(2.2, 25, 8.5, 9, 0); yield 1.5; c.boom(25, 9, 1); yield .15; c.boom(24, 9, 1); c.map(g => { for (const [x, y] of [[23, 9], [24, 9], [25, 9], [26, 9]]) { g.grid[y][x] = 3; g.hp[y][x] = 240; g.mc[y][x] = 3; } }); c.snd('rockdie', 26, 9); yield 1.1;
         yield c.say('o', 'COME BACK HERE, LITTLE IMP!'); yield c.arr('me');
       }),
       S1(1, function* (c) {
