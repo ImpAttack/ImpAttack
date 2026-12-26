@@ -17,7 +17,7 @@ const r=await p.evaluate(()=>{DSLAND='';TP.bio='c';/* a map with enough open flo
   G.bombs=[];out.none=seen().size;return out;});
 ok(r.n>30&&r.diff===0,`${dev}: the marked tiles are the ones the blast hits (${r.n} bombs, ${r.diff} different)`);ok(r.early>.05&&r.early<.22&&r.late>r.early*1.6,`${dev}: faint at first, stronger before it goes off (${r.early} then ${r.late})`);
 ok(r.dark===0&&r.part===false&&r.none===0,`${dev}: nothing for a bomb or tile in the fog, or without bombs`);ok(r.keys==='x,y,ox,oy,t,r,o,free',`${dev}: nothing extra is sent to other players`);
-/* it is really painted in both views */
-for(const v of['top','tp','2d']){const n=await p.evaluate(async v=>{G.fogOn=false;if(v=='2d')TP.on=0;else{TP.on=1;TP.view=v;}const q=G.ps[0];let n=0;const f=bombArea;bombArea=function(){n++;return f();};const iv=setInterval(()=>{q.hp=100;G.bombs=[{x:q.x,y:q.y,ox:0,oy:0,t:2,r:2,o:q,free:1}];},50);await new Promise(r=>setTimeout(r,700));clearInterval(iv);bombArea=f;G.bombs=[];return n;},v);ok(n>3,`${dev}: painted in the ${v} view (${n} times)`);}
+/* it is really painted from both camera heights */
+for(const v of['top','tp']){const n=await p.evaluate(async v=>{G.fogOn=false;TP.on=1;TP.view=v;const q=G.ps[0];let n=0;const f=bombArea;bombArea=function(){n++;return f();};const iv=setInterval(()=>{q.hp=100;G.bombs=[{x:q.x,y:q.y,ox:0,oy:0,t:2,r:2,o:q,free:1}];},50);await new Promise(r=>setTimeout(r,700));clearInterval(iv);bombArea=f;G.bombs=[];return n;},v);ok(n>3,`${dev}: painted in the ${v} view (${n} times)`);}
 ok(!er.length,`${dev}: no errors ${er.slice(0,2).join(' | ')}`);}));
 await b.close();s.close();console.log(bad?bad+' FAILED':'ALL OK');process.exit(bad?1:0);})().catch(e=>{console.log('FAIL',e);process.exit(1);});

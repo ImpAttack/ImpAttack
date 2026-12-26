@@ -31,7 +31,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
         const v = await p.evaluate(async () => { window.DSLAND = 'des'; S.bio = 'd'; S.fog = 0; S.kseen = {}; for (const k in MON) S.kseen[k] = 1; paused = false; newGame(8, 1); document.getElementById('menu').classList.add('hide'); cv.style.display = ''; resizeView(); G.evPlan = []; G.subPlan = []; paused = true;
           const P = G.ps[0], w = ms => new Promise(r => setTimeout(r, ms)), o = {};
           /* 8 frames a second, as on a struggling phone: the smoke is gone in the same time */
-          G.smk = []; follow(true); draw(); smokePuff(P.x, P.y, 1.5); await new Promise(r => { const t0 = performance.now(), _d = draw; draw = () => {}; (async () => { while (performance.now() - t0 < 2400) { _d(); await w(125); } o.slow = G.smk.length; draw = _d; r(); })(); });
+          for (let i = 0; i < 200 && !(window.TP && TP.on && TP.g === G); i++) { draw(); await new Promise(r => setTimeout(r, 50)); } G.smk = []; follow(true); draw(); smokePuff(P.x, P.y, 1.5); const _u = update; update = () => {}; paused = false; await new Promise(r => { const t0 = performance.now(), _d = draw; draw = () => {}; (async () => { while (performance.now() - t0 < 2400) { _d(); await w(125); } o.slow = G.smk.length; draw = _d; update = _u; paused = true; r(); })(); });
           o.icons = (await Promise.all([TRI[25], TRI[50], TRI[75], TRI[100], miniIcon('chest')].map(u => fetch(u).then(r => r.ok)))).every(Boolean); return o; });
         ok(nm + ': smoke is gone in 2.4 s even at 8 frames a second', v.slow == 0, v.slow);
         ok(nm + ': no page errors', !errs.length, errs.slice(0, 2));

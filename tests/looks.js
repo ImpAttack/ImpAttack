@@ -14,8 +14,7 @@ let bad = 0, block = null; const ok = (n, c, v) => { if (!c) bad++; console.log(
   try {
     if (only != 'page') {
       const p = await open(); const v = await p.evaluate(async () => { const out = [], im = u => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.onerror = () => r(null); i.src = u; });
-        const want = { walk: [2080, 3840], dig: [1664, 1024], kick: [1280, 1024], death: [1536, 2048], buff: [1280, 1024], hurt: [896, 1024], flex: [1536, 1024] };
-        const one = async s => { const d = DGDEF[s.i].dir + '/' + s.k.slice(-1) + '/'; for (const k in want) { const z = await im(d + k + '.avif'); if (!z || z[0] != want[k][0] || z[1] != want[k][1]) out.push([s.k, k, z]); } if (!(await im(d + 'face.webp'))) out.push([s.k, 'face']);
+        const one = async s => { const d = DGDEF[s.i].dir + '/' + s.k.slice(-1) + '/'; if (!(await im(d + 'face.webp'))) out.push([s.k, 'face']);
           const DG = dgOfName(s.i, s.k); dgModel(DG); for (let i = 0; i < 400 && DG.mt == 1; i++) await new Promise(r => setTimeout(r, 25)); if (DG.mt != 3) { out.push([s.k, 'model']); return; }
           const H = new Int32Array(DG.md.buf, 0, 4), n = H[1], uv = new Uint16Array(DG.md.buf, 16 + 6 * n, 2 * n), jt = new Uint8Array(DG.md.buf, 16 + 10 * n, 4 * n); let L = 0, Rr = 0, J = 0; for (let i = 0; i < n; i++) { uv[2 * i] < 32768 ? L++ : Rr++; J = Math.max(J, jt[4 * i]); }
           if (L < 20000 || Rr < 300 || J >= H[2] || DG.md.buf.byteLength != 16 + 18 * n || DG.md.ci.width != 2048) out.push([s.k, 'mesh', L, Rr, J, H[2]]); DG.md = null; DG.mt = 0; };
@@ -36,7 +35,7 @@ let bad = 0, block = null; const ok = (n, c, v) => { if (!c) bad++; console.log(
       ok('bots wear none', await p.evaluate(() => VAR.slice(1).every(v => !v.sk)));
       /* a match, both views */
       await p.evaluate(() => { SKP = ''; newGame(4, 1); evInit(); G.evPlan = []; document.getElementById('menu').classList.add('hide'); cv.style.display = ''; resizeView(); });
-      const inM = await p.waitForFunction(() => { const d = dgOf(0); return G && d.key == 'Diggler1' && d.ok && d.dok && d.kok && d.tok && d.bok && d.hok && d.fok; }, null, { timeout: 30000 }).then(() => 1, () => 0); ok('in a match the player wears it, with every move', inM, await p.evaluate(() => { const d = dgOf(0); return [d.key, d.ok, d.dok, d.kok, d.tok, d.bok, d.hok, d.fok]; }));
+      const inM = await p.waitForFunction(() => { const d = dgOf(0); return G && window.TP && TP.on && d.key == 'Diggler1' && d.mt == 3; }, null, { timeout: 30000 }).then(() => 1, () => 0); ok('in a match the player wears it', inM, await p.evaluate(() => { const d = dgOf(0); return [d.key, d.mt]; }));
       ok('the portrait in the corner is the look, not an empty ring', await p.waitForFunction(() => { const m = impImg(0); if (!m.complete || !m.naturalWidth || m.src != IMP[0]) return false; const c = document.createElement('canvas'); c.width = c.height = 80; const x = c.getContext('2d'); x.drawImage(m, 0, 0); return x.getImageData(0, 0, 80, 80).data.filter((v, i) => i % 4 == 3 && v).length > 1500; }, null, { timeout: 8000 }).then(() => 1, () => 0));
       ok('its size, speed and footprint are the plain imp\'s', await p.evaluate(() => { const a = dgOf(0), b = dgOfName('Diggler'); return ['STRIDE', 'H', 'FB', 'FW', 'S', 'ND'].every(k => a[k] === b[k]) && (() => { const s = stepDist(G.ps[0]); VAR[0].sk = 0; const t = stepDist(G.ps[0]); VAR[0].sk = 'Diggler1'; return s === t; })(); }));
       await p.waitForTimeout(600); await shot(p, 'match'); await p.context().close();

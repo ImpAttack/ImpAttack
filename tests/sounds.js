@@ -35,7 +35,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       })(),
       ...[['desktop', { viewport: { width: 1100, height: 760 } }], ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]].map(async ([nm, o]) => {
         const p = await (await b.newContext(o)).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await D.open(p, base + '?nogate=1');
-        const v = await p.evaluate(async kinds => { audio(); const w = ms => new Promise(r => setTimeout(r, ms)), o = {}; newGame(4, 1); evInit(); G.evPlan = []; paused = true; for (let i = 0; i < 100 && !SPK.ix; i++) await w(50);
+        const v = await p.evaluate(async kinds => { audio(); const w = ms => new Promise(r => setTimeout(r, ms)), o = {}; newGame(4, 1); evInit(); G.evPlan = []; paused = true; for (let i = 0; i < 100 && !SPK.ix; i++) await w(50); for (let i = 0; i < 200 && !(window.TP && TP.start && TP.on); i++) await w(50); /* the 3D view sets TP when it has loaded */
           const P = G.ps[0], SPKBASE = new Set([...String(sfx0).matchAll(/kind=='([a-z_]+)'/g)].map(m => m[1]).concat('pick', 'coin', 'tick')), used = new Set([...kinds, ...Object.values(MVOX).concat(Object.values(TVOX)).flatMap(q => q.slice(0, 4)).filter(Boolean)]);
           o.missing = [...used].filter(k => !SPK.ix[k] && !CSMP_F[k] && !SPKBASE.has(k)); o.badSub = Object.keys(SPKB).filter(k => SPKB[k] && !SPKBASE.has(SPKB[k])); o.noVoice = Object.keys(MON).filter(k => !MVOX[k] && !['rat', 'dum'].includes(k));
           o.unused = Object.keys(SPK.ix).filter(k => !used.has(k) && !k.startsWith('a_') && !SPKBASE.has(k));
@@ -48,7 +48,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
           /* the right side */
           const pans = []; const _c = AC.createStereoPanner; AC.createStereoPanner = function () { const q = _c.call(this); setTimeout(() => pans.push(+q.pan.value.toFixed(2)), 0); return q; };
           const at = async (dx, dy) => { pans.length = 0; for (const k in SPK.last) SPK.last[k].t = -9; sfx('shatter', P.x + dx, P.y + dy, true); await w(120); return pans[0] || 0; }; await at(0, 0); await w(300);
-          const f = listener(); o.pan = [await at(-5, 0), await at(5, 0), await at(0, 5)]; const tp = window.TP; window.TP = { on: 1, yaw: Math.PI / 2 }; o.turned = [await at(0, 5), await at(0, -5), await at(5, 0)]; window.TP = tp; AC.createStereoPanner = _c;
+          const f = listener(), dr = draw; draw = () => {}; TP.yaw = 0; o.pan = [await at(-5, 0), await at(5, 0), await at(0, 5)]; TP.yaw = Math.PI / 2; o.turned = [await at(0, 5), await at(0, -5), await at(5, 0)]; TP.yaw = 0; draw = dr; AC.createStereoPanner = _c;
           /* voices */
           const calls = [], _p = spkPlay; spkPlay = function (n) { calls.push(n); return _p.apply(this, arguments); }; o.voice = [];
           for (const [k, tn] of Object.keys(MVOX).map(k => [k]).concat([['slg', 'rjk'], ['clk', 'chp'], ['csm', 'gdr'], ['csm', 'poc']])) { if (!MON[k]) { o.voice.push('no ' + k); continue; } const V = TVOX[tn] || MVOX[k], m = { k, tn, x: P.x + 1, y: P.y, px: P.x + 1, py: P.y, hp: 900, max: 900, alive: true, inv: 0, sw2: 0, sleep: 0, fx: 1, fy: 0 }; G.mons = [m]; calls.length = 0; G.time += 1; try { mVox(m, 0); mVoxTick(.01); m.sw2 = .3; mVoxTick(.01); mVox(m, 1); } catch (e) { o.voice.push(k + e.message); }
