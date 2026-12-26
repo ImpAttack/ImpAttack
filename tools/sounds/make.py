@@ -26,6 +26,10 @@ T = {
  'chhurt': (-16.5, .6, [(MB, '/Yucky Beast 1'), (MB, '/Yucky Beast.')]), 'chroar': (-14, .9, [(MB, '/Yucky Beast 5', .85), (MB, '/Yucky Beast 4', .85)]), 'chdie': (-14.5, 1.6, [(MB, '/Dieing Beast', .85)]), 'crowd': (-19, 4.5, [('crowd-shoutingspeaking-ambience', '/crowd_shouting.', 1, 3), ('crowd-shoutingspeaking-ambience', '/crowd_shouting.', 1, 12)]),
  'gdwail': (-15.5, 1.3, [(MB, '/Spirit Shout', .9)]), 'whistle': (-16, 2.3, [(SH, '/steam_whistle')]), 'kettle': (-17, 2.0, [(SH, '/steamwhistle_0', 1.15)]), 'clank': (-16.5, .5, [(MS, '/clank1'), (MS, '/mechanical1', .9)]),
  # weapons
+ # weapon fixes of 2026-12-26: a charge's thumping feet and the slam at its end, stalactites and a bone spear landing, a bomb going under
+ 'stomp': (-19.5, .32, [(K, 'punch_heavy_000', .62), (K, 'punch_heavy_001', .6), (K, 'punch_heavy_002', .62), (K, 'punch_heavy_004', .6)]), 'thud': (-14.5, .7, [(K, 'melee__Impact_01', .8), (K, 'melee__Impact_02', .8), (K, 'punch_heavy_003', .55)]),
+ 'stalhit': (-16, .8, [(B, 'rock_breaking_01'), (B, 'rock_breaking_03'), (B, 'rock_falling_05'), (B, 'rock_falling_07')]), 'bonehit': (-16, .5, [(K, 'punch_medium_000', .7), (K, 'punch_medium_002', .7), (K, 'punch_medium_004', .7)]),
+ 'bonestk': (-17, .5, [(B, 'wood_hit_01', .85), (B, 'wood_hit_03', .85)]), 'plunge': (-15.5, 1.2, [(W, 'splash_02', .7), (W, 'splash_04', .7), (W, 'splash_08', .7)]),
  'fire': (-15, 1.5, [(K, 'Fire Spell Impact 2'), (K, 'Fire Spell Impact 3')]), 'armageddon': (-14, 2.0, [(K, 'Fire Spell Impact 1')]), 'meteor': (-16, 1.5, [(K, 'Fire Spell Impact 5')]),
  'maw': (-17, 1.3, [(R, 'spell_fire_04'), (R, 'spell_fire_03')]), 'fireball': (-18, .9, [(R, 'spell_fire_05'), (R, 'spell_fire_06'), (R, 'spell_fire_01')]), 'hellfire': (-15, 1.9, [(K, 'Fire Spell Impact 2', .8)]),
  'geyser': (-17, 1.2, [(ST, 'Marker _3', .7), (ST, 'Marker _1', .75)]), 'plague': (-17.7, .8, [(R, 'creature_slime_01'), (W, 'slime_09'), (W, 'slime_13')]), 'tar': (-18, .8, [(W, 'slime_10', .8), (W, 'slime_04', .8)]),

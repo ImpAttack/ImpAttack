@@ -2,7 +2,7 @@
    Checks that each controls their own imp, moving and kicking any way through the server, that both views agree on where things are and move smoothly,
    that the server refuses bad kicks, the pause menu, Team Deathmatch, ghosts, the fog, and the switch in Settings.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
-   node tests/turn-online.js [play|tdm]   (SHOT=<folder> saves pictures) */
+   node tests/turn-online.js [play|tdm|weapons]   (SHOT=<folder> saves pictures) */
 require('./gpu.js');
 const SHOT = process.env.SHOT || '', WHAT = process.argv[2] || '';
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
@@ -35,12 +35,20 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     /* where a tile is on the 3D player's screen */
     const at = (p, x, z) => p.evaluate(([x, z]) => { const m = TP.vp, w = m[3] * x + m[11] * z + m[15], R = TP.R; return [R.x + ((m[0] * x + m[8] * z + m[12]) / w * .5 + .5) * R.w, R.y + (.5 - (m[1] * x + m[9] * z + m[13]) / w * .5) * R.h]; }, [x, z]);
     const is3 = p => p.evaluate(() => { const c = [...document.querySelectorAll('canvas')].find(e => e !== cv && e.getClientRects().length && e.width > 300 && getComputedStyle(e).display != 'none'); return !!(TP.on && TP.g === G && c && document.body.classList.contains('tp3')); });
+    if (WHAT == 'weapons') { /* what the weapons show must reach the other players' screens: rubble, splashes, the drain link, the poison cloud, broken-off limbs */
+      await start({}); await sleep(600); const see = `window.__s={gfx:{},drn:0,dcl:0,gib:0,feath:0,bone:0,stal:0,ch:0};clearInterval(window.__si);window.__si=setInterval(()=>{const s=window.__s;for(const k in TP.gfxn||{})s.gfx[k]=TP.gfxn[k];if(G.ps.some(p=>p.drn))s.drn=1;if((G.dcl||[]).length)s.dcl=1;s.gib=Math.max(s.gib,TP.gibs||0);if((G.fth||[]).length||TP.solid().list.some(a=>a[0]=='x_sqc'))s.feath=1;if(TP.solid().list.some(a=>a[0]=='w_bsp'))s.bone=1;if(TP.solid().list.some(a=>a[0]=='w_stal'))s.stal=1;if(G.ps.some(p=>p.dash&&p.dash.ch))s.ch=1;},20)`;
+      await hall(); await E(() => { clearInterval(window.__k); window.__sh = (k, i, fx, fy) => { const q = G.ps[i]; q.cd = 0; q.cdw = {}; q.stn = 0; q.fx = fx; q.fy = fy; q.w = WEAPONS.findIndex(w => w.k == k); q.sel = q.sel || {}; q.sel[WEAPONS[q.w].t] = k; q.ammo[k] = 5; AIM = {}; fire(q); }; G.ps.forEach(q => { q.inv = q.human ? 0 : 99; }); return 1; }); await sleep(700); for (const p of [D, P]) await p.evaluate(see);
+      const go = async (f, t) => { await E(f); await sleep(t || 900); };
+      await go(() => { __sh('bone_spear', 0, 1, 0); }); await go(() => { G.ps[1].hp = 100; __sh('drain_life', 0, 1, 0); }, 1300); await go(() => { __sh('charge', 0, 1, 0); }); await go(() => { const q = G.ps[0]; Object.assign(q, { x: 14, px: 14, y: 18, py: 18, vx: 0, vy: 0, dash: null }); __sh('meteor', 0, 0, 1); }, 2600); await go(() => { __sh('stalactite_rain', 0, 0, -1); }, 2600); await go(() => { G.ps.forEach(q => q.hp = 100); __sh('disease', 0, 1, 0); }, 1500);
+      await go(() => { G.water[24][14] = 1; const b = { x: 14, y: 24, px: 14, py: 24, t: 3, o: G.ps[0], r: 2 }; G.bombs.push(b); G.ps[0].bombs++; bombSplash(b, 14, 24); }, 700); await go(() => { G.ps[2].hp = 100; G.ps[2].inv = 0; for (let i = 5; i < 8; i++) kill(G.ps[i], G.ps[0]); kill(G.ps[2], G.ps[0]); }, 1200);
+      for (const p of [D, P]) { const s = await p.evaluate(() => ({ ...window.__s, warned: Object.keys(TP.warned || {}) })); if (SHOT) await p.screenshot({ path: path.join(SHOT, 'online-weapons-' + p.nm + '.png') }); ok(p.nm + ': weapon effects of another player arrive', ['met', 'stk', 'vial', 'spl'].every(k => s.gfx[k] > 0) && s.drn && s.dcl && s.gib > 0 && s.bone && s.stal && s.ch && !s.warned.length, s); console.log(p.nm, JSON.stringify(s)); }
+    }
     /* follow all imps and bombs for a while on every page: jumps and frame times */
     const watch = `window.watch=ms=>new Promise(res=>{const o={ft:[],jump:0,back:0,big:0,path:[],go:0},seen=new Map(),t0=performance.now();let l=0;const f=t=>{if(l)o.ft.push(t-l);l=t;for(const q of G.ps){if(!q.alive||q.rx===undefined)continue;const e=seen.get('i'+q.i);if(e&&Math.hypot(q.rx-e[0],q.ry-e[1])>.9)o.jump++;seen.set('i'+q.i,[q.rx,q.ry]);}
       for(const b of G.bombs){const g=bombGlide(b),x=b.x+(b.ox||0)+(g?g[0]:0),y=b.y+(b.oy||0)+(g?g[1]:0),e=seen.get('b'+b.pt);if(e){const d=Math.hypot(x-e[0],y-e[1]);if(d>o.big)o.big=d;}seen.set('b'+b.pt,[x,y]);o.path.push([x,y,t-t0]);}
       if(t-t0<ms)requestAnimationFrame(f);else{o.ft.sort((a,b)=>a-b);res({p50:+o.ft[o.ft.length>>1].toFixed(1),p95:+o.ft[Math.floor(o.ft.length*.95)].toFixed(1),jump:o.jump,big:+o.big.toFixed(2),path:o.path});}};requestAnimationFrame(f);});0`;
     for (const p of all) await p.evaluate(watch);
-    if (WHAT != 'tdm') {
+    if (WHAT != 'tdm' && WHAT != 'weapons') {
       await start({ gm: '' }); ok('everybody shows the match in 3D', await is3(D) && await is3(P) && await is3(N), 0);
       const who = await Promise.all(all.map(p => p.evaluate(() => ONM.me))); ok('three different imps', new Set(who).size == 3 && who[1] > 0 && who[2] > 0, who);
       const noCheat = await D.evaluate(() => ({ w: getComputedStyle(document.getElementById('tpwo')).display, go: !!document.getElementById('tpgo'), im: IMP && 1 })); ok('no test buttons in a real match', noCheat.w == 'none' && !noCheat.go, noCheat);
@@ -95,7 +103,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       await E(() => { G.time = .2; }); await P.waitForFunction(() => document.getElementById('res').classList.contains('on'), null, { timeout: 25000 }); await sleep(300); if (SHOT) await P.screenshot({ path: SHOT + '/on_results.png' }); for (const p of [D, P]) await done(p); await till(() => E(() => !ONM.active), 25000); await sleep(1500);
       const cl = await Promise.all([D, P].map(async p => [await is3(p), await p.evaluate(() => [document.body.classList.contains('tp3'), !!SRV.room, cv.style.cursor])])); ok('after the match both are back in the room and the 3D picture is gone', cl.every(c => !c[0] && !c[1][0] && c[1][1] && c[1][2] != 'none'), cl);
     }
-    if (WHAT != 'play') {
+    if (WHAT != 'play' && WHAT != 'weapons') {
       if (WHAT != 'tdm') { await N.evaluate(c => { if (!SRV.room) srvSend({ ctl: 'join', code: c, room: c }); }, code).catch(() => 0); await sleep(1500); }
       const lead = async o => { await till(() => E(() => !ONM.active), 25000); await sleep(500); for (const p of all) await p.evaluate(o => { if (ONL.peers[0]) oSend(ONL.peers[0], { t: 'sstart', n: 8, o: Object.assign(srvOpts(), o) }, true); }, o); await till(() => E(() => !!(ONM.active && G && G.ps)), 20000); await D.waitForFunction(() => ONM.guest && G && G.grid && G.ps.length); await sleep(1500); };
       await lead({ bio: 'c', gm: 'tdm' }); const t = await D.evaluate(() => { const me = G.ps[ONM.me]; return { tdm: !!G.tdm, team: me.team, own: COL[me.i] == TDM_T[me.team].c }; }); ok('Team Deathmatch in 3D: two teams, team colours', t.tdm && t.own && await is3(D) && await is3(P), t);
