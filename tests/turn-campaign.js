@@ -13,7 +13,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; if (!c || !/^\d/.test(n)) 
   const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const p = await (await b.newContext(PH ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1200, height: 760 } })).newPage(); let er = new Set();
   p.on('pageerror', e => er.add(e.message + (e.stack || '').split('\n').slice(1, 3).join(' '))); p.on('console', m => { if (/error|warn/.test(m.type()) && !/404|readback|Failed to load|GPU stall/.test(m.text())) er.add(m.text().slice(0, 300)); });
-  await p.addInitScript(() => { localStorage.setItem('impCam3', '1'); }); await D.open(p, 'http://127.0.0.1:' + s.address().port + '/index.html?nogate=1'); await p.waitForFunction(() => window.TP && TP.want);
+  await p.addInitScript(() => { 0; }); await D.open(p, 'http://127.0.0.1:' + s.address().port + '/index.html?nogate=1'); await p.waitForFunction(() => window.TP && TP.start);
   const sum = [];
   for (const lv of LV) {
     er = new Set(); let r;

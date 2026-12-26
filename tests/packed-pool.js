@@ -1,4 +1,4 @@
-/* Packed drawing, part three: outlined text and the interface's frames are stamped from small pictures, the pieces of the map share a few buffers in the 3D camera, and the water's pattern is not unpacked again at every painting.
+/* Packed drawing, part three: outlined text and the interface's frames are stamped from small pictures, the pieces of the map share a few buffers in the 3D camera.
    Each looks as it did when drawn live, and the shared buffers stay in order through a lot of digging and several levels.
    node tests/packed-pool.js   Needs CHROME_PATH and a graphics card */
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.resolve(__dirname, '..');
@@ -12,7 +12,7 @@ const pagesOk = () => { const q = TP.pages(), out = []; q.pages.forEach(([st, c,
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const one = async (nm, o, d3) => {
     const p = await (await b.newContext(o)).newPage(), errs = [], N = nm + (d3 ? ' 3D' : ' normal'); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/warn|error/.test(m.type()) && /GL|tp ground/i.test(m.text())) errs.push(m.text().slice(0, 160)); });
-    await p.addInitScript(v => { localStorage.setItem('impCam3', v); localStorage.setItem('ia_story', '["intro"]'); }, d3 ? '1' : '0'); await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1');
+    await p.addInitScript(v => { 0; localStorage.setItem('ia_story', '["intro"]'); }, d3 ? '1' : '0'); await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1');
     const go = async lv => { await p.evaluate(lv => { window.save = () => { }; for (const k in MON) (S.kseen = S.kseen || {})[k] = 1; startCampaign0(lv); if (G.hold) clrHold(); G.bub = null; }, lv); await p.waitForTimeout(1800); };
     await go(66);
     const v = await p.evaluate(() => {
@@ -26,9 +26,9 @@ const pagesOk = () => { const q = TP.pages(), out = []; q.pages.forEach(([st, c,
       let q = await p.evaluate(pagesOk); ok(N + ': the shared buffers are in order', q.used > 4 && !q.out.length, q);
       /* dig a lot, light and unlight tiles */ await p.evaluate(async () => { for (let i = 0; i < 40; i++) { for (let k = 0; k < 6; k++) { const x = 1 + (i * 7 + k * 11) % (W - 2), y = 1 + (i * 5 + k * 3) % (H - 2); if (G.grid[y][x] == 2) G.grid[y][x] = 0; G.vis[y][x] = 1; } G.fogOn = i % 8 > 2; await new Promise(r => setTimeout(r, 40)); } }); q = await p.evaluate(pagesOk); ok(N + ': also after a lot of digging', !q.out.length, q);
       for (const lv of [95, 7]) { await go(lv); q = await p.evaluate(pagesOk); ok(N + ': and in level ' + lv, q.used > 2 && !q.out.length, q); }
-    } else { await p.waitForFunction(() => L2D.gl, null, { timeout: 9000 }).catch(() => { }); ok(N + ': the water\'s ripples come from a canvas', await p.evaluate(() => L2D.gl instanceof HTMLCanvasElement)); }
+    }
     ok(N + ': no errors', !errs.length, errs.slice(0, 3)); await p.close();
   };
-  try { const ds = { viewport: { width: 1366, height: 768 } }, ph = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }; await Promise.all([one('desktop', ds, 1), one('phone', ph, 1)]); await Promise.all([one('desktop', ds, 0), one('phone', ph, 0)]); } catch (e) { bad++; console.log('FAIL', String(e.stack || e).slice(0, 500)); }
+  try { const ds = { viewport: { width: 1366, height: 768 } }, ph = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }; await Promise.all([one('desktop', ds, 1), one('phone', ph, 1)]); } catch (e) { bad++; console.log('FAIL', String(e.stack || e).slice(0, 500)); }
   await b.close(); console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);
 })();

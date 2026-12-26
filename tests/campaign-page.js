@@ -2,7 +2,7 @@
    Checks that the boss track starts with the fight (not when a normal track happens to end), and that the campaign map opens at the level last played, also after a secret level, after a reload and on a new device.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
    node tests/campaign-page.js [level ...]     PHONE=1 for a phone */
-require('./flat.js');
+require('./gpu.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const LV = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [30, 60, 1033], PH = !!process.env.PHONE;
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -18,7 +18,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
   try {
     await sleep(2500); b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] });
     const p = await (await b.newContext(PH ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1200, height: 760 } })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/^online|^tp ground/.test(m.text())) errs.push(m.text().slice(0, 250)); });
-    await p.addInitScript(() => localStorage.setItem('impCam3', '0')); await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(900); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);
+    await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(900); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);
     await p.evaluate(([n, q]) => srvSend({ ctl: 'register', name: n, pass: q }), ['tc' + Date.now().toString(36).slice(-7), crypto.randomBytes(9).toString('hex')]); await p.waitForFunction(() => SRV.acct && SRV.prof);
     let far = Math.max(74, ...LV.filter(l => l < 900).map(l => l - 1)); /* how far this account has come, as the page believes it (a fresh profile from the server can replace it at any time) */
     const prog = () => p.evaluate(n => { const o = SRV.prof; o.camp = { done: {}, sf: { 33: 1 } }; for (let i = 1; i <= n; i++) o.camp.done[i] = 1; campMirror(); }, far), map = async () => { await prog(); await p.evaluate(() => document.getElementById('campb').click()); await sleep(500); const v = await p.evaluate(() => { const sc = document.getElementById('campscroll'), b = sc.getBoundingClientRect(), m = b.top + sc.clientHeight / 2; let n = 0, d = 1e9; for (const e of sc.querySelectorAll('.nd')) { const a = e.getBoundingClientRect(), k = Math.abs(a.top + a.height / 2 - m); if (k < d) { d = k; n = +e.dataset.l; } } return { on: document.getElementById('camp').className, mid: n, off: Math.round(d) }; }); await p.evaluate(() => document.getElementById('campx').click()); return v; };

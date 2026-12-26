@@ -2,7 +2,7 @@
    Checks that the level shows in 3D, that its popups close with a click, that walking follows the camera, that a bomb kicked with the mouse rolls that way on the server, and that nothing fails while drawing.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
    node tests/turn-campaign-online.js [level ...]     PHONE=1 for a phone; SHOT=<folder> saves pictures */
-require('./flat.js');
+require('./gpu.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const LV = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [5, 28, 44, 57, 69, 904, 1013, 1048], PH = !!process.env.PHONE, SHOT = process.env.SHOT;
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -18,8 +18,8 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
   try {
     await sleep(2500); b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] });
     const p = await (await b.newContext(PH ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1200, height: 760 } })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/^online|^tp ground/.test(m.text())) errs.push(m.text().slice(0, 250)); });
-    await p.addInitScript(() => localStorage.setItem('impCam3', '1')); await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(900); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);
-    await p.evaluate(([n, q]) => srvSend({ ctl: 'register', name: n, pass: q }), ['tc' + Date.now().toString(36).slice(-7), crypto.randomBytes(9).toString('hex')]); await p.waitForFunction(() => SRV.acct && SRV.prof); await p.waitForFunction(() => window.TP && TP.want);
+    await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(900); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);
+    await p.evaluate(([n, q]) => srvSend({ ctl: 'register', name: n, pass: q }), ['tc' + Date.now().toString(36).slice(-7), crypto.randomBytes(9).toString('hex')]); await p.waitForFunction(() => SRV.acct && SRV.prof); await p.waitForFunction(() => window.TP && TP.start);
     for (const lv of LV) {
       errs = []; await p.evaluate(lv => srvSend({ ctl: 'camp', lv }), lv); await p.waitForFunction(lv => ONM.guest && G && G.camp === lv && G.ps && G.ps[0], lv, { timeout: 30000 }); await sleep(1500);
       ok(lv + ': the level shows in 3D', await p.evaluate(() => TP.on && TP.g === G && document.body.classList.contains('tp3')), 0); if (SHOT) await p.screenshot({ path: SHOT + '/on' + lv + '-0.png' });

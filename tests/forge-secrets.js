@@ -1,8 +1,8 @@
 /* The Lava Forge's five secret levels (78, 83, 88, 93, 98): the hidden way in, every stage and its rule, the boss's weakness, the time limits and the win.
-   node tests/forge-secrets.js [part ...]   CAM3=1: with the turning camera   PHONE=1: on a phone-sized touch screen */
+   node tests/forge-secrets.js [part ...]   PHONE=1: on a phone-sized touch screen */
 const path = require('path'), D = require('./driver.js');
 const pw = require(path.join(__dirname, '..', 'server', 'node_modules', 'playwright'));
-const { sleep } = D, PH = !!process.env.PHONE, C3 = !!process.env.CAM3;
+const { sleep } = D, PH = !!process.env.PHONE;
 const HELP = () => {
   clearInterval(window.__j); window.__j = setInterval(() => { const c = G && G.cp; if (G && (G.hold || c && (c.q && c.q.length || c.say))) for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyJ', key: 'j', bubbles: true })); }, 60);
   window.zz = ms => new Promise(r => setTimeout(r, ms));
@@ -58,10 +58,10 @@ const T = {
   /* served, not opened from disk: from disk the browser refuses the 3D view its pictures */
   const TY = { html: 'text/html', js: 'text/javascript', avif: 'image/avif', webp: 'image/webp', png: 'image/png', json: 'application/json' }, RT = path.join(__dirname, '..');
   const srv = require('http').createServer((q, r) => require('fs').readFile(path.join(RT, decodeURIComponent(new URL(q.url, 'http://x').pathname)), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TY[q.url.split('?')[0].split('.').pop()] || 'application/octet-stream' }); r.end(d); })); await new Promise(r => srv.listen(0, '127.0.0.1', r));
-  const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', ...(C3 ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : [])] });
+  const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   await Promise.all([0, 1, 2].map(async w => { for (let i = w; i < ks.length; i += 3) { const k = ks[i], [lv, fn] = T[k], ctx = await b.newContext(PH ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true } : { viewport: { width: 1000, height: 640 } }), p = await ctx.newPage(), er = []; p.on('pageerror', e => er.push(e.message)); p.on('console', m => { if (m.type() == 'error' && /Error:/.test(m.text()) && !/ERR_|CORS/.test(m.text())) er.push(m.text().slice(0, 200)); });
-    try { await p.addInitScript(v => localStorage.setItem('impCam3', v), C3 ? '1' : '0'); await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1' + (C3 ? '&tp=1' : '')); await p.evaluate(HELP); await p.evaluate(lv => { S.kseen = S.kseen || {}; for (const k in MON) S.kseen[k] = 1; startCampaign0(lv); }, lv); if (C3) await p.waitForFunction(() => window.TP && TP.on, null, { timeout: 30000 }); await p.evaluate(() => until(() => !G.hold && !(G.cp && (G.cp.q && G.cp.q.length || G.cp.say)), 12000));
-      for (const [t, ok] of await p.evaluate(fn)) { n++; if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + lv + ' ' + k + ': ' + t); } const on = await p.evaluate(() => !!(window.TP && TP.on)); n++; if (on != C3) { bad++; console.log('FAIL ' + lv + ' ' + k + ': wrong view, 3D is ' + on); } n++; if (er.length) { bad++; console.log('FAIL ' + lv + ' ' + k + ': page errors: ' + [...new Set(er)].slice(0, 2).join(' | ').slice(0, 300)); } }
+    try { await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1&tp=1'); await p.evaluate(HELP); await p.evaluate(lv => { S.kseen = S.kseen || {}; for (const k in MON) S.kseen[k] = 1; startCampaign0(lv); }, lv); await p.waitForFunction(() => window.TP && TP.on, null, { timeout: 30000 }); await p.evaluate(() => until(() => !G.hold && !(G.cp && (G.cp.q && G.cp.q.length || G.cp.say)), 12000));
+      for (const [t, ok] of await p.evaluate(fn)) { n++; if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + lv + ' ' + k + ': ' + t); } const on = await p.evaluate(() => !!(window.TP && TP.on)); n++; if (!on) { bad++; console.log('FAIL ' + lv + ' ' + k + ': not in 3D'); } n++; if (er.length) { bad++; console.log('FAIL ' + lv + ' ' + k + ': page errors: ' + [...new Set(er)].slice(0, 2).join(' | ').slice(0, 300)); } }
     catch (e) { n++; bad++; console.log('FAIL ' + lv + ' ' + k + ': ' + String(e.message).slice(0, 900)); } await ctx.close(); } }));
   await b.close(); console.log((bad ? 'FAILED ' : 'passed ') + (n - bad) + '/' + n); process.exit(bad ? 1 : 0);
 })();

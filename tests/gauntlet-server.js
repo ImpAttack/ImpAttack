@@ -2,7 +2,7 @@
    Runs the real server with its own match engine on 127.0.0.1, a clock the test can move, and throwaway accounts (one on a desktop, one on a phone).
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
    node tests/gauntlet-server.js     SHOT=<folder> saves pictures */
-require('./flat.js');
+require('./gpu.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };

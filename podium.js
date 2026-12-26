@@ -124,7 +124,7 @@ var PODON = false, PODT = {}, podShow = null;
       if (!D.gl) dgUp(D); const Q = DGGL, gl = Q.gl, px = Math.min(640, Math.round(z * P.dpr)); if (Q.cv.width !== px || Q.cv.height !== px) { Q.cv.width = px; Q.cv.height = px; } gl.viewport(0, 0, px, px); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); dgUse(D);
       dgPose(D, D.gl.an[clip] || D.gl.an.idle, ct); gl.uniform4fv(D.gl.uB, D.gl.G); const pt = .16, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pt), sp = Math.sin(pt); gl.uniformMatrix3fv(D.gl.uV, false, new Float32Array([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy])); gl.uniform3f(D.gl.uS, .77, .77, -.12); gl.drawArrays(gl.TRIANGLES, 0, D.gl.n); src = Q.cv;
     } catch (e) { D.mt = 2; }
-    c.save(); c.translate(s.x, y - 6 + dy - hop * z); c.scale(1 + sq, 1 - sq); if (src) c.drawImage(src, -z / 2, -z * .92, z, z); else if (D && D.ok) dgFrame(D, c, 0, D.NW, -z / 2, -z * .85, z, z); else try { const m = P['i' + s.i] || (P['i' + s.i] = Object.assign(new Image(), { src: IMP[s.i] })); if (m.complete && m.naturalWidth) c.drawImage(m, -z * .35, -z * .72, z * .7, z * .7); } catch (e) { } c.restore();
+    c.save(); c.translate(s.x, y - 6 + dy - hop * z); c.scale(1 + sq, 1 - sq); if (src) c.drawImage(src, -z / 2, -z * .92, z, z); else if (D && D.ok) c.drawImage(D.img, -z / 2, -z * .85, z, z); else try { const m = P['i' + s.i] || (P['i' + s.i] = Object.assign(new Image(), { src: IMP[s.i] })); if (m.complete && m.naturalWidth) c.drawImage(m, -z * .35, -z * .72, z * .7, z * .7); } catch (e) { } c.restore();
   }
   const ready = () => P.S.every(s => !s.D || s.D.mt > 1);
   function frame() {

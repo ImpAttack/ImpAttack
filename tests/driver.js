@@ -1,6 +1,6 @@
 /* The input driver: everything the player does goes through real key presses (Playwright's keyboard), the same events a keyboard sends.
    Paths are worked out from the live map in the page; each step holds a direction key until the imp reaches the next tile. */
-require('./flat.js');
+require('./gpu.js');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
 const ANY = 'KeyJ'; /* not bound to anything: the "press any key" key (Space and Enter drop bombs) */

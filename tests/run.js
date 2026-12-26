@@ -27,10 +27,10 @@ async function main() {
   const [group, arg] = process.argv.slice(2);
   const srv = await serve(), base = 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1';
   const exe = process.env.CHROME_PATH || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(f => fs.existsSync(f));
-  const browser = await pw.chromium.launch({ headless: !process.env.SHOW, executablePath: exe || undefined, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(process.env.CAM3 ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : [])] });
+  const browser = await pw.chromium.launch({ headless: !process.env.SHOW, executablePath: exe || undefined, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const results = [];
   const run = async (name, fn) => {
-    const ctx = await browser.newContext(process.env.PHONE ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1024, height: 768 } }), page = await ctx.newPage(), errs = []; if (process.env.CAM3) { await page.addInitScript(() => localStorage.setItem('impCam3', '1')); page.on('console', m => { if (/^tp ground/.test(m.text())) errs.push(m.text().slice(0, 200)); }); }
+    const ctx = await browser.newContext(process.env.PHONE ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1024, height: 768 } }), page = await ctx.newPage(), errs = []; page.on('console', m => { if (/^tp ground/.test(m.text())) errs.push(m.text().slice(0, 200)); });
     if (process.env.PHONE) { try { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); } catch (e) {} }
     page.on('pageerror', e => errs.push(String(e && e.message || e).slice(0, 200)));
     const t0 = Date.now(); let ok = false, why = '';
