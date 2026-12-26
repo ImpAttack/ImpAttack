@@ -6131,7 +6131,7 @@ Object.assign(KLV,{
     const p=cImp(sx,sy,0,-1,KK('pebble_toss',10,'spider_web',4)),al=kAllyNew(20,33);
     kStart(42,M,p,{tr,bank:1,mons:mons.concat(ws),ps:[al],exit:{x:20,y:0,dx:0,dy:-1},dist:[{x:19,y:33,k:'heal',o:p},{x:23,y:33,k:'supply',o:p},{x:21,y:34,k:'heal',o:al}]},{night:1,amb:.86,ally:'Skrrt'});G.kswp=1;}},
 43:{name:'Toad Village',
-  intro:['TOAD VILLAGE','A whole village of toad folk, with huts on stilts around a big pond. They do not like visitors. Their <b style="display:inline;color:#3f7a2e">Toad Chief</b> sits by the pond, and the witch\'s path starts past the village.<br><br>Toads swim. You... wade, slowly. Fight on dry land when you can!'],
+  intro:['TOAD VILLAGE','A whole village of toad folk, with huts on stilts around a big pond. They do not like visitors. Their <b style="display:inline;color:#3f7a2e">Toad Chief</b> sits by the pond, and the gate to the witch\'s path stays shut until he is beaten.<br><br>Toads swim. You... wade, slowly. Fight on dry land when you can!'],
   open:[['ally','Toads. With SPEARS.'],['you','And huts. And a chief. This is a whole toad TOWN.'],['ally','Do you think they know the witch?']],
   win:'The Toad Chief croaked his last. The toads point, terrified, at a path into the darkest part of the swamp: the witch\'s path.',
   steps:[['THE VILLAGE','Go north into Toad Village.'],['THE CHIEF','Defeat the Toad Chief by the pond.'],['THE WITCH\'S PATH','Take the exit north, out of the village.']],
@@ -6147,16 +6147,16 @@ Object.assign(KLV,{
     const R=kFlood(M,sx,sy),u=new Set([sx+','+sy]);
     const tr=kTr(M,R,[[10,12,75],[13,27,75],[35,27,75],[39,12,75],[18,8,100],[31,7,100],[8,20,75],[38,21,75],[4,6,50],[42,5,50],[23,3,100]],u);
     const mons=kMons(M,R,[['tod',11,20],['tod',14,25],['tod',32,24],['tod',35,17],['tod',12,12],['tod',33,11],['tsh',17,8],['tsh',29,8],['tsh',23,27],['tod',22,7],['tod',26,7]],u);
-    const ch=cMon('tch',23,9,{sleep:1,home:[23,9],kview:11});mons.push(ch);
+    cSet(M,23,0,0);M.k1[0][23]=0;const ch=cMon('tch',23,9,{sleep:1,home:[23,9],kview:11});mons.push(ch);
     const p=cImp(sx,sy,0,-1,KK('pebble_toss',10,'spider_web',4)),al=kAllyNew(22,35);
-    kStart(43,M,p,{tr,bank:1,mons,ps:[al],exit:{x:23,y:0,dx:0,dy:-1},dist:[{x:20,y:35,k:'heal',o:p},{x:26,y:35,k:'supply',o:p},{x:23,y:36,k:'heal',o:al}]},{ally:'Skrrt'});G.kswp=1;G.kboss=ch;},
+    kStart(43,M,p,{tr,bank:1,mons,ps:[al],bgold:400,dist:[{x:20,y:35,k:'heal',o:p},{x:26,y:35,k:'supply',o:p},{x:23,y:36,k:'heal',o:al}]},{ally:'Skrrt',gates:[{x:23,y:0,g:'N'}]});G.kswp=1;G.kboss=ch;},
   logic(p,c){const ch=G.kboss;
     if(!c.cs&&!ch.sleep){c.cs=1;c.q=[['chief','CROOOAK! Dry-skins! In MY village?!'],['you','We\'re just passing through! Looking for the witch!'],['chief','The witch?! Then you are HER spies! Warriors... GET THEM!'],()=>{for(const m of G.mons)if(m.alive&&m.sleep)m.sleep=0;}];}
     if(cScript(c))return 1;
     if(c.cs&&!c.cdead){kBossTalk(c,'chief',['CROAK!','You will pay for that, dry-skin!','Ribbit... RIBBIT!'],['My... beautiful... pond...']);
       if(!c.a1&&ch.hp<=ch.max*.5){c.a1=1;cLive('chief','Warriors! From the pond!',2.2);kSummon([['tod',18,15],['tod',28,15],['tsh',23,20]]);}
       if(!ch.alive){c.cdead=1;for(const m of G.mons)if(m.alive&&m.k!='wsp'){m.alive=false;m.dead=.6;note(m.x,m.y,'Hops away!','#cfc6be');}
-        c.q=[['ally','They\'re all hopping away!'],['you','Then the way north is clear. To the witch!']];return cScript(c);}}}},
+        kGateSet(G.kgate[0],1);G.exit={x:23,y:0,dx:0,dy:-1};/* the way north is shut until he is down */zHoard(ch,4);c.q=[['ally','They\'re all hopping away! And they left their gold!'],['you','Grab it! The gate north is open. To the witch!']];return cScript(c);}}}},
 44:{name:'The Witch\'s Path',wake:5,
   intro:['THE WITCH\'S PATH','The darkest part of the swamp: a maze of thorny woods and murky water. Three <b style="display:inline">coloured gates</b> block the path, and each one opens with the lever of its colour, hidden somewhere in the swamp.<br><br>Explore, find the levers, and reach the witch\'s hut.'],
   open:[['you','Thorns, mud and a maze. She REALLY doesn\'t want visitors.'],['you','Good thing I\'m not a visitor. I\'m a CUSTOMER.']],
@@ -7010,10 +7010,10 @@ function zFly(m,dt,gx,gy,sp,soft){if(m.px===undefined){m.px=m.x;m.py=m.y;}const 
   m.px=Math.max(1,Math.min(W-2,m.px));m.py=Math.max(1,Math.min(H-2,m.py));m.rx=m.px;m.ry=m.py;m.x=Math.round(m.px);m.y=Math.round(m.py);m.vx=m.vy=0;return l;}
 /* a leap to a marked spot */
 function zLeap(m,dt,sp){{/* land on open ground from the start, not in a wall or (unless it swims) in water */const a=Math.round(m.jx),b=Math.round(m.jy);if(!G.grid[b]||G.grid[b][a]!==0||(G.water[b][a]&&!KHUM[m.k].swim)){const s=zNearOpen(a,b);m.jx=s[0];m.jy=s[1];}}const l=zFly(m,dt,m.jx,m.jy,sp);if(l<.12||(m.jt-=dt)<=0){m.jp=0;if(G.grid[m.y][m.x]!==0||(G.water[m.y][m.x]&&!KHUM[m.k].swim)){const s=zNearOpen(m.x,m.y);m.px=m.rx=s[0];m.py=m.ry=s[1];m.x=s[0];m.y=s[1];}return true;}return false;}
-/* a fallen boss's hoard: n gold bars of $100 on the nearest free tiles you can walk to. They are the level's bgold, which counts toward the star goal. Paid the first time the level is won, like a gold vein (faint after that) */
+/* a fallen boss's hoard: n gold bars of $100 on the nearest free dry tiles you can walk to (he may have fallen in the water). They are the level's bgold, which counts toward the star goal. Paid the first time the level is won, like a gold vein (faint after that) */
 function zHoard(m,n){const x0=Math.round(m.x),y0=Math.round(m.y),q=[[x0,y0]],seen=new Set([x0+','+y0]),c=S.camp&&S.camp.paid1&&S.camp.paid1[G.camp]?1:0;let k=0;
   while(q.length&&k<n){const[x,y]=q.shift();if(zsOpen(x,y)&&!(G.lava&&G.lava[y][x])&&!zpAt(x,y)&&!G.tr.some(t=>t.x==x&&t.y==y)){const t={x,y,v:100,x2:1};if(c)t.c=1;G.tr.push(t);k++;}
-    for(const[a,b]of DIRS8){const X=x+a,Y=y+b,i=X+','+Y;if(!seen.has(i)&&zsOpen(X,Y)&&!zpAt(X,Y)){seen.add(i);q.push([X,Y]);}}}
+    for(const[a,b]of DIRS8){const X=x+a,Y=y+b,i=X+','+Y;if(!seen.has(i)&&zsOpen(X,Y,1)&&!zpAt(X,Y)){seen.add(i);q.push([X,Y]);}}}
   note(m.x,m.y-.9,k+' gold bars dropped!','#ffd23f');try{sfx('coin',m.x,m.y,true);}catch(e){}}
 function zNearOpen(x,y){for(let d=0;d<8;d++)for(let dy=-d;dy<=d;dy++)for(let dx=-d;dx<=d;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!=d)continue;const a=x+dx,b=y+dy;if(a>0&&b>0&&a<W-1&&b<H-1&&G.grid[b][a]===0&&!G.water[b][a])return[a,b];}return[x,y];}
 /* a straight charge used by rams, raiders and the Commander: cg 'wind' then 'run'. on(tx,ty) decides what a blocked tile does */
