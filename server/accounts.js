@@ -97,7 +97,7 @@ const BOMBN = { fire: null, poison: ['s', 1, 'survive 1 public match'], lightnin
 const bombOpen = (p, k) => Object.hasOwn(BOMBN, k) && (!BOMBN[k] || !!p.all || ((p.bst && p.bst[BOMBN[k][0]]) | 0) >= BOMBN[k][1]);
 /* ---- CHALLENGES AND THE FORTUNE WHEEL (2026-12-22) ----
    econ.json carries the lists (CHAL, CHR_R, WHEEL, WPOOL and WIMP in index.html). bst counts what an account did in PUBLIC matches; chc[id] = tiers already claimed;
-   tk = wheel tokens (challenges and the daily gift, never sold); cpt = level points won; won[k] = weapons and gear won, won['imp:Name'] = imps won. The server counts, pays and picks every prize. */
+   tk = wheel tokens (challenges, campaign stars and the daily gift, never sold); cpt = level points won; won[k] = weapons and gear won, won['imp:Name'] = imps won. The server counts, pays and picks every prize. */
 const CHAL = ECON.chal || [], CHR_R = ECON.chr || { t: [], p: [], g: 0, own: 0 }, WHEEL = ECON.wheel || [], WPOOL = ECON.wpool || {}, WIMP = ECON.wimp || [];
 const BST = ['p', 's', 'w', 'e', 'k', 'h', 'b', 'ep', 'el', 'ef', 'fz', 't'], wheelKs = new Set([].concat(...Object.values(WPOOL))), wonKs = new Set([...wheelKs, ...CHAL.flatMap(c => [c.r1, c.r3, c.r4]).filter(k => ITEM.has(k)), ...WIMP.flatMap(q => ['imp:' + q.n, q.b])]);
 const chalOf = k => CHAL.find(c => c.r1 == k || c.r3 == k || c.r4 == k), chRw = (c, i) => [c.r1, null, c.r3, c.r4][i] || null; /* the extra reward of tier i (from 0) */
@@ -108,8 +108,15 @@ function matchStat(id, r) { const p = profile(id), b = p.bst; if (r.pl) b.p++; i
 const chalVal = (p, c) => c.s == 'el3' ? Math.min(p.bst.ep, p.bst.el, p.bst.ef) : p.bst[c.s] | 0;
 const ownsK = (p, k) => { const t = ITEM.get(k); return isWeapon(t) ? !weaponLock(p, k) : !!(p.all || (p.won && p.won[k])); };
 function giveK(p, k) { p.won = p.won || {}; p.won[k] = 1; if ((p.cap[k] || 0) < 0) delete p.cap[k]; } /* a weapon that is won is unlocked for free: no gold unlock fee */
+/* 1 wheel token for every STAR_TK gold stars earned in the campaign (the user's rule, 2026-12-26; the blue stars of secret levels do not count). sct = tokens already claimed */
+const STAR_TK = (ECON.startk | 0) || 15, goldStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (const l in s) n += Math.min(3, s[l] | 0); return n; };
+function starClaim(id) {
+  const p = profile(id), n = Math.floor(goldStars(p) / STAR_TK) - p.sct; if (n < 1) return { err: 'No star token to claim yet: you get one for every ' + STAR_TK + ' gold stars in the campaign.' };
+  p.sct += n; p.tk += n; saveProfile(id, p); return { p: profile(id), msg: 'Star Collector: ' + n + ' token' + (n > 1 ? 's' : '') + ' for the Fortune Wheel!' };
+}
 /* claim the next finished tier of a challenge */
 function claim(id, cid) {
+  if (cid === 'stars') return starClaim(id);
   const c = CHAL.find(x => x.id === cid); if (!c) return { err: 'Unknown challenge.' }; const p = profile(id), n = p.chc[c.id] | 0;
   if (n >= c.g.length) return { err: 'You have finished this challenge.' }; if (chalVal(p, c) < c.g[n]) return { err: 'This tier is not finished yet.' };
   let tk = CHR_R.t[n] | 0; const pt = CHR_R.p[n] | 0, got = [], k = chRw(c, n); let gold = 0;
@@ -194,10 +201,10 @@ function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh(); o.cap = {}; /* a profile only keeps capacity 0 if it says so itself (nc marks the new-start rules; older rows never had capacity 0 as a start) */
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
-  o.wl2 = 1; if (p.lt15) o.lt15 = 1;
+  o.wl2 = 1; o.hrd = 1; if (p.lt15) o.lt15 = 1;
   o.sfp = int(p.sfp, 0, 20, 0); /* extra level points from secret levels */
   o.ppt = int(p.ppt, 0, 100, 0); /* extra level points from promo codes */
-  o.cpt = int(p.cpt, 0, 5000, 0); o.tk = int(p.tk, 0, 99999, 0); o.dg = int(p.dg, 0, 1e6, 0); /* level points and wheel tokens from challenges and the Fortune Wheel */
+  o.cpt = int(p.cpt, 0, 5000, 0); o.tk = int(p.tk, 0, 99999, 0); o.dg = int(p.dg, 0, 1e6, 0); o.sct = int(p.sct, 0, 999, 0); /* level points and wheel tokens from challenges and the Fortune Wheel */
   { const g = gwClean(p.gw); if (g) o.gw = g; }
   o.won = {}; for (const k of wonKs) if (p.won && p.won[k]) o.won[k] = 1; o.chc = {}; for (const c of CHAL) { const n = int(p.chc && p.chc[c.id], 0, c.g.length, 0); if (n) o.chc[c.id] = n; }
   o.fp = p.fp === 0 ? 0 : FREEPTS; /* accounts made after 2026-12-15 have fp 0: no free points. Older rows have no fp and keep their 3 */
@@ -233,7 +240,10 @@ function clean(p) {
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
 /* 2026-12-17: level 15 gives Spider Web instead of Lava Trap (now coming soon). Accounts that had cleared 15 before keep Lava Trap (lt15); wl2 marks the check done */
 function migrateWl(raw) { if (raw.wl2) return false; raw.wl2 = 1; if (raw.newc && raw.camp && raw.camp.done && raw.camp.done[15] !== undefined) raw.lt15 = 1; return true; }
-function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw), d = migratePact(raw); return a || b || c || d; }
+function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw), d = migratePact(raw), e = migrateHoard(raw); return a || b || c || d || e; }
+/* 2026-12-26: the Golden Idol (level 75) and Grudge (level 100) did not drop their gold until this day. Accounts that had already beaten them get it once; hrd marks the check done, so nobody is paid for a win made after it */
+const HOARD = { 75: 600, 100: 800 };
+function migrateHoard(raw) { if (raw.hrd) return false; raw.hrd = 1; const d = (raw.camp && raw.camp.done) || {}; let n = 0; for (const lv in HOARD) if (d[lv] !== undefined) n += HOARD[lv]; if (n) raw.w = int((+raw.w || 0) + n, 0, MAX_CASH, 0); return true; }
 /* 2026-12-22: Blood Pact never uses up its charge, so only 1 can be carried: extras already bought are refunded at their price (spent capacity points come back by themselves) */
 function migratePact(raw) { const t = ITEM.get('blood_pact'), n = int(raw.inv && raw.inv.blood_pact, 0, 999, 0); if (!t || t.cap !== 1 || n <= 1) return false; raw.w = int((+raw.w || 0) + (n - 1) * t.c, 0, MAX_CASH, 0); raw.inv.blood_pact = 1; return true; }
 /* one-time move to the new-start rules (nc): every primary and secondary weapon goes to capacity 0. Each unit of capacity taken is refunded $250 in cash,
