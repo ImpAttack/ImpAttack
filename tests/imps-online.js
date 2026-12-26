@@ -1,6 +1,6 @@
 /* The five new imps over a real server: locked for a normal account, playable for a tester account, every buff pressed on the keyboard and compared on the server and on the screen.
    node tests/imps-online.js   Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js */
-require('./flat.js');
+require('./gpu.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
@@ -56,8 +56,8 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     if (process.env.SHOT) await A.screenshot({ path: path.join(process.env.SHOT, 'online-raised.png') });
     /* the one-off moves: each reaches the player's screen and starts there */
     v = await both('p.bfN || 0'); ok('online: the buff move, once per buff used, the same count on both sides', v[0] >= 5 && v[0] == v[1], v);
-    const trk = () => A.evaluate(() => { const t = dgOf(ONM.me).trk[ONM.me]; return { b: t.bT || 0, h: t.hT || 0, f: t.fT || t.fW || 0, fl: G.ps[ONM.me].flN || 0 }; });
-    await E.evaluate(() => { P_.hp = 100; P_.inv = 0; }); await sleep(700); const m0 = await trk(); await E.evaluate(() => { P_.hp = 75; }); await sleep(400); const m1 = await trk(); ok('online: a hit makes the imp flinch on the screen', m0.b > 0 && m1.h > m0.h, [m0, m1]);
+    await A.evaluate(() => { window.MV_ = {}; TP.ilog = (q, k, h) => { if (q !== G.ps[ONM.me]) return; MV_[k] = (MV_[k] || 0) + 1; if (h > 0) MV_.hurt = (MV_.hurt || 0) + 1; }; }); const trk = () => A.evaluate(() => ({ h: MV_.hurt || 0, f: MV_.flex || 0, fl: G.ps[ONM.me].flN || 0, all: MV_ }));
+    await E.evaluate(() => { P_.hp = 100; P_.inv = 0; }); await sleep(700); const m0 = await trk(); await E.evaluate(() => { P_.hp = 75; }); await sleep(400); const m1 = await trk(); ok('online: a hit makes the imp flinch on the screen', m1.h > m0.h, [m0, m1]);
     await E.evaluate(() => { const m = { k: 'spi', x: C_[0] + 3, y: C_[1] + 3, rx: 0, ry: 0, hp: 25, max: 25, alive: true, dead: 0, t: 0, mv: 0, at: 0, inv: 0, fl: 0, fx: 1, fy: 0, st: '', st2: 0, fz: 0, wb: 0, tr: [], last: null }; G.mons.push(m); monKill(m, P_); }); await sleep(500); const m2 = await trk(); ok('online: a kill makes the imp flex on the screen', m2.fl == m1.fl + 1 && m2.f > 0, [m1, m2]);
     await A.evaluate(() => onlAct('leave')); await sleep(600); ok('no errors in the player\'s page', !errs.length, errs.slice(0, 3));
   } catch (e) { bad++; console.log('FAIL', String(e).slice(0, 500)); }

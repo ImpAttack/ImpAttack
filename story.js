@@ -1,7 +1,7 @@
 /* ======== STORY SCENES: the intro before level 1 and a short scene after every boss level of the campaign.
    They are filmed in the game itself: each shot builds a real level map, clears it, puts actors on it and moves the camera; no level logic runs.
    A scene plays once by itself (after the win card, on the way to the map or the next level; level 30's plays before the card, see AT_ONCE) and again from the card's Story button. Any key, tap or controller button moves the talk on; Skip or Esc ends the scene.
-   The 3D camera reads CINE.cam (third-person.js); the normal view is centred on the same spot. ======== */
+   The 3D camera reads CINE.cam (third-person.js). ======== */
 var CINE = null, CINESHADE = null;
 if (!DED) (function () {
   const KEY = 'ia_story', seen = k => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').includes(k); } catch (e) { return false; } }, mark = k => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!l.includes(k)) l.push(k); localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { } };
@@ -32,8 +32,11 @@ if (!DED) (function () {
   function die(a) { const o = a.o; a.path = []; if (a.kind == 'gk') { o.state = 'dead'; o.dead = 2.2; a.sink = 1; return; } o.alive = false; o.dead = a.kind == 'kbs' ? 1.3 : KHUM[a.kind] ? .27 : .34; }
   function walk(C, a, dt) {
     if (!a.path.length) return; const o = a.o; let d = a.sp * dt, { x, y } = pos(a); while (d > 0 && a.path.length) { const [tx, ty] = a.path[0], l = Math.hypot(tx - x, ty - y); if (l > .01) face(a, tx - x, ty - y); if (l <= d) { x = tx; y = ty; d -= l; a.path.shift(); } else { x += (tx - x) / l * d; y += (ty - y) / l * d; d = 0; } }
-    put(a, x, y); if (a.kind == 'me' || G.ps.includes(o)) { o.mt = performance.now() / 1000; o.dv = null; } a.stp = (a.stp || 0) - dt; if (a.stp <= 0 && a.h > 2) { a.stp = .55; try { sfx('stone', x, y); } catch (e) { } }
+    put(a, x, y); if (a.kind == 'me' || G.ps.includes(o)) { o.mt = performance.now() / 1000; o.dv = null; } a.stp = (a.stp || 0) - dt; if (a.stp <= 0 && a.h > 2) { a.stp = .55; if (a.kind != 'ovl') try { sfx('stone', x, y); } catch (e) { } }
   }
+
+  /* the Overlord: a great cloud of dark smoke with a pair of clawed hands, made of puffs and solid hands by third-person.js (ovlUp) */
+  MON.ovl = { hp: 100, rw: 0, xp: 0, nm: 'The Overlord' };
 
   /* ---------- what a shot can do ---------- */
   function kit(C) {
@@ -87,7 +90,7 @@ if (!DED) (function () {
 
   /* ---------- hooks: while a scene plays, nothing of the game itself runs ---------- */
   const _u = update; update = function (dt) { if (!CINE) return _u.apply(this, arguments); try { tick(dt); } catch (e) { errBanner(e); finish(); } };
-  const _pp = padPoll; let pb = [1]; padPoll = function () { if (!CINE) return _pp.apply(this, arguments); let b = []; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) { b = g.buttons.map(q => q.pressed ? 1 : 0); break; } } catch (e) { } const e = i => b[i] && !pb[i]; if (CINE.age > .3) { if (e(8) || e(9)) skip(); else if (b.some((v, i) => v && !pb[i])) on(); } pb = b; };
+  const _pp = padPoll; let pb = [1]; padPoll = function () { if (!CINE) return _pp.apply(this, arguments); let b = []; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) { b = g.buttons.map(q => q.pressed ? 1 : 0); break; } } catch (e) { } const e = i => b[i] && !pb[i]; if (CINE.age > .3) { if (e(8) || e(9)) skip(); else if (b.some((v, i) => v && !pb[i])) on(); } pb = b; padPrev = b.slice(); /* the button that ended the scene is not pressed again in the window after it */ };
   const _po = pauseOpen; pauseOpen = function () { if (!CINE) return _po.apply(this, arguments); };
   const _ms = showMenuSoft; showMenuSoft = function () { if (!CINE) return _ms.apply(this, arguments); }; /* the finished level's room closes while the scene plays */
   const _li = listener; listener = function () { return CINE && G && G.cine ? CINE.ear : _li.apply(this, arguments); };
@@ -117,23 +120,23 @@ if (!DED) (function () {
     const M = cMap(37, 21, 2); cRect(M, 4, 4, 22, 14, 0); cRect(M, 11, 3, 15, 3, 0); for (const [x, y] of [[7, 7], [19, 7], [7, 12], [19, 12]]) cSet(M, x, y, 1); cRect(M, 27, 8, 35, 10, 0); cRect(M, 10, 2, 16, 2, 1); cRect(M, 27, 7, 35, 7, 1); cRect(M, 27, 11, 35, 11, 1); for (const [x, y] of [[2, 6], [3, 9], [23, 5], [24, 13], [9, 16], [17, 17], [13, 17]]) cSet(M, x, y, 6);
     const tr = cTr(M, [[10, 4, 100], [11, 3, 100], [12, 3, 75], [14, 3, 75], [15, 3, 100], [16, 4, 100], [11, 4, 50], [15, 4, 50], [10, 5, 50], [16, 5, 50]]); cStart(1, M, cImp(20, 9, 1, 0, {}), { tr });
   }
-  const OV = { tn: 'ovl', nm: 'THE OVERLORD', col: '#5b2a86', h: 2.5 }, KG = { nm: "KING'S GUARD", col: '#44506a' };
+  const OV = { tn: 'ovl', nm: 'THE OVERLORD', col: '#5b2a86', h: 3.2 }, KG = { nm: "KING'S GUARD", col: '#44506a' };
   const SCENES = {
     /* Diggler digs for the Overlord until one night he keeps a coin */
     intro: [
       S1(mine, function* (c) {
-        c.add('o', 'exe', 13, 5, OV); c.add('me', 'me', 20, 9, { fx: 1 }); c.add('i1', 'imp:Skrrt', 5, 8, { fx: -1 }); c.add('i2', 'imp:Glutt', 9, 13, { fy: 1 }); c.add('i3', 'imp:Galvic', 17, 13, { fy: 1 }); c.cut(13, 8.5, 15, 0, .85, 1); c.cap('Deep under the mountain, the Overlord’s imps dig. Day and night.'); yield .6;
-        c.pan(4.5, 13, 7, 10.5, 0, .75, 1.3); for (let k = 0; k < 8; k++) { c.dig(['me', 'i1', 'i2', 'i3'][k % 4]); if (k % 2) c.dig(['i2', 'i3', 'i1', 'me'][k % 4]); yield .5; } c.cap('');
+        c.add('o', 'ovl', 13, 5, OV); c.add('me', 'me', 20, 9, { fx: 1 }); c.add('i1', 'imp:Skrrt', 5, 8, { fx: -1 }); c.add('i2', 'imp:Glutt', 9, 13, { fy: 1 }); c.add('i3', 'imp:Galvic', 17, 13, { fy: 1 }); c.cut(13, 8.5, 15, 0, .85, 1); c.cap('Deep under the mountain, the Overlord’s imps dig. Day and night.'); yield .6;
+        c.pan(4.5, 13, 5.2, 10.5, 0, .75, 1.3); for (let k = 0; k < 8; k++) { c.dig(['me', 'i1', 'i2', 'i3'][k % 4]); if (k % 2) c.dig(['i2', 'i3', 'i1', 'me'][k % 4]); yield .5; } c.cap('');
         c.atk('o'); c.shake(.5); c.snd('ogre', 13, 5); yield c.say('o', 'DIG! Faster! Every coin in this mountain is MINE!');
-        c.go('me', [20, 7], [16, 7], [13, 8.3]); c.pan(2, 13, 6.8, 8.6, 0, .72, 1.3); yield c.arr('me'); c.look('me', 0, -1); yield c.say('me', 'I found this one all by myself, boss. Can I...'); c.atk('o'); c.snd('ogre', 13, 5); c.shake(.5); yield c.say('o', 'MINE!');
+        c.go('me', [20, 7], [16, 7], [13, 8.3]); c.pan(2, 13, 5.6, 9.6, 0, .72, 1.3); yield c.arr('me'); c.look('me', 0, -1); yield c.say('me', 'I found this one all by myself, boss. Can I...'); c.atk('o'); c.snd('ogre', 13, 5); c.shake(.5); yield c.say('o', 'MINE!');
         c.gold(13, 4, 25); c.snd('coin'); c.look('me', 0, 1); yield .5; yield c.say('me', '...keep it?');
       }),
       S1(mine, function* (c) {
-        c.add('o', 'exe', 13, 4, OV); c.a('o').o.sleep = 1; c.add('me', 'me', 20, 9, { fx: -1 }); c.gold(13, 5, 25); c.dark(.5); c.cut(20.5, 9, 7, .25, .75); c.cap('That night...'); yield 1.4; c.cap('');
+        c.add('o', 'ovl', 13, 4, OV); c.a('o').o.sleep = 1; c.add('me', 'me', 20, 9, { fx: -1 }); c.gold(13, 5, 25); c.dark(.5); c.cut(16.5, 7, 10, .1, .78); c.cap('That night...'); yield 1.5; c.pan(1.6, 20.5, 9, 7, .25, .75); yield 1.2; c.cap('');
         yield c.say('me', 'A thousand coins I dug up. And not ONE of them is mine.'); c.look('me', 1, 0); yield c.say('me', 'If I can dig for him... I can dig for ME.');
         c.pan(3.2, 23.5, 9, 8, .1); c.go('me', [22, 9]); yield c.arr('me'); for (const x of [23, 24, 25, 26]) { c.dig('me'); yield .32; c.dig('me', x, 9); yield .14; yield c.go('me', [x, 9]); }
-        c.a('o').o.sleep = 0; c.shake(.9); c.snd('roar', 20, 8); yield c.say('o', 'WHO is digging without my ORDER?!'); c.look('me', -1, 0); yield c.say('me', 'ME! And from now on it is all for ME!');
-        c.go('o', [13, 9], [21, 9], 5); c.go('me', [34, 9], 4.6); c.pan(2.2, 28, 9, 9, 0); yield 1.5; c.boom(25, 9, 1); yield .15; c.boom(24, 9, 1); c.map(g => { for (const [x, y] of [[23, 9], [24, 9], [25, 9], [26, 9]]) { g.grid[y][x] = 3; g.hp[y][x] = 240; g.mc[y][x] = 3; } }); c.snd('rockdie', 26, 9); yield 1.1;
+        c.a('o').o.sleep = 0; c.cut(13, 5, 9, 0, .75, 1.2); yield .35; c.atk('o'); c.shake(.9); c.snd('roar', 13, 5); yield c.say('o', 'WHO is digging without my ORDER?!'); c.cut(24, 9, 8, .1); c.look('me', -1, 0); yield c.say('me', 'ME! And from now on it is all for ME!');
+        c.go('o', [13, 9], [21, 9], 5); c.go('me', [34, 9], 4.6); c.pan(2.2, 25, 8.5, 9, 0); yield 1.5; c.boom(25, 9, 1); yield .15; c.boom(24, 9, 1); c.map(g => { for (const [x, y] of [[23, 9], [24, 9], [25, 9], [26, 9]]) { g.grid[y][x] = 3; g.hp[y][x] = 240; g.mc[y][x] = 3; } }); c.snd('rockdie', 26, 9); yield 1.1;
         yield c.say('o', 'COME BACK HERE, LITTLE IMP!'); yield c.arr('me');
       }),
       S1(1, function* (c) {

@@ -1,4 +1,4 @@
-/* What a fight looks like: worn walls, castle tops on lair walls, creatures that keep their own movement, effects with height, the imps' moves for abilities.
+/* What a fight looks like: worn walls, creatures that keep their own movement, effects with height, the imps' moves for abilities.
    node tests/fight-look.js [word]   only the tests with that word in their name. Desktop and phone. Exit code 0 when everything passes. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), pw = require(path.join(ROOT, 'server/node_modules/playwright')), D = require('./driver.js');
@@ -11,22 +11,16 @@ const HALL = `window.hall=()=>{const q=G.ps[0];for(let y=8;y<29;y++)for(let x=8;
  G.ps.forEach((e,i)=>{e.cd=1e9;e.hp=100;e.alive=true;if(i){e.stn=1e9;e.x=e.px=e.rx=2;e.y=e.py=e.ry=2+i;}});Object.assign(q,{x:20,px:20,rx:20,y:18,py:18,ry:18,vx:0,vy:0,fx:0,fy:1,cd:0,stn:0,inv:1e9});clearInterval(window.IV);window.IV=setInterval(()=>{G.time=300;q.hp=100;q.alive=true;},16);};
  window.frames=n=>new Promise(r=>{const f=()=>n--?requestAnimationFrame(f):r();f();});window.wait=t=>new Promise(r=>setTimeout(r,t));`;
 const T = {
-  /* a wall that has been hit looks hit, in both views, and drops chips in the 3D view */
+  /* a wall that has been hit looks hit, and drops chips */
   async wear(p, ph) {
-    for (const td of [1, 0]) {
-      await p.evaluate(td => { G.grid[14][20] = 2; G.hp[14][20] = 120; TP.yaw = 0; TP.hd = 10; TP.hp = .8; if (!td) { TP.want = false; TP.on = false; cv.style.display = ''; } }, td); await p.waitForTimeout(700);
+    for (const td of [1]) {
+      await p.evaluate(td => { G.grid[14][20] = 2; G.hp[14][20] = 120; TP.yaw = 0; TP.hd = 10; TP.hp = .8; }, td); await p.waitForTimeout(700);
       if (td) { const a = await p.evaluate(async () => { const n = TP.part.length; G.hp[14][20] = 30; await frames(4); return TP.part.length - n; }); res(ph + 'wear: chips fly off a wall that is hit (3D)', a > 2, a); }
       const s1 = await p.screenshot(); await p.evaluate(() => { G.hp[14][20] = 120; }); await p.waitForTimeout(500); const s2 = await p.screenshot();
-      if (!td) await p.evaluate(() => { G.hp[14][20] = 30; });
+
       const n = await p.evaluate(async ([a, b]) => { const L = s => new Promise(r => { const i = new Image(); i.onload = () => { const o = document.createElement('canvas'); o.width = 420; o.height = 280; const x = o.getContext('2d'); x.drawImage(i, 0, 0, 420, 280); r(x.getImageData(150, 40, 120, 130).data); }; i.src = 'data:image/png;base64,' + s; }), A = await L(a), B = await L(b); let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) > 24) n++; return n; }, [s1.toString('base64'), s2.toString('base64')]);
-      res(ph + 'wear: a worn wall looks different from a whole one (' + (td ? '3D' : 'normal view') + ')', n > 25, n);
+      res(ph + 'wear: a worn wall looks different from a whole one ', n > 25, n);
     }
-  },
-  /* castle tops on every wall skin, whole and worn */
-  async castle(p, ph) {
-    const r = await p.evaluate(async () => { const l = G.lairs[0], q = G.ps[0]; q.x = q.px = q.rx = l.x; q.y = q.py = q.ry = l.y; let n = 0; const f = castleTop; castleTop = function () { n++; return f.apply(this, arguments); }; TP.want = false; TP.on = false; cv.style.display = ''; const cv2 = [];
-      for (const k of ['slate', 'iron', 'bronze', 'scales', 'obsidian', 'ice', 'ember']) { lwApply([k, k, k, k]); TCACHE.g = null; RCACHE.g = null; n = 0; await frames(8); cv2.push(n); } castleTop = f; return cv2; }).catch(e => String(e).slice(0, 160));
-    res(ph + 'castle: lair walls carry battlements in the normal view', Array.isArray(r) && r.every(n => n > 0), r);
   },
   /* killing the first creature must not hand its movement to the next one */
   async identity(p, ph) {

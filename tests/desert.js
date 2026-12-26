@@ -2,7 +2,7 @@
    Checks the vote buttons, all lands and their events, creatures moving smoothly on both pages, lost updates, and that challenges and the weekly board count.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
    node tests/desert.js [land ...]   lands: des oas jun mtn (default all; run them in parallel to save time). SHOT=<folder> saves pictures */
-require('./flat.js');
+require('./gpu.js');
 const SHOT = process.env.SHOT || '', EVL = { des: ['ss', 'worm'], oas: ['wsp', 'qsd'], jun: ['gas', 'ss'], mtn: ['ava', 'ss'] }, LANDS = (process.argv.length > 2 ? process.argv.slice(2) : Object.keys(EVL)).map(z => [z, EVL[z]]);
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -38,7 +38,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     await C.waitForFunction(() => SRV.acct && SRV.prof); const code = await A.evaluate(() => SRV.room); await C.evaluate(c => srvSend({ ctl: 'join', code: c, room: c }), code);
     await C.waitForFunction(() => SRV.room && ONL.peers[0] && ONL.peers[0].st == 'open' && SRV.lob && SRV.lob.players.length == 2, null, { timeout: 20000 });
     /* the vote: buttons in the lobby, both players press The Desert */
-    for (const [q, n] of [[A, 'desk'], [C, 'phone']]) { const v = await q.evaluate(() => { document.getElementById('onl').classList.add('on'); onlRender(); const e = [...document.querySelectorAll('[data-o^=vote_]')], r = e.map(x => x.getBoundingClientRect()); return { n: e.map(x => x.dataset.o).join(), pics: e.every(x => x.querySelector('img') && x.querySelector('img').src.length > 1000), fit: r.every(b => b.width > 60 && b.right <= innerWidth + 1), wide: document.documentElement.scrollWidth <= innerWidth + 1 }; }); ok(n + ': three biome buttons with pictures, and they fit', v.n == 'vote_c,vote_k,vote_d' && v.pics && v.fit && v.wide, v); if (SHOT) await q.screenshot({ path: SHOT + '/lob_' + n + '.png' }); await q.evaluate(() => document.querySelector('[data-o=vote_d]').click()); }
+    for (const [q, n] of [[A, 'desk'], [C, 'phone']]) { const v = await q.evaluate(async () => { document.getElementById('onl').classList.add('on'); onlRender(); await new Promise(r => setTimeout(r, 1500)); const e = [...document.querySelectorAll('[data-o^=vote_]')], r = e.map(x => x.getBoundingClientRect()); return { n: e.map(x => x.dataset.o).join(), pics: e.every(x => x.querySelector('img') && x.querySelector('img').naturalWidth > 100), fit: r.every(b => b.width > 60 && b.right <= innerWidth + 1), wide: document.documentElement.scrollWidth <= innerWidth + 1 }; }); ok(n + ': three biome buttons with pictures, and they fit', v.n == 'vote_c,vote_k,vote_d' && v.pics && v.fit && v.wide, v); if (SHOT) await q.screenshot({ path: SHOT + '/lob_' + n + '.png' }); await q.evaluate(() => document.querySelector('[data-o=vote_d]').click()); }
     await E.waitForFunction(() => ONL.peers.filter(p => p.vote == 'd').length == 2, null, { timeout: 5000 }); ok('both votes for The Desert arrive', true);
     const rows = [];
     for (const [z, evs] of LANDS) {

@@ -1,11 +1,11 @@
-/* The faint red area round a bomb: exactly the tiles its blast hits, in the normal view and the turning camera, for straight and diagonal bombs of every size;
+/* The faint red area round a bomb: exactly the tiles its blast hits, in the picture, for straight and diagonal bombs of every size;
    stronger just before it goes off; none for bombs or tiles you cannot see; nothing extra sent to other players. Usage: node bomb-area.js (desktop and phone) */
 const pw=require('../server/node_modules/playwright'),D=require('./driver.js'),http=require('http'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
 let bad=0;const ok=(c,t)=>{console.log((c?'ok   ':'FAIL ')+t);if(!c)bad++;};
 (async()=>{const s=http.createServer((q,r)=>{const u=decodeURIComponent(new URL(q.url,'http://x').pathname);fs.readFile(path.join(R,u),(e,b)=>{r.writeHead(e?404:200,{'content-type':{html:'text/html',js:'text/javascript'}[u.split('.').pop()]||'application/octet-stream'});r.end(b);});});await new Promise(r=>s.listen(0,'127.0.0.1',r));
 const b=await pw.chromium.launch({executablePath:process.env.CHROME_PATH,args:['--mute-audio','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});
 await Promise.all(['desktop','phone'].map(async dev=>{const p=await(await b.newContext(dev=='phone'?{viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1200,height:760}})).newPage();const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>{if(/tp ground|bomb area/.test(m.text()))er.push(m.text());});
-await p.addInitScript(()=>localStorage.setItem('impCam3','1'));await D.open(p,'http://127.0.0.1:'+s.address().port+'/index.html?nogate=1&tp=1');await p.waitForFunction(()=>window.TP&&TP.want);
+await D.open(p,'http://127.0.0.1:'+s.address().port+'/index.html?nogate=1&tp=1');await p.waitForFunction(()=>window.TP && TP.start);
 const r=await p.evaluate(()=>{DSLAND='';TP.bio='c';/* a map with enough open floor round you: some have almost none */for(let i=0,n=0;i<20&&n<4;i++){TP.start(8,'top');const q=G.ps[0];n=0;for(let y=6;y<H-6;y+=3)for(let x=6;x<W-6;x+=3)if(G.grid[y][x]===0&&!G.water[y][x]&&Math.abs(x-q.x)<9&&Math.abs(y-q.y)<6)n++;}G.evPlan=[];G.subPlan=[];G.mons=[];const me=G.ps[0],out={};
   /* what bombArea paints, as tiles with their strength */
   const seen=()=>{const M=new Map(),q=g,R=[],b=q.beginPath;/* all tiles of one strength are one shape */q.beginPath=function(){R.length=0;b.call(q);};q.rect=(x,y)=>R.push(x/T+','+y/T);q.fill=()=>{for(const k of R)M.set(k,+/([\d.]+)\)$/.exec(q.fillStyle.replace(/^#.*/,'1)'))[1]);};try{bombArea();}finally{delete q.beginPath;delete q.rect;delete q.fill;}return M;};
@@ -17,7 +17,7 @@ const r=await p.evaluate(()=>{DSLAND='';TP.bio='c';/* a map with enough open flo
   G.bombs=[];out.none=seen().size;return out;});
 ok(r.n>30&&r.diff===0,`${dev}: the marked tiles are the ones the blast hits (${r.n} bombs, ${r.diff} different)`);ok(r.early>.05&&r.early<.22&&r.late>r.early*1.6,`${dev}: faint at first, stronger before it goes off (${r.early} then ${r.late})`);
 ok(r.dark===0&&r.part===false&&r.none===0,`${dev}: nothing for a bomb or tile in the fog, or without bombs`);ok(r.keys==='x,y,ox,oy,t,r,o,free',`${dev}: nothing extra is sent to other players`);
-/* it is really painted in both views */
-for(const v of['top','tp','2d']){const n=await p.evaluate(async v=>{G.fogOn=false;if(v=='2d')TP.on=0;else{TP.on=1;TP.view=v;}const q=G.ps[0];let n=0;const f=bombArea;bombArea=function(){n++;return f();};const iv=setInterval(()=>{q.hp=100;G.bombs=[{x:q.x,y:q.y,ox:0,oy:0,t:2,r:2,o:q,free:1}];},50);await new Promise(r=>setTimeout(r,700));clearInterval(iv);bombArea=f;G.bombs=[];return n;},v);ok(n>3,`${dev}: painted in the ${v} view (${n} times)`);}
+/* it is really painted from both camera heights */
+for(const v of['top','tp']){const n=await p.evaluate(async v=>{G.fogOn=false;TP.on=1;TP.view=v;const q=G.ps[0];let n=0;const f=bombArea;bombArea=function(){n++;return f();};const iv=setInterval(()=>{q.hp=100;G.bombs=[{x:q.x,y:q.y,ox:0,oy:0,t:2,r:2,o:q,free:1}];},50);await new Promise(r=>setTimeout(r,700));clearInterval(iv);bombArea=f;G.bombs=[];return n;},v);ok(n>3,`${dev}: painted in the ${v} view (${n} times)`);}
 ok(!er.length,`${dev}: no errors ${er.slice(0,2).join(' | ')}`);}));
 await b.close();s.close();console.log(bad?bad+' FAILED':'ALL OK');process.exit(bad?1:0);})().catch(e=>{console.log('FAIL',e);process.exit(1);});

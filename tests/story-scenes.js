@@ -2,14 +2,14 @@
    Every scene runs to its end with real speakers and no errors; a scene plays once by itself after the win card, again from the Story button, and Skip, Esc, a tap or any key work.
    node tests/story-scenes.js            the scenes, and the game around them for a player who is not signed in
    node tests/story-scenes.js online     the same card for a signed-in player on a real local server (needs server/econ.json: cd server && node mkecon.js) */
-require('./flat.js');
+require('./gpu.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), R = path.join(__dirname, '..'), { chromium } = require('../server/node_modules/playwright'), D = require('./driver.js');
 let bad = 0; const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : '  ' + JSON.stringify(x))); if (!c) bad++; }, sleep = ms => new Promise(r => setTimeout(r, ms));
 const KEYS = ['intro', ...Array.from({ length: 19 }, (_, i) => String(10 + i * 5))], ARGS = { executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] };
 const runs = p => p.waitForFunction(() => CINE && CINE.st == 'run', null, { timeout: 9000 }), ended = p => p.waitForFunction(() => !CINE, null, { timeout: 6000 }), playing = p => p.evaluate(() => CINE ? String(CINE.k) : '');
 async function offline() {
   const b = await chromium.launch(ARGS), p = await (await b.newContext({ viewport: { width: 1000, height: 650 } })).newPage(), er = []; p.on('pageerror', e => er.push(e.message));
-  await p.addInitScript(() => localStorage.setItem('impCam3', '0')); await D.open(p, 'file:///' + path.join(R, 'index.html').replace(/\\/g, '/') + '?nogate=1'); await p.evaluate(() => { for (const k in MON) (S.kseen = S.kseen || {})[k] = 1; });
+  await D.open(p, 'file:///' + path.join(R, 'index.html').replace(/\\/g, '/') + '?nogate=1'); await p.evaluate(() => { for (const k in MON) (S.kseen = S.kseen || {})[k] = 1; });
   ok((await p.evaluate(() => cineKeys())).slice().sort().join() == KEYS.slice().sort().join(), 'there is an intro and a scene for every boss level from 10 to 100', await p.evaluate(() => cineKeys()));
   /* every scene, fast: the clock is run by hand */
   for (const imp of ['Diggler', 'Skrrt', 'Swoop']) {
@@ -49,7 +49,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
   const srv = cp.spawn(process.execPath, ['--require', hook, 'server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { PORT: port, DATA_DIR: tmp, START_CASH: 5000, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] }); let b;
   try {
     await sleep(2500); b = await chromium.launch(ARGS); const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true })).newPage(), er = []; p.on('pageerror', e => er.push(e.message));
-    await p.addInitScript(() => localStorage.setItem('impCam3', '0')); await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(900); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);
+    await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(900); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);
     await p.evaluate(([n, q]) => srvSend({ ctl: 'register', name: n, pass: q }), ['st' + Date.now().toString(36).slice(-7), crypto.randomBytes(9).toString('hex')]); await p.waitForFunction(() => SRV.acct && SRV.prof);
     await p.evaluate(() => startCampaign(1)); await runs(p); ok(await playing(p) == 'intro', 'signed in on a phone: the intro plays before level 1'); await sleep(400); await p.tap('#cineS'); await p.waitForFunction(() => ONM.guest && G && G.camp === 1, null, { timeout: 30000 }); ok(true, 'then level 1 runs on the server');
     await p.evaluate(() => { srvSend({ ctl: 'leave' }); srvToLobby(); G = null; showMenu(''); }); await sleep(1800); await p.evaluate(() => srvSend({ ctl: 'camp', lv: 15 })); await p.waitForFunction(() => ONM.guest && G && G.camp === 15, null, { timeout: 30000 }); await sleep(1200);
