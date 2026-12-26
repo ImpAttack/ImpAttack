@@ -1,0 +1,17 @@
+/* Winning a level: one of the three win clips plays (each loads in both formats, starts at once, is as loud as the others), never the same twice in a row,
+   once per win, and it stops when the next level begins. Desktop and phone.   node tests/win-sound.js   Needs CHROME_PATH */
+const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.resolve(__dirname, '..'), pw = require('../server/node_modules/playwright'), D = require('./driver.js');
+let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, JSON.stringify(v)); };
+(async () => {
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript' }[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+  await Promise.all([['desktop', { viewport: { width: 1200, height: 750 } }], ['phone', { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }]].map(async ([n, o]) => {
+    const p = await (await b.newContext(o)).newPage(), errs = [], miss = []; p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (r.status() >= 400 && /win\//.test(r.url())) miss.push(r.url()); }); await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1');
+    const c = await p.evaluate(async () => { const out = []; for (let i = 1; i <= WINN; i++) for (const e of ['ogg', 'mp3']) { const d = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await (await fetch('./win/win' + i + '.' + e)).arrayBuffer()), a = d.getChannelData(0); let j = 0, q = 0; while (j < a.length && Math.abs(a[j]) < .01) j++; for (const v of a) q += v * v; out.push([+(j / d.sampleRate).toFixed(2), +d.duration.toFixed(1), +(10 * Math.log10(q / a.length)).toFixed(1)]); } return out; });
+    ok(n + ': the clips start at once and are about equally loud', c.length == 6 && c.every(v => v[0] < .2 && v[1] > 5) && Math.max(...c.map(v => v[2])) - Math.min(...c.map(v => v[2])) < 5, c);
+    const v = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), o = { ids: [], starts: [], stop: [] }; S.kseen = S.kseen || {}; for (const k in MON) S.kseen[k] = 1; let n = 0; campLockedLv = () => false; const real = winPlay; winPlay = function () { n++; return real.apply(this, arguments); };
+      for (const l of [2, 3, 1008, 4, 6, 7]) { winLoad(); startCampaign0(l); await w(700); if (WINS) o.stop.push(l); n = 0; l > 1000 ? cSecWin() : campWin(); await w(500); o.ids.push(WINS && WINS.i); o.starts.push(n); }
+      showMenu(''); await w(300); o.rings = !!WINS; return o; });
+    ok(n + ': one clip for each win, never the same twice in a row', v.starts.every(x => x == 1) && v.ids.every((x, i) => x && x !== v.ids[i - 1]), v); ok(n + ': it stops when the next level begins', !v.stop.length, v.stop); ok(n + ': nothing missing, no errors', !errs.length && !miss.length, [errs.slice(0, 2), miss]);
+  })); await b.close(); srv.close(); console.log(bad ? bad + ' FAILED' : 'all ok'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FAIL', e); process.exit(1); });
