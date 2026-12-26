@@ -4321,7 +4321,7 @@ function newCampaign(lv){
   evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.mons=[];G.gobs=[];G.mimics=[];G.gobT=1e9;updateFog();follow(true);}
 /* the level the campaign map opens at: the last one started (a secret level counts as the level it hangs from; the Gauntlet is not on the map) */
 function campLast(lv){lv|=0;if(lv>1000)lv-=1000;try{if(lv>=1&&lv<=CAMP_MAX)localStorage.setItem('ia_clast',lv);}catch(e){}}
-function startCampaign(lv){try{audio();for(let i=1;i<=4;i++)winLoad(i);}catch(e){}return startCampaign0(lv);}
+function startCampaign(lv){try{audio();winLoad();}catch(e){}return startCampaign0(lv);}
 function startCampaign0(lv){campLast(lv);audio();resizeView();newCampaign(lv);campMarkClaimed(lv);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();}
 const CSTEPS={1:[['MOVE','Move with the arrow keys / WASD, or the joystick. Walk around the room.'],['TREASURE','Walk over gold coins to pick them up. Grab 2 of them.'],['DIG','Dirt blocks your way. Walk into dirt to dig through it. Dig east, there is gold buried in the dirt! You can only see a short way ahead in the dark.'],['WATER','A cavern! Water slows you down, so wading is slower than walking on dry ground. Cross the pool, or dig around it.'],['ESCAPE','Run through the glowing arrow exit in the east wall to finish!']],
 4:[['GO FIND TREASURE!','Collect all 8 treasures. Pebble Toss (Q or its button) throws a pebble at enemies up to 5 tiles away. Gold tiles in the rock give gold when mined.'],['RETURN TO YOUR LAIR','Step on your lair waypoint to extract the treasure and win.']],
@@ -4353,8 +4353,11 @@ const _kickC=kick;kick=function(p){if(G&&G.hold){if(G.hold.cat!=='kick')return f
 chEl.onclick=()=>{if(!G||!G.hold||!G.ps[0]||G.hold.tap)return;const c=G.hold.cat;if(c=='cycle')cycleBase(G.ps[0]);else if(c=='base'||c=='drop'||c=='kick')baseUse(G.ps[0]);else slot(G.ps[0],c);};
 const _cycC=cycleBase;cycleBase=function(p){if(G&&G.hold){const h=G.hold;if(h.cat!=='cycle')return;clrHold();_cycC(p);p.base=h.need=='bomb'?'bomb':'slap';if(h.need=='bomb')setHold('drop','PRESS to DROP BOMB','');return;}return _cycC(p);};
 const cmEl=document.getElementById('cmsg'),cwEl=document.getElementById('cwin');let cmLast='';
-const WINB={};function winLoad(i){if(!AC||WINB[i]!==undefined)return;WINB[i]=0;fetch('win/w'+i+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{WINB[i]=d;}).catch(()=>{});}
-function winPlay(){try{audio();if(muted||!AC)return;const i=1+Math.floor(Math.random()*4);const go=d=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=d;g.gain.value=.9;s.connect(g);g.connect(AC.destination);s.start();};if(WINB[i])go(WINB[i]);else{fetch('win/w'+i+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{WINB[i]=d;go(d);}).catch(()=>{});}}catch(e){}}
+/* winning a level: one of the user's three clips (7 to 9 s), never the same one twice in a row; it fades out as soon as the next level begins */
+const WINB={},WINN=3;let WINL=0,WINS=null;function winGet(i){if(!WINB[i])WINB[i]=fetch('win/win'+i+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>AC.decodeAudioData(b)).catch(()=>{WINB[i]=null;});return WINB[i];}
+function winLoad(){if(AC)for(let i=1;i<=WINN;i++)winGet(i);}
+function winStop(){const w=WINS;WINS=null;if(!w)return;clearInterval(w.iv);try{const t=AC.currentTime;w.g.gain.setValueAtTime(w.g.gain.value,t);w.g.gain.linearRampToValueAtTime(0,t+.3);w.s.stop(t+.32);}catch(e){}}
+function winPlay(){try{audio();if(muted||!AC)return;let i=1+Math.floor(Math.random()*WINN);if(i===WINL)i=i%WINN+1;WINL=i;const g0=G;winGet(i).then(d=>{if(!d||G&&G!==g0)return;winStop();const s=AC.createBufferSource(),g=AC.createGain(),w=WINS={s,g,i};s.buffer=d;g.gain.value=.9;s.connect(g);g.connect(AC.destination);s.onended=()=>{clearInterval(w.iv);if(WINS===w)WINS=null;};w.iv=setInterval(()=>{if(G&&G!==g0&&WINS===w)winStop();},100);s.start();});}catch(e){}}
 /* stars: 1 for finishing, 2 for 60% of the level's gold, 3 for 90%. A level with no gold gives 3. Best is kept in S.camp.st and shown on the map. */
 function campStars(cash,gold){return !(gold>0)?3:cash>=gold*.9?3:cash>=gold*.6?2:1;}
 function starsHtml(n,sz){let h='<div style="font-size:'+sz+'px;letter-spacing:4px;margin:6px 0">';for(let i=0;i<3;i++)h+='<span style="color:'+(i<n?'#ffd23f':'#4a3a2a')+';text-shadow:0 2px 0 #000">&#9733;</span>';return h+'</div>';}
