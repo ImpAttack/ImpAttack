@@ -1,7 +1,7 @@
 /* Imp Attack playthrough tests (2026-12-19).
    Serves the game from this folder, opens it in a headless browser (Edge by default) and plays it with real key presses.
    Run:  node tests/run.js                 all groups
-         node tests/run.js smoke            one group (smoke, reach, solve, playtest, play, loop); PHONE=1 for a phone; CAM3=1 plays in the 3D camera
+         node tests/run.js smoke            one group (smoke, reach, gates, solve, playtest, play, loop); PHONE=1 for a phone; CAM3=1 plays in the 3D camera
          node tests/run.js play 28          one level's playthrough
          SHOW=1 node tests/run.js play 28   watch it in a window
    Needs the playwright package that the server already installs (server/node_modules).
@@ -41,7 +41,7 @@ async function main() {
     console.log((ok ? 'PASS ' : 'FAIL ') + name + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + 's)' + (ok ? '' : ': ' + why));
     await ctx.close();
   };
-  const groups = { smoke: require('./smoke.js'), reach: require('./reach.js'), playtest: require('./playtest.js'), play: require('./play.js'), loop: require('./loop.js'), solve: require('./solve.js') };
+  const groups = { smoke: require('./smoke.js'), reach: require('./reach.js'), gates: require('./gates.js'), playtest: require('./playtest.js'), play: require('./play.js'), loop: require('./loop.js'), solve: require('./solve.js') };
   for (const [g, mod] of Object.entries(groups)) if (group ? group === g : g != 'playtest') /* playtest is long: run it by name */ await mod(run, arg);
   await browser.close(); srv.close();
   const bad = results.filter(r => !r.ok);
