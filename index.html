@@ -10993,11 +10993,22 @@ async function onlAct(a,i,t){
   if(a=='srvstart'){const sel=document.getElementById('onn'),p=ONL.peers[0];if(p)oSend(p,{t:'sstart',n:sel?+sel.value:4,o:srvOpts()},true);return;}
 }
 /* the leader's imp count survives the room view redrawing on every lobby update (public rooms start at 8) */document.addEventListener('change',e=>{if(e.target&&e.target.id=='onn')SRV.nImp=+e.target.value;});
+/* show h, but leave every box that has not changed alone: the server's news used to redraw all of it, which emptied the room code while it was being typed (and shut a phone's keyboard).
+   In a box that did change, what was typed, the cursor and opened details are put back */
+function onlPaint(body,h){const t=document.createElement('template');t.innerHTML=h;const src=n=>n.outerHTML||n.textContent,ae=document.activeElement,typing=n=>n.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName),fresh=[...t.content.childNodes],left=[...body.childNodes],use=new Map();
+  let from=0;for(const n of fresh){const k=src(n),i=left.findIndex((o,j)=>j>=from&&o._h===k&&(src(o)===o._o||typing(o)));if(i>=0){use.set(n,left[i]);from=i+1;}}
+  const keep={},open=new Set(),had=new Set(use.values());let foc=null;
+  for(const o of left)if(!had.has(o)&&o.querySelectorAll){for(const e of o.querySelectorAll('input[id],textarea[id]'))if(!/^(checkbox|radio|range|button)$/.test(e.type)&&e.value!==e.defaultValue)keep[e.id]=e.value;for(const d of o.querySelectorAll('details[open]>summary'))open.add(d.textContent);
+    if(typing(o)&&ae.id){foc={id:ae.id,a:null,b:null};try{foc.a=ae.selectionStart;foc.b=ae.selectionEnd;}catch(e){}}}
+  for(const o of left)if(!had.has(o))o.remove();
+  let at=body.firstChild;for(const n of fresh){const o=use.get(n);if(o){at=o.nextSibling;continue;}const k=src(n);body.insertBefore(n,at);n._h=k;n._o=k;if(!n.querySelectorAll)continue;
+    for(const d of n.querySelectorAll('details>summary'))if(open.has(d.textContent))d.parentNode.open=true;for(const e of n.querySelectorAll('input[id],textarea[id]'))if(e.id in keep)e.value=keep[e.id];}
+  if(foc){const e=body.querySelector('#'+foc.id);if(e){e.focus({preventScroll:true});try{if(foc.a!==null)e.setSelectionRange(foc.a,foc.b);}catch(x){}}}}
 function onlRender(){const body=document.getElementById('onbody');if(!body)return;const lv=document.getElementById('onleave');if(lv)lv.style.display=ONL.role?'':'none';
   let h='';
   if(!ONL.role)h=(SRV.err?'<div style="color:#ff8a8a;margin:6px 0">'+SRV.err+'</div>':'')+srvBox('Every match is hosted on the server: accounts, public rooms, and solo matches that earn money.<div style="margin:8px 0"><button data-o="srvopen">Open the server lobby</button></div><details><summary style="cursor:pointer;color:#c8b49a">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"></details>');
   else if(ONL.role=='srv')h=(SRV.room?srvLobbyHtml():SRV.view=='shop'&&SRV.acct?srvShopHtml():srvHomeHtml())+'<div style="margin-top:8px"><small style="color:#c8b49a">'+(SRV.acct?'The server runs the match. Money and items are kept on your account.':'Playing as a guest: money and items are saved on this device after each match.')+'</small></div>';
-  const keep={};body.querySelectorAll('textarea[id^=onin_]').forEach(t=>keep[t.id]=t.value);body.innerHTML=h;for(const k in keep){const t=body.querySelector('#'+k);if(t)t.value=keep[k];}}
+  onlPaint(body,h);}
 
 
 /* ======== § FREE ROLL: a bomb kicked at any angle (3D camera) ========
