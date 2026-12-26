@@ -48,6 +48,12 @@ const T = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') +
   const d = await mk('c'), cnt = {}, N = 3000; for (let i = 0; i < 300; i++) A.matchStat(d, { pl: 1, sv: 1, wn: 1, t: 1, ch: { e: 1, k: 60, h: 60, b: 60, ep: 60, el: 60, ef: 60, fz: 1 } });
   const p0 = P(d); p0.tk = N; if (A.saveProfile) { A.saveProfile(d, p0); for (let i = 0; i < N; i++) { const q = A.spin(d); cnt[q.s] = (cnt[q.s] || 0) + 1; }
     const tot = E.wheel.reduce((x, s) => x + s[1], 0), off = Object.keys(cnt).map(s => [s, cnt[s] / N * 100, E.wheel.filter(q => q[0] == s).reduce((x, q) => x + q[1], 0) / tot * 100]); T('the odds over ' + N + ' spins match the table (within 3%)', off.length === 10 && off.every(o => Math.abs(o[1] - o[2]) < 3), off); } else console.log('skip odds: saveProfile is not exported');
+  /* a token for every 15 gold stars of the campaign */
+  { const g = await mk('st'), put = (st, sd) => { const q = P(g); q.camp.st = st; q.camp.sd = sd || {}; A.saveProfile(g, q); }, some = n => { const o = {}; for (let l = 1; n > 0; l++, n -= 3) o[l] = Math.min(3, n); return o; };
+    put(some(14), { 3: 1, 8: 1, 13: 1 }); T('star token: 14 gold stars and 3 blue ones give nothing', !!A.claim(g, 'stars').err && P(g).tk === 0, P(g).camp);
+    put(some(15)); let q = A.claim(g, 'stars'); T('star token: one at 15 gold stars', !q.err && P(g).tk === 1 && P(g).sct === 1, q.err); T('star token: only once', !!A.claim(g, 'stars').err && P(g).tk === 1);
+    put(some(29)); T('star token: nothing new at 29', !!A.claim(g, 'stars').err); put(some(62)); q = A.claim(g, 'stars'); T('star token: 62 stars pay the three that are due in one go', !q.err && P(g).tk === 4 && P(g).sct === 4 && /3 tokens/.test(q.msg), q);
+    put(some(300)); A.claim(g, 'stars'); T('star token: 20 for all 300 stars', P(g).tk === 20 && E.startk === 15, P(g).tk); }
   /* the daily gift */
   { const g = await mk('d'), at = (...a) => Date.UTC(...a); let q = A.daily(g, at(2027, 0, 10, 12)); T('daily gift: one token', !q.err && P(g).tk === 1, q.err);
     T('daily gift: once a day, until midnight Mountain Time', !!A.daily(g, at(2027, 0, 10, 23)).err && !!A.daily(g, at(2027, 0, 11, 6, 59)).err && P(g).tk === 1);
