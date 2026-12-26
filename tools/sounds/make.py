@@ -17,7 +17,14 @@ C1, C2, R, M, W, B, K, V, G = ('80-cc0-creature-sfx', '80-cc0-creture-sfx-2', '8
 E, S, SW, CU, IS, H, H2, ST, MG = 'electricity-game-sound-pack', '20-sword-sound-effects-attacks-and-clashes', 'swishes-sound-pack', 'cure-magic', 'ice-breakingshattering', '100-cc0-sfx', '100-cc0-sfx-2', 'steam-release-sounds', 'magic-spell-sfx'
 AV, WN, GM, GV, BC = '25-sounds-from-avalanche-minigame', 'chain-winch-sounds', 'ghost-monster-voice-moaning-growling', 'ghost-voice-pack', 'birdcricketfrog-and-mosquito-sounds'
 # name: (loudness dB, longest seconds, [(pack, part of the file name[, speed[, start]]), ...])
+LF, MB, MS, SH = '20-rustles-dry-leaves/rustle', 'monster-or-beast-sounds/Monsters or Beasts', 'mechanical-sounds', 'steam-whistle'
 T = {
+ # digging a bush: a different rustle every time, and a twig that snaps when the bush is gone
+ 'bush': (-17, .5, [(LF, '/rustle' + n, .8, s) for n, s in (('09', .04), ('10', .02), ('15', .05), ('16', .05), ('18', .06), ('19', .17))]), 'bushgone': (-15.5, .8, [(LF, '/rustle' + n, .8, s) for n, s in (('02', 0), ('14', .1), ('20', .05))]), 'twig': (-20, .4, [(M, 'wood_cracking_01'), (M, 'wood_cracking_03', 1.15)]),
+ # the bosses of the Lava Forge secrets
+ 'rjhurt': (-16.5, .9, [(MB, '/Beast Growl 1.', .85), (MB, '/Beast Growl.', .75)]), 'rjroar': (-13.5, 2.4, [(MB, '/Beast Growl 3', .85)]), 'rjdie': (-14, 2.4, [(MB, '/Beast Growl 2', .8)]),
+ 'chhurt': (-16.5, .6, [(MB, '/Yucky Beast 1'), (MB, '/Yucky Beast.')]), 'chroar': (-14, .9, [(MB, '/Yucky Beast 5', .85), (MB, '/Yucky Beast 4', .85)]), 'chdie': (-14.5, 1.6, [(MB, '/Dieing Beast', .85)]), 'crowd': (-19, 4.5, [('crowd-shoutingspeaking-ambience', '/crowd_shouting.', 1, 3), ('crowd-shoutingspeaking-ambience', '/crowd_shouting.', 1, 12)]),
+ 'gdwail': (-15.5, 1.3, [(MB, '/Spirit Shout', .9)]), 'whistle': (-16, 2.3, [(SH, '/steam_whistle')]), 'kettle': (-17, 2.0, [(SH, '/steamwhistle_0', 1.15)]), 'clank': (-16.5, .5, [(MS, '/clank1'), (MS, '/mechanical1', .9)]),
  # weapons
  'fire': (-15, 1.5, [(K, 'Fire Spell Impact 2'), (K, 'Fire Spell Impact 3')]), 'armageddon': (-14, 2.0, [(K, 'Fire Spell Impact 1')]), 'meteor': (-16, 1.5, [(K, 'Fire Spell Impact 5')]),
  'maw': (-17, 1.3, [(R, 'spell_fire_04'), (R, 'spell_fire_03')]), 'fireball': (-18, .9, [(R, 'spell_fire_05'), (R, 'spell_fire_06'), (R, 'spell_fire_01')]), 'hellfire': (-15, 1.9, [(K, 'Fire Spell Impact 2', .8)]),
