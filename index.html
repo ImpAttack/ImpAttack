@@ -1614,7 +1614,7 @@ jz.onpointerdown=e=>{e.preventDefault();audio();if(joyId!==null)return;joyId=e.p
 jz.onpointermove=e=>{if(e.pointerId===joyId)joyMove(e);};
 jz.onpointerup=jz.onpointercancel=e=>{if(e.pointerId===joyId)joyRelease();};
 touchEl.querySelectorAll('.tb').forEach(b=>{
-  b.onpointerdown=e=>{e.preventDefault();audio();const p=MYP();if(!G||G.over||!p||!p.human)return;const a=b.dataset.a;
+  b.onpointerdown=e=>{e.preventDefault();audio();if(ghMe()){if(b.dataset.a=='b'){ghKick();b.style.transform='scale(.92)';}return;}const p=MYP();if(!G||G.over||!p||!p.human)return;const a=b.dataset.a;
     if(a=='r'){cycleBase(p);b.style.transform='scale(.92)';return;}
     if(a=='b'&&(p.base=='slap'||ONM.guest)){baseUse(p);b.style.transform='scale(.92)';return;}/* guests (server matches) must go through baseUse so the action is sent to the server, same as the PC key */
     if(a=='b'){const now=performance.now(),lb=p.lb;
@@ -1629,7 +1629,7 @@ function resizeView(){S.view.mode='fill';const tc=document.body.classList.contai
 var QL=0;let LAND=false,TCH=true;let KS=1;function hiDpi(){const cw=cv.clientWidth;if(!cw)return;let k=Math.min(3,Math.max(1,Math.round(cw/VW*(window.devicePixelRatio||1)*4)/4));k=Math.min(k,Math.sqrt((QL>=2?2.2e6:QL>=1?3.8e6:5.5e6)/(VW*VH)));k=Math.max(1,k);const tw=Math.round(VW*k),th=Math.round(VH*k);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}KS=cv.width/VW;}
 addEventListener('resize',resizeView);addEventListener('orientationchange',()=>setTimeout(resizeView,250));
 const PLUS_ICO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 12v24M12 24h24" stroke="#e3d3bb" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/></svg>');
-function touchRefresh(){const p=MYP();if(!p||!p.human||!p.sel)return;
+function touchRefresh(){if(ghMe()){/* a ghost only kicks bombs */touchEl.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.a=='b',i=b.querySelector('img'),s=b.querySelector('span');b.style.opacity=k?1:.15;if(k&&i&&s){if(i.dataset.k!='bomb_fire'){i.src=ICO.bomb_fire;i.dataset.k='bomb_fire';}s.textContent='kick';s.style.fontSize='';}});return;}const p=MYP();if(!p||!p.human||!p.sel)return;
   touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span');
     if(a=='r')return;
     if(a=='b'){const k=p.base=='slap'?'slap':'bomb',ik=k=='slap'?k:'bomb_'+(BOMBT[p.bm]?p.bm:'fire');if(img.dataset.k!==ik){img.src=ICO[ik];img.dataset.k=ik;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):G&&(G.camp||G.sbx)?'\u221E':bleft(p);sp.style.fontSize=k=='bomb'&&G&&(G.camp||G.sbx)?'1.5em':'';/* campaign bombs never run out: show infinity, not the number you can have down at once */b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
@@ -4560,7 +4560,7 @@ addEventListener('keydown',e=>{
   if(G&&!G.over&&!open&&!e.repeat&&KEYS[0].x&&e.code==KEYS[0].x)pxToggle(1);
   if(G&&!G.over&&!open&&!e.repeat&&KEYS[0].y&&e.code==KEYS[0].y)pxSwap(1);
   if(G&&!G.over&&!open&&!e.repeat&&!viewAlive()){if(KEYS.some(k=>k.l==e.code||k.c==e.code))specCycle(-1);if(KEYS.some(k=>k.r==e.code||k.f==e.code))specCycle(1);}
-  if(G&&!G.over&&!open&&!e.repeat)KEYS.forEach((k,i)=>{const p=ONM.guest?(i?null:MYP()):G.ps[i];/* online: your own imp (player 1 may have left) */if(!p||!p.human)return;if(e.code==k.b)baseUse(p);if(i==0&&k.w&&(e.code==k.w||(k.w=='Digit2'&&e.code=='Numpad2')))cycleBase(p);if(e.code==k.c)slot(p,'main');if(e.code==k.f)slot(p,'sec');if(e.code==k.z)slot(p,'buff');});});
+  if(ghMe()){if(!open&&!e.repeat&&e.code==KEYS[0].b)ghKick();}else if(G&&!G.over&&!open&&!e.repeat)KEYS.forEach((k,i)=>{const p=ONM.guest?(i?null:MYP()):G.ps[i];/* online: your own imp (player 1 may have left) */if(!p||!p.human)return;if(e.code==k.b)baseUse(p);if(i==0&&k.w&&(e.code==k.w||(k.w=='Digit2'&&e.code=='Numpad2')))cycleBase(p);if(e.code==k.c)slot(p,'main');if(e.code==k.f)slot(p,'sec');if(e.code==k.z)slot(p,'buff');});});
 addEventListener('keyup',e=>{down[e.code]=false;});
 
 /* ======== § GAMEPAD : Player 1 controller, remapping, dead zone, vibration ======== */
@@ -4606,7 +4606,7 @@ function padPoll(){
   if(L>dz){const t=Math.min(1,(L-dz)/(1-dz));dx=sx/L;dy=sy/L;m=Math.max(.25,Math.pow(t,1/S.pad.sens));}
   const mv=!!(dx||dy);
   const open=!document.getElementById('menu').classList.contains('hide'),ovl=optEl.classList.contains('on')||resEl.classList.contains('on')||!!PK;
-  const playing=G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft&&(MYP()||{}).human;/* your own imp, not player 1's: when player 1 left an online match the controller stopped working for everyone who joined */
+  const playing=G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft&&((MYP()||{}).human||ghMe());/* your own imp, not player 1's: when player 1 left an online match the controller stopped working for everyone who joined */
   if(playing&&mv&&(MYP()||G.ps[0]).alive){PADV={x:dx,y:dy,m};}else PADV=null;
   /* the right stick aims: your imp faces that way, also while it walks another way */
   PADF=playing&&PAD.active&&L2>Math.max(.35,dz)&&(MYP()||G.ps[0]).alive?[ax2/L2,ay2/L2]:null;padAimAt();padFace();
@@ -4618,6 +4618,7 @@ function padPoll(){
   for(const d of ['u','d','l','r']){const v=want[d]?1:0;if(v!==padDir[d]){padDir[d]=v;down[KEYS[0][d]]=!!v;}}
   /* buttons */
   if((edge(9)||edge(8)&&!Object.values(S.pad.map).includes(8))&&G&&!G.over&&!open&&!optEl.classList.contains('on')&&!resEl.classList.contains('on')){if(paused||pzSoft)pauseClose();else pauseOpen();}
+  else if(playing&&ghMe()){if(edge(S.pad.map.b)||edge(S.pad.map.b2)||edge(S.pad.map.s))ghKick();}
   else if(playing){const p=MYP()||G.ps[0];
     if(p.alive){if(edge(S.pad.map.b)||edge(S.pad.map.b2))padSplit()?baseAs(p,'bomb'):baseUse(p);if(edge(S.pad.map.s))baseAs(p,'slap');if((edge(S.pad.map.w)||padD('w')&&edge(15))&&(!padSplit()||G.sbx||G.hold||(G.dist||[]).some(q=>q.k=='armoury'&&q.x==p.x&&q.y==p.y)))cycleBase(p);if(edge(S.pad.map.c))slot(p,'main');if(edge(S.pad.map.f))slot(p,'sec');if(edge(S.pad.map.z))slot(p,'buff');}}
   if(G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft){const dx=padD('x'),dy=padD('y'),va=viewAlive();/* watching another imp, the D-pad picks who */
@@ -8352,15 +8353,15 @@ Object.assign(KLV,{
     mons:[['scp',12,15],['scp',13,6],['scp',28,18],['cob',33,21],['scp',38,8],['cob',24,22],['scp',53,12],['scp',55,26],['vlt',60,16],['cob',64,24],['rdd',76,14],['rdd',80,14],['rdd',76,24],['rdd',81,24],['djn',84,19]]});},
   logic(p,c){if(!c.t1&&p.x>=21&&!zIsOpen('S')){c.t1=1;cLive('ally','Five stones. Is there an instruction manual?',2.2);}if(!c.t2&&p.x>=73){c.t2=1;cLive('ally','Raiders! And they\'re awake!',2);for(const m of G.mons)if(m.alive&&m.k=='rdd'){m.sleep=0;m.alert=1;}}}},
 65:{name:'The Great Sand Worm',
-  intro:['BOSS: THE GREAT SAND WORM','The '+B+'#e9c27a">GREAT SAND WORM'+E+'. Weapons bounce off it, but a '+B+'#ff8a6b">BOMB'+E+' in its belly hurts.<br><br>It hunts in two ways. It '+B+'#ff8a6b">tunnels'+E+' across, swallowing everything in its path: leave bombs there. And it opens its '+B+'#ff8a6b">MOUTH'+E+' under you and sucks you in: '+B+'#ffd23f">drop a bomb and run'+E+' against the pull! The bomb gets sucked in instead. It gets faster the more it hurts.'],
+  intro:['BOSS: THE GREAT SAND WORM','The '+B+'#e9c27a">GREAT SAND WORM'+E+'. Weapons bounce off it, but a '+B+'#ff8a6b">BOMB'+E+' in its belly hurts.<br><br>It hunts in two ways. It '+B+'#ff8a6b">tunnels'+E+' across, swallowing everything in its path: leave bombs there. And it opens its '+B+'#ff8a6b">MOUTH'+E+' under you and sucks you in: '+B+'#ffd23f">drop a bomb and run'+E+' against the pull! The bomb gets sucked in instead. It gets faster the more it hurts.<br><br>And the desert never stops sending '+B+'#e0b060">more creatures'+E+' to its feast.'],
   open:[['ally','The ground is shaking again.'],['you','Good. It\'s hungry. Let\'s feed it.']],
   win:'The Great Sand Worm burst in a shower of sand. Beyond the dunes: palm trees. An OASIS!',
   steps:[['FEED THE WORM','Get twelve bombs into it: in its path, or down its throat!'],['THE OASIS','Take the exit north!']],
   adv:[(p,c)=>c.dead],
   b(){zBuild(65,{zt:'des',w:52,h:44,s:[26,41],ex:[26,0],ally:'Skrrt',amb:.05,heal:1,clumps:8,shrubs:34,sr:[.8,2.2],ber:.12,rocks:8,rooms:[[3,5,48,42]],halls:[[25,1,27,5]],
-    tr:[[8,34,75],[43,34,75],[8,10,75],[43,10,75],[26,20,100]],mons:[['cob',12,26],['cob',40,26],['vlt',26,14]],
+    tr:[[8,34,75],[43,34,75],[8,10,75],[43,10,75],[26,20,100]],mons:[['cob',12,26],['cob',40,26],['vlt',26,14],['scp',8,18],['scp',43,18],['scp',14,38],['vlt',36,12],['cob',20,10],['rdd',42,38]],
     done(){G.zwb={hp:12,max:12};G.wfast=1;}});},
-  logic(p,c){const Z=G.zwb;if(!Z)return;const R=Z.hp<=4?2:Z.hp<=8?1:0;G.wfast=1+R*.22;c.wt=c.wt===undefined?G.time-4:c.wt;
+  logic(p,c){const Z=G.zwb;if(!Z)return;const R=Z.hp<=4?2:Z.hp<=8?1:0;if(!c.dead)z65More(c,R);G.wfast=1+R*.22;c.wt=c.wt===undefined?G.time-4:c.wt;
     if(!c.dead&&!G.worm&&!G.zmo&&G.time<=c.wt){c.tn=(c.tn|0)+1;if(c.tn%2){wormStart();G.worm.one=1;c.wt=G.time-2;}
       else{const T0=3.8-R*.5;G.zmo={x:Math.max(4,Math.min(W-5,p.x)),y:Math.max(7,Math.min(H-5,p.y)),t:T0,T:T0};note(p.x,p.y-1,'IT\'S RIGHT UNDER YOU! BOMB AND RUN!','#ff6b4a');zSnd('dirt',p.x,p.y);c.wt=G.time-T0-(R==2?.8:1.6);if(R==2&&!c.dbl)c.dbl=1;}}
     if(!c.a1&&R>=1){c.a1=1;cLive('ally','You made it ANGRY!',1.8);zWave([['scp',8,12],['scp',43,12],['cob',26,30]]);}
@@ -8521,6 +8522,16 @@ function zMaze(r,nx,ny){const X=i=>2+i*4,Y=j=>8+(j-0)*4-3+0,N=nx*ny,par=new Arra
 
 
 for(let lv=51;lv<=75;lv++){const L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=L.name;}
+/* ---- 65: whatever falls is replaced: 6 seconds after a creature dies, another digs itself out of the sand, far from every player. The latecomers pay no XP, so nobody can farm them ---- */
+const Z65CD=6,Z65N=9;
+function z65More(c,R){const al=G.mons.filter(m=>m.alive).length,Q=c.rsq=c.rsq||[];G.mons=G.mons.some(m=>m.nox&&!m.alive&&!(m.dead>0))?G.mons.filter(m=>m.alive||m.dead>0||!m.nox):G.mons;
+  while(Q.length&&al+Q.length>Z65N+R)Q.pop();while(al+Q.length<Z65N+R)Q.push(G.time-Z65CD);
+  if(!Q.length||G.time>Q[0])return;Q.shift();const L=G.ps.filter(q=>q.alive&&q.human);
+  for(let k=0;k<60;k++){const x=4+Math.floor(Math.random()*(W-8)),y=6+Math.floor(Math.random()*(H-10));if(!zsOpen(x,y)||L.some(q=>Math.hypot(q.x-x,q.y-y)<9))continue;
+    const n=G.mons.length,K=['scp','cob','vlt','scp','cob','rdd'];zWave([[K[c.rsn=((c.rsn|0)+1)%K.length],x,y]]);for(const m of G.mons.slice(n)){m.nox=1;m.kview=30;}zSnd('dirt',x,y);return;}
+  Q.unshift(G.time-1);}
+{const _mk=monKill;monKill=function(m,by){if(!m||!m.nox||!by)return _mk.apply(this,arguments);const x=by.xpe;try{Z65NX=1;return _mk.apply(this,arguments);}finally{Z65NX=0;by.xpe=x;}};}
+var Z65NX=0;{const _x=xpAdd;xpAdd=function(){if(Z65NX)return;return _x.apply(this,arguments);};}
 /* ---- 53 The Sewers: the surge in the main channel, sewer gas (poison; fire makes it explode), rat nests (bomb them) ---- */
 function z53Tick(p,c){const Z=G.z53;if(!Z||G.over)return;const dt=1/60,S=Z.sg;
   S.t-=dt;if(!S.on&&S.t<=1.6&&!S.warn){S.warn=1;try{sfx('dirt',p.x,p.y,true);}catch(e){}if(p.y>=20&&p.y<=23)note(p.x,p.y-1,'Gurgle... a SURGE is coming!','#7fd0ff');}
@@ -10186,8 +10197,13 @@ zsHook(68,function(p,c){const s=G.s68;if(!s)return 0;const dt=1/60;
   const s={th:[],holes:pick.slice(3,5),pcs:[],got:0,hp:2};
   pick.slice(0,3).forEach((d,i)=>{const th=zcNew({k:'thief',x:d.x,y:d.y,hx:d.x,hy:d.y,sp:.21,mode:'idle',sleep:1,onDie:q=>{q.caught=1;s.pcs.push({x:q.x,y:q.y,i});note(q.x,q.y-1,'It dropped something!','#ffd27a');}});th.hide=q=>q.sleep&&Math.max(Math.abs(G.ps[0].x-q.x),Math.abs(G.ps[0].y-q.y))>5;s.th.push(th);});
   /* the X: a wall tile at the end of the last dead end, turned solid */
-  let X=null;for(const e of[pick[5],...de.slice().reverse()]){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=e.x+dx,y=e.y+dy;if(x>1&&y>1&&x<W-2&&y<H-2&&G.grid[y][x]>0&&!(G.kgate||[]).some(q=>q.x==x&&q.y==y)){let open=0;for(const[ex,ey]of[[1,0],[-1,0],[0,1],[0,-1]])if(zsOpen(x+ex,y+ey,true))open++;if(open==1){X=[x,y];break;}}}if(X)break;}
+  let X=null;for(const e of[...z68Far(s),pick[5],...de.slice().reverse()]){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=e.x+dx,y=e.y+dy;if(x>1&&y>1&&x<W-2&&y<H-2&&G.grid[y][x]>0&&!(G.kgate||[]).some(q=>q.x==x&&q.y==y)){let open=0;for(const[ex,ey]of[[1,0],[-1,0],[0,1],[0,-1]])if(zsOpen(x+ex,y+ey,true))open++;if(open==1){X=[x,y];break;}}}if(X)break;}
   if(!X){G.s68=null;return;}s.X=X;G.grid[X[1]][X[0]]=1;G.hp[X[1]][X[0]]=0;G.s68=s;});
+/* where the X goes: a quiet corner in the north-west, beyond the coloured gates, at the other end of the maze from the thieves; never next to a lever, a treasure or a gate */
+function z68Far(s){const gt=new Set((G.kgate||[]).map(q=>q.x+','+q.y)),pass=(x,y)=>zsOpen(x,y,true)||gt.has(x+','+y)||x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===2,p=G.ps[0],q=[[p.x,p.y]],D=new Map([[p.x+','+p.y,0]]),out=[],busy=[...(G.klev||[]),...G.tr,...(G.kgate||[]),...(G.zp||[]),...s.holes];
+  for(let i=0;i<q.length;i++){const[x,y]=q[i];let n=0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(pass(x+a,y+b)){n++;const k=(x+a)+','+(y+b);if(!D.has(k)){D.set(k,D.get(x+','+y)+1);q.push([x+a,y+b]);}}
+    if(n<=2&&zsOpen(x,y)&&x<W*.42&&y<H*.45&&y>5&&!busy.some(o=>Math.abs(o.x-x)+Math.abs(o.y-y)<5))out.push({x,y,d:D.get(x+','+y),n});}
+  return out.sort((a,b)=>b.d-a.d);}
 function d68(){const s=G.s68;if(!s)return;const t=performance.now()/1000;for(const pc of s.pcs)if(!pc.got&&vs(pc.x,pc.y)){const X=pc.x*T+20,Y=pc.y*T+22+Math.sin(t*3)*2;g.save();g.fillStyle='#e8dcc0';g.fillRect(X-8,Y-6,16,12);g.strokeStyle='#8a6a3a';g.lineWidth=1.5;g.strokeRect(X-8,Y-6,16,12);g.strokeStyle='#c04030';g.beginPath();g.moveTo(X-4,Y-2);g.lineTo(X+3,Y+3);g.stroke();g.restore();}
   for(const h of s.holes)if(vs(h.x,h.y)){g.save();g.fillStyle='rgba(20,14,8,.75)';g.beginPath();g.ellipse(h.x*T+20,h.y*T+26,12,6,0,0,7);g.fill();g.restore();}}
 /* the map parchment on screen: the scraps you have, and the X once all three are yours */
@@ -12633,13 +12649,22 @@ setInterval(()=>{const els=document.querySelectorAll('.lbcd');if(!els.length||!S
   if(ms<=0){tx='Paying the winners...';if(Date.now()-(SRV.lbAsk||0)>5000){SRV.lbAsk=Date.now();srvSend({ctl:'lb'});}}
   else{const s=Math.floor(ms/1000),d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),mm=Math.floor(s%3600/60),ss=s%60,p2=n=>String(n).padStart(2,'0');tx='Resets in '+(d?d+'d ':'')+p2(hh)+':'+p2(mm)+':'+p2(ss);}
   els.forEach(e=>{e.textContent=tx;});},250);
+/* A ghost can kick any bomb lying near it (walls do not stop a ghost, but they do stop the bomb). It rolls the way the player points, or else the way the ghost last flew.
+   The bomb still belongs to whoever dropped it. One kick every half second. */
+const PG_KR=1.6,PG_KCD=500;
+function ghMe(){return !!(G&&!G.over&&ONM.active&&ONM.guest&&(ONM.ghost||ONM.kog));}
+function ghKick(){const hp=ONL.peers[0];if(!hp||!ghMe())return;let d=null;try{const l=listener();d=window.TP&&TP.on&&TP.ghDir?TP.ghDir(l.rx,l.ry):null;}catch(e){}oSend(hp,{t:'gk',x:d?+d[0].toFixed(3):0,y:d?+d[1].toFixed(3):0},true);}
+function pgKick(gh,dx,dy){const n=performance.now();if(!gh||!G||G.over||n-(gh.kt||0)<PG_KCD)return false;let b=null,bd=PG_KR;
+  for(const o of G.bombs){if(o.sl||o.tpr||o.hole)continue;const[x,y]=frPos(o),d=Math.hypot(x-gh.rx,y-gh.ry);if(d<bd){bd=d;b=o;}}if(!b)return false;
+  let l=Math.hypot(dx,dy);if(!(l>.1)&&gh.ld){[dx,dy]=gh.ld;l=Math.hypot(dx,dy);}if(!(l>.1)){const[x,y]=frPos(b);dx=x-gh.rx;dy=y-gh.ry;l=Math.hypot(dx,dy);}if(!(l>.01)){dx=1;dy=0;l=1;}
+  const[x,y]=frPos(b);gh.kt=n;b.tpr={x,y,vx:dx/l*FRV,vy:dy/l*FRV,a:FRV*FRV/10,kb:b.o||null};b.kk=1;note(b.x,b.y,'Boo!','#d9d0ff');sfx('stone',b.x,b.y,false);return true;}
 /* host: a ghost player's controls steer the ghost; their other keys do nothing */
-{const _fg=onmFromGuest;onmFromGuest=function(p,m){if(p&&p.gh&&ONM.host&&G){if(m.t=='i'&&m.v){p.gh.v={x:+m.v.x||0,y:+m.v.y||0,m:+m.v.m||0,t:performance.now()};return true;}if(m.t=='a')return true;if(m.t=='quit'){p.gh.gone=1;if(!p.gh.ko)return true;}}return _fg.apply(this,arguments);};}
+{const _fg=onmFromGuest;onmFromGuest=function(p,m){if(p&&p.gh&&ONM.host&&G){if(m.t=='i'&&m.v){p.gh.v={x:+m.v.x||0,y:+m.v.y||0,m:+m.v.m||0,t:performance.now()};return true;}if(m.t=='gk'){pgKick(p.gh,+m.x||0,+m.y||0);return true;}if(m.t=='a'||m.t=='k')return true;if(m.t=='quit'){p.gh.gone=1;if(!p.gh.ko)return true;}}return _fg.apply(this,arguments);};}
 /* ghost players move by their controls (the ordinary ghost brain skips them), and spook any imp they touch */
 {const _nu=npcUpdate;npcUpdate=function(dt){const pg=G&&G.ghosts?G.ghosts.filter(q=>q.pg):[];if(pg.length)G.ghosts=G.ghosts.filter(q=>!q.pg);
   try{_nu.apply(this,arguments);}finally{if(pg.length&&G){G.ghosts=G.ghosts||[];
     for(const gh of pg){gh.t+=dt;gh.a=Math.min(1,gh.t/.5);const v=gh.v;
-      if(v&&performance.now()-v.t<700&&v.m>0){const L=Math.hypot(v.x,v.y)||1,s=Math.min(1,v.m)*PG_SP*dt;gh.rx+=v.x/L*s;gh.ry+=v.y/L*s;if(Math.abs(v.x)>.2)gh.fx=Math.sign(v.x);}
+      if(v&&performance.now()-v.t<700&&v.m>0){const L=Math.hypot(v.x,v.y)||1,s=Math.min(1,v.m)*PG_SP*dt;gh.rx+=v.x/L*s;gh.ry+=v.y/L*s;gh.ld=[v.x/L,v.y/L];if(Math.abs(v.x)>.2)gh.fx=Math.sign(v.x);}
       gh.rx=Math.max(1,Math.min(W-2,gh.rx));gh.ry=Math.max(1,Math.min(H-2,gh.ry));gh.x=Math.round(gh.rx);gh.y=Math.round(gh.ry);
       if(!G.over)for(const tg of G.ps)if(tg.alive&&!tg.ug&&!(tg.gi>0)&&Math.hypot(tg.x-gh.rx,tg.y-gh.ry)<.75){tg.gs=3;tg.gi=7;note(tg.x,tg.y,'Spooked by '+gh.nm+'! Slowed','#d9d0ff');try{sfx('moan',tg.x,tg.y,true);}catch(e){}}}
     G.ghosts.push(...pg);}}};}
@@ -12667,8 +12692,8 @@ function srvRoomBack(){if(ONL.role!='srv'||!SRV.room||ONM.active)return;try{docu
   if(m&&(m.t=='bye'||m.t=='gend')&&ONM.guest&&ONM.ghost){ONM.ghost=0;try{showMenuSoft('');}catch(e){}setTimeout(srvRoomBack,1000);return;}return _om?_om.apply(this,arguments):undefined;};}
 setInterval(()=>{let el=document.getElementById('pghud');const on=!!(ONM.active&&ONM.guest&&(ONM.ghost||ONM.kog));if(!ONM.active){ONM.ghost=0;ONM.kog=0;}
   if(on&&!el){el=document.createElement('div');el.id='pghud';el.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:40;max-width:92vw;padding:6px 12px;border-radius:8px;background:rgba(10,20,40,.78);border:1px solid #7fb8ff;color:#d8ecff;font:bold 13px sans-serif;text-align:center;pointer-events:none';
-    el.innerHTML='&#128123; You joined during a match, so you are a <span style="color:#9fd8ff">GHOST</span> until it ends.<br><span style="font-weight:normal">Fly through walls and touch imps to spook and slow them. You play the next match as an imp.</span>';document.body.appendChild(el);}
-  if(on&&el&&el.dataset.k!=(ONM.kog?'k':'j')){el.dataset.k=ONM.kog?'k':'j';el.innerHTML=ONM.kog?'&#128123; You are out, so you are a <span style="color:#9fd8ff">GHOST</span> until the match ends.<br><span style="font-weight:normal">Fly through walls and touch imps to spook and slow them.</span>':'&#128123; You joined during a match, so you are a <span style="color:#9fd8ff">GHOST</span> until it ends.<br><span style="font-weight:normal">Fly through walls and touch imps to spook and slow them. You play the next match as an imp.</span>';}
+    el.innerHTML='&#128123; You joined during a match, so you are a <span style="color:#9fd8ff">GHOST</span> until it ends.<br><span style="font-weight:normal">Fly through walls, spook imps to slow them, and kick any bomb. You play the next match as an imp.</span>';document.body.appendChild(el);}
+  if(on&&el&&el.dataset.k!=(ONM.kog?'k':'j')){el.dataset.k=ONM.kog?'k':'j';el.innerHTML=ONM.kog?'&#128123; You are out, so you are a <span style="color:#9fd8ff">GHOST</span> until the match ends.<br><span style="font-weight:normal">Fly through walls, spook imps to slow them, and kick any bomb.</span>':'&#128123; You joined during a match, so you are a <span style="color:#9fd8ff">GHOST</span> until it ends.<br><span style="font-weight:normal">Fly through walls, spook imps to slow them, and kick any bomb. You play the next match as an imp.</span>';}
   if(el)el.style.display=on?'':'none';},400);
 
 /* ======== § ONLINE PREDICTION (player side): your own imp moves the moment you press a key ========
