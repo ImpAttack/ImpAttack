@@ -9220,7 +9220,7 @@ function sDragon(cx,cy,t,fx){g.save();g.translate(cx,cy+Math.sin(t*3)*2);g.scale
   g.beginPath();g.ellipse(12,-4,8,7,0,0,7);g.fill();g.fillStyle='#ffd27a';g.beginPath();g.ellipse(2,7,7,4,0,0,7);g.fill();
   g.fillStyle='#fff';g.beginPath();g.arc(14,-6,2.6,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.arc(15,-6,1.3,0,7);g.fill();
   if(Math.sin(t*1.3)>.7){g.globalCompositeOperation='lighter';for(let k=0;k<4;k++){g.fillStyle='rgba(255,'+(140+k*25)+',40,'+(.7-k*.15)+')';g.beginPath();g.arc(22+k*6,-2+Math.sin(t*20+k)*2,4-k*.6,0,7);g.fill();}}g.restore();}
-function drawSec2(){const t=performance.now()/1000;
+function drawSec2(){const t=performance.now()/1000;if(G.camp==1098)wyDraw();else
   if(G.segg&&!G.segg.hatched&&vs(G.segg.x,G.segg.y)){const e=G.segg,cx=e.x*T+20,cy=e.y*T+22,n=G.cp.emb|0;g.save();g.fillStyle='#3a2a22';g.beginPath();g.ellipse(cx,cy+10,19,7,0,0,7);g.fill();
     const wob=n>=3?Math.sin(t*14)*.08:0;g.translate(cx,cy);g.rotate(wob);const gg=g.createLinearGradient(-12,-18,12,14);gg.addColorStop(0,n?'#ffb46a':'#bcd4e6');gg.addColorStop(1,n?'#a8401c':'#5b7a94');g.fillStyle=gg;g.beginPath();g.ellipse(0,-2,12,16,0,0,7);g.fill();
     g.fillStyle='rgba(0,0,0,.25)';for(const[a,b]of[[-4,-8],[5,-2],[-2,6],[4,9]]){g.beginPath();g.arc(a,b,2,0,7);g.fill();}
@@ -10509,13 +10509,42 @@ zsHook(98,function(p,c){const s=G.s98;if(!s||s.st!=1)return 0;s.t-=lsT;const h=G
   if(s.t<=0||!h){s.end=1;campWin();return 1;}return 0;},function(){G.s98={st:0,hurt:0};});
 {const _k=KAI.emh;KAI.emh=function(m,tg,td,dt){if(!m.loyal)return lsRaid(m,dt,tg,td)||_k.apply(this,arguments);const s=G.s98,p=G.ps[0];if(!s)return true;if(Math.hypot(p.x-m.x,p.y-m.y)>6||Math.hypot(m.px-s.x,m.py-s.y)<.5)mSteer(m,dt,0,0,0);else mChase(m,{x:s.x,y:s.y},dt,3.6);return true;};}
 
+/* ---- the wyrm egg of 98-Secret: rows of overlapping scales over a molten core. Both views are made from this one list, so they show the same egg.
+   st: 0 whole .. 4 about to hatch (more scales fall off, and the glow shows through); each scale = [five corners x,y,z (1 = a tile, y up), row 0..1, shade] ---- */
+const WYH=1.06,wyR=h=>.40*Math.sqrt(Math.max(0,1-Math.pow((h-.40)/(h<.40?.44:.61),2))),wyHs=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s);};
+function wyStage(){const S=G.s1098;return !S?0:S.pr>88?4:S.pr>70?3:S.pr>45?2:S.pr>20?1:0;}
+function wyScales(st,rows,cols){const o=[],at=(a,h,e)=>{const r=Math.max(.004,wyR(Math.max(0,Math.min(1,h)))+e);return[Math.sin(a)*r,h*WYH,Math.cos(a)*r];};
+  for(let j=0;j<rows;j++){const n=Math.max(5,Math.round(cols*Math.min(1,wyR((j+.5)/rows)/.40+.12))),da=6.28318/n,dh=1/rows,h=(j+.35)*dh;for(let i=0;i<n;i++){if(j>1&&wyHs(i+3,j)<st*.055)continue;const a=(i+(j%2)*.5)*da;
+      o.push([[at(a,h+dh*1.05,-.012),at(a-da*.56,h+dh*.28,.004),at(a,h-dh*.62,.036),at(a+da*.56,h+dh*.28,.004),at(a,h+dh*.2,.040)],(j+.5)/rows,wyHs(i,j+9)]);}}return o;}
+function wyCol(f,s,cold){const C=[[62,16,30],[122,24,30],[186,50,28],[232,124,38],[255,206,104]],u=Math.max(0,Math.min(3.999,f*4)),k=u|0,q=u-k,m=.82+.3*s;return C[k].map((v,i)=>{let c=(v+(C[k+1][i]-v)*q)*m;if(cold)c=c*.45+[70,84,110][i]*.45;return Math.min(255,Math.round(c));});}
+/* the normal view's picture of it, drawn once for every state */
+const WYP=new Map();function wyPic(st,cold,n){const id=st+'_'+cold+'_'+n;let c=WYP.get(id);if(c)return c;c=document.createElement('canvas');c.width=160;c.height=200;const q=c.getContext('2d'),K=132,X=v=>80+v[0]*K,Y=v=>172-v[1]*K*.92+v[2]*K*.30,core=q.createRadialGradient(80,110,6,80,110,74);
+  core.addColorStop(0,cold?'#8a5a4a':n>2?'#fff0a0':'#ffb040');core.addColorStop(.6,cold?'#5a3a3a':'#ff7a18');core.addColorStop(1,cold?'#2a2028':'#a02a08');q.fillStyle=core;q.beginPath();for(let k=0;k<=40;k++){const h=k/40,r=wyR(h);q.lineTo(80+r*K,172-h*WYH*K*.92);}for(let k=40;k>=0;k--){const h=k/40,r=wyR(h);q.lineTo(80-r*K,172-h*WYH*K*.92);}q.fill();
+  for(const[P,f,s]of wyScales(st,13,15).filter(e=>e[0][4][2]>-.06).sort((a,b)=>a[0][4][2]-b[0][4][2]||b[1]-a[1])){const M=P[4],cl=wyCol(f,s,cold);for(const[a,b]of[[0,1],[1,2],[2,3],[3,0]]){const A=P[a],B=P[b],e=[A[0]-M[0],A[1]-M[1],A[2]-M[2]],d=[B[0]-M[0],B[1]-M[1],B[2]-M[2]];let N=[e[1]*d[2]-e[2]*d[1],e[2]*d[0]-e[0]*d[2],e[0]*d[1]-e[1]*d[0]];const l=Math.hypot(...N)||1,out=N[0]*M[0]+N[2]*M[2]<0?-1:1;N=N.map(v=>v/l*out);
+        const li=.50+.62*Math.max(0,N[0]*-.45+N[1]*.62+N[2]*.64);q.fillStyle=q.strokeStyle='rgb('+cl.map(v=>Math.min(255,v*li)|0)+')';q.lineWidth=.6;q.beginPath();q.moveTo(X(M),Y(M));q.lineTo(X(A),Y(A));q.lineTo(X(B),Y(B));q.closePath();q.fill();q.stroke();}
+      q.strokeStyle='rgba(30,6,10,.55)';q.lineWidth=1.3;q.beginPath();q.moveTo(X(P[1]),Y(P[1]));q.lineTo(X(P[2]),Y(P[2]));q.lineTo(X(P[3]),Y(P[3]));q.stroke();}
+  WYP.set(id,c);return c;}
+/* the nest: twigs, embers, coins and an old bone or two, as [kind, angle, distance, size, turn] */
+const WYN=(()=>{const o=[];for(let i=0;i<46;i++)o.push(['t',i*.41+wyHs(i,1)*.3,.62+wyHs(i,2)*.26,.34+wyHs(i,3)*.24,.9+wyHs(i,4)*.75,i%3]);for(let i=0;i<9;i++)o.push(['e',i*.7+.2,.50+wyHs(i,5)*.10,.05+wyHs(i,6)*.035,0,i%2]);for(let i=0;i<8;i++)o.push(['c',2.2+i*.17+wyHs(i,7)*.2,.52+wyHs(i,8)*.26,.055,0,0]);o.push(['b',.55,.80,.34,.5,0],['b',4.1,.78,.30,2.3,1]);return o;})();
+function wyNest(x,y){const X=x*T+20,Y=y*T+22,at=(a,d)=>[X+Math.sin(a)*d*T,Y+Math.cos(a)*d*T*.9];g.save();g.fillStyle='rgba(20,10,8,.55)';g.beginPath();g.ellipse(X,Y+2,T*1.02,T*.94,0,0,7);g.fill();g.fillStyle='#4a2f1c';g.beginPath();g.ellipse(X,Y,T*.9,T*.82,0,0,7);g.fill();g.fillStyle='#2a1710';g.beginPath();g.ellipse(X,Y,T*.56,T*.5,0,0,7);g.fill();g.lineCap='round';
+  for(const[k,a,d,s,r,v]of WYN){const[u,w]=at(a,d);if(k=='t'){const q=a+r,dx=Math.sin(q+.7)*s*T*.62,dy=Math.cos(q+.7)*s*T*.56;for(const[c,l,o]of[['#1e110a',5.5,1.5],[['#6a4526','#8a6036','#a87c4a'][v],3.4,0]]){g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.moveTo(u-dx,w-dy+o);g.quadraticCurveTo(u+dy*.18,w-dx*.18+o,u+dx,w+dy+o);g.stroke();}}
+    else if(k=='e'){g.fillStyle='#241414';g.beginPath();g.arc(u,w,s*T*1.3,0,7);g.fill();g.fillStyle=v?'#ff9a2a':'#ff5a18';g.beginPath();g.arc(u-1,w-1,s*T*.75,0,7);g.fill();}
+    else if(k=='c'){g.fillStyle='#8a5a10';g.beginPath();g.ellipse(u,w+1.2,3.4,2.6,0,0,7);g.fill();g.fillStyle='#ffd24a';g.beginPath();g.ellipse(u,w,3.2,2.3,0,0,7);g.fill();}
+    else{const dx=Math.cos(r)*s*T*.5,dy=Math.sin(r)*s*T*.45;g.strokeStyle='#e8dcc4';g.lineWidth=3;g.beginPath();g.moveTo(u-dx,w-dy);g.lineTo(u+dx,w+dy);g.stroke();g.fillStyle='#f4ead6';for(const m of[-1,1]){g.beginPath();g.arc(u+dx*m-dy*.16,w+dy*m+dx*.16,2.4,0,7);g.arc(u+dx*m+dy*.16,w+dy*m-dx*.16,2.4,0,7);g.fill();}}}
+  /* hatched: bits of shell are left */
+  if(G.segg.hatched)for(let i=0;i<9;i++){const[u,w]=at(i*.72,.30+wyHs(i,11)*.42),c=wyCol(.2+i*.08,.6,0),r=5+wyHs(i,12)*5,q=wyHs(i,13)*6;g.fillStyle='rgb('+c+')';g.strokeStyle='rgba(30,6,10,.7)';g.lineWidth=1.2;g.beginPath();for(let k=0;k<4;k++)g.lineTo(u+Math.cos(q+k*1.57)*r*(k%2?.6:1),w+Math.sin(q+k*1.57)*r*(k%2?.5:.8));g.closePath();g.fill();g.stroke();}
+  g.restore();}
+/* the egg itself in the normal view */
+function wyDraw(){const e=G.segg,S=G.s1098;if(!e||!S||e.hatched||!vs(e.x,e.y))return;const t=performance.now()/1000,n=G.cp.emb|0,st=wyStage(),cold=S.hp<35||G.cp.go&&!n?1:0,cx=e.x*T+20,cy=e.y*T+26,pu=.5+.5*Math.sin(t*(st>2?5:2.4));g.save();g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(cx+3,cy+2,19,8,0,0,7);g.fill();
+  g.globalCompositeOperation='lighter';{const r=34+n*5+pu*4,q=g.createRadialGradient(cx,cy-20,4,cx,cy-20,r),a=cold?.08:.14+.07*n+.08*pu;q.addColorStop(0,'rgba(255,150,50,'+a.toFixed(2)+')');q.addColorStop(1,'rgba(255,60,10,0)');g.fillStyle=q;g.beginPath();g.arc(cx,cy-20,r,0,7);g.fill();}g.globalCompositeOperation='source-over';
+  g.translate(cx,cy);g.rotate(st>3?Math.sin(t*15)*.075:st>2&&t%3<.5?Math.sin(t*22)*.05:0);g.drawImage(wyPic(st,cold,n),-24,-52,48,60);g.restore();}
 /* ---- what the triggers and secrets paint on the floor (both views use this picture) ---- */
 function lsFloor(x0,x1,y0,y1){const t=performance.now()/1000,see=(x,y,m)=>x>=x0-m&&x<=x1+m&&y>=y0-m&&y<=y1+m,p=G.ps[0];
   if(G.camp==93&&G.s93&&G.s93.n<2){const{x,y,n}=G.s93;if(Math.hypot(p.x-x,p.y-y)<4.5&&see(x,y,1)){const X=x*T,Y=y*T;g.save();g.strokeStyle=n?'#c084fc':'rgba(20,14,14,.8)';g.lineWidth=n?3:2;g.beginPath();g.moveTo(X+4,Y+6);g.lineTo(X+18,Y+17);g.lineTo(X+12,Y+34);g.moveTo(X+18,Y+17);g.lineTo(X+36,Y+10);g.moveTo(X+18,Y+17);g.lineTo(X+31,Y+35);g.stroke();g.restore();}}
   if(G.camp==1083&&G.s1083&&G.s1083.rd==2&&G.s1083.fw<1.2){const R=G.zlr[G.s1083.nx];g.fillStyle='rgba(255,60,20,'+(.2+.2*Math.sin(t*18)).toFixed(2)+')';g.beginPath();for(const[x,y]of R.t)if(see(x,y,1))g.rect(x*T,y*T,T,T);g.fill();}
   if(G.camp==1093&&G.s1093)for(const m of G.mons){if(!m.gd||!m.alive||!see(m.x,m.y,6))continue;const X=zPx(m)*T+20,Y=zPy(m)*T+20,a=m.ga||0;g.save();g.fillStyle=m.saw>0?'rgba(255,60,40,.42)':'rgba(255,220,110,.26)';g.beginPath();g.moveTo(X,Y);for(let k=-6;k<=6;k++){const q=a+k/6*LSCONE,[ex,ey]=zClip(zPx(m),zPy(m),Math.cos(q),Math.sin(q),LSSEE);g.lineTo(ex*T+20,ey*T+20);}g.fill();g.strokeStyle=m.saw>0?'#ff5a4a':'rgba(255,220,110,.6)';g.lineWidth=1.5;g.stroke();g.restore();}
   if(G.camp==1093&&G.s1093&&G.s1093.fin)for(let i=0;i<LSLOCK.length;i++){const[x,y]=LSLOCK[i];if(zIsOpen('k'+i)||!see(x,y,2))continue;g.save();g.strokeStyle='rgba(192,132,252,'+(.55+.3*Math.sin(t*4+i)).toFixed(2)+')';g.lineWidth=3;g.setLineDash([9,6]);g.beginPath();g.ellipse(x*T+20,y*T+20,T*1.7,T*1.7,0,0,7);g.stroke();g.restore();}
-  if(G.camp==1098&&G.segg&&G.s1098){const{x,y}=G.segg;if(see(x,y,3)){g.save();g.fillStyle='#5a3a22';g.beginPath();g.ellipse(x*T+20,y*T+22,T*1.35,T*1.2,0,0,7);g.fill();g.strokeStyle='#8a6238';g.lineWidth=4;for(let k=0;k<14;k++){const a=k*.449,b=a+1.1;g.beginPath();g.moveTo(x*T+20+Math.cos(a)*T*1.25,y*T+22+Math.sin(a)*T*1.1);g.lineTo(x*T+20+Math.cos(b)*T*1.15,y*T+22+Math.sin(b)*T);g.stroke();}g.restore();}}}
+  if(G.camp==1098&&G.segg&&G.s1098&&see(G.segg.x,G.segg.y,3))wyNest(G.segg.x,G.segg.y);}
 {const _kd=kDecor;kDecor=function(x0,x1,y0,y1){_kd.apply(this,arguments);if(G&&(G.camp==93||G.camp>1078&&G.camp<1100))try{lsFloor(x0,x1,y0,y1);}catch(e){}};}
 
 /* ---- 78-Secret: The Lost Shaft ----
@@ -14621,6 +14650,10 @@ function losClear(x0,y0,x1,y1,grid){let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx
       for(const s of hs)if(losClear(s.x,s.y,x,y,grid)){ok=true;break;}
       if(!ok){vr[x]=2;any=1;}}}
   G.losAny=any;}catch(e){}};}
+/* 98-Secret: the egg's tile is solid, but it is no wall: the layer that draws wall tops over the creatures leaves it out */
+{const _wo=wallOver;wallOver=function(){const e=G&&G.camp==1098&&G.segg;if(!e||e.hatched)return _wo.apply(this,arguments);g.save();try{g.beginPath();g.rect(-1e5,-1e5,2e5,2e5);g.rect((e.x-1)*T,(e.y-2)*T,3*T,3*T);g.clip('evenodd');_wo.apply(this,arguments);}finally{g.restore();}};}
+/* 98-Secret: the wyrm egg stands taller than its tile; the shade behind it must not fall on its own top */
+{const _uf=updateFog;updateFog=function(){_uf.apply(this,arguments);if(G&&G.camp==1098&&G.segg&&!G.segg.hatched&&G.vis)for(let y=G.segg.y-2;y<G.segg.y;y++)for(let x=G.segg.x-1;x<=G.segg.x+1;x++)if(G.vis[y]&&G.vis[y][x]===2)G.vis[y][x]=1;};}
 
 /* ======== § BURROW HOLE TRAVEL ========
    Stepping into a burrow hole is no longer an instant jump: the imp travels underground to the other hole at twice its walking speed. While it travels
