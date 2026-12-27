@@ -7,7 +7,7 @@ const ok = (c, n, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ?
 (async () => {
   const port = 8700 + Math.floor(Math.random() * 900), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'impll-')), log = fs.openSync(path.join(tmp, 'server.log'), 'w'), hook = path.join(tmp, 'hook.js');
   fs.writeFileSync(hook, `setTimeout(()=>{require(${JSON.stringify(path.join(R, 'server/accounts.js'))}).campOk=()=>true;},600);`);
-  const srv = cp.spawn(process.execPath, ['--require', hook, 'server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { PORT: port, DATA_DIR: tmp, START_CASH: 5000, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] });
+  const srv = cp.spawn(process.execPath, ['--require', hook, 'server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { NO_STICKS: 1, PORT: port, DATA_DIR: tmp, START_CASH: 5000, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] });
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] });
   try {
     await sleep(2500); const p = await (await b.newContext(PH ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } })).newPage(), er = []; p.on('pageerror', e => er.push(e.message));

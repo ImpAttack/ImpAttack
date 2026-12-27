@@ -1611,7 +1611,7 @@ const PLUS_ICO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.
 function touchRefresh(){if(ghMe()){/* a ghost only kicks bombs */touchEl.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.a=='b',i=b.querySelector('img'),s=b.querySelector('span');b.style.opacity=k?1:.15;if(k&&i&&s){if(i.dataset.k!='bomb_fire'){i.src=ICO.bomb_fire;i.dataset.k='bomb_fire';}s.textContent='kick';s.style.fontSize='';}});return;}const p=MYP();if(!p||!p.human||!p.sel)return;
   touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span');
     if(a=='r')return;
-    if(a=='b'){const k=p.base=='slap'?'slap':'bomb',ik=k=='slap'?k:'bomb_'+(BOMBT[p.bm]?p.bm:'fire');if(img.dataset.k!==ik){img.src=ICO[ik];img.dataset.k=ik;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):G&&(G.camp||G.sbx)?'\u221E':bleft(p);sp.style.fontSize=k=='bomb'&&G&&(G.camp||G.sbx)?'1.5em':'';/* campaign bombs never run out: show infinity, not the number you can have down at once */b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
+    if(a=='b'){const k=p.base=='slap'?'slap':'bomb',ik=k=='slap'?k:'bomb_'+(BOMBT[p.bm]?p.bm:'fire');if(img.dataset.k!==ik){img.src=ICO[ik];img.dataset.k=ik;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):G&&(G.camp||G.sbx||G.tdm)?'\u221E':bleft(p);sp.style.fontSize=k=='bomb'&&G&&(G.camp||G.sbx||G.tdm)?'1.5em':'';/* campaign bombs never run out: show infinity, not the number you can have down at once */b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)?1:.4;}
     else{const k=p.sel[a=='c'?'main':a=='f'?'sec':'buff'];
       /* primary/secondary with nothing equipped (or no charges given in this level): an empty button with a + */
       if((a=='c'||a=='f')&&(!k||(!(p.ammo[k]>0)&&!(p.load&&p.load[k]>0)))){if(img.dataset.k!=='+'){img.src=PLUS_ICO;img.dataset.k='+';}sp.textContent='';b.style.opacity=.55;return;}
@@ -2064,8 +2064,10 @@ const bcap=p=>Math.min(5,p.max)+bplus(p),bleft=p=>p.bsup!==undefined?p.bsup:Math
 /* a button for only bombs, or only slaps, whichever of the two is chosen on the bar. A lesson that waits for the switch counts it as done */
 function baseAs(p,b){if(!p)return;const h=!ONM.guest&&G&&G.hold,sw=h&&h.cat=='cycle'&&(!h.need||h.need==b);if(sw)cycleBase(p);const o=p.base,keep=sw||h&&h.cat=='base';p.base=b;BASEAS=b;try{baseUse(p);}finally{BASEAS=null;if(!keep&&p.base==b)p.base=o;}}
 function bombOut(p){if(p.human&&p.base=='bomb'&&!G.camp&&!G.hold){p.base='slap';note(p.x,p.y,'Out of bombs: Slap','#ffd23f');}}
-function place(p){if(p.alive&&!p.ug&&!(p.chk>0)&&(p.bombs>=bcap(p)||(p.bsup!==undefined&&p.bsup<=0))){bombOut(p);return false;}if(!p.alive||p.ug||p.chk>0||bombAt(p.x,p.y)||G.water[p.y][p.x])return false;
-  const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4-.25*ckLvl(p),r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p,bk:bmOf(p)};G.bombs.push(nb);p.lb=nb;nb.pt=performance.now();p.bombs++;if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=bcap(p)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
+/* Team Deathmatch (the user's rule, 2026-12-27): bombs never run out and any number may lie there at once; a bot lays one every 3 seconds at most */
+const BOTBCD=3,botBombCd=p=>!!(G.tdm&&!p.human&&p.bbt!==undefined&&(G.tdmC||0)-p.bbt<BOTBCD);
+function place(p){const un=!!G.tdm;if(botBombCd(p))return false;if(!un&&p.alive&&!p.ug&&!(p.chk>0)&&(p.bombs>=bcap(p)||(p.bsup!==undefined&&p.bsup<=0))){bombOut(p);return false;}if(!p.alive||p.ug||p.chk>0||bombAt(p.x,p.y)||G.water[p.y][p.x])return false;
+  const nb={x:p.x,y:p.y,ox:p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0,oy:p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0,t:2.4-.25*ckLvl(p),r:p.r+(p.rg>0?1:0),d:p.rg>0?60:undefined,o:p,bk:bmOf(p)};G.bombs.push(nb);p.lb=nb;nb.pt=performance.now();p.bombs++;if(un){p.bbt=G.tdmC||0;return true;}if(p.bsup!==undefined)p.bsup=Math.max(0,p.bsup-1);if(p.bombs>=bcap(p)||(p.bsup!==undefined&&p.bsup<=0))bombOut(p);return true;}
 const PURSE_MAX=1250,purseSlow=p=>Math.min(.3,.03*Math.floor((p.bag||0)/100));
 function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=t;note(p.x,p.y,'Purse full! $'+PURSE_MAX,'#ff9a3c');}}
 function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else if(c==2&&G.kz=='o'&&!kShroom()){if(dead){sfx('bushgone',x,y,true);sfx('twig',x,y);}else sfx('bush',x,y);}else sfx(c==2?'dirt':'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
@@ -2312,7 +2314,7 @@ function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.kk||b.o!==p||!(p.fx||p.fy)|
   return b;}
 function kick(p){if(FRD)return frGo(p);const b=kickQuick(p)||bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p&&!u.kk?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&!u.kk&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})()||kickReach(p);if(!b||!p.alive||p.ug||G.over)return false;
   if(!b.sl&&gearLv(p,'pitcher_gloves')>0&&(p.fx||p.fy)&&bombThrow(b,p,p.fx,p.fy))return true;
-  if(!b.sl){b.tpr=null;b.sl={dx:p.fx,dy:p.fy,n:5+flOf(p)-(p.fx&&p.fy?1:0)/* a diagonal kick goes 1 tile less */,cd:0,kb:p};b.kk=1;sfx('stone',b.x,b.y,false);}return true;}
+  if(!b.sl){b.tpr=null;b.sl={dx:p.fx,dy:p.fy,n:5+flOf(p)-(p.fx&&p.fy?1:0)/* a diagonal kick goes 1 tile less */,cd:0,kb:p};b.kk=1;b.kq=p.i;sfx('stone',b.x,b.y,false);}return true;}
 function slot(p,cat){if(!p.sel||G.over)return;if(p.dash)return;if(p.ug){if(cat=='buff')surface(p);return;}const k=p.sel[cat];if(!k)return;p.w=WEAPONS.findIndex(w=>w.k==k);fire(p);}
 /* the lava part of the danger map only changes when lava spreads: build it once per change instead of once per bot per tick */
 function lavaDz(){const n=G.lv.length,gl=G.gl;if(G._lz&&G._lzg===gl&&G._lzv===G.lv&&n>G._lzn){const z=G._lz;for(let i=G._lzn;i<n;i++){const l=G.lv[i];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)z.add((l[0]+dx)+','+(l[1]+dy));}G._lzn=n;}
@@ -2589,7 +2591,7 @@ function update(dt){
     /* campaign creatures under the rock take 50 damage too */
     let hitM=false;if(G.camp&&G.mons)for(const m of G.mons)if(m.alive&&Math.round(m.rx!==undefined?m.rx:m.x)==d.x&&Math.round(m.ry!==undefined?m.ry:m.y)==d.y){monHurt(m,50,d.o,0);hitM=true;}
     const hv=G.ps.filter(q=>q.alive&&!q.ug&&q.x==d.x&&q.y==d.y);
-    if(hv.length||hitM){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{setWt(v,'rock');v.hp-=50;v.inv=.8;if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}
+    if(hv.length||hitM){for(const v of hv){if(v.sh>0){v.sh--;v.inv=1;}else{setWt(v,'rock');v.hp-=50;v.inv=.8;stkHit(d.o,v);if(v.hp>0)hurtSfx(v);else kill(v,d.o);}}sfx('stone',d.x,d.y,true);if(wet)fillW();continue;}
     if(wet){fillW();continue;}
     /* themed levels where dirt is drawn as wooden crates (the foundry and other crate puzzles): a fallen rock lands as plain stone, so it never looks like a pushable crate */
     const crD=G.kz&&!G.sbx&&!(G.kzt&&window.KT3&&KT3[G.kzt])&&G.kz!='o',st=d.st===undefined?crD||Math.random()<.25:!!d.st;G.grid[d.y][d.x]=st?3:2;G.hp[d.y][d.x]=st?(crD?160:240):120;sfx(st?'stone':'dirt',d.x,d.y,true);}
@@ -2630,7 +2632,7 @@ function update(dt){
     if(f&&p.inv<=0&&!p.ug&&(!G.water[p.y][p.x]||f.c==='rgba(110,210,80,.6)')){
       if(p.mir>0&&f.nv&&f.o&&f.o!==p&&f.o.alive&&G.ps.includes(f.o)){p.mir=0;p.inv=.8;note(p.x,p.y,'Reflected!','#cfe8ff');sfx('reflect',p.x,p.y,true);nwHurt(f.o,f.d||40,p,f.wt);}
       else if(p.sh>0){p.sh--;p.inv=1;}
-      else{setWt(p,f.wt);chFz(p,f.o,f.wt);if(f.bk&&!f.sg)KBM.set(p,G.time);p.hp-=(f.d||40)*prtK(p,f.bk||f.tg||f.br)*(p.frz>0?1.5:1);p.inv=.8;if(f.br){p.burnT=5;p.burnAc=0;p.burnO=f.o;}if(p.hp>0)bombPerks(p);if(p.hp>0)hurtSfx(p);if(p.hp<=0){kill(p,f.o);continue;}}}
+      else{setWt(p,f.wt);chFz(p,f.o,f.wt);if(f.bk&&!f.sg)KBM.set(p,G.time);p.hp-=(f.d||40)*prtK(p,f.bk||f.tg||f.br)*(p.frz>0?1.5:1);p.inv=.8;stkHit(f.o,p,0,f);if(f.br){p.burnT=5;p.burnAc=0;p.burnO=f.o;}if(p.hp>0)bombPerks(p);if(p.hp>0)hurtSfx(p);if(p.hp<=0){kill(p,f.o);continue;}}}
     if(p.wsk&&!(p.wsk.x==p.x&&p.wsk.y==p.y))p.wsk=null;
     if(p.armH&&!armOn(p))p.armH=0;if(p.powH&&!powOn(p))p.powH=0;
     for(const q of G.dist)if(distMine(q,p)&&q.x==p.x&&q.y==p.y&&!p.ug){
@@ -3105,17 +3107,17 @@ function xpSegs(b,a){const segs=[];let L=lvlOf(b),cur=b;for(;;){const lo=xpCum(L
 function buildResults(w){
   const rows=G.ps.map(p=>{
     const unc=(G.chests||[]).filter(c=>c.o===p).reduce((a,c)=>a+c.v,0),hsNet=(p.hsIn||0)-(p.hsOut||0),bk=p.bk||0,bonus=p===w?200:0;
-    return{i:p.i,name:NAMES[p.i],human:p.human,harv:p.hv||0,stolen:(p.chIn||0)-(p.chOut||0)+hsNet,lost:(p.bag||0)+unc,kills:p.cash+(p.pen||0)-bk-hsNet-(p.tch||0)+(p.mimLost||0)+(p.gkLost||0),gk:(p.gkLost||0)+(p.gkBag||0),gkd:p.gkd||0,tch:p.tch||0,mim:p.mimLost||0,pen:p.pen||0,ks:p.ks||0,xp:p.xpe|0,xb:xpBefore(p),lvl:lvlOf(xpBefore(p)),ex:p.exd?1:0,exb:p.exb?1:0,bonus};});
+    return{i:p.i,name:NAMES[p.i],human:p.human,harv:p.hv||0,stolen:(p.chIn||0)-(p.chOut||0)+hsNet,lost:(p.bag||0)+unc,kills:p.cash+(p.pen||0)-bk-hsNet-(p.tch||0)-(p.skb||0)+(p.mimLost||0)+(p.gkLost||0),gk:(p.gkLost||0)+(p.gkBag||0),gkd:p.gkd||0,tch:p.tch||0,skb:p.skb||0,mim:p.mimLost||0,pen:p.pen||0,ks:p.ks||0,xp:p.xpe|0,xb:xpBefore(p),lvl:lvlOf(xpBefore(p)),ex:p.exd?1:0,exb:p.exb?1:0,bonus};});
   return{rows,total:G.lvlGold||0};}
 const resEl=document.getElementById('res');let resTimer=null;
 function showResults(rs,m){
   const stages=[['Harvested',r=>r.harv],['Stolen from / by others',r=>r.stolen],['Extracted (half of an unbanked purse is lost)',r=>-r.lost],['Kills',r=>r.kills],['Fully dead: lose 50% of banked cash',r=>-r.pen],['Winner bonus',r=>r.bonus]],rows=rs.rows,xo=xpOn(rs);
-  if(rows.some(r=>r.tch))stages.splice(3,0,['Treasure chest (500, auto-extracted)',r=>r.tch]);if(rows.some(r=>r.gk))stages.splice(stages.findIndex(q=>q[0]=='Kills')+1,0,['Goblin King took everything',r=>-r.gk]);if(rows.some(r=>r.mim))stages.splice(stages.findIndex(q=>q[0]=='Kills')+1,0,['Mimic robbed half of banked gold',r=>-r.mim]);
+  if(rows.some(r=>r.tch))stages.splice(3,0,['Treasure chest (500, auto-extracted)',r=>r.tch]);if(rows.some(r=>r.skb))stages.splice(3,0,['Bone Sticks Challenge',r=>r.skb||0]);if(rows.some(r=>r.gk))stages.splice(stages.findIndex(q=>q[0]=='Kills')+1,0,['Goblin King took everything',r=>-r.gk]);if(rows.some(r=>r.mim))stages.splice(stages.findIndex(q=>q[0]=='Kills')+1,0,['Mimic robbed half of banked gold',r=>-r.mim]);
   const cum=rows.map(r=>{let v=0;return stages.map(s=>v+=s[1](r));}),maxV=Math.max(50,...cum.flat()),sumH=rows.reduce((a,r)=>a+r.harv,0),total=Math.max(1,rs.total,sumH);
   resEl.innerHTML='<div class="card" style="max-width:680px;width:96%"><h2>Match results</h2>'
    +'<div style="margin:6px 0 10px"><div style="display:flex;justify-content:space-between;font-size:.85rem"><b>Gold left in the mine</b><span id="rlv"></span></div><div class="rbar"><div id="rlf" class="rfill" style="background:linear-gradient(#ffe27a,#c9981c)"></div></div></div>'
    +'<div id="rst" style="font-weight:bold;color:#ffd23f;margin:4px 0 8px;min-height:1.4em"></div>'
-   +rows.map(r=>'<div class="rrow"><img src="'+IMP[r.i]+'" width="40" height="40" alt=""><div class="rnm"><div style="display:flex;align-items:center;gap:4px"><b style="color:'+COL[r.i]+'">'+r.name+'</b>'+(r.tch?' <img src="'+miniIcon('chest')+'" width="16" height="16" alt="chest" title="Found the treasure chest" style="vertical-align:-3px">':'')+(r.gkd?' <img src="'+miniGK()+'" width="16" height="16" alt="goblin king" title="Defeated by the Goblin King" style="vertical-align:-3px">':'')+(r.exb?' <img src="'+miniIcon('ext')+'" width="16" height="16" alt="extracted" title="Left through the portal with $500 or more: +25 XP" style="vertical-align:-3px">':'')+(r.mim?' <img src="'+miniIcon('mim')+'" width="16" height="16" alt="mimic" title="Robbed by a mimic" style="vertical-align:-3px">':'')+'</div><small><span id="lvs'+r.i+'" style="color:#ffd23f;font-weight:700">Lv '+(r.lvl||1)+'</span> &middot; '+(r.human?'Player '+(r.i+1):'Bot')+(r.ks?' - '+r.ks+(r.ks==1?' kill':' kills'):'')+'</small></div><div style="flex:1;display:flex;flex-direction:column;gap:5px"><div class="rbar" style="flex:none;height:9px;border-width:1px"><div class="rfill" id="rf'+r.i+'" style="background:'+COL[r.i]+'"></div></div>'+(xo?'<div class="rbar" style="flex:none;box-sizing:border-box;height:5.5px;border-radius:3px;border-width:1px"><div class="rfill" id="xg'+r.i+'" style="width:'+Math.max(0,xpSegs(r.xb|0,(r.xb|0))[0].p0)+'%;background:linear-gradient(#7dd3ff,#2f8fc9)"></div></div>':'')+'</div><div style="width:104px;text-align:right"><div class="rval" id="rv'+r.i+'" style="width:auto"></div>'+(xo?'<div style="font-size:.78rem;font-weight:bold;color:#7dd3ff">+'+(r.xp|0)+' XP</div>':'')+'</div></div>').join('')
+   +rows.map(r=>'<div class="rrow"><img src="'+IMP[r.i]+'" width="40" height="40" alt=""><div class="rnm"><div style="display:flex;align-items:center;gap:4px"><b style="color:'+COL[r.i]+'">'+r.name+'</b>'+(r.tch?' <img src="'+miniIcon('chest')+'" width="16" height="16" alt="chest" title="Found the treasure chest" style="vertical-align:-3px">':'')+(r.gkd?' <img src="'+miniGK()+'" width="16" height="16" alt="goblin king" title="Defeated by the Goblin King" style="vertical-align:-3px">':'')+(r.exb?' <img src="'+miniIcon('ext')+'" width="16" height="16" alt="extracted" title="Left through the portal with $500 or more: +25 XP" style="vertical-align:-3px">':'')+(r.mim?' <img src="'+miniIcon('mim')+'" width="16" height="16" alt="mimic" title="Robbed by a mimic" style="vertical-align:-3px">':'')+'</div><small><span id="lvs'+r.i+'" style="color:#ffd23f;font-weight:700">Lv '+(r.lvl||1)+'</span> &middot; '+(r.human?'Player '+(r.i+1):'Bot')+(r.ks?' - '+r.ks+(r.ks==1?' kill':' kills'):'')+(r.stk&&STKC[r.stk[0]]?'<br><span style="color:'+(r.stk[1]?'#7dffa8':'#9a8f84')+'">'+STKC[r.stk[0]][0]+(r.stk[1]?': done':': not done')+'</span>':'')+'</small></div><div style="flex:1;display:flex;flex-direction:column;gap:5px"><div class="rbar" style="flex:none;height:9px;border-width:1px"><div class="rfill" id="rf'+r.i+'" style="background:'+COL[r.i]+'"></div></div>'+(xo?'<div class="rbar" style="flex:none;box-sizing:border-box;height:5.5px;border-radius:3px;border-width:1px"><div class="rfill" id="xg'+r.i+'" style="width:'+Math.max(0,xpSegs(r.xb|0,(r.xb|0))[0].p0)+'%;background:linear-gradient(#7dd3ff,#2f8fc9)"></div></div>':'')+'</div><div style="width:104px;text-align:right"><div class="rval" id="rv'+r.i+'" style="width:auto"></div>'+(xo?'<div style="font-size:.78rem;font-weight:bold;color:#7dd3ff">+'+(r.xp|0)+' XP</div>':'')+'</div></div>').join('')
    +'<div class="row" style="margin-top:12px"><button data-r="skip" id="rsk">Skip</button><button data-r="go" id="rgo" disabled>Continue</button></div><div id="rmsg" style="margin-top:8px;font-size:.9rem;color:#cfc6be"></div></div>';
   resEl.classList.add('on');try{if(typeof podShow=='function')podShow(rs);}catch(e){PODON=false;errBanner(e);}/* podium.js: the podium comes first, over this window */
   const SD=2.2,PA=.5,AN=1.2,ease=u=>u<0?0:u>1?1:u*u*(3-2*u);let t0=performance.now();
@@ -3401,7 +3403,7 @@ const I3={yaw:.6,drag:0,rest:0,last:0};/* the turntable of the menu imp (dgMenu 
   const subHd=mkE('small','',"<b>Sub Events</b>: 2 random ones from those switched On strike each match, at 50% and at 75% of the way through. Not used in the campaign.");subHd.style.cssText='display:block;margin-top:8px';
   const evHd=mkE('small','',"<b>Events</b>: each match picks 1 at random from the ones switched On (2 if the match is over 4 minutes). They strike between 25% and 75% of the way through.");evHd.style.cssText='display:block;margin-top:8px';
   const mapLab=mkE('label','','Team map <select id="tmap"><option value="">Random</option>'+Object.keys(TDMAPS).map(k=>'<option value="'+k+'">'+TDMAPS[k].n+' ('+TDMAPS[k].w+')</option>').join('')+'</select>');
-  const gmLab=mkE('label','','Mode <select id="gmode"><option value="ffa">Free for all</option><option value="tdm">Team Deathmatch</option><option value="sbx">Sandbox</option></select>'),gmSm=mkE('small','',"<b>Team Deathmatch</b> (this switch is for private rooms, set by the room leader; the Team Deathmatch button in the main menu opens the public lobby): 4 vs 4, 5 lives each, weapons with unlimited charges, no treasure. Last team standing wins. Three maps: <b>Twin Lairs</b> (The Caves), <b>Four Corners</b> (The Desert) and <b>Scattered</b> (The Lava Forge). Everyone may wager up to $5000: win and you get 2x.<br><b>Sandbox</b> (private rooms only, 1 to 8 players): try out your arsenal in a small arena with training dummies and creatures to call. Unlimited weapons, bombs, lives and time. No gold or XP is won or lost.");
+  const gmLab=mkE('label','','Mode <select id="gmode"><option value="ffa">Free for all</option><option value="tdm">Team Deathmatch</option><option value="sbx">Sandbox</option></select>'),gmSm=mkE('small','',"<b>Team Deathmatch</b> (this switch is for private rooms, set by the room leader; the Team Deathmatch button in the main menu opens the public lobby): 4 vs 4, 5 lives each, unlimited weapons and bombs, no treasure. Last team standing wins. Three maps: <b>Twin Lairs</b> (The Caves), <b>Four Corners</b> (The Desert) and <b>Scattered</b> (The Lava Forge). Everyone may wager up to $5000: win and you get 2x.<br><b>Sandbox</b> (private rooms only, 1 to 8 players): try out your arsenal in a small arena with training dummies and creatures to call. Unlimited weapons, bombs, lives and time. No gold or XP is won or lost.");
     {const gs=gmLab.querySelector('select');gs.value=S.gm=='tdm'||S.gm=='sbx'?S.gm:'ffa';const ms=mapLab.querySelector('select'),sh=()=>{mapLab.style.display=S.gm=='tdm'?'':'none';};ms.value=tdmKey(S.tm);ms.onchange=()=>{S.tm=tdmKey(ms.value);try{save();}catch(e){}};sh();gs.onchange=()=>{S.gm=gs.value=='tdm'||gs.value=='sbx'?gs.value:'';sh();try{save();}catch(e){}};}
   const bioLab=mkE('label','','Biome <select id="bio"><option value="c">The Caves</option><option value="k">The Kingdom</option><option value="d">The Desert</option></select>');
     const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
@@ -3842,7 +3844,7 @@ function drawSkillBar(p){
     if(act)hudTx(Math.ceil(actT)+'s',x+4,sy+SW-5,'bold 10px "Trebuchet MS",sans-serif','#ffd0d8');
     if(cnt=='\u221E')hudTx(cnt,x+SW-4,sy+SW-2,'bold 26px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');else hudTx(cnt,x+SW-4,sy+SW-5,'bold 13px "Trebuchet MS",sans-serif',low?'#ff6b6b':'#fff','right');};
   const sp=PAD.active&&PAD.gp&&padSplit(),sl=!sp&&p.base=='slap',bk=sl?'slap':'bomb',left=bleft(p);
-  slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[sl?bk:'bomb_'+(BOMBT[p.bm]?p.bm:'fire')],sl?(p.sc>0?'':'ready'):G.camp||G.sbx?'\u221E':'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&left<=0);
+  slot(sx,keyName(KEYS[0].b).toUpperCase(),ICI[sl?bk:'bomb_'+(BOMBT[p.bm]?p.bm:'fire')],sl?(p.sc>0?'':'ready'):G.camp||G.sbx||G.tdm?'\u221E':'x'+left,sl&&p.sc>0?p.sc:0,false,0,['base','drop','kick','cycle'].some(hiHas),0,0,!sl&&!G.tdm&&left<=0);
   sx+=SW+SG;g.fillStyle='rgba(138,114,88,.45)';g.fillRect(sx-SG/2-1,sy+4,2,SW-8);
   ['main','sec','buff'].forEach((cat,s)=>{const k=p.sel&&p.sel[cat];
     /* nothing equipped in this slot (or the level gave it no charges at all): an empty button with a + */
@@ -4020,7 +4022,7 @@ function slapHit(p){const fx=p.fx,fy=p.fy,x0=p.x,y0=p.y;
   for(const b of (G.gobs||[]).slice())if(b.alive&&inC(Math.round(b.rx),Math.round(b.ry))){gobHurt(b,D,p);hitAny=true;}
   for(const v of G.ps.slice()){if(!v.alive||v.ug||v.tun||v===p||!inC(v.x,v.y))continue;/* travelling through a burrow: a slap on the hole does not reach them */hitAny=true;
     if(v.sh>0){v.sh--;v.inv=1;continue;}
-    niSteal(p,v);setWt(v,'melee');v.hp-=D;v.inv=.4;if(v.hp<=0){kill(v,p);continue;}hurtSfx(v);if(gearLv(p,'fire_gauntlets')>0){v.burnT=5;v.burnAc=0;v.burnO=p;}
+    niSteal(p,v);setWt(v,'melee');v.hp-=D;v.inv=.4;stkHit(p,v,1);if(v.hp<=0){kill(v,p);continue;}hurtSfx(v);if(gearLv(p,'fire_gauntlets')>0){v.burnT=5;v.burnAc=0;v.burnO=p;}
     const kbn=gearLv(p,'stone_fists')>0?3:Math.random()<.5?2:1;for(let k=0;k<kbn;k++){const x=v.x+fx,y=v.y+fy;if(!free(x,y)||G.ps.some(q=>q.alive&&!q.ug&&q!==v&&q.x==x&&q.y==y)||(fx&&fy&&!diagOK(v.x,v.y,fx,fy)))break;v.x=x;v.y=y;}
     v.cd=Math.max(v.cd,.35);v.dash=null;v.tp=0;}
   const a=x0+fx,b=y0+fy;sfx(hitAny?'slap':'whoosh',a,b,true);note(hitAny?a:p.x,hitAny?b:p.y,hitAny?'SLAP!':'Whiff!',hitAny?'#ffd23f':'#a39a93');
@@ -4135,7 +4137,7 @@ function showMenu(m){if(ABPEND){const l=ABPEND;ABPEND=null;try{if(!acctOn())for(
 try{assignChars(true);renderMenu();}catch(e){}document.getElementById('msg').textContent=m;document.getElementById('menu').classList.remove('hide');try{window.fitMenu&&window.fitMenu();}catch(e){}cv.style.display='none';musicStop();touchUpdate();}
 document.getElementById('go').onclick=()=>{audio();resizeView();
   const n=+document.getElementById('n').value,h=Math.min(+document.getElementById('h').value,n);
-  newGame(n,h);document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();};
+  newGame(n,h);stkArm();document.getElementById('menu').classList.add('hide');cv.style.display='';musicNext();touchUpdate();};
 const typing=e=>{const t=e.target;return !!t&&(t.tagName=='TEXTAREA'||t.isContentEditable||(t.tagName=='INPUT'&&/^(text|password|search|email|number|url|tel)$/i.test(t.type||'text')));};
 addEventListener('keydown',e=>{
   if(typing(e))return;
@@ -4193,7 +4195,7 @@ function padPoll(){
   let dx=0,dy=0,m=1;
   if(L>dz){const t=Math.min(1,(L-dz)/(1-dz));dx=sx/L;dy=sy/L;m=Math.max(.25,Math.pow(t,1/S.pad.sens));}
   const mv=!!(dx||dy);
-  const open=!document.getElementById('menu').classList.contains('hide'),ovl=optEl.classList.contains('on')||resEl.classList.contains('on')||!!PK;
+  const open=!document.getElementById('menu').classList.contains('hide'),ovl=optEl.classList.contains('on')||resEl.classList.contains('on')||!!PK||STKON;
   const playing=G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft&&((MYP()||{}).human||ghMe());/* your own imp, not player 1's: when player 1 left an online match the controller stopped working for everyone who joined */
   if(playing&&mv&&(MYP()||G.ps[0]).alive){PADV={x:dx,y:dy,m};}else PADV=null;
   /* the right stick aims: your imp faces that way, also while it walks another way */
@@ -10480,7 +10482,7 @@ setTimeout(accInit,600);
 function nwInit(){G.arm=G.arm||[];G.met=G.met||[];G.spk=G.spk||[];G.rg2=G.rg2||[];}
 function nwRing(x,y,c,r,t){nwInit();G.rg2.push({x,y,c,r,t,t0:t});}
 function nwHurt(v,d,by,wt){if(!v.alive||v.ug||v.inv>0)return false;if(by&&by!==v&&!G.tdm&&by.team!==undefined&&by.team===v.team)return false;if(v.mir>0&&by&&by!==v&&by.alive&&G.ps.includes(by)){v.mir=0;v.inv=.5;note(v.x,v.y,'Reflected!','#cfe8ff');sfx('reflect',v.x,v.y,true);nwHurt(by,d,v,wt);return false;}if(v.frz>0)d*=1.5;if(v.sh>0){v.sh--;v.inv=1;note(v.x,v.y,'Shield!','#7dd3ff');return false;}
-  {const pk=prtK(v,TDG);if(pk>1)d*=pk;setWt(v,wt);chFz(v,by,wt);v.hp-=pk>1?d:d*pk;}if(v.hp>0){hurtSfx(v);note(v.x,v.y,'-'+Math.round(d),'#ff6b6b');}else kill(v,by);return true;}
+  {const pk=prtK(v,TDG);if(pk>1)d*=pk;setWt(v,wt);chFz(v,by,wt);v.hp-=pk>1?d:d*pk;stkHit(by,v);}if(v.hp>0){hurtSfx(v);note(v.x,v.y,'-'+Math.round(d),'#ff6b6b');}else kill(v,by);return true;}
 function nwOpen(x,y){return x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===0&&!G.water[y][x];}
 function nwMove(v,x,y){v.x=x;v.y=y;if(v.px!==undefined){v.px=x;v.py=y;}}
 const ARMR=7.3;/* Call to Arms reaches 7 tiles, in a circle */
@@ -11305,10 +11307,10 @@ function frFind(p,dx,dy){const q=ONM.guest?null:kickQuick(p);if(q)return q;const
 function frGo(p){const[dx,dy,b0]=FRD;if(!p||!p.alive||p.ug||G.over||p.tun||p.dash||p.niC||p.chk>0)return false;let b=b0&&G.bombs.includes(b0)?b0:null;const q=kickQuick(p);if(q&&(!b||b===q))b=q;if(!b)b=frFind(p,dx,dy);if(!b||b.sl||b.tpr||b.hole)return false;
   const[x,y]=frAt(p),[bx,by]=frPos(b);if(Math.hypot(bx-x,by-y)>2.2||!frOpen(x,y,b))return false;/* a little more than arm's length: an online player is a moment ahead of the server */
   if(gearLv(p,'pitcher_gloves')>0&&bombThrow(b,p,dx,dy))return true;
-  b.tpr=frLaunch(b,p,dx,dy);b.tpr.kb=p;b.kk=1;b.o=b.o||p;sfx('stone',b.x,b.y,false);return true;}
+  b.tpr=frLaunch(b,p,dx,dy);b.tpr.kb=p;b.kk=1;b.kq=p.i;b.o=b.o||p;sfx('stone',b.x,b.y,false);return true;}
 /* Reverse Polarity: straight back at the imp that kicked it (s.rv: its number). When it gets there it stuns that imp for a second */
 const POLST=1;
-function polFling(b,s,p){const k=s.kb,[kx,ky]=frAt(k),l=Math.hypot(kx-s.x,ky-s.y)||1;s.vx=(kx-s.x)/l*FRV;s.vy=(ky-s.y)/l*FRV;s.a=FRV*FRV/(2*(l+3));if(s.a0!==undefined)s.a0=s.a;s.bn=0;s.kb=p;s.rv=G.ps.indexOf(k);note(b.x,b.y,'Reversed!','#ff6b8a');sfx('polarity',b.x,b.y,false);}
+function polFling(b,s,p){const k=s.kb,[kx,ky]=frAt(k),l=Math.hypot(kx-s.x,ky-s.y)||1;s.vx=(kx-s.x)/l*FRV;s.vy=(ky-s.y)/l*FRV;s.a=FRV*FRV/(2*(l+3));if(s.a0!==undefined)s.a0=s.a;s.bn=0;s.kb=p;b.kq=p.i;s.rv=G.ps.indexOf(k);note(b.x,b.y,'Reversed!','#ff6b8a');sfx('polarity',b.x,b.y,false);}
 function polHit(s){const k=G.ps[s.rv];if(!k||!k.alive||k.ug||k.tun)return false;const[x,y]=frAt(k);if(Math.hypot(x-s.x,y-s.y)>.55)return false;k.stn=Math.max(k.stn||0,POLST);k.dash=null;note(k.x,k.y-.4,'Stunned!','#ffe27a');sfx('stone',k.x,k.y,true);gfxEv('bump',s.x,s.y,{dx:Math.sign(s.vx),dy:Math.sign(s.vy)});delete s.rv;return true;}
 /* the match engine: roll every aimed bomb */
 function frTick(dt){if(!G||!G.bombs||G.over)return;for(const b of G.bombs.slice()){const s=b.tpr;if(!s)continue;if(b.sl||b.hole){b.tpr=null;continue;}
@@ -11328,7 +11330,7 @@ function leafAt(x,y){const c=G.grid[y]&&G.grid[y][x];return(c==1||c==2)&&G.kz=='
 /* it flies over anything that can be broken (crates, shrubs, dirt, stone); only walls stop it. It comes down on the last open tile on its way */
 function thrGo(x,y,dx,dy,p){const R=5+flOf(p),at=(u,v)=>{const X=Math.round(u),Y=Math.round(v),c=G.grid[Y]&&G.grid[Y][X];return c===undefined?1:c;},open=d=>{const a=x+dx*d,b=y+dy*d;return[-.3,.3].every(i=>[-.3,.3].every(j=>at(a+i,b+j)===0));};let d=0,e=0,over=0;
   while(d<R){const c=at(x+dx*(d+.35),y+dy*(d+.35));if(c===1||c===4)break;if(c!==0)over=1;d=Math.min(R,d+.1);if(!over||open(d))e=d;}return[x+dx*e,y+dy*e,e];}
-function bombThrow(b,p,dx,dy){const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const[x,y]=frPos(b),[x1,y1,d]=thrGo(x,y,dx,dy,p);if(d<.8)return false;G.bombs=G.bombs.filter(q=>q!==b);b.tpr=null;b.sl=null;b.pl=null;b.kk=1;b.hp=0;
+function bombThrow(b,p,dx,dy){const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const[x,y]=frPos(b),[x1,y1,d]=thrGo(x,y,dx,dy,p);if(d<.8)return false;G.bombs=G.bombs.filter(q=>q!==b);b.tpr=null;b.sl=null;b.pl=null;b.kk=1;b.kq=p.i;b.hp=0;
   (G.thr=G.thr||[]).push({b,x0:x,y0:y,x1,y1,k:0,T:.3+d*.065,h:.9+d*.16,kb:p});csfx('toss',p.x,p.y,{v:.9});return true;}
 function thrTick(dt){if(!G.thr||!G.thr.length)return;for(const q of G.thr.slice()){q.k+=dt/q.T;if(q.k<1)continue;G.thr=G.thr.filter(z=>z!==q);const b=q.b,x=Math.round(q.x1),y=Math.round(q.y1);if(G.grid[y][x]!==0){/* a wall came up under it */b.x=Math.round(q.x0);b.y=Math.round(q.y0);b.ox=b.oy=0;G.bombs.push(b);continue;}
     b.x=x;b.y=y;b.ox=q.x1-x;b.oy=q.y1-y;const on=G.bombs.filter(o=>!o.hole&&Math.hypot(frPos(o)[0]-q.x1,frPos(o)[1]-q.y1)<FRR*2);G.bombs.push(b);
@@ -11380,7 +11382,7 @@ function onmStart(n){
   live.forEach(p=>{const pr=p.prof||{},ch=chIx(pr.ch);let ci=Math.min(14,Math.max(0,pr.colr|0));if(ci===(S.colr|0))ci=(ci+4)%15;
     BOT[p.slot]={ch,col:ci,name:CHARS[ch].n,body:CHARS[ch].body,v:{sz:1,hl:1,ear:1,eye:'#ffb21a',mk:0,sk:skProf(pr,ch)}};});
   assignChars(false);
-  audio();resizeView();newGame(n,h);
+  audio();resizeView();newGame(n,h);stkArm();
   const ros={fs:FLOORSTYLE,fp:FLOORPAL,lw:LWS.slice(),W,H,chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v)),n,h};
   document.getElementById('menu').classList.add('hide');cv.style.display='';document.getElementById('onl').classList.remove('on');musicNext();touchUpdate();
   for(const p of live){oSend(p,{t:'start',me:p.slot,ros},true);}
@@ -11780,7 +11782,7 @@ function dedStart(p,m){
   assignChars(true);
   live.forEach(dedBot);
   assignChars(false);if(live[0].prof.name)NAMES[0]=live[0].prof.name;
-  newGame(n,h);
+  newGame(n,h);stkArm();
   const ros={fs:FLOORSTYLE,fp:FLOORPAL,lw:LWS.slice(),W,H,chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v)),n,h};
   for(const q of live)oSend(q,{t:'start',me:q.slot,ros},true);
   try{if(!G.sbx&&new URLSearchParams(location.search).get('fastend')){G.time=8;G.ps.forEach((q,k)=>{q.cash=300-k*100;});}}catch(e){}
@@ -13382,7 +13384,7 @@ function exFinish(p){for(const k in p.carry)p.ammo[k]=p.carry[k];if(p.bsup!==und
 /* ======== § TEAM DEATHMATCH (2026-12-20): an online mode picked in Settings. Two teams of 4 imps (bots fill the empty places).
    Three maps (TDMAPS; the room leader picks one, or a random one): Twin Lairs in the caves, one big lair per team; Four Corners in a land of the Desert, two imps to a lair, a team's two lairs
    in opposite corners; Scattered in the Lava Forge, a big map with a lair of its own for every imp at a random spot. Every lair has the waypoints of its imps (where they start and respawn), a hatchery,
-   an armoury, a workshop, a Powder Chamber, a Weapons Rack and a Weapons Table. Each imp has 5 lives (TDLIVES). Weapons never run out of charges, bombs do. Friendly fire is on. No treasure and no gold from the match: players may wager up to $5000 before it
+   an armoury, a workshop, a Powder Chamber, a Weapons Rack and a Weapons Table. Each imp has 5 lives (TDLIVES). Weapons and bombs never run out; a bot lays a bomb every 3 seconds at most. Friendly fire is on. No treasure and no gold from the match: players may wager up to $5000 before it
    (held by the server; the winning team gets 2x). The last team with an imp still in wins; at 0:00 sudden death: nobody respawns any more.
    Smaller cave maps. Bots hunt enemy imps and never drop a bomb that would catch a teammate. ======== */
 var TDMON=0;
@@ -13500,11 +13502,11 @@ function tdmAi(p){CB=p;
     const wantH=hd&&!G.sd/* sudden death: no more healing at home */&&(p.hp<50||(p.hp<100&&p.x==hd.x&&p.y==hd.y)),wantS=sd&&(WEAPONS.some(w=>(p.load[w.k]||0)>0&&(p.ammo[w.k]||0)<=0)||(p.bsup!==undefined&&p.bsup<=0)),go=wantH?hd:wantS?sd:null;
     if(go&&!d.has(go.x+','+go.y)&&!(tgt&&Math.abs(tgt.x-p.x)+Math.abs(tgt.y-p.y)<=2&&p.hp>=30)){if(p.x==go.x&&p.y==go.y){if(wantH||wantS)return;}else{const gs=bfs(p,(x,y)=>x==go.x&&y==go.y,90,d);if(gs){move(p,...gs);return;}if(digTo(p,go,d))return;}}}
   /* bomb an enemy in line within 2 tiles, never with a teammate in the blast, and only with a safe way out */
-  if(p.bombs<Math.min(5,p.max)&&!bombAt(p.x,p.y)&&enemyNear(p,p.x,p.y)&&!tdmMateIn(p,p.x,p.y,p.r)){
+  if(!botBombCd(p)&&!bombAt(p.x,p.y)&&enemyNear(p,p.x,p.y)&&!tdmMateIn(p,p.x,p.y,p.r)){
     const d2=danger([{x:p.x,y:p.y,r:p.r,o:p}]);if(bfs(p,(x,y)=>!d2.has(x+','+y),6,null)){if(place(p))return;}}
   if(tgt){const hs=bfs(p,(x,y)=>(x==tgt.x&&Math.abs(y-tgt.y)<=2)||(y==tgt.y&&Math.abs(x-tgt.x)<=2),60,d);if(hs){move(p,...hs);return;}
     const adj=DIRS.filter(([dx,dy])=>brk(p,p.x+dx,p.y+dy));
-    if(adj.length&&Math.random()<.25&&!tdmMateIn(p,p.x,p.y,p.r)&&p.bombs<Math.min(5,p.max)&&!bombAt(p.x,p.y)&&Math.abs(tgt.x-p.x)+Math.abs(tgt.y-p.y)>3){const d2=danger([{x:p.x,y:p.y,r:p.r,o:p}]);if(bfs(p,(x,y)=>!d2.has(x+','+y),6,null)&&place(p))return;}
+    if(adj.length&&Math.random()<.25&&!tdmMateIn(p,p.x,p.y,p.r)&&!botBombCd(p)&&!bombAt(p.x,p.y)&&Math.abs(tgt.x-p.x)+Math.abs(tgt.y-p.y)>3){const d2=danger([{x:p.x,y:p.y,r:p.r,o:p}]);if(bfs(p,(x,y)=>!d2.has(x+','+y),6,null)&&place(p))return;}
     if(digTo(p,tgt,d))return;}
   if(digStep(p,d))return;
   const r=DIRS[Math.floor(Math.random()*4)];if(free(p.x+r[0],p.y+r[1])&&!d.has((p.x+r[0])+','+(p.y+r[1])))move(p,...r);}
@@ -13536,7 +13538,7 @@ setInterval(()=>{try{tdmColSync();}catch(e){}},200);
 {const _dn=drawNpcs;drawNpcs=function(){try{tdmColSync();}catch(e){}return _dn.apply(this,arguments);};}
 /* room window: the mode, and your wager */
 function tdmLobHtml(lob){if(!lob||lob.gm!=='tdm')return '';const busy=ONM.active||lob.busy,mine=lob.players.find(q=>q.cid==SRV.id)||{},gold=SRV.prof?Math.floor(SRV.prof.w||0):0,v=SRV.wg|0;
-  let h='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #5ab0ff"><div style="font-weight:bold;color:#5ab0ff">TEAM DEATHMATCH</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&!busy?'':'<b style="color:#ffd27a">Map: '+(TDMAPS[lob.tm]?TDMAPS[lob.tm].n+', '+TDMAPS[lob.tm].w+'</b> ('+TDMAPS[lob.tm].d+')':'random</b>')+'<br>')+'4 vs 4 (bots fill the empty places), 5 lives each, friendly fire on, unlimited weapon charges (not bombs). Last team standing wins. No treasure and no gold from the match. At 0:00: sudden death.</div>';
+  let h='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #5ab0ff"><div style="font-weight:bold;color:#5ab0ff">TEAM DEATHMATCH</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&!busy?'':'<b style="color:#ffd27a">Map: '+(TDMAPS[lob.tm]?TDMAPS[lob.tm].n+', '+TDMAPS[lob.tm].w+'</b> ('+TDMAPS[lob.tm].d+')':'random</b>')+'<br>')+'4 vs 4 (bots fill the empty places), 5 lives each, friendly fire on, unlimited weapons and bombs. Last team standing wins. No treasure and no gold from the match. At 0:00: sudden death.</div>';
   const any=lob.players.filter(q=>q.wg>0);if(any.length)h+='<div style="font-size:13px;margin:4px 0">Wagers: '+any.map(q=>srvEsc(q.name)+' <b style="color:#ffd23f">$'+q.wg+'</b>').join(', ')+'</div>';
   if(SRV.wgMsg)h+='<div style="font-size:13px;margin:4px 0;color:#7dff9a">'+srvEsc(SRV.wgMsg)+'</div>';
   if(!SRV.acct)h+='<div style="font-size:13px;color:#9a8f86">Sign in to wager.</div>';
@@ -14241,5 +14243,6 @@ function dgPhase(DG,i,x,y,mv,stridePx){const s=DG.trk[i]||(DG.trk[i]={x:x,y:y,ph
 </script>
 <script src="story.js"></script>
 <script src="podium.js"></script>
+<script src="sticks.js"></script>
 <script>/* the 3D camera; ?tp=1 also gives the test buttons */if(/[?&]tp=1/.test(location.search)&&/^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(location.hostname)){cam3Load.on=1;document.write('<script src="third-person.js"><\/script>');}else cam3Load();</script>
 </body></html>

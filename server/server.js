@@ -62,7 +62,7 @@ async function launchHostPage(room) {
     page.on('pageerror', e => LOG('[' + room.code + '] page error:', String(e).slice(0, 200)));
     page.on('console', m => { if (process.env.DEBUG_PAGE && m.type() !== 'debug') LOG('[' + room.code + '] page:', m.text().slice(0, 200)); });
     page.on('close', () => { if (rooms.get(room.code) === room) closeRoom(room, 'The match engine stopped.'); });
-    await page.goto('http://127.0.0.1:' + PORT + '/index.html?dedicated=' + room.code + '&key=' + HOST_KEY + (process.env.FAST_END ? '&fastend=1' : ''));
+    await page.goto('http://127.0.0.1:' + PORT + '/index.html?dedicated=' + room.code + '&key=' + HOST_KEY + (process.env.FAST_END ? '&fastend=1' : '') + (process.env.NO_STICKS ? '&nosticks=1' : ''));
   } catch (e) { LOG('launch failed', e.message); closeRoom(room, 'The server could not start the match engine.'); }
 }
 function closeRoom(room, why) {
