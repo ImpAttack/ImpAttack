@@ -47,7 +47,7 @@ canvas{width:100%;max-width:600px;margin:0 auto;display:block;border:3px solid #
 .lc img{width:36px;height:36px}
 /* the lair in 3D (lair3d.js) lies under the buttons; g3 = it is there, so the flat pictures go */
 .lairgrid{position:relative;width:max-content}.l3d{border:0;border-radius:0;box-shadow:none;background:none;max-width:none;position:absolute;left:50%;top:50%;width:calc(111.43% + 3px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;visibility:hidden}
-.lairgrid.g3{margin:20px auto!important}.g3 .l3d{visibility:visible}.g3 .lc{position:relative;z-index:1;--s:calc(var(--c) + var(--g));transform-origin:calc(50% + var(--tx)*var(--s)) calc(50% + var(--ty)*var(--s));transform:scale(var(--fit)) perspective(calc(var(--pd)*var(--s))) rotateX(20deg)}.g3 .lc.wall{visibility:hidden}.g3 .lc.floor,.g3 .lc.mid{background:none;border:1px solid transparent}.g3 .lc.floor:hover{background:rgba(255,190,90,.16);border-color:var(--lamp)}.g3 .lc img{display:none}.g3 .lc .pl{color:rgba(255,245,230,.42)}
+.lairgrid.g3{margin:20px auto!important}.g3 .l3d{visibility:visible}.g3 .lc{position:relative;z-index:1;--s:calc(var(--c) + var(--g));transform-origin:calc(50% + var(--tx)*var(--s)) calc(50% + var(--ty)*var(--s));transform:scale(var(--fit)) perspective(calc(var(--pd)*var(--s))) rotateX(20deg)}.g3 .lc.wall{visibility:hidden}.g3 .lc.floor,.g3 .lc.mid{background:none;border:1px solid transparent}.g3 .lc.floor:focus-visible{outline:none}.g3 .lc img{display:none}.g3 .lc .pl{color:rgba(255,245,230,.42)}
 #lair{width:100%}#lair h3{margin:12px 0 6px;font-size:1rem}#lair h3 small{font-weight:normal;color:#a39a93}
 .tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .tool{width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.8rem}
@@ -3020,7 +3020,7 @@ function monKill(m,by,flame){if(!m.alive)return;m.alive=false;m.dead=.6;const r=
   if(m.k=='bee'&&flame)detonate(m.x,m.y,2,40,2,null,false);
   if(m.k=='gol')for(const[dx,dy]of DIRS8){const a=m.x+dx,b=m.y+dy;if(G.grid[b]&&G.grid[b][a]>=2&&G.grid[b][a]!==4)hit(a,b,60,by,0);}}
 function monHurt(m,d,by,kb){if(!m.alive)return;kb=kb===undefined?1:kb;if(by&&by.x!==undefined&&m.k!='mol'&&m.k!='bat'){const dx=m.x-by.x,dy=m.y-by.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*4.5*kb;m.vy=(m.vy||0)+dy/l*4.5*kb;}else{m.rx+=dx/l*.28*kb;m.ry+=dy/l*.28*kb;m.gx=0;m.gy=0;}}if(m.k=='mol'&&m.st!='up')return;m.hp-=d;m.fl=.15;if(by)m.last=by;if(m.hp<=0)monKill(m,m.last,true);else if(!mVox(m,0))sfx('stone',m.x,m.y,true);}
-function los(x0,y0,x1,y1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let k=1;k<n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(G.grid[y][x]!==0)return false;}return true;}
+function los(x0,y0,x1,y1){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let k=1;k<n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(!G.grid[y]||G.grid[y][x]!==0)return false;/* past the edge of the map: no view */}return true;}
 function monUpdate(dt){if(!G.mons)return;const DT0=dt;
   for(const m of G.mons){if(m.fsl>0){m.fsl-=DT0;dt=DT0*.75;/* a Frost Bomb: a quarter slower */}else dt=DT0;m.t+=dt;if(m.fl>0)m.fl-=dt;if(m.sm>0)m.sm-=dt;
     if(!m.fm&&!m.fixed&&(m.k=='rat'||m.k=='bee'||m.k=='spi'||KHUM[m.k])){m.fm=1;m.px=m.x;m.py=m.y;m.vx=0;m.vy=0;}if(m.fm){}else if(m.k=='bat'||m.k=='mol'){m.rx+=(m.x-m.rx)*Math.min(1,dt*(m.k=='bat'?20:11));m.ry+=(m.y-m.ry)*Math.min(1,dt*(m.k=='bat'?20:11));}else{if(m.lx===undefined){m.lx=m.x;m.ly=m.y;m.gv=3;m.gx=0;m.gy=0;}if(m.x!==m.lx||m.y!==m.ly){if(Math.abs(m.x-m.lx)+Math.abs(m.y-m.ly)>1.5){m.rx=m.x;m.ry=m.y;}else{/* glide one tile in about the time until the next step. A golem's step timer runs at half speed, but at full speed on levels 22 and 25 (fast golems): the old fixed rule only fit the slow ones, so there the drawing fell behind, then jumped */const rate=m.k=='gol'&&(G.camp==22||G.camp==25)?1:.5;m.gv=Math.min(8,Math.max(.4,1.45*rate/Math.max(.1,m.mv)));/* arrive in ~70% of the step: closer to where it really is, with only a short stop on each tile */}m.lx=m.x;m.ly=m.y;}glideTo(m,dt,m.gv);}
@@ -4234,7 +4234,9 @@ function padPoll(){
 var PNAV={el:null,key:'',x:0,y:0,dir:'',t:0,ring:null,on:false,aEl:null,mx:0,my:0};
 const PNAV_SEL='button,select,input:not([type=hidden]),textarea,a[href],summary,[onclick],[data-o],[tabindex]:not([tabindex="-1"])';
 function pnavRing(){if(PNAV.ring)return PNAV.ring;const r=document.createElement('div');r.id='padring';r.style.cssText='position:fixed;left:0;top:0;width:0;height:0;border:3px solid #ffb020;border-radius:9px;box-shadow:0 0 0 2px #000,0 0 14px 3px rgba(255,176,32,.75);pointer-events:none;z-index:2147483646;display:none;box-sizing:border-box;transition:left .08s,top .08s,width .08s,height .08s';document.body.appendChild(r);PNAV.ring=r;return r;}
-function pnavOff(){PNAV.on=false;if(PNAV.ring)PNAV.ring.style.display='none';if(PNAV.aEl){pnavUp(PNAV.aEl,false);PNAV.aEl=null;}}
+/* a tile of the 3D lair is lit in the 3D picture (lair3d.js): flat on its floor, which a box on the screen cannot be */
+function pnavTile(el){const t=el&&el.matches('.g3 .lc')?el:null;if(PNAV.tile&&PNAV.tile!==t)PNAV.tile.classList.remove('pn');if(t)t.classList.add('pn');PNAV.tile=t;return !!t;}
+function pnavOff(){PNAV.on=false;pnavTile(null);if(PNAV.ring)PNAV.ring.style.display='none';if(PNAV.aEl){pnavUp(PNAV.aEl,false);PNAV.aEl=null;}}
 function pnavKey(el){return el.tagName+'|'+(el.id||'')+'|'+(el.getAttribute('data-o')||'')+'|'+(el.getAttribute('data-s')||'')+'|'+(el.textContent||'').trim().slice(0,24);}
 function pnavRoot(){const h=document.elementFromPoint(innerWidth/2,innerHeight/2);let r=null;for(let e=h;e&&e!==document.body;e=e.parentElement){const p=getComputedStyle(e).position;if(p==='fixed')r=e;}return r||document.body;}
 function pnavSeen(el,b){/* not hidden under another screen: the element (or its child) is what sits on top at its middle */
@@ -4255,8 +4257,8 @@ function pnavCands(){const root=pnavRoot(),out=[];
     if(onS){if(!pnavSeen(el,b))continue;}else if(!root.contains(el)||root===document.body&&!document.getElementById('menu').contains(el))continue;
     out.push({el,b});}
   return out;}
-function pnavPlace(){const r=pnavRing(),el=PNAV.el;if(!el||!el.isConnected){r.style.display='none';return;}const b=pnavRect(el);PNAV.x=(b.left+b.right)/2;PNAV.y=(b.top+b.bottom)/2;
-  if(b.width<1){r.style.display='none';return;}r.style.display='block';r.style.left=(b.left-4)+'px';r.style.top=(b.top-4)+'px';r.style.width=(b.width+8)+'px';r.style.height=(b.height+8)+'px';}
+function pnavPlace(){const r=pnavRing(),el=PNAV.el;if(!el||!el.isConnected){pnavTile(null);r.style.display='none';return;}const tl=pnavTile(el),b=pnavRect(el);PNAV.x=(b.left+b.right)/2;PNAV.y=(b.top+b.bottom)/2;
+  if(b.width<1||tl){r.style.display='none';return;}r.style.display='block';r.style.left=(b.left-4)+'px';r.style.top=(b.top-4)+'px';r.style.width=(b.width+8)+'px';r.style.height=(b.height+8)+'px';}
 function pnavSet(el){PNAV.el=el;if(el)PNAV.on=true;PNAV.key=el?pnavKey(el):'';if(el){try{if(el.closest('#mp3'))MP3.show(el);else el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}if(window.bfTip)bfTip(el);}pnavPlace();}
 function pnavFind(cs){/* the element we had, or the same one after the screen re-drew, or the nearest one */
   if(PNAV.el&&PNAV.el.isConnected&&cs.some(c=>c.el===PNAV.el))return PNAV.el;

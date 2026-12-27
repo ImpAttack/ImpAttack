@@ -3,6 +3,7 @@
    Without WebGL, or until the models are here, the page shows its flat pictures as before. The WebGL context is made when the tab is first seen and given back a few seconds after it is left. */
 (function () {
   const LOW = matchMedia('(pointer:coarse)').matches, SPAN = 7.8, CAMH = 16, TILT = 20 * Math.PI / 180, FIT = .93, WH = .9, SUN = [-.42, 1, -.34], MODEL = { heal: 'nest', armoury: 'wrack', powder: 'powder', supply: 'anvil', organ: 'organ', wgas: 'stump', wwat: 'mpool', wlav: 'lavap', merc_b: 'merc0', merc_m: 'merc1', merc_n: 'merc2' };
+  const HOV = matchMedia('(hover:hover)').matches; let sel = null;
   let cv = null, gl = null, P = null, bad = 0, MD = {}, TX = {}, sp = null, raf = 0, seen = 0, last = 0, need = 1, ready = 0, frames = 0;
   const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   const VS = 'attribute vec3 aP;attribute vec2 aU;attribute vec3 aN;attribute vec3 aC;uniform vec4 uO;uniform vec2 uR;uniform float uF;varying vec2 vU;varying vec3 vN;varying vec3 vC;varying float vY;void main(){vec3 p=aP*uO.w;p=vec3(p.x*uR.x-p.z*uR.y,p.y,p.x*uR.y+p.z*uR.x)+uO.xyz;vY=p.y;if(uF>0.0){p.xz-=vec2(' + (SUN[0] * .55).toFixed(4) + ',' + (SUN[2] * .55).toFixed(4) + ')*max(p.y,0.0);p.y=.004;}'
@@ -24,6 +25,7 @@
     A = []; cyl(A, 0, 0, 0, .42, .08, .37, hex('#3b4a30'), 12, hex('#5d7845')); ball(A, 0, .08, 0, .19, hex('#8ae04a')); for (let i = 0; i < 4; i++) { const a = i * 1.571 + .4; cyl(A, Math.cos(a) * .28, .07, Math.sin(a) * .28, .06, .19, .045, hex('#8ba364'), 8, hex('#18200f')); } MD.gas = mesh(A, w());
     A = []; cyl(A, 0, 0, 0, .36, .08, .3, hex('#2b2f3a'), 10, hex('#4a5160')); cyl(A, 0, .08, 0, .07, .42, .05, hex('#4a5160'), 8); for (const y of[.16, .25, .34]) cyl(A, 0, y, 0, .15, y + .05, .13, hex('#b8763a'), 12); ball(A, 0, .4, 0, .12, hex('#a8fbff')); MD.bolt = mesh(A, w());
     A = []; quad(A, [[-.5, 0, -.5], [-.5, 0, .5], [.5, 0, .5], [.5, 0, -.5]], [0, 1, 0], [1, 1, 1], [[0, 0], [0, 1], [1, 1], [1, 0]]); MD.glow = mesh(A, w());
+    A = []; for (const [a, b, c, d] of[[-.47, -.47, .47, -.41], [-.47, .41, .47, .47], [-.47, -.41, -.41, .41], [.41, -.41, .47, .41]]) quad(A, [[a, 0, b], [a, 0, d], [c, 0, d], [c, 0, b]], [0, 1, 0], [1, .69, .13]); MD.sel = mesh(A, w());
     /* the floor: flagstones of all shapes, no grid (2026-12-27); the plus signs show the free tiles */
     A = []; quad(A, [[-3.5, 0, -3.5], [-3.5, 0, 3.5], [3.5, 0, 3.5], [3.5, 0, -3.5]], [0, 1, 0], [.66, .66, .70], [[0, 0], [0, 2], [2, 2], [2, 0]]); MD.floor = mesh(A, TX.floor);
   }
@@ -58,6 +60,8 @@
     gl.uniform1f(P.uF, 0); gl.uniform1f(P.uG, 0); go('floor', 0, 0, 0);
     /* real shadows on the floor: every model pressed flat along the light, each spot only once */
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.uniform1f(P.uF, .42); for (const o of L) go(...o); gl.uniform1f(P.uF, 0); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
+    /* the tile under the mouse, or the one a controller or the Tab key is on: a frame lying on the floor, so it leans with it and walls and furniture stand in front */
+    const on = sp.grid.querySelector('.lc.pn') || sp.grid.querySelector('.lc.floor:focus-visible') || HOV && sp.grid.querySelector('.lc.floor:hover'), at = sel = on && on.dataset.c ? on.dataset.c.split(',').map(Number) : null; if (at) { go('sel', at[0], .012, at[1], 1, 0, [1, 1, 1, 1]); G.push([at[0], .016, at[1], 1.5, [1, .62, .12, .5]]); }
     for (const o of L) go(...o); go('rim', 0, 0, 0, 1, 0, [1, 1, 1, .8]);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.uniform1f(P.uG, 1); for (const [x, y, z, s, c] of G) go('glow', x, y, z, s, 0, c); gl.uniform1f(P.uG, 0); gl.depthMask(true); frames++;
   }
@@ -71,5 +75,5 @@
   /* grid: the element with the buttons. list: [[kind, x, y], ...]. col: the player's colour. tex: the picture of the wall material, w: its name, big: it covers 8 by 8 tiles */
   /* lay the buttons on the tilted floor: each one turns about the middle of the whole grid, with the camera's own distance */
   function lay(g) { for (const b of g.querySelectorAll('.lc')) { const i = [...g.children].filter(c => c.classList.contains('lc')).indexOf(b), x = i % 7 - 3, y = (i / 7 | 0) - 3; b.style.setProperty('--tx', -x); b.style.setProperty('--ty', -y); } g.style.setProperty('--pd', CAMH); g.style.setProperty('--fit', FIT); }
-  window.LAIR3 = { up(o) { lay(o.grid); const d = sp && sp.w + sp.col === o.w + o.col ? sp.d : null; sp = o; sp.d = d; if (bad) return; if (cv && gl) { o.grid.appendChild(cv); show(); } need = 1; if (!raf) raf = requestAnimationFrame(tick); }, info: () => ({ gl: !!gl, ready, bad, frames, n: sp ? sp.list.length : 0 }) };
+  window.LAIR3 = { up(o) { lay(o.grid); const d = sp && sp.w + sp.col === o.w + o.col ? sp.d : null; sp = o; sp.d = d; if (bad) return; if (cv && gl) { o.grid.appendChild(cv); show(); } need = 1; if (!raf) raf = requestAnimationFrame(tick); }, info: () => ({ sel, gl: !!gl, ready, bad, frames, n: sp ? sp.list.length : 0 }) };
 })();
