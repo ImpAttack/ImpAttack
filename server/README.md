@@ -45,6 +45,7 @@ Admin (run on the server, from `/opt/impattack/site/server`, as the `impattack` 
     sudo -u impattack bash -c 'set -a; . /etc/impattack.env; set +a; node admin.js list'
     ... node admin.js password <name> <newpassword>   (a forgotten password is reset here)
     ... node admin.js ban <name>   /   unban <name>
+    ... node admin.js offline <name> on|off   (offline test play: only the owner's account and the ones approved here)
     ... node admin.js give <name> <amount>
 
 Back up `/opt/impattack/data` somewhere off the server now and then: if the server is lost, so are the accounts.

@@ -2308,8 +2308,9 @@ function kickReach(p){if(!p||!(p.fx||p.fy))return null;const L=Math.hypot(p.fx,p
     let ok=true;const n=Math.max(Math.abs(b.x-p.x),Math.abs(b.y-p.y));for(let i=1;i<n;i++){const tx=Math.round(p.x+(b.x-p.x)*i/n),ty=Math.round(p.y+(b.y-p.y)*i/n);if(!open(tx,ty)||bombAt(tx,ty)){ok=false;break;}}
     if(!ok)continue;const d=Math.abs(al);if(d<bd){bd=d;best=b;}}
   return best;}
-/* press again within 0.25 s of dropping a bomb (was 1 s, then 0.33 s): it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
-function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.kk||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<250))return null;
+/* press again within 0.3 s of dropping a bomb, offline and online (the user's number, 2026-12-27; was 1 s, 0.33 s, 0.25 s): it shoots off from where your imp is now, the way it faces (miss the second and the bomb stays) */
+const KQMS=300;let KQX=0;/* KQX: a joined player's own count of the time since the drop, see onmFromGuest */
+function kickQuick(p){const b=p&&p.lb;if(!b||b.sl||b.kk||b.hole||b.o!==p||!(p.fx||p.fy)||!G.bombs.includes(b)||!(performance.now()-(b.pt||0)<(KQX||KQMS)))return null;
   if(b.x!==p.x||b.y!==p.y){if(G.water[p.y][p.x]||G.grid[p.y][p.x]!==0||G.bombs.some(o=>o!==b&&o.x==p.x&&o.y==p.y))return null;b.x=p.x;b.y=p.y;b.ox=p.free?Math.max(-.45,Math.min(.45,p.px-p.x)):0;b.oy=p.free?Math.max(-.45,Math.min(.45,p.py-p.y)):0;}
   return b;}
 function kick(p){if(FRD)return frGo(p);const b=kickQuick(p)||bombAt(p.x+p.fx,p.y+p.fy)||(()=>{const u=bombAt(p.x,p.y);return u&&u.o===p&&!u.kk?u:null;})()||(()=>{if(!p.pt)return null;const u=bombAt(p.pt[0],p.pt[1]);return u&&u.o===p&&!u.kk&&Math.abs(u.x-p.x)<=1&&Math.abs(u.y-p.y)<=1?u:null;})()||kickReach(p);if(!b||!p.alive||p.ug||G.over)return false;
@@ -11351,7 +11352,7 @@ function frGuest(dt){if(!G||!G.bombs)return;for(const q of G.thr||[])q.k=Math.mi
     const ex=tx-m.x,ey=ty-m.y,e=Math.hypot(ex,ey),k=e>2?1:1-Math.exp(-dt*14);m.x+=ex*k;m.y+=ey*k;if(!s&&e<.01){m.r=0;m.x=tx;m.y=ty;}
     b.x=Math.round(m.x);b.y=Math.round(m.y);b.ox=m.x-b.x;b.oy=m.y-b.y;b.fr=m.r;}}
 /* a joined player's aimed kick: which bomb and which way; the engine checks it */
-function onmKick(dx,dy,b){const hp=ONL.peers[0];if(hp&&G&&!G.over)oSend(hp,{t:'k',x:+dx.toFixed(3),y:+dy.toFixed(3),b:b&&b.pt},true);}
+function onmKick(dx,dy,b,q){const hp=ONL.peers[0];if(hp&&G&&!G.over)oSend(hp,{t:'k',x:+dx.toFixed(3),y:+dy.toFixed(3),b:b&&b.pt,q},true);}/* q: a second press right after a drop, that many ms later */
 function onmPlace(){const hp=ONL.peers[0];if(hp&&G&&!G.over&&!bubTap())oSend(hp,{t:'a',a:'p',f:ONF||undefined},true);}
 /* the 3D camera is a file of its own. It draws every match; there is no other view. CAM3E: why it cannot run, shown instead of the match */
 var CAM3E=null;
@@ -11370,7 +11371,7 @@ const MYP=()=>G?(ONM.guest?(G.ps[ONM.me]||G.ps[0]):G.ps[0]):null;
 function onmProf(){const e=t=>{try{return eq(0,t);}catch(x){return null;}};
   return{b:ONBUILD,dz:1,ch:S.ch|0,colr:S.colr|0,skw:S.skw||{},inv:JSON.parse(JSON.stringify(S.inv[0]||{})),sel:{main:e('main'),sec:e('sec'),buff:e('buff')},lw:S.lw&&S.lw[0]?JSON.parse(JSON.stringify(S.lw[0])):null,fl:S.flSel&&S.flSel[0]!=null?S.flSel[0]:null};}
 /* ---------- host: start ---------- */
-function onmStart(n){
+function onmStart(n){if(!NOGATE)return;/* a match in the browser itself: testing only */
   const live=ONL.peers.filter(p=>p.st=='open');if(!live.length||ONM.active||!window.G&&false)return;
   const h=1+live.length;n=Math.max(h,Math.min(8,n|0||4));ONM.n=n;
   ONM.bak=JSON.stringify({inv:S.inv,sel:S.sel,lo:S.lo,lc:S.lc,cap:S.cap,lw:S.lw,flSel:S.flSel,w:S.w,fog:S.fog,ch:S.ch,colr:S.colr});ONM.kbak=KEYS[1];
@@ -11477,7 +11478,7 @@ function onmFromGuest(p,m){
   if(m.t=='i'&&m.v){const s=G.ps[p.slot];if(!s||!s.human)return true;const v=m.v,k=KEYS[p.slot];ONV[p.slot]={x:+v.x||0,y:+v.y||0,m:+v.m||0,f:v.f,t:performance.now()};if(m.s!==undefined&&m.s!==s.iack){s.iack=m.s|0;s.irt=performance.now();}
     down[k.l]=v.x<-ONTH;down[k.r]=v.x>ONTH;down[k.u]=v.y<-ONTH;down[k.d]=v.y>ONTH;return true;}
   if(m.t=='a'){const s=G.ps[p.slot];if(!s||!s.human||!s.alive||G.over)return true;if(m.f)frLook(s,m.f);try{AIM=Array.isArray(m.f)&&m.f.length>3&&!s.ug&&!s.tun&&!s.dash&&!s.niC?aimSet(s,m.f[2],m.f[3]):null;({B:()=>baseAs(s,'bomb'),S:()=>baseAs(s,'slap'),p:()=>{if(G.hold&&G.hold.cat=='cycle'&&G.hold.need=='bomb')cycleBase(s);if(!s.niC&&!(s.tun&&s.tun.air)&&!s.dash)sbxAs(()=>place(s));},b:()=>baseUse(s),w:()=>cycleBase(s),c:()=>slot(s,'main'),f:()=>slot(s,'sec'),z:()=>slot(s,'buff')})[m.a]();}catch(e){}finally{AIM=null;}return true;}
-  if(m.t=='k'){const s=G.ps[p.slot],x=+m.x,y=+m.y,l=Math.hypot(x,y);if(!s||!s.human||!s.alive||G.over||!(l>.5&&l<1.5))return true;FRD=[x/l,y/l,typeof m.b=='number'?G.bombs.find(b=>Math.abs(b.pt-m.b)<.02):null];try{sbxAs(()=>kick(s));}catch(e){}finally{FRD=null;}return true;}
+  if(m.t=='k'){const s=G.ps[p.slot],x=+m.x,y=+m.y,l=Math.hypot(x,y);if(!s||!s.human||!s.alive||G.over||!(l>.5&&l<1.5))return true;FRD=[x/l,y/l,typeof m.b=='number'?G.bombs.find(b=>Math.abs(b.pt-m.b)<.02):null];/* a quick second press: the time counts from the player's own first press, so a slow connection takes nothing off it. No bomb there to kick (the first press dropped none): drop one */const q=+m.q>0?Math.min(1000,+m.q):0;KQX=q?q+150:0;try{sbxAs(()=>{const k=kick(s);FRD=null;if(!k&&q&&!s.niC&&!(s.tun&&s.tun.air)&&!s.dash)place(s);});}catch(e){}finally{FRD=null;KQX=0;}return true;}
   if(m.t=='quit'){const s=G.ps[p.slot];if(s)s.human=false;return true;}
   return false;}
 /* ---------- friend: start, receive, send controls ---------- */
@@ -11594,7 +11595,7 @@ function srvConnect(first){
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
     SRV.err=SRV.err||'Disconnected from the server.';ONL.role=null;ONL.peers=[];SRV.room=null;SRV.lob=null;SRV.acct=null;SRV.prof=null;onlRender();};}
 function srvMsg(m){
-  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};try{if(/^fattoe$/i.test(m.name))localStorage.setItem('impDev','1');else localStorage.removeItem('impDev');}catch(e){}/* only FatToe's browsers may open offline test play (?nogate=1); any other account signing in takes the mark away */SRV.prof=m.prof;SRV.day=m.day|0;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
+  if(m.ctl=='auth'){SRV.busy=0;if(m.name){SRV.acct={name:m.name};try{if(m.off)localStorage.setItem('impDev',String(Date.now()));else localStorage.removeItem('impDev');}catch(e){}/* the server says which accounts may open offline test play (?nogate=1): the owner's and those the owner approved (admin.js offline). Any other account signing in takes the mark away */SRV.prof=m.prof;SRV.day=m.day|0;SRV.err='';if(SRV.pend){const q=SRV.pend;SRV.pend=null;setTimeout(()=>{try{gsend(q,1);}catch(e){}},150);}if(m.token)try{localStorage.setItem('impTok',m.token);}catch(e){}}
     else{SRV.acct=null;SRV.prof=null;SRV.view='home';if(m.quiet){try{localStorage.removeItem('impTok');}catch(e){}}else if(m.err)SRV.err=m.err;else try{localStorage.removeItem('impTok');}catch(e){}}
     onlRender();return;}
   if(m.ctl=='list'){SRV.list=m.rooms||[];if(!SRV.room)onlRender();return;}
@@ -12100,8 +12101,8 @@ if(!DED)(function(){
 })();
 
 /* ======== § SIGN-IN GATE: everyone signs in on the main screen; Start runs a solo match on the server so earnings are real ======== */
-/* offline play is for testing only: a local copy, or a browser the owner's accounts (FatToe, Xavier) have signed in on. Anyone else gets the sign-in screen */
-const DEVOK=(()=>{try{return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol=='file:'||localStorage.getItem('impDev')==='1';}catch(e){return false;}})();
+/* offline play is for testing only: a local copy, or a browser an approved account signed in on during the last 7 days (the server decides who, see 'auth'). Anyone else gets the sign-in screen */
+const DEVOK=(()=>{try{return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol=='file:'||(t=>t>0&&Date.now()-t<6048e5)(+localStorage.getItem('impDev'));}catch(e){return false;}})();
 const NOGATE=!!DED||(/[?&]nogate=1/.test(location.search)&&DEVOK);
 function srvOpts(){const o={};for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff','ssOff','qsdOff','avaOff'])o[k]=S[k]?1:0;o.bio=bioK(S.bio);o.gm=S.gm=='tdm'||S.gm=='sbx'?S.gm:'';o.tm=tdmKey(S.tm);return o;}
 if(!NOGATE){(function(){
@@ -12186,7 +12187,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
   /* Campaign: the map shows the ACCOUNT's progress, and a level runs on the server (one level at a time; the server checks it too).
      The browser's own (offline) campaign progress stays in this browser's save untouched. */
   {const LC=S.camp;const _sv=save;save=function(){const c=S.camp;S.camp=LC;try{return _sv.apply(this,arguments);}finally{S.camp=c;}};}
-  {const _sc=startCampaign;startCampaign=function(lv){if(!SRV.acct)return _sc.apply(this,arguments);if(ONM.active)return;if(gwLv(lv)){gwStart();return;}
+  {const _sc=startCampaign;startCampaign=function(lv){if(!SRV.acct||ONM.active)return;/* signed out: no level in the browser itself */if(gwLv(lv)){gwStart();return;}
     campMirror();if(lv>1000){if(!(SECL[lv-1000]&&S.camp&&S.camp.sf&&S.camp.sf[lv-1000]))return;audio();SRV.err='';if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}SRV.busy=1;campLast(lv);srvSend({ctl:'camp',lv});lvWait();msgEl.textContent='Starting the secret level on the server... this can take about 10 seconds.';return;}if(!(lv>=1&&lv<=CAMP_MAX))return;if(campLockedLv(lv)){cunlToast('&#128274; Level '+lv+' is locked.<br>Beat level '+(lv-1)+' first.');return;}
     if(!cLvImp(lv)&&impBlock())return;
     audio();SRV.err='';if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}

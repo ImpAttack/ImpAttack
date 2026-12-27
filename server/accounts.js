@@ -201,7 +201,7 @@ function clean(p) {
   p = p && typeof p == 'object' ? p : {}; const o = fresh(); o.cap = {}; /* a profile only keeps capacity 0 if it says so itself (nc marks the new-start rules; older rows never had capacity 0 as a start) */
   o.w = int(p.w, 0, MAX_CASH, o.w);
   o.xp = int(p.xp, 0, 1e8, 0);
-  o.wl2 = 1; o.hrd = 1; if (p.lt15) o.lt15 = 1;
+  o.wl2 = 1; o.hrd = 1; if (p.lt15) o.lt15 = 1; if (p.off) o.off = 1; /* approved for offline test play */
   o.sfp = int(p.sfp, 0, 20, 0); /* extra level points from secret levels */
   o.ppt = int(p.ppt, 0, 100, 0); /* extra level points from promo codes */
   o.cpt = int(p.cpt, 0, 5000, 0); o.tk = int(p.tk, 0, 99999, 0); o.dg = int(p.dg, 0, 1e6, 0); o.sct = int(p.sct, 0, 999, 0); /* level points and wheel tokens from challenges and the Fortune Wheel */
@@ -269,6 +269,8 @@ const profile = id => { const r = q.pGet.get(id); try { const raw = remapKeys(JS
 const saveProfile = (id, p) => q.pSet.run(id, JSON.stringify(clean(p)), Date.now());
 const NAME_RE = /^[A-Za-z0-9_-]{3,16}$/;
 const BAD = /(fuck|shit|cunt|nigg|fagg|rape|nazi|hitler)/i;
+/* offline test play (?nogate=1): the owner's account, and accounts the owner approved with admin.js offline <name> on */
+const offlineOk = who => /^fattoe$/i.test(who.name) || !!profile(who.id).off;
 async function register(name, pass) {
   name = String(name || '').trim(); pass = String(pass || '');
   if (!NAME_RE.test(name)) return { err: 'Names are 3 to 16 letters, numbers, _ or -.' };
@@ -467,4 +469,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { weaponLock, gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, buySkin, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { offlineOk, weaponLock, gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, buySkin, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };

@@ -110,7 +110,7 @@ if (!DED) (function () {
   { const _w = campWin; campWin = function () { const g = G, was = g && g.over, r = _w.apply(this, arguments); if (g && !was && g.over && cwEl.classList.contains('on')) cineOffer(g.camp, 1); return r; }; }
   { const _f = campFail; campFail = function () { off = null; return _f.apply(this, arguments); }; }
   cwEl.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'), o = off; if (!b || !o || CINE) return; const stop = () => { e.stopImmediatePropagation(); e.preventDefault(); cwEl.classList.remove('on'); }; if (b.id == 'cwst') { stop(); play(o.k, () => cwEl.classList.add('on')); } else if ((b.id == 'cwgo' || b.id == 'cwnx') && !seen(o.k) && o.k != 'intro') { stop(); play(o.k, () => b.click()); } }, true);
-  { const _sc = startCampaign; startCampaign = function (lv) { if (lv !== 1 || ONM.active || CINE || seen('intro')) return _sc.apply(this, arguments); const cp = document.getElementById('camp'); play('intro', () => { showMenu(''); _sc(1); }); }; }
+  { const _sc = startCampaign; startCampaign = function (lv) { if (lv !== 1 || ONM.active || CINE || seen('intro') || (!NOGATE && !SRV.acct)/* signed out: nothing plays */) return _sc.apply(this, arguments); const cp = document.getElementById('camp'); play('intro', () => { showMenu(''); _sc(1); }); }; }
   window.cinePlay = (k, done) => play(k, done || (() => showMenu(''))); window.cineSkip = skip; window.cineKeys = () => Object.keys(SCENES);
 
   /* ======================== THE STORY ======================== */
