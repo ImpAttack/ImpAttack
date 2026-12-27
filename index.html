@@ -3113,9 +3113,31 @@ function buildResults(w){
   const rows=G.ps.map(p=>{
     const unc=(G.chests||[]).filter(c=>c.o===p).reduce((a,c)=>a+c.v,0),hsNet=(p.hsIn||0)-(p.hsOut||0),bk=p.bk||0,bonus=p===w?200:0;
     return{i:p.i,name:NAMES[p.i],human:p.human,harv:p.hv||0,stolen:(p.chIn||0)-(p.chOut||0)+hsNet,lost:(p.bag||0)+unc,kills:p.cash+(p.pen||0)-bk-hsNet-(p.tch||0)-(p.skb||0)+(p.mimLost||0)+(p.gkLost||0),gk:(p.gkLost||0)+(p.gkBag||0),gkd:p.gkd||0,tch:p.tch||0,skb:p.skb||0,mim:p.mimLost||0,pen:p.pen||0,ks:p.ks||0,xp:p.xpe|0,xb:xpBefore(p),lvl:lvlOf(xpBefore(p)),ex:p.exd?1:0,exb:p.exb?1:0,bonus};});
+  if(G.tdm){const w=G.tdmWin>=0?G.tdmWin:-1;for(const r of rows){const p=G.ps[r.i],q=DED?ONL.peers.find(q=>q.slot===r.i):null,a=q?q.wh|0:0;r.team=p.team;r.ko=podStat(p).ko;r.wg=w<0?0:p.team===w?a:-a;}return{rows,total:0,tdm:{win:w}};}
   return{rows,total:G.lvlGold||0};}
 const resEl=document.getElementById('res');let resTimer=null;
-function showResults(rs,m){
+/* Team Deathmatch: the same window, counted by team. Every imp has its kills, the gold it won or lost (wager, challenge) and its XP. rs.tdm = {win}, a row has team, ko (enemies knocked out), wg (wager: + won, - lost) and skb (challenge) */
+function tdmShow(rs,m){
+  const rows=rs.rows.slice().sort((a,b)=>(a.team===b.team?0:rs.tdm.win>=0?(a.team===rs.tdm.win?-1:1):a.team-b.team)||b.ko-a.ko||(b.xp|0)-(a.xp|0)),xo=xpOn(rs),gold=r=>(r.skb|0)+(r.wg|0),any=rows.some(r=>r.skb||r.wg),$=v=>(v<0?'-$':v>0?'+$':'$')+Math.abs(v);
+  const stages=[['Kills','ko']];if(rows.some(r=>r.skb))stages.push(['Bone Sticks Challenge','skb']);if(rows.some(r=>r.wg))stages.push(['Wagers','wg']);
+  const mk=Math.max(1,...rows.map(r=>r.ko)),mg=Math.max(1,...rows.map(r=>Math.max(Math.abs(gold(r)),r.skb|0))),w=rs.tdm.win,sum=(t,f)=>rows.filter(r=>r.team===t).reduce((a,r)=>a+f(r),0);
+  const thin=(id,h,bg)=>'<div class="rbar" style="flex:none;box-sizing:border-box;height:'+h+'px;border-radius:3px;border-width:1px"><div class="rfill" id="'+id+'" style="background:'+bg+'"></div></div>';
+  const row=r=>'<div class="rrow"><img src="'+IMP[r.i]+'" width="40" height="40" alt=""><div class="rnm"><b style="color:'+TDM_T[r.team].c+'">'+r.name+'</b><small><span id="lvs'+r.i+'" style="color:#ffd23f;font-weight:700">Lv '+(r.lvl||1)+'</span> &middot; '+(r.human?'Player '+(r.i+1):'Bot')+'</small></div><div style="flex:1;display:flex;flex-direction:column;gap:4px">'+thin('rk'+r.i,9,'linear-gradient(#c4c4c4,#8a8a8a)')+(any?thin('rf'+r.i,6,'linear-gradient(#ffe27a,#c9981c)'):'')+(xo?thin('xg'+r.i,4,'linear-gradient(#7dd3ff,#2f8fc9)'):'')
+    +(r.stk||r.wg?'<small style="color:#a39a93;font-size:.72rem">'+[r.wg?'Wager '+$(r.wg):'',r.stk&&STKC[r.stk[0]]?STKC[r.stk[0]][0]+(r.stk[1]?' '+$(r.skb):': not done'):''].filter(Boolean).join(' &middot; ')+'</small>':'')+'</div><div style="width:84px;text-align:right;line-height:1.25"><div id="rq'+r.i+'" style="font-weight:bold;font-size:.9rem;color:#b8b8b8"></div>'+(any?'<div class="rval" id="rv'+r.i+'" style="width:auto"></div>':'')+(xo?'<div style="font-size:.78rem;font-weight:bold;color:#7dd3ff">+'+(r.xp|0)+' XP</div>':'')+'</div></div>';
+  const head=t=>'<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 10px;margin:12px 0 4px;padding-bottom:3px;border-bottom:2px solid '+TDM_T[t].c+';font-weight:bold"><span style="color:'+TDM_T[t].c+'">'+TDM_T[t].n+(w===t?' WINS':'')+'</span><span id="rt'+t+'"></span></div>';
+  resEl.innerHTML='<div class="card" style="max-width:680px;width:96%"><h2>Match results'+(w<0?': draw':'')+'</h2><div id="rst" style="font-weight:bold;color:#ffd23f;margin:4px 0 0;min-height:1.4em"></div>'+(w===1?[1,0]:[0,1]).map(t=>head(t)+rows.filter(r=>r.team===t).map(row).join('')).join('')
+    +'<div class="row" style="margin-top:12px"><button data-r="skip" id="rsk">Skip</button><button data-r="go" id="rgo" disabled>Continue</button></div><div id="rmsg" style="margin-top:8px;font-size:.9rem;color:#cfc6be"></div></div>';
+  resEl.classList.add('on');try{if(typeof podShow=='function')podShow(rs);}catch(e){PODON=false;errBanner(e);}
+  const SD=2.2,ease=u=>u<0?0:u>1?1:u*u*(3-2*u),gl=id=>document.getElementById(id);let t0=performance.now();
+  const upd=()=>{if(window.PODON)t0=performance.now();const t=(performance.now()-t0)/1000,si=Math.min(stages.length,Math.floor(t/SD)),u=ease((t-si*SD-.5)/1.2),fin=si>=stages.length;
+    gl('rst').textContent=fin?'Final result':'Calculating: '+stages[si][0];const at=(r,k)=>{const n=stages.findIndex(s=>s[1]==k);return n<0||n>si?0:n<si?r[k]|0:(r[k]|0)*u;};
+    for(const r of rows){const k=Math.round(at(r,'ko')),v=Math.round(at(r,'skb')+at(r,'wg'));gl('rk'+r.i).style.width=at(r,'ko')/mk*100+'%';gl('rq'+r.i).textContent=k+(k==1?' kill':' kills');
+      if(any){const f=gl('rf'+r.i),q=gl('rv'+r.i);f.style.width=Math.abs(v)/mg*100+'%';f.style.background=v<0?'#c1443a':'linear-gradient(#ffe27a,#c9981c)';q.textContent=$(v);q.style.color=v<0?'#ff6b6b':v>0?'#ffd23f':'#a39a93';}}
+    for(const t of [0,1]){const k=sum(t,r=>Math.round(at(r,'ko'))),v=sum(t,r=>Math.round(at(r,'skb')+at(r,'wg')));gl('rt'+t).innerHTML='<span style="color:#b8b8b8">'+k+(k==1?' kill':' kills')+'</span>'+(any?' &middot; <span style="color:'+(v<0?'#ff6b6b':'#ffd23f')+'">'+$(v)+'</span>':'')+(xo?' &middot; <span style="color:#7dd3ff">+'+sum(t,r=>r.xp|0)+' XP</span>':'');}
+    if(fin){gl('rgo').disabled=false;gl('rsk').disabled=true;gl('rmsg').textContent=m;clearInterval(resTimer);resTimer=null;}};
+  clearInterval(resTimer);resTimer=setInterval(upd,30);upd();
+  resEl.onclick=e=>{const a=e.target.dataset.r;if(a=='skip')t0=performance.now()-stages.length*SD*1000-10;if(a=='go'){clearInterval(resTimer);resTimer=null;resEl.classList.remove('on');showMenu(m);shop();renderLair();}};}
+function showResults(rs,m){if(rs.tdm)return tdmShow(rs,m);
   const stages=[['Harvested',r=>r.harv],['Stolen from / by others',r=>r.stolen],['Extracted (half of an unbanked purse is lost)',r=>-r.lost],['Kills',r=>r.kills],['Fully dead: lose 50% of banked cash',r=>-r.pen],['Winner bonus',r=>r.bonus]],rows=rs.rows,xo=xpOn(rs);
   if(rows.some(r=>r.tch))stages.splice(3,0,['Treasure chest (500, auto-extracted)',r=>r.tch]);if(rows.some(r=>r.skb))stages.splice(3,0,['Bone Sticks Challenge',r=>r.skb||0]);if(rows.some(r=>r.gk))stages.splice(stages.findIndex(q=>q[0]=='Kills')+1,0,['Goblin King took everything',r=>-r.gk]);if(rows.some(r=>r.mim))stages.splice(stages.findIndex(q=>q[0]=='Kills')+1,0,['Mimic robbed half of banked gold',r=>-r.mim]);
   const cum=rows.map(r=>{let v=0;return stages.map(s=>v+=s[1](r));}),maxV=Math.max(50,...cum.flat()),sumH=rows.reduce((a,r)=>a+r.harv,0),total=Math.max(1,rs.total,sumH);
@@ -11571,7 +11593,7 @@ function onmEnd(){
   const _ol=ONL.onmsg;ONL.onmsg=function(p,m){
     if(m.t=='start'&&(ONL.role=='guest'||ONL.role=='srv')){onmGuestStart(m);return;}
     if(m.t=='s'&&ONM.guest){ONM.lastS=performance.now();try{onmApply(m);}catch(e){onErrRep(e,'apply');}return;}
-    if(m.t=='end'&&ONM.guest){if(!ONM.applied&&typeof m.earn=='number'){ONM.applied=1;if(ONL.role=='srv'&&SRV.acct){}else try{S.w[0]=Math.max(0,(S.w[0]||0)+m.earn);if(m.inv&&typeof m.inv=='object')S.inv[0]=m.inv;ONM.save();}catch(e){}}try{_sr(m.rs,m.m);}catch(e){}try{tdmResFix();}catch(e){}return;}
+    if(m.t=='end'&&ONM.guest){if(!ONM.applied&&typeof m.earn=='number'){ONM.applied=1;if(ONL.role=='srv'&&SRV.acct){}else try{S.w[0]=Math.max(0,(S.w[0]||0)+m.earn);if(m.inv&&typeof m.inv=='object')S.inv[0]=m.inv;ONM.save();}catch(e){}}try{_sr(m.rs,m.m);}catch(e){}try{tdmResFix();}catch(e){}xpGraph(m.rs);/* the XP bars fill online too */return;}
     if(m.t=='bye'&&ONM.guest){showMenuSoft('The host ended the match.');return;}
     if(ONL.role=='host'&&onmFromGuest(p,m))return;
     if(_ol)_ol(p,m);};
@@ -11795,7 +11817,7 @@ function dedStart(p,m){
   const ros={fs:FLOORSTYLE,fp:FLOORPAL,lw:LWS.slice(),W,H,chr:CHR.slice(),col:COL.slice(),nm:NAMES.slice(),body:BODY.slice(),v:VAR.map(v=>Object.assign({},v)),n,h};
   for(const q of live)oSend(q,{t:'start',me:q.slot,ros},true);
   try{if(!G.sbx&&new URLSearchParams(location.search).get('fastend')){G.time=8;G.ps.forEach((q,k)=>{q.cash=300-k*100;});}}catch(e){}
-  onmSnap(true,live);dedCtl(G&&G.tdm?{busy:true,tdm:tdmTeams()}:{busy:true,sbx:G&&G.sbx?1:0});dedLob();}
+  onmSnap(true,live);for(const q of ONL.peers)q.wh=0;/* the server answers with what each wager really holds (wheld) */dedCtl(G&&G.tdm?{busy:true,tdm:tdmTeams()}:{busy:true,sbx:G&&G.sbx?1:0});dedLob();}
 /* a campaign level on the server: the account's own imp, loadout and campaign record; the level is the same code as offline.
    The account's record (S.camp) decides which treasure still pays, exactly like offline; the server then stores the result (campres). */
 function dedCamp(p){
@@ -11831,6 +11853,7 @@ if(DED){(function(){
   ws.onmessage=e=>{const b=new Uint8Array(e.data),cid=(b[0]<<8)|b[1],kind=b[2],txt=dec.decode(b.subarray(3));let m;try{m=JSON.parse(txt);}catch(x){return;}
     if(kind==2){if(m.diag){try{dedCtl({diag:{clock:G?+(+G.time||0).toFixed(1):null,over:G?!!G.over:null,paused:typeof paused!='undefined'?!!paused:null,match:!!ONM.active,q:ONM.q,peers:ONL.peers.map(q=>q.n+':'+q.st+':'+q.slot).join(' '),errors:typeof ERRN!='undefined'?ERRN:0,hidden:document.hidden}});}catch(x){}return;}if(m.pub!==undefined)DLB.pub=!!m.pub;if(m.gm!==undefined)DLB.gm=m.gm=='tdm'?'tdm':'';if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct,m.camp));dedLob();}
       else if(m.prof!==undefined){const p=ONL.peers.find(q=>q.n==m.prof&&q.trusted);if(p&&m.p&&typeof m.p=='object'){p.prof=Object.assign({},m.p,{b:ONBUILD,name:p.prof&&p.prof.name});p.cprof=m.p;}dedLob();}
+      else if(m.wheld!==undefined){const p=ONL.peers.find(q=>q.n==m.wheld);if(p)p.wh=Math.max(0,Math.min(5000,m.a|0));}
       else if(m.wager!==undefined){const p=ONL.peers.find(q=>q.n==m.wager);if(p)p.wg=Math.max(0,Math.min(5000,m.v|0));dedLob();}
       else if(m.leave!==undefined){const p=ONL.peers.find(q=>q.n==m.leave);if(p){p.st='closed';if(!ONM.active)ONL.peers=ONL.peers.filter(q=>q!==p);}dedLob();}return;}
     const p=ONL.peers.find(q=>q.n==cid);if(p&&ONL.onmsg)ONL.onmsg(p,m);};
@@ -11882,7 +11905,7 @@ function dedEarlyPay(){if(!DED||!ONM.active||!G||G.camp||G.sbx||G.over)return;
     /* leaving while still alive (not knocked out, not extracted) forfeits the match: no gold and no XP; the charges used still come off.
        Knocked out (waiting to respawn or out for good) and then leaving pays like being out for good: half the banked gold and the XP earned */
     const down=fd||(!p.alive&&!p.exd),quit=left&&!down&&!p.exd;
-    const pen=down?Math.floor(Math.max(0,p.cash|0)/2):0,earn=(quit||G.tdm)?0:Math.max(0,Math.round((p.cash|0)-pen)),xpe=quit?0:(p.xpe|0);
+    const pen=down?Math.floor(Math.max(0,p.cash|0)/2):0,earn=quit?0:G.tdm?p.skb|0:/* a finished Bone Sticks Challenge */Math.max(0,Math.round((p.cash|0)-pen)),xpe=quit?0:(p.xpe|0);
     const inv=Object.assign({},S.inv[q.slot]||{}),lost=fd&&!G.tdm&&p.sel?Object.values(p.sel).filter(Boolean):[];
     for(const k in p.carry||{})inv[k]=Math.max(0,(inv[k]||0)-p.carry[k]+(lost.indexOf(k)>=0?0:(p.ammo[k]||0)));
     q.paidE=1;p.paidE=1;try{dedCtl({result:[{cid:q.n,earn,inv:G.tdm&&q.inv0?q.inv0:inv,inv0:q.inv0,bio:bioNow(),xp:xpe,kills:quit?0:p.ik|0,pl:quit?0:1,ch:quit?null:chOf(p),sv:p.exd&&!quit?1:0}]});q.bmq=quit;}catch(e){}}}
@@ -13393,7 +13416,7 @@ function exFinish(p){for(const k in p.carry)p.ammo[k]=p.carry[k];if(p.bsup!==und
 /* ======== § TEAM DEATHMATCH (2026-12-20): an online mode picked in Settings. Two teams of 4 imps (bots fill the empty places).
    Three maps (TDMAPS; the room leader picks one, or a random one): Twin Lairs in the caves, one big lair per team; Four Corners in a land of the Desert, two imps to a lair, a team's two lairs
    in opposite corners; Scattered in the Lava Forge, a big map with a lair of its own for every imp at a random spot. Every lair has the waypoints of its imps (where they start and respawn), a hatchery,
-   an armoury, a workshop, a Powder Chamber, a Weapons Rack and a Weapons Table. Each imp has 5 lives (TDLIVES). Weapons and bombs never run out; a bot lays a bomb every 3 seconds at most. Friendly fire is on. No treasure and no gold from the match: players may wager up to $5000 before it
+   an armoury, a workshop, a Powder Chamber, a Weapons Rack and a Weapons Table. Each imp has 5 lives (TDLIVES). Weapons and bombs never run out; a bot lays a bomb every 3 seconds at most. Friendly fire is on. No treasure and no gold from the match but $500 for a Bone Sticks Challenge: players may wager up to $5000 before it
    (held by the server; the winning team gets 2x). The last team with an imp still in wins; at 0:00 sudden death: nobody respawns any more.
    Smaller cave maps. Bots hunt enemy imps and never drop a bomb that would catch a teammate. ======== */
 var TDMON=0;
@@ -13481,8 +13504,7 @@ function tdmEnd(dt){if(G.over)return;G.tdmC=(G.tdmC||0)+dt;
   G.ps.filter(p=>p.human).forEach(p=>{p.pen=0;p.fd=!inGame(p)?1:0;p.bkeep=0;p.cash=0;p.bk=0;p.bag=0;p.tch=0;p.hsIn=p.hsOut=p.chIn=p.chOut=0;
     if(!(typeof SRV!=='undefined'&&SRV&&SRV.acct)){S.xp=S.xp||[];const _x=p.xpe|0;S.xp[p.i]=(S.xp[p.i]|0)+_x;p.xpg=_x;}
     for(const k in p.carry)S.inv[p.i][k]=Math.max(0,(S.inv[p.i][k]||0)-p.carry[k]+(p.ammo[k]||0));/* only the charges you used come off */});
-  for(const p of G.ps)p.cash=0;
-  m+=' Team Deathmatch pays no gold: only the wagers.';
+  for(const p of G.ps){p.cash=0;if(p.human&&!p.paidE)S.w[p.i]+=p.skb|0;/* the Bone Sticks Challenge; who was out before has it already */}
   save();const rs=buildResults(null);setTimeout(()=>showResults(rs,m),900);}
 /* a teammate (alive, not you) stands within the blast of a bomb at (x,y) with range r */
 function tdmMateIn(p,x,y,r){const d=danger([{x,y,r,o:p}]);return G.ps.some(q=>q!==p&&q.alive&&q.team===p.team&&(d.has(q.x+','+q.y)||(q.x==x&&q.y==y)));}
@@ -13526,14 +13548,15 @@ function tdmAi(p){CB=p;
   if(w&&AREA[w.k]){const f=nearestFoe(p);if(f&&tdmMateNear(p,f.x,f.y,3))return;if(tdmMateNear(p,p.x,p.y,w.k=='quake_stomp'?4:2)&&(w.k=='word_of_power'||w.k=='quake_stomp'||w.k=='banshee_wail'||w.k=='gloom_shroud'))return;}}
   return _f.apply(this,arguments);};}
 /* HUD: both teams' imps with their lives, the sudden-death banner, and a team mark above every imp */
+var TDHB=null;/* where the two rows are on the screen, for the challenge line (sticks.js): [top, bottom, the line is below them] */
 function tdmHud(hy){if(!G||!G.tdm)return;const me=G.ps[ONM.guest?ONM.me:0]||G.ps[0],mt=me?me.team:0;
   /* two compact rows under the match clock (the bottom of the screen holds the action bar and the phone buttons) */
-  g.save();g.font='bold 10px sans-serif';g.textAlign='center';const bw=Math.min(76,(VW-90)/4-3),gap=3,top=(hy||8)+BOSSBAR_DY;
+  g.save();g.font='bold 10px sans-serif';g.textAlign='center';const bw=Math.min(76,(VW-90)/4-3),gap=3,top=(hy||8)+BOSSBAR_DY;{const s=hudScale();TDHB=[top*s,(top+36)*s,TDHB?TDHB[2]:0];}
   [mt,1-mt].forEach((t,row)=>{const qs=G.ps.filter(q=>q.team===t),w=qs.length*(bw+gap),x0=(VW-w)/2+20,y0=top+row*19;
     g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x0-44,y0,40,16);g.fillStyle=TDM_T[t].c;g.fillText(t===mt?'YOU':TDM_T[t].n.split(' ')[0],x0-24,y0+12);
     qs.forEach((q,k)=>{const out=!inGame(q),lv=(q.rl|0)+(q.alive?1:0),x=x0+k*(bw+gap);g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x,y0,bw,16);g.strokeStyle=out?'#444':TDM_T[t].c;g.lineWidth=q===me?2.5:1;g.strokeRect(x+.5,y0+.5,bw-1,15);
       g.fillStyle=out?'#777':'#fff';g.fillText(String(NAMES[q.i]||'?').slice(0,7).toUpperCase()+(out?' OUT':' \u2665'+Math.max(0,lv)),x+bw/2,y0+12);});});
-  if(G.sd&&!G.over){const pu=.6+.4*Math.sin(performance.now()/160),y=top+58;g.font='bold 20px sans-serif';g.lineWidth=5;g.strokeStyle='#000';g.globalAlpha=pu;g.strokeText('SUDDEN DEATH: NO MORE RESPAWNS',VW/2,y);g.fillStyle='#ff6b6b';g.fillText('SUDDEN DEATH: NO MORE RESPAWNS',VW/2,y);}
+  if(G.sd&&!G.over){const pu=.6+.4*Math.sin(performance.now()/160),y=top+58+(TDHB&&TDHB[2]?30:0);g.font='bold 20px sans-serif';g.lineWidth=5;g.strokeStyle='#000';g.globalAlpha=pu;g.strokeText('SUDDEN DEATH: NO MORE RESPAWNS',VW/2,y);g.fillStyle='#ff6b6b';g.fillText('SUDDEN DEATH: NO MORE RESPAWNS',VW/2,y);}
   g.restore();}
 {const _bh=drawBossHud;drawBossHud=function(hy){const r=_bh.apply(this,arguments);try{if(G&&G.tdm)tdmHud(hy);}catch(e){}return r;};}
 {const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.tdm&&!G.over&&!TPV){const me=G.ps[ONM.guest?ONM.me:0]||G.ps[0];
@@ -13547,7 +13570,7 @@ setInterval(()=>{try{tdmColSync();}catch(e){}},200);
 {const _dn=drawNpcs;drawNpcs=function(){try{tdmColSync();}catch(e){}return _dn.apply(this,arguments);};}
 /* room window: the mode, and your wager */
 function tdmLobHtml(lob){if(!lob||lob.gm!=='tdm')return '';const busy=ONM.active||lob.busy,mine=lob.players.find(q=>q.cid==SRV.id)||{},gold=SRV.prof?Math.floor(SRV.prof.w||0):0,v=SRV.wg|0;
-  let h='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #5ab0ff"><div style="font-weight:bold;color:#5ab0ff">TEAM DEATHMATCH</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&!busy?'':'<b style="color:#ffd27a">Map: '+(TDMAPS[lob.tm]?TDMAPS[lob.tm].n+', '+TDMAPS[lob.tm].w+'</b> ('+TDMAPS[lob.tm].d+')':'random</b>')+'<br>')+'4 vs 4 (bots fill the empty places), 5 lives each, friendly fire on, unlimited weapons and bombs. Last team standing wins. No treasure and no gold from the match. At 0:00: sudden death.</div>';
+  let h='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #5ab0ff"><div style="font-weight:bold;color:#5ab0ff">TEAM DEATHMATCH</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&!busy?'':'<b style="color:#ffd27a">Map: '+(TDMAPS[lob.tm]?TDMAPS[lob.tm].n+', '+TDMAPS[lob.tm].w+'</b> ('+TDMAPS[lob.tm].d+')':'random</b>')+'<br>')+'4 vs 4 (bots fill the empty places), 5 lives each, friendly fire on, unlimited weapons and bombs. Last team standing wins. No treasure: gold comes from wagers and from Bone Sticks Challenges ($500, paid at the end). At 0:00: sudden death.</div>';
   const any=lob.players.filter(q=>q.wg>0);if(any.length)h+='<div style="font-size:13px;margin:4px 0">Wagers: '+any.map(q=>srvEsc(q.name)+' <b style="color:#ffd23f">$'+q.wg+'</b>').join(', ')+'</div>';
   if(SRV.wgMsg)h+='<div style="font-size:13px;margin:4px 0;color:#7dff9a">'+srvEsc(SRV.wgMsg)+'</div>';
   if(!SRV.acct)h+='<div style="font-size:13px;color:#9a8f86">Sign in to wager.</div>';

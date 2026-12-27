@@ -1,8 +1,10 @@
-/* ======== BONE STICKS CHALLENGES (2026-12-27): Free for All only. The match waits 8 seconds; in the first 5 an imp's hand holds out seven bones
-   and every player draws one (or one is drawn for them); the carving on it tells what their challenge is. Finishing it banks $500 at once.
+/* ======== BONE STICKS CHALLENGES (2026-12-27): Free for All, and Team Deathmatch with challenges of its own (t...). The match waits 8 seconds; in the first 5 an imp's hand holds out seven bones
+   and every player draws one (or one is drawn for them); the carving on it tells what their challenge is. Finishing it banks $500 at once;
+   in Team Deathmatch the $500 is paid with the match results, win or lose (p.skb), to everybody who did it before being out for good.
    1. Rules and counting: whoever runs the match (this page, the host or the server's engine). A player only hears about their own challenge ({t:'stk'}).
    2. The choosing screen and the progress line: every player's page.
    Bots get none. No challenge is given that the map cannot offer, and no two players get the same one. ======== */
+var stkAim = null; /* for the test: whom a Bounty marks */
 var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = () => -1, STKC = {};
 (function () {
   const WAIT = 8, SHOW = 3, PAY = 500, BONES = 7, off = /[?&]nosticks=1/.test(location.search);
@@ -16,32 +18,53 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
     slap: ['Slap Happy', 'Slap other imps 10 times', 10, p => others(p).length > 0], bomb: ['Bomb Expert', 'Knock out 2 imps with bombs', 2, p => others(p).length > 1], pot: ['Hot Potato', 'Hit an imp with a bomb you kicked', 1, p => others(p).length > 0],
     haul: ['Big Haul', 'Bank $800 in one trip', 800, () => true], pay: ['Payback', 'Knock out an imp who knocked you out', 1, p => others(p).length > 0], un: ['Untouchable', 'Last 2 minutes without losing a life, and hit 3 imps', 120, p => others(p).length > 2]
   });
+  /* Team Deathmatch: only enemies count. has: the damage types an imp carries (weapons, the Weapons Rack and Table, its bomb; a slap is melee) */
+  const foes = p => G.ps.filter(q => q.team !== p.team && inGame(q)), GUARD = 15, EARLY = 120;
+  const has = p => { const o = new Set(['melee']), add = k => { const w = WTYPE[k], b = BOMBT[bmOf(p)].wt; for (const t of w == 'mix' ? ['fire', 'poison', 'lightning', 'ice'] : w == 'belt' ? [b] : w ? [w] : []) o.add(t); }; for (const k in p.sel || {}) if (p.sel[k]) add(p.sel[k]); const a = typeof SBA != 'undefined' && SBA[p.i]; if (a) for (const k in a) for (const w of a[k] || []) add(w); o.add(BOMBT[bmOf(p)].wt); return o; };
+  const EL = { tfire: 'fire', tbolt: 'lightning', tice: 'ice', tpois: 'poison', trock: 'rock', tmel: 'melee' }, elem = k => p => has(p).has(EL[k]);
+  Object.assign(STKC, {
+    tfire: ['Firestarter', 'Knock out 3 enemies with fire', 3, elem('tfire'), 1], tbolt: ['Storm Caller', 'Knock out 3 enemies with lightning', 3, elem('tbolt'), 1], tice: ['Cold Blooded', 'Knock out 3 enemies with frost', 3, elem('tice'), 1],
+    tpois: ['Plague Doctor', 'Knock out 3 enemies with poison', 3, elem('tpois'), 1], trock: ['Rock Solid', 'Knock out 3 enemies with stone', 3, elem('trock'), 1], tmel: ['Up Close', 'Knock out 3 enemies with slaps or melee hits', 3, elem('tmel'), 1],
+    tbomb: ['Bomb Expert', 'Knock out 3 enemies with bombs', 3, () => true, 1], tpot: ['Hot Potato', 'Hit 5 enemies with bombs you kicked', 5, () => true, 1], tmix: ['Mixed Bag', 'Knock out enemies with 3 different damage types', 3, p => has(p).size >= 3, 1],
+    trun: ['Hot Streak', 'Get 3 knock-outs without being knocked out', 3, () => true, 1], tpay: ['Payback', 'Knock out 2 enemies who knocked you out', 2, () => true, 1], tbnty: ['Bounty', 'Knock out # twice', 2, p => foes(p).length > 0, 1],
+    tguard: ['Bodyguard', 'Knock out 2 enemies who just knocked out a teammate', 2, p => G.ps.some(q => q !== p && q.team === p.team), 1], tfirst: ['First Strike', 'Knock out 2 enemies in the first 2 minutes', 2, () => true, 1]
+  });
+  /* an enemy was knocked out by p in Team Deathmatch. w: the damage type, b: with a bomb */
+  function tdKill(p, v, w, b) { const s = S0(p); if (!s || s.d || p.team === v.team) return; const k = s.k;
+    if (EL[k]) { if (w == EL[k]) s.n++; } else if (k == 'tbomb') { if (b) s.n++; } else if (k == 'tmix') { if (w) { s.hs.add(w); s.n = s.hs.size; } } else if (k == 'trun') s.n++; else if (k == 'tpay') { if (s.by.delete(v.i)) s.n++; } else if (k == 'tbnty') { if (v.i === s.t) s.n++; }
+    else if (k == 'tguard') { const q = KO.get(v); if (q && q[1] !== p.i && (G.tdmC || 0) - q[0] <= GUARD) { s.n++; KO.delete(v); } } else if (k == 'tfirst' && !s.f) s.n++;
+    if (s.n >= STKC[k][2]) win(p, s); }
+  let KO = new WeakMap(); /* who knocked out a teammate of the others, and when */
   /* ---------- 1. rules and counting ---------- */
   let SM = new WeakMap(), sent = {}, acc = 0, slow = 0; const L = {}; /* L: what this page shows, by imp */
+  stkAim = i => { const s = SM.get(G.ps[i]); return s ? s.t : -1; };
   const run = () => !!(G && G.stkOn && !G.over && !ONM.guest), frozen = () => !!(G && G.stkT > 0), S0 = p => SM.get(p);
-  stkArm = function () { if (off || !G || G.camp || G.tdm || G.sbx || G.cine || G.ps.length < 2) return; SM = new WeakMap(); sent = {}; for (const k in L) delete L[k]; G.stkOn = 1; G.stkT = WAIT; };
+  stkArm = function () { if (off || !G || G.camp || G.sbx || G.cine || G.ps.length < 2) return; SM = new WeakMap(); KO = new WeakMap(); sent = {}; for (const k in L) delete L[k]; G.stkOn = 1; G.stkT = WAIT; };
   function give(p, st) {
-    const used = new Set(G.ps.map(q => S0(q)).filter(Boolean).map(s => s.k)), mine = S0(p), can = Object.keys(STKC).filter(k => !used.has(k) && !(mine && mine.was.includes(k)) && STKC[k][3](p, 0, st));
-    const k = can[Math.floor(Math.random() * can.length)]; if (!k) return; const s = { k, n: 0, d: 0, was: (mine ? mine.was : []).concat(k), hv: p.hv | 0, bk: p.bk | 0, tch: p.tch | 0, re: mine ? 1 : 0, t: -1, up: 0, hs: new Set() };
-    const q = podStat(p); s.b = { mon: q.mon, kb: q.kb, pay: q.pay, st: G.steals.filter(a => a.to === p.i).length }; SM.set(p, s); if (k == 'bounty') aim(p, s); }
-  function aim(p, s) { const o = others(p); s.t = o.length ? o[Math.floor(Math.random() * o.length)].i : -1; }
-  function win(p, s) { if (s.d) return; s.d = 1; s.n = STKC[s.k][2]; p.cash += PAY; p.skb = (p.skb || 0) + PAY; note(p.x, p.y - .6, STKC[s.k][0] + '! +$' + PAY, '#ffd23f'); try { coinSfx(100, p.x, p.y); } catch (e) { } }
+    const used = new Set(G.ps.map(q => S0(q)).filter(Boolean).map(s => s.k)), mine = S0(p), can = Object.keys(STKC).filter(k => !STKC[k][4] === !G.tdm && !used.has(k) && !(mine && mine.was.includes(k)) && STKC[k][3](p, 0, st));
+    const k = can[Math.floor(Math.random() * can.length)]; if (!k) return; const s = { k, n: 0, d: 0, was: (mine ? mine.was : []).concat(k), hv: p.hv | 0, bk: p.bk | 0, tch: p.tch | 0, re: mine ? 1 : 0, t: -1, up: 0, f: 0, hs: new Set(), by: new Set() };
+    const q = podStat(p); s.b = { mon: q.mon, kb: q.kb, pay: q.pay, st: G.steals.filter(a => a.to === p.i).length }; SM.set(p, s); if (k == 'bounty' || k == 'tbnty') aim(p, s); }
+  function aim(p, s) { const o = G.tdm ? foes(p) : others(p); s.t = o.length ? o[Math.floor(Math.random() * o.length)].i : -1; }
+  function win(p, s) { if (s.d || p.paidE) return; s.d = 1; s.n = STKC[s.k][2]; if (!G.tdm) p.cash += PAY; p.skb = (p.skb || 0) + PAY; note(p.x, p.y - .6, STKC[s.k][0] + '! +$' + PAY, '#ffd23f'); try { coinSfx(100, p.x, p.y); } catch (e) { } }
   const add = (p, k, n) => { const s = p && S0(p); if (run() && s && s.k == k && !s.d) s.n += n || 1; };
   /* an imp hurt by another imp (called where the damage is done, index.html). f: the blast it came from */
-  stkHit = function (by, v, slap, f) { if (!run() || !v || v.i === undefined) return; if (by && by !== v && by.i !== undefined) { if (slap) add(by, 'slap'); const s = S0(by); if (s && s.k == 'un') s.hs.add(v.i); } if (f && f.kq !== undefined && G.ps[f.kq] !== v) add(G.ps[f.kq], 'pot'); };
+  stkHit = function (by, v, slap, f) { if (!run() || !v || v.i === undefined) return; if (by && by !== v && by.i !== undefined) { if (slap) add(by, 'slap'); const s = S0(by); if (s && s.k == 'un') s.hs.add(v.i); } if (f && f.kq !== undefined && G.ps[f.kq] !== v) potHit(G.ps[f.kq], v); };
+  function potHit(p, v) { add(p, 'pot'); const s = p && S0(p); if (run() && s && s.k == 'tpot' && !s.d && v.team !== p.team && ++s.n >= STKC.tpot[2]) win(p, s); }
   { const _h = hit; hit = function (x, y, d, o) { const c = run() && o && G.ps[o.i] === o && G.grid[y] ? G.grid[y][x] : 0, m = c === 6 && G.mim && G.mim.has(x + ',' + y), r = _h.apply(this, arguments); if (c >= 2 && !m && G.grid[y][x] === 0) { add(o, 'dig'); if (c === 6) add(o, 'gold'); } return r; }; }
-  { const _k = kill; kill = function (p, by) { const was = run() && p && p.alive && !p.sd, r = _k.apply(this, arguments); if (was && !p.alive) { const s = S0(p); if (s && s.k == 'un') { s.up = 0; s.hs.clear(); } const q = by && by !== p && S0(by); if (q && q.k == 'bounty' && q.t === p.i) add(by, 'bounty'); if (q && q.k == 'un') q.hs.add(p.i); } return r; }; }
+  { const _k = kill; kill = function (p, by) { const was = run() && p && p.alive && !p.sd, r = _k.apply(this, arguments); if (was && !p.alive) { const s = S0(p); if (s && s.k == 'un') { s.up = 0; s.hs.clear(); } const q = by && by !== p && S0(by); if (q && q.k == 'bounty' && q.t === p.i) add(by, 'bounty'); if (q && q.k == 'un') q.hs.add(p.i);
+    if (G.tdm) { if (s && !s.d && s.k == 'trun') s.n = 0; if (by && by !== p && G.ps[by.i] === by && by.team !== p.team) { if (s) s.by.add(by.i); const w = KWT.get(p), t = w && w[1] === G.time ? w[0] == 'blast' ? 'fire' : w[0] : ''; tdKill(by, p, t, KBM.get(p) === G.time); KO.set(by, [G.tdmC || 0, p.i]); } } } return r; }; }
   { const _e = explode; explode = function (b) { const n = G.fl.length, r = _e.apply(this, arguments); if (b.kq !== undefined && run()) for (let i = n; i < G.fl.length; i++) if (G.fl[i].o === b.o) G.fl[i].kq = b.kq; return r; }; }
-  { const _b = bombStrike; bombStrike = function (b, nx, ny) { const k = run() && b.kq !== undefined ? G.ps[b.kq] : null, q = k && G.ps.some(v => v.alive && !v.ug && v !== k && v !== b.o && v.x == nx && v.y == ny), r = _b.apply(this, arguments); if (r && q) add(k, 'pot'); return r; }; }
+  { const _b = bombStrike; bombStrike = function (b, nx, ny) { const k = run() && b.kq !== undefined ? G.ps[b.kq] : null, q = k && G.ps.find(v => v.alive && !v.ug && v !== k && v !== b.o && v.x == nx && v.y == ny), r = _b.apply(this, arguments); if (r && q) potHit(k, q); return r; }; }
   function count(dt) {
     slow -= dt; const chk = slow <= 0; if (chk) slow = 1;
     for (const p of G.ps) { const s = S0(p); if (!s || s.d || !inGame(p)) continue; const c = STKC[s.k], q = podStat(p);
       if (s.k == 'treasure') s.n = (p.hv | 0) - s.hv; else if (s.k == 'npc') s.n = q.mon - s.b.mon; else if (s.k == 'bomb') s.n = q.kb - s.b.kb; else if (s.k == 'pay') s.n = q.pay - s.b.pay; else if (s.k == 'chest') s.n = (p.tch | 0) > s.tch ? 1 : 0;
       else if (s.k == 'heart') s.n = G.steals.filter(a => a.to === p.i).length - s.b.st; else if (s.k == 'haul') { const v = (p.bk | 0) - s.bk; s.bk = p.bk | 0; if (v >= c[2]) s.n = v; } else if (s.k == 'un' && p.alive) s.up += dt, s.n = s.up;
-      if (s.k == 'bounty' && s.n < 1 && !(G.ps[s.t] && inGame(G.ps[s.t]))) aim(p, s);
+      if (s.k == 'tfirst' && G.tdmC > EARLY) s.f = 1; /* too late */
+      if ((s.k == 'bounty' || s.k == 'tbnty') && s.n < c[2] && !(G.ps[s.t] && inGame(G.ps[s.t]))) aim(p, s);
       if (s.n >= c[2] && (s.k != 'un' || s.hs.size >= 3)) win(p, s); else if (chk && G.time > 30 && /^(heart|gold|chest)$/.test(s.k) && !c[3](p, s.n)) give(p); }
   }
-  const face = p => { const s = S0(p); return s ? { k: s.k, n: Math.floor(Math.min(s.n, STKC[s.k][2])), d: s.d, t: s.t, h: s.hs.size, re: s.re } : null; };
+  const face = p => { const s = S0(p); return s ? { k: s.k, n: Math.floor(Math.min(s.n, STKC[s.k][2])), d: s.d, f: s.f, t: s.t, h: s.hs.size, re: s.re } : null; };
   function tell(dt) { acc += dt; if (acc < .2) return; acc = 0; for (const p of G.ps) { if (!p.human) continue; const f = face(p), j = JSON.stringify(f); if (sent[p.i] === j) continue; const q = ONM.active ? ONL.peers.find(q => q.slot === p.i && q.st == 'open') : null; if (q) { if (f) oSend(q, { t: 'stk', o: f }, true); } else if (!DED && f) L[p.i] = f; sent[p.i] = j; } }
   function choose(p) { if (frozen() && !ONM.guest && p && p.human && !S0(p)) { give(p, 1); acc = 9; } }
   { const _u = update; update = function (dt) {
@@ -61,7 +84,7 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
   { const _o = ONL.onmsg; ONL.onmsg = function (p, m) { if (m && m.t == 'start') for (const k in L) delete L[k]; if (m && m.t == 'stk' && m.o && ONM.guest) { L[ONM.me] = m.o; return; } return _o.apply(this, arguments); }; }
   const goalOf = o => STKC[o.k][1].replace('#', o.t >= 0 ? NAMES[o.t] : 'an imp');
   const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
-  const prog = o => { const c = STKC[o.k]; if (o.d) return 'Done! +$' + PAY; if (o.k == 'un') return mmss(o.n) + ' / 2:00, hits ' + Math.min(3, o.h) + '/3'; if (o.k == 'bounty') return o.t >= 0 ? NAMES[o.t] : ''; if (o.k == 'treasure') return '$' + o.n + ' / $1000'; if (o.k == 'haul') return '$' + Math.min(800, (G.ps[me()] || {}).bag | 0) + ' / $800'; return o.n + ' / ' + c[2]; };
+  const prog = o => { const c = STKC[o.k]; if (o.d) return 'Done! +$' + PAY + (G.tdm ? ' at the end' : ''); if (o.f) return 'Too late'; if (o.k == 'tbnty') return (o.t >= 0 ? NAMES[o.t] : '') + ' ' + o.n + ' / 2'; if (o.k == 'un') return mmss(o.n) + ' / 2:00, hits ' + Math.min(3, o.h) + '/3'; if (o.k == 'bounty') return o.t >= 0 ? NAMES[o.t] : ''; if (o.k == 'treasure') return '$' + o.n + ' / $1000'; if (o.k == 'haul') return '$' + Math.min(800, (G.ps[me()] || {}).bag | 0) + ' / $800'; return o.n + ' / ' + c[2]; };
   /* the carving of each challenge: strokes in a box from -1 to 1 */
   const ring = (x, y, r, a = 0, b = 6.29, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [x + Math.cos(t) * r, y + Math.sin(t) * r]; });
   const RUNE = {
@@ -71,7 +94,12 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
     chest: [[[-.85, -.1], [-.85, .75], [.85, .75], [.85, -.1], [-.85, -.1], [-.7, -.65], [.7, -.65], [.85, -.1]], [[-.15, -.1], [-.15, .25], [.15, .25], [.15, -.1]]], slap: [[[-.5, -.05], [-.5, .5], [-.2, .9], [.35, .9], [.6, .5], [.6, -.5]], [[-.5, -.6], [-.5, .1]], [[-.12, -.9], [-.12, .05]], [[.25, -.85], [.25, .05]], [[-.5, .4], [-.9, 0]]],
     bomb: [ring(-.1, .25, .62), [[.3, -.25], [.55, -.6], [.8, -.55]], [[.8, -.95], [.8, -.75]], [[.98, -.4], [.9, -.45]]], pot: [ring(.4, .1, .48), [[-.95, -.2], [-.3, -.2]], [[-.8, .15], [-.25, .15]], [[-.95, .5], [-.2, .5]], [[.6, -.35], [.8, -.75]]],
     haul: [[[-.25, -.4], [-.75, .2], [-.7, .75], [-.3, .92], [.3, .92], [.7, .75], [.75, .2], [.25, -.4], [-.25, -.4], [-.45, -.9], [0, -.75], [.45, -.9], [.25, -.4]]], pay: [[[-.9, -.4], [.8, -.4]], [[.45, -.8], [.85, -.4], [.45, 0]], [[.9, .45], [-.8, .45]], [[-.45, .05], [-.85, .45], [-.45, .85]]],
-    un: [[[0, -.95], [.75, -.65], [.7, .15], [0, .95], [-.7, .15], [-.75, -.65], [0, -.95]], [[0, -.5], [0, .5]], [[-.35, -.1], [.35, -.1]]] };
+    un: [[[0, -.95], [.75, -.65], [.7, .15], [0, .95], [-.7, .15], [-.75, -.65], [0, -.95]], [[0, -.5], [0, .5]], [[-.35, -.1], [.35, -.1]]],
+    tfire: [[[0, -.95], [.25, -.45], [.65, 0], [.6, .55], [.2, .92], [-.3, .92], [-.65, .5], [-.55, 0], [-.3, .15], [0, -.95]], [[0, .15], [.22, .55], [0, .85], [-.2, .55], [0, .15]]], tbolt: [[[.3, -.95], [-.45, .1], [.1, .1], [-.3, .95], [.55, -.2], [0, -.2], [.3, -.95]]],
+    tice: [0, 1, 2].map(i => [[Math.sin(i * 1.047) * .9, -Math.cos(i * 1.047) * .9], [-Math.sin(i * 1.047) * .9, Math.cos(i * 1.047) * .9]]).concat([0, 1, 2, 3, 4, 5].map(i => [-.3, 0, .3].map(d => { const a = i * 1.047 + d, r = d ? .82 : .5; return [Math.sin(a) * r, -Math.cos(a) * r]; }))),
+    tpois: [ring(0, -.2, .62, 2.5, 6.93), [[-.5, .2], [-.4, .75], [.4, .75], [.5, .2]], ring(-.24, -.18, .14, 0, 6.29, 8), ring(.24, -.18, .14, 0, 6.29, 8), [[-.13, .5], [-.13, .75]], [[.13, .5], [.13, .75]]], trock: [[[-.85, .6], [-.7, -.2], [-.2, -.7], [.45, -.6], [.85, 0], [.7, .65], [-.85, .6]], [[-.2, -.7], [0, -.1], [-.35, .3]], [[0, -.1], [.45, .1]]],
+    tmix: [ring(0, -.45, .4), ring(-.45, .4, .4), ring(.45, .4, .4)], trun: [[[-.7, -.3], [0, -.9], [.7, -.3]], [[-.7, .25], [0, -.35], [.7, .25]], [[-.7, .8], [0, .2], [.7, .8]]], tfirst: [[[-.6, -.9], [.6, -.9], [-.6, .9], [.6, .9], [-.6, -.9]], [[-.25, .65], [.25, .65]]] };
+  RUNE.tmel = RUNE.slap; RUNE.tbomb = RUNE.bomb; RUNE.tpot = RUNE.pot; RUNE.tpay = RUNE.pay; RUNE.tbnty = RUNE.bounty; RUNE.tguard = RUNE.un;
   const path = (c, k, x, y, s) => { c.beginPath(); for (const l of RUNE[k]) l.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](x + q[0] * s, y + q[1] * s)); };
   /* the hand and its bones: one picture (tools/sticks/hand.js, pack.py). [x, y, width, height in it, left, top in units of the hand], 300 pixels a unit. The bones go between
      back and front: 0 2 4 6 lie behind 1 3 5. Bone i stands on (c * .112, -.2) and leans c * .23, c = i - 3 */
@@ -122,14 +150,14 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
     if (T > .8) { const g1 = Math.min(1, (T - .8) / .4), R = 250 * S2, g0 = cx.createRadialGradient(w / 2, cY, 0, w / 2, cY, R); g0.addColorStop(0, 'rgba(255,196,80,' + .6 * g1 + ')'); g0.addColorStop(1, 'rgba(255,150,30,0)'); cx.fillStyle = g0; cx.fillRect(w / 2 - R, cY - R, R * 2, R * 2); }
     if (v >= 1 && !O.x) { O.x = 1; clack(true); } shaft(sq < 0 ? k : '', bx + (w / 2 - bx) * e, by + (cY - by) * e, a0 * (1 - e) + .04 * e, U3, sq, Math.sin(v * Math.PI) * 60 * S2, 1);
     if (T > .95) { const p = .6 + .4 * Math.sin(now / 160); cx.save(); cx.translate(w / 2, cY); cx.rotate(.04); cx.strokeStyle = 'rgba(255,214,90,' + (.75 * p).toFixed(3) + ')'; cx.lineWidth = .011 * U2; cx.lineCap = cx.lineJoin = 'round'; cx.shadowColor = '#ffb020'; cx.shadowBlur = 14; path(cx, k, 0, 0, 32 / PU * U2); cx.stroke(); cx.restore(); }
-    tG.style.top = (cY + 160 * S2 + (low ? 0 : 10)) + 'px'; if (T > .9 && !O.g) { O.g = 1; tG.innerHTML = '<b></b><span></span><i>+$' + PAY + '</i>'; tG.children[0].textContent = STKC[k][0]; tG.children[1].textContent = goalOf(O.o); tG.classList.add('on'); }
+    tG.style.top = (cY + 160 * S2 + (low ? 0 : 10)) + 'px'; if (T > .9 && !O.g) { O.g = 1; tG.innerHTML = '<b></b><span></span><i>+$' + PAY + (G.tdm ? ' at the end' : '') + '</i>'; tG.children[0].textContent = STKC[k][0]; tG.children[1].textContent = goalOf(O.o); tG.classList.add('on'); }
   }
   function line(now) { /* the progress line under the clock */
     const i = G && G.stkOn && !frozen() ? mineL()[0] : undefined, o = i !== undefined ? L[i] : null, menu = !document.getElementById('menu').classList.contains('hide');
     if (!o || menu || G.over || resEl.classList.contains('on') || !(G.ps[i] && inGame(G.ps[i]))) { if (plK) { plK = ''; pl.style.display = 'none'; } return; } if (o.d) { if (!dT) dT = now; if (now - dT > 6000) { pl.style.display = 'none'; plK = '-'; return; } } else dT = 0;
-    const r = hudRects()[1], right = r[0] + r[2] / 2 > innerWidth * .7, k = [o.k, prog(o), o.d, right, Math.round(r[1] + r[3]), innerWidth].join(); if (k === plK) return; plK = k;
+    const r = hudRects()[1], y1 = r[1] + r[3], tb = G.tdm && TDHB, low = tb && y1 + 31 > tb[0]; if (tb) tb[2] = low ? 1 : 0; /* no room between the clock and the team names: under them */ const right = low || r[0] + r[2] / 2 > innerWidth * .7, top = Math.round(low ? tb[1] + 3 : y1 + 2), k = [o.k, prog(o), o.d, right, top, innerWidth].join(); if (k === plK) return; plK = k;
     if (pl.dataset.k !== o.k) { pl.dataset.k = o.k; pl.innerHTML = '<canvas width="40" height="40"></canvas><b></b><span></span>'; const c = pl.firstChild.getContext('2d'); c.strokeStyle = '#ffd98a'; c.lineWidth = 3.4; c.lineCap = c.lineJoin = 'round'; path(c, o.k, 20, 20, 15); c.stroke(); }
-    pl.children[1].textContent = STKC[o.k][0]; pl.children[2].textContent = prog(o); pl.className = (right ? 'r' : '') + (o.d ? ' d' : ''); pl.style.display = 'flex'; pl.style.top = Math.round(r[1] + r[3] + 2) + 'px'; pl.style.left = right ? 'auto' : Math.round(r[0] + r[2] / 2) + 'px'; pl.style.right = right ? '8px' : 'auto'; }
+    pl.children[1].textContent = STKC[o.k][0]; pl.children[2].textContent = prog(o); pl.className = (right ? 'r' : '') + (o.d ? ' d' : ''); pl.style.display = 'flex'; pl.style.top = top + 'px'; pl.style.left = right ? 'auto' : Math.round(r[0] + r[2] / 2) + 'px'; pl.style.right = right ? '8px' : 'auto'; }
   (function tick(now) { requestAnimationFrame(tick); try {
     const l = frozen() && !G.over ? mineL() : []; if (O && (O.G !== G || !l.length)) { O = null; STKON = false; el.classList.remove('on'); pnavOff(); }
     /* two players on one page choose one after the other */

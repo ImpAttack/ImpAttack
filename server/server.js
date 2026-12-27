@@ -104,7 +104,7 @@ function wagerHold(room, teams) {
   wagerSettle(room, null); room.wag = new Map();
   for (const [cid, ws] of room.clients) { const t = teams[cid]; if (t !== 0 && t !== 1 || !ws.acct || !(ws.wager > 0)) continue;
     const r = A.wagerTake(ws.acct.id, ws.wager); ws.wager = 0; if (!r.a) continue;
-    room.wag.set(cid, { id: ws.acct.id, a: r.a, t }); LOG('room', room.code, 'wager held: account', ws.acct.id, r.a, 'team', t); ctl(ws, { ctl: 'prof', prof: r.p }); ctl(ws, { ctl: 'wager', v: 0, held: r.a }); }
+    room.wag.set(cid, { id: ws.acct.id, a: r.a, t }); LOG('room', room.code, 'wager held: account', ws.acct.id, r.a, 'team', t); ctl(ws, { ctl: 'prof', prof: r.p }); ctl(ws, { ctl: 'wager', v: 0, held: r.a }); toHost(room, cid, 2, JSON.stringify({ wheld: cid, a: r.a })); /* for the match results */ }
   wagerSave();
 }
 function wagerSettle(room, win) {
