@@ -10452,12 +10452,24 @@ function nwUpdate(dt){if(!G||G.over)return;nwInit();
       if(x<0||y<0||x>=W||y>=H)continue;
       /* other imps' lairs are revealed too, but only while Sight of Evil is active and within range: nothing of them is remembered afterwards */
       const inL=G.lairs.some(l=>l.i!==s.i&&Math.abs(x-l.x)<=2&&Math.abs(y-l.y)<=2);
-      G.soeT[y][x]=1;/* also what is in view but behind a wall */G.vis[y][x]=1;if(!inL){G.exp[y][x]=1;G.mc[y][x]=G.grid[y][x];G.mh[y][x]=G.hp[y][x];}}}};})();
+      G.soeT[y][x]=G.vis[y][x]?2:1;/* 2: in view, though perhaps behind a wall */G.vis[y][x]=1;if(!inL){G.exp[y][x]=1;G.mc[y][x]=G.grid[y][x];G.mh[y][x]=G.hp[y][x];}}}};})();
+/* pools on the ground (lava that a weapon left, tar): tiles that touch flow together into one shape with a rounded edge, like the lava of the lava event. L: [x, y, strength 0-1]; fn paints it, already cut to the shape */
+function poolDraw(key,l,glow,base,fn){const C=new Map();let x0=99,y0=99,x1=0,y1=0;for(const[x,y,a]of l){if(!vs(x,y)||G.grid[y][x]!==0||!(a>0))continue;const k=x+','+y;C.set(k,[x,y,Math.max(a,C.has(k)?C.get(k)[2]:0)]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1);}
+  if(!C.size)return;const L=lqPath(key,(x,y)=>C.has(x+','+y),x0,x1,y0,y1);if(!L||!L.path)return;const B={};for(const c of C.values()){const n=Math.max(1,Math.ceil(c[2]*6));(B[n]=B[n]||[]).push(c);}
+  for(const n in B){g.save();g.globalAlpha=n/6;if(B[n].length<C.size){const r=new Path2D();for(const[x,y]of B[n])r.rect(x*T-(C.has((x-1)+','+y)?0:8),y*T-(C.has(x+','+(y-1))?0:8),T+(C.has((x-1)+','+y)?0:8)+(C.has((x+1)+','+y)?0:8),T+(C.has(x+','+(y-1))?0:8)+(C.has(x+','+(y+1))?0:8));g.clip(r);}
+    if(glow){g.save();g.shadowColor=glow;g.shadowBlur=QL?0:14;g.fillStyle=base;g.fill(L.path);g.restore();}else{g.fillStyle=base;g.fill(L.path);}g.save();g.clip(L.path);fn(B[n],L);g.restore();g.restore();}}
+function poolLava(t){const l=G.lpool;if(!l||!l.length)return;poolDraw('lpool',l.map(q=>[q.x,q.y,Math.min(1,q.t/1.2)]),'rgba(255,110,20,.7)','#d2480f',c=>{
+  for(const[x,y]of c)g.drawImage(glowSpr('lava'+Math.min(5,Math.floor((.5+.5*Math.sin(t*3+x*1.7+y*2.3))*6))),x*T+20-T*1.15,y*T+20-T*1.15);
+  for(const[x,y]of c){g.fillStyle='rgba(255,215,90,'+(.3+.3*(.5+.5*Math.sin(t*3+x*1.7+y*2.3))).toFixed(2)+')';for(let i=0;i<3;i++){const cx=x*T+8+((i*13+x*7)%24),cy=y*T+9+((i*17+y*5)%22);g.beginPath();g.arc(cx,cy,4+2*Math.sin(t*2+i+x),0,7);g.fill();}}});}
+function poolTar(t){const l=[];for(const q of G.xs&&G.xs.tar||[])if(!(q.dl>0))for(const[x,y]of q.tiles)l.push([x,y,q.burn?Math.min(1,q.t/1.2):1,q.burn]);if(!l.length)return;poolDraw('tar',l,'',"#0d0a08",(c,L)=>{
+  /* thick and black, with a dull skin that creeps, oily colours and a wet edge */
+  for(const[x,y]of c){const X=x*T,Y=y*T;for(let i=0;i<3;i++){const s=(x*13+y*7+i*29)%31,cx=X+4+s+4*Math.sin(t*.5+i*2+x),cy=Y+6+((s*7+i*11)%28)+3*Math.cos(t*.4+i+y);g.fillStyle=['rgba(64,52,42,.55)','rgba(36,28,24,.8)','rgba(86,72,96,.22)'][i];g.beginPath();g.ellipse(cx,cy,13-i*2,5.5-i,.5+Math.sin(x*3+y+i)*.6,0,7);g.fill();}
+    g.strokeStyle='rgba(196,186,170,.42)';g.lineWidth=1.6;g.lineCap='round';g.beginPath();g.ellipse(X+13+(x*5+y*3)%12,Y+13+(y*7+x)%12,8,3.4,-.35,3.5,5.4);g.stroke();
+    const u=(t*.55+((x*7+y*3)*.37))%1,bx=X+9+((x*13+y*7)%22),by=Y+10+((x*5+y*11)%20);g.fillStyle='#241b15';g.beginPath();g.arc(bx,by,1+u*4.5,0,7);g.fill();g.strokeStyle='rgba(170,158,142,'+(.55*(1-u)).toFixed(2)+')';g.lineWidth=1.1;g.beginPath();g.arc(bx,by,1+u*4.5+(u>.85?(u-.85)*20:0),0,7);g.stroke();}
+  g.strokeStyle='rgba(74,62,52,.95)';g.lineWidth=5;g.stroke(L.path);g.strokeStyle='rgba(150,136,120,.35)';g.lineWidth=1.6;g.stroke(L.path);
+  if(c[0]&&G.xs.tar.some(q=>q.burn)){const b=c.filter(q=>G.xs.tar.some(z=>z.burn&&z.tiles.some(e=>e[0]==q[0]&&e[1]==q[1])));for(const[x,y]of b){g.globalAlpha*=1;g.fillStyle='rgba(255,'+Math.round(90+40*Math.sin(t*9+x*2+y*3))+',20,.28)';g.fillRect(x*T,y*T,T,T);}}});}
 function drawNewW(){if(!G)return;const now=performance.now()/1000;
-  for(const q of G.lpool||[]){if(!vs(q.x,q.y))continue;const a=Math.min(1,q.t/1.5),x=q.x*T,y=q.y*T,w=.5+.5*Math.sin(now*3+q.s);g.save();g.globalAlpha=a;
-    const gr=g.createLinearGradient(x,y,x,y+T);gr.addColorStop(0,'#ff9a2a');gr.addColorStop(1,'#c92a0a');g.fillStyle=gr;g.beginPath();g.roundRect?g.roundRect(x+1,y+1,T-2,T-2,10):g.rect(x+1,y+1,T-2,T-2);g.fill();
-    g.fillStyle='rgba(255,240,140,'+(.35+.3*w).toFixed(2)+')';for(let k=0;k<3;k++){const bx=x+8+((q.s*7+k*13)%24),by=y+8+((q.s*5+k*11+now*6)%22);g.beginPath();g.arc(bx,by,2+k*.8,0,7);g.fill();}
-    g.strokeStyle='rgba(90,10,0,.55)';g.lineWidth=2;g.stroke();g.restore();}
+  poolLava(now);
   for(const q of TPV?[]:G.fis||[]){if(!vs(q.x,q.y))continue;const a=Math.min(1,q.t/2),cx=q.x*T+20,cy=q.y*T+22,pu=.65+.35*Math.sin(now*5+q.s);g.save();g.globalAlpha=a;g.lineCap='round';g.lineJoin='round';
     for(let k=0;k<5;k++){const an=(k/5)*6.283+q.s;let px=cx,py=cy;const pts=[[px,py]];for(let j=1;j<=3;j++){const aa=an+Math.sin(q.s*3+k*7+j*2.3)*.6;px+=Math.cos(aa)*(6+((q.s*3+k+j)%5));py+=Math.sin(aa)*(4+((q.s*5+k+j)%4));pts.push([px,py]);}
       g.strokeStyle='rgba(60,8,0,.8)';g.lineWidth=4.5;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
@@ -10713,9 +10725,7 @@ function sporeDraw(s,now){const P3=sporePuffs(),fade=Math.min(1,s.t/.7),born=s.t
   g.globalCompositeOperation='lighter';for(const l of lanes){const cx=(s.px+sx*l)*T+20,cy=(s.py+sy*l)*T+24;for(let k=0;k<8;k++){const u=(now*.75+k*.125+l*.31+s.s)%1,a=k*2.4+u*5+s.s,d=(5+u*15)*open;g.globalAlpha=fade*Math.sin(u*Math.PI)*.95;g.fillStyle=k%3?'#ecd2ff':'#c9ff8a';g.beginPath();g.arc(cx+Math.cos(a)*d,cy-u*30+Math.sin(a)*d*.4,1.2+(k%3)*.55,0,7);g.fill();}}
   g.restore();}
 function drawMore(){if(!G||!G.xs)return;const X=G.xs,now=performance.now()/1000;
-  for(const t of X.tar){const a=Math.min(1,t.t/1.2);for(const[x,y]of t.tiles){if(!vs(x,y))continue;const X0=x*T,Y0=y*T;g.save();g.globalAlpha=a;
-    g.fillStyle='#16120f';g.beginPath();g.ellipse(X0+20,Y0+22,19,15,0,0,7);g.fill();g.fillStyle='rgba(90,80,66,.55)';g.beginPath();g.ellipse(X0+14,Y0+16,8,4,-.4,0,7);g.fill();
-    const u=(now*.9+(x*7+y*3)*.37+t.s)%1;g.fillStyle='rgba(60,52,44,.8)';g.beginPath();g.arc(X0+12+((x*13+y*7)%16),Y0+24-u*4,2+u*2.5,0,7);g.fill();g.restore();}}
+  poolTar(now);
   for(const s of X.stal){if(!vs(s.x,s.y))continue;const x=s.x*T+20,y=s.y*T+24,q=1-s.t/s.t0,fy=y-(1-q)*(1-q)*250;g.save();
     g.fillStyle='rgba(0,0,0,'+(.18+.4*q).toFixed(2)+')';g.beginPath();g.ellipse(x,y,6+q*13,3+q*7,0,0,7);g.fill();
     g.fillStyle='#a79b8a';g.strokeStyle='#3d362e';g.lineWidth=1.2;g.beginPath();g.moveTo(x-7,fy-26);g.lineTo(x+7,fy-26);g.lineTo(x,fy+2);g.closePath();g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(x-4,fy-26);g.lineTo(x-1,fy-26);g.lineTo(x-1,fy-6);g.closePath();g.fill();g.restore();}
@@ -10918,8 +10928,8 @@ Object.assign(NEWW,{ice_lance:zLance,chain_lightning:zChain,black_ice:zIce,storm
 function zigzag(x0,y0,x1,y1,s,w,a){const L=Math.hypot(x1-x0,y1-y0)||1,n=Math.max(2,Math.round(L/11)),nx=-(y1-y0)/L,ny=(x1-x0)/L,fl=Math.floor(performance.now()/45);g.beginPath();g.moveTo(x0,y0);for(let i=1;i<n;i++){const k=i/n,o=(((s+i*37+fl*53)*7919)%17-8)*w;g.lineTo(x0+(x1-x0)*k+nx*o,y0+(y1-y0)*k+ny*o);}g.lineTo(x1,y1);
   g.strokeStyle='rgba(70,170,255,'+(a*.45).toFixed(2)+')';g.lineWidth=6;g.stroke();g.strokeStyle='rgba(225,252,255,'+a.toFixed(2)+')';g.lineWidth=2;g.stroke();}
 function iceDraw(Z){const now=performance.now()/1000;g.save();g.lineCap='round';g.lineJoin='round';
-  const I=G.bice||[],on=I.length?new Set(I.map(q=>q.x+','+q.y)):null;
-  for(const q of I){if(!vs(q.x,q.y)||G.grid[q.y][q.x]!==0)continue;const X=q.x*T,Y=q.y*T,a=Math.min(1,q.t*2.8+.3),h=(u,v)=>on.has((q.x+u)+','+(q.y+v)),rr=14,c=(u,v)=>h(u,0)||h(0,v)?0:rr;g.globalAlpha=a;
+  const I=G.bice||[],on=I.length?new Set(I.filter(q=>q.t>=0).map(q=>q.x+','+q.y)):null;
+  for(const q of I){if(q.t<0||!vs(q.x,q.y)||G.grid[q.y][q.x]!==0)continue;const X=q.x*T,Y=q.y*T,a=Math.min(1,q.t*2.8+.3),h=(u,v)=>on.has((q.x+u)+','+(q.y+v)),rr=14,c=(u,v)=>h(u,0)||h(0,v)?0:rr;g.globalAlpha=a;
     /* outer corners are rounded, so the tiles look like one frozen puddle */
     const tl=c(-1,-1),tr=c(1,-1),br=c(1,1),bl=c(-1,1);g.beginPath();g.moveTo(X+tl,Y);g.lineTo(X+T-tr,Y);g.quadraticCurveTo(X+T,Y,X+T,Y+tr);g.lineTo(X+T,Y+T-br);g.quadraticCurveTo(X+T,Y+T,X+T-br,Y+T);g.lineTo(X+bl,Y+T);g.quadraticCurveTo(X,Y+T,X,Y+T-bl);g.lineTo(X,Y+tl);g.quadraticCurveTo(X,Y,X+tl,Y);g.closePath();
     const gr=g.createLinearGradient(X,Y,X+T,Y+T);for(let k=0;k<3;k++)gr.addColorStop(k/2,['rgba(34,60,92,.88)','rgba(46,80,114,.87)','rgba(64,106,142,.86)','rgba(46,80,114,.87)'][(q.x+q.y+k)%4]);/* the shade depends on x+y only, so it flows from tile to tile */g.fillStyle=gr;g.fill();g.save();g.clip();

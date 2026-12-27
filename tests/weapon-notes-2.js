@@ -72,7 +72,7 @@ const T = {
     const r = await p.evaluate(() => [...'x'].map(() => { const q = G.ps[0]; q.x = q.px = 20; const c = pxCells(q, 'sight_of_evil'); return [SOER, c.length]; })[0]); res(ph + 'sight of evil: 11 tiles', r[0] == 11, r);
   },
   async boulder(p, ph) {
-    const r = await p.evaluate(() => { const e = foe(22, 18); G.ps[0].x = G.ps[0].px = 20; for (const [x, y] of [[23, 18], [22, 17], [22, 19], [23, 17], [23, 19]]) { G.grid[y][x] = 3; G.hp[y][x] = 240; } G.grid[17][23] = 0; shoot('boulder', 1, 0); let o = [true]; for (let i = 0; i < 90 && e.alive; i++) { update(1 / 60); o = [e.alive, e.x, e.y]; } for (const [x, y] of [[23, 18], [22, 17], [22, 19], [23, 17], [23, 19]]) G.grid[y][x] = 0; return o; });
+    const r = await p.evaluate(() => { const e = foe(22, 18); G.ps[0].x = G.ps[0].px = 20; for (const [x, y] of [[23, 18], [22, 17], [22, 19], [23, 17], [23, 19]]) { G.grid[y][x] = 3; G.hp[y][x] = 240; } G.grid[17][23] = 0; shoot('boulder', 1, 0); let o = []; for (let i = 0; i < 90 && e.alive; i++) { o = [e.x, e.y]; update(1 / 60); } o.unshift(e.alive); for (const [x, y] of [[23, 18], [22, 17], [22, 19], [23, 17], [23, 19]]) G.grid[y][x] = 0; return o; });
     res(ph + 'boulder: crushed against a wall, never squeezed round its corner', !r[0] && r[1] == 22 && r[2] == 18, r);
   },
   async geyser(p, ph) {
