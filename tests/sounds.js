@@ -31,7 +31,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
         const p = await (await b.newContext()).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.route('**/sounds/**', r => r.abort()); await D.open(p, base + '?nogate=1');
         const v = await p.evaluate(async kinds => { audio(); newGame(4, 1); evInit(); G.evPlan = []; await new Promise(r => setTimeout(r, 700)); const P = G.ps[0], out = {}; let n = 0; for (const c of ['createBufferSource', 'createOscillator']) { const f = AC[c]; AC[c] = function () { n++; return f.call(this); }; }
           for (const k of kinds) { n = 0; for (const q in lastT) delete lastT[q]; if (CSMP_F[k]) continue; sfx(k, P.x, P.y, true); if (!n) out[k] = 1; await new Promise(r => setTimeout(r, 12)); } return { st: SPK.st, silent: Object.keys(out) }; }, KINDS);
-        ok('without the pack every sound still has its old stand-in', v.silent.filter(k => k != 'talk').length == 0 && !errs.length, [v, errs.slice(0, 2)]);
+        ok('without the pack every sound still has its old stand-in', v.silent.filter(k => k != 'talk' && k != 'batcry').length == 0 && !errs.length, [v, errs.slice(0, 2)]);
       })(),
       ...[['desktop', { viewport: { width: 1100, height: 760 } }], ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]].map(async ([nm, o]) => {
         const p = await (await b.newContext(o)).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await D.open(p, base + '?nogate=1');

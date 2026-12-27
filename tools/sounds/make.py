@@ -18,7 +18,20 @@ E, S, SW, CU, IS, H, H2, ST, MG = 'electricity-game-sound-pack', '20-sword-sound
 AV, WN, GM, GV, BC = '25-sounds-from-avalanche-minigame', 'chain-winch-sounds', 'ghost-monster-voice-moaning-growling', 'ghost-voice-pack', 'birdcricketfrog-and-mosquito-sounds'
 # name: (loudness dB, longest seconds, [(pack, part of the file name[, speed[, start]]), ...])
 LF, MB, MS, SH = '20-rustles-dry-leaves/rustle', 'monster-or-beast-sounds/Monsters or Beasts', 'mechanical-sounds', 'steam-whistle'
+NSP_, SPK_ = 12, 1.45
 T = {
+ # weapon notes of 2026-12-26, second list
+ 'toss': (-19.5, .35, [(SW, 'swish-13', .42), (SW, 'swish-12', .4)]), 'magthrow': (-18.5, .5, [('+', [(1, 0, (SW, 'swish-11', .4)), (.5, .02, (M, 'metal_hit_04', 1.3))])]), 'magland': (-16, .7, [('+', [(1, 0, (M, 'metal_hit_01', .7)), (.9, 0, (B, 'metal_falling_03')), (.8, 0, (K, 'punch_heavy_001', .6))])]),
+ 'splat': (-15.5, .8, [('+', [(1, 0, (W, 'slime_13', .8)), (.8, .03, (W, 'splash_08', .7))]), ('+', [(1, 0, (W, 'slime_09', .8)), (.8, .03, (W, 'splash_04', .75))])]), 'websplat': (-18.5, .4, [(W, 'slime_05', 1.15), (W, 'slime_08', 1.1), (W, 'slime_11', 1.2)]),
+ 'glass': (-15.5, .9, [(B, 'glass_breaking_01'), (B, 'glass_breaking_03'), (B, 'glass_breaking_05')]), 'minion': (-17, 1.0, [('+', [(1, .12, (G, 'goblin-7', 1.25)), (.8, 0, (W, 'bubble_02', .8)), (.6, 0, (K, 'Retro Charge Magic 11', 1.3))]), ('+', [(1, .12, (G, 'goblin-10', 1.25)), (.8, 0, (W, 'bubble_01', .8)), (.6, 0, (K, 'Retro Charge Magic 11', 1.2))])]),
+ 'rumble': (-18, 1.3, [('@dig', 0), ('@dig', 1)]), 'fangup': (-15.5, .9, [('+', [(1, 0, (B, 'rock_breaking_01', .75)), (.8, .05, (C2, 'attack_02', .65, .3)), (.6, .02, (B, 'rock_falling_04', .8))])]), 'eggthrow': (-19, .45, [('+', [(1, 0, (SW, 'swish-5', .42)), (.7, .05, (W, 'bubble_03', 1.3))])]), 'eggland': (-16.5, .7, [('+', [(1, 0, (B, 'bfh1_breaking_03', 1.2)), (1, .03, (W, 'slime_13', .75))]), ('+', [(1, 0, (B, 'bfh1_breaking_01', 1.2)), (1, .03, (W, 'slime_10', .75))])]),
+ 'batfly': (-19, 1.7, [('@wings', 0), ('@wings', 1)]), 'batcry': (-22, 1.1, [('@chirps', 0), ('@chirps', 1), ('@chirps', 2)]), 'ballwhoosh': (-16.5, 1.6, [('@whirl', 2)]), 'ballthud': (-14.5, .8, [('+', [(1, 0, (K, 'punch_heavy_003', .5)), (.7, 0, (M, 'metal_hit_01', .5)), (.6, .02, (B, 'rock_falling_05', .8))]), ('+', [(1, 0, (K, 'punch_heavy_001', .5)), (.7, 0, (M, 'metal_hit_04', .5)), (.6, .02, (B, 'rock_falling_02', .8))])]),
+ 'spikehit': (-15.5, .6, [('+', [(1, 0, (K, 'punch_medium_002', .75)), (.8, 0, (K, 'knife_slice2', .8))]), ('+', [(1, 0, (K, 'punch_medium_004', .75)), (.8, 0, (K, 'knife_slice_', .8))])]), 'boomhit': (-16, .5, [('+', [(1, 0, (B, 'wood_hit_01', .8)), (.8, 0, (K, 'punch_medium_000', .8))]), ('+', [(1, 0, (B, 'wood_hit_03', .8)), (.8, 0, (K, 'punch_medium_002', .8))])]),
+ 'fbhit': (-15.5, 1.0, [(K, 'Fire Spell Impact 5', 1.2, .2), (K, 'Fire Spell Impact 3', 1.25, .22)]), 'lancehit': (-15.5, .8, [('+', [(1, 0, (IS, 'IceShatters__LedasLuzta33', 1.15)), (.7, 0, (K, 'punch_medium_002', .8))]), ('+', [(1, 0, (IS, 'IceShatters__LedasLuzta5', 1.15)), (.7, 0, (K, 'punch_medium_004', .8))])]),
+ 'zaphit': (-16.5, .7, [(K, 'Lightning Spell Impact 1', 1.15, .42), (K, 'Lightning Spell Impact 1', 1.35, .42)]), 'chainhook': (-16, .8, [('+', [(1, 0, (R, 'chain_01', .85)), (.9, 0, (M, 'metal_hit_04', .7))]), ('+', [(1, 0, (R, 'chain_02', .85)), (.9, 0, (M, 'metal_hit_01', .7))])]),
+ 'lavabub': (-18.5, 1.3, [('+', [(1, 0, (W, 'bubble_01', .5)), (.8, .25, (W, 'bubble_02', .45)), (.5, 0, (R, 'spell_fire_04', .7))]), ('+', [(1, 0, (W, 'bubble_03', .5)), (.8, .3, (W, 'bubble_01', .42)), (.5, 0, (R, 'spell_fire_03', .7))])]), 'lavasplat': (-16.5, .7, [('+', [(1, 0, (W, 'slime_13', .6)), (.7, 0, (R, 'spell_fire_06', .8))]), ('+', [(1, 0, (W, 'slime_09', .6)), (.7, 0, (R, 'spell_fire_05', .8))])]),
+ 'freeze': (-17, .8, [('+', [(1, 0, (K, 'Ice Spell Impact 5', 1.15)), (.6, .02, (IS, 'IceShatters__LedasLuzta4', 1.3))])]), 'petrify': (-15.5, .9, [('+', [(1, 0, (B, 'rock_breaking_03', .75)), (.8, .04, (B, 'rock_falling_06', .7)), (.6, 0, (K, 'punch_heavy_004', .55))])]),
+ 'tarspray': (-17, .9, [('+', [(1, 0, (W, 'slime_10', .7)), (.8, .1, (W, 'slime_04', .65)), (.5, 0, (SW, 'swish-3', .35))])]), 'hamclank': (-15, .8, [('+', [(1, 0, (M, 'metal_hit_01', .8)), (.7, 0, (M, '/hammer_01', .7)), (.7, 0, (K, 'punch_heavy_002', .55))])]), 'iceslide': (-19, .75, [('@skid', 0), ('@skid', 1)]),
  # digging a bush: a different rustle every time, and a twig that snaps when the bush is gone
  'bush': (-17, .5, [(LF, '/rustle' + n, .8, s) for n, s in (('09', .04), ('10', .02), ('15', .05), ('16', .05), ('18', .06), ('19', .17))]), 'bushgone': (-15.5, .8, [(LF, '/rustle' + n, .8, s) for n, s in (('02', 0), ('14', .1), ('20', .05))]), 'twig': (-20, .4, [(M, 'wood_cracking_01'), (M, 'wood_cracking_03', 1.15)]),
  # the bosses of the Lava Forge secrets
@@ -27,26 +40,26 @@ T = {
  'gdwail': (-15.5, 1.3, [(MB, '/Spirit Shout', .9)]), 'whistle': (-16, 2.3, [(SH, '/steam_whistle')]), 'kettle': (-17, 2.0, [(SH, '/steamwhistle_0', 1.15)]), 'clank': (-16.5, .5, [(MS, '/clank1'), (MS, '/mechanical1', .9)]),
  # weapons
  # weapon fixes of 2026-12-26: a charge's thumping feet and the slam at its end, stalactites and a bone spear landing, a bomb going under
- 'stomp': (-19.5, .32, [(K, 'punch_heavy_000', .62), (K, 'punch_heavy_001', .6), (K, 'punch_heavy_002', .62), (K, 'punch_heavy_004', .6)]), 'thud': (-14.5, .7, [(K, 'melee__Impact_01', .8), (K, 'melee__Impact_02', .8), (K, 'punch_heavy_003', .55)]),
+ 'thud': (-14.5, .7, [(K, 'melee__Impact_01', .8), (K, 'melee__Impact_02', .8), (K, 'punch_heavy_003', .55)]),
  'stalhit': (-16, .8, [(B, 'rock_breaking_01'), (B, 'rock_breaking_03'), (B, 'rock_falling_05'), (B, 'rock_falling_07')]), 'bonehit': (-16, .5, [(K, 'punch_medium_000', .7), (K, 'punch_medium_002', .7), (K, 'punch_medium_004', .7)]),
  'bonestk': (-17, .5, [(B, 'wood_hit_01', .85), (B, 'wood_hit_03', .85)]), 'plunge': (-15.5, 1.2, [(W, 'splash_02', .7), (W, 'splash_04', .7), (W, 'splash_08', .7)]),
  'fire': (-15, 1.5, [(K, 'Fire Spell Impact 2'), (K, 'Fire Spell Impact 3')]), 'armageddon': (-14, 2.0, [(K, 'Fire Spell Impact 1')]), 'meteor': (-16, 1.5, [(K, 'Fire Spell Impact 5')]),
- 'maw': (-17, 1.3, [(R, 'spell_fire_04'), (R, 'spell_fire_03')]), 'fireball': (-18, .9, [(R, 'spell_fire_05'), (R, 'spell_fire_06'), (R, 'spell_fire_01')]), 'hellfire': (-15, 1.9, [(K, 'Fire Spell Impact 2', .8)]),
+ 'maw': (-17, 1.3, [(R, 'spell_fire_04'), (R, 'spell_fire_03')]), 'fireball': (-17, 1.1, [('+', [(1, 0, (R, 'spell_fire_01')), (.8, 0, (SW, 'swish-11', .42))]), ('+', [(1, 0, (R, 'spell_fire_05', .85)), (.8, 0, (SW, 'swish-3', .42))])]), 'hellfire': (-15, 1.9, [(K, 'Fire Spell Impact 2', .8)]),
  'geyser': (-17, 1.2, [(ST, 'Marker _3', .7), (ST, 'Marker _1', .75)]), 'plague': (-17.7, .8, [(R, 'creature_slime_01'), (W, 'slime_09'), (W, 'slime_13')]), 'tar': (-18, .8, [(W, 'slime_10', .8), (W, 'slime_04', .8)]),
- 'hatch': (-17.5, .8, [(C1, 'eat_02'), (B, 'bfh1_breaking_03')]), 'spore': (-18.5, 1.2, [(K, 'Plant Spell Impact 2'), (K, 'Plant Spell Impact 3')]), 'web': (-19, .6, [(W, 'slime_11'), (W, 'slime_08'), (W, 'slime_05')]),
+ 'hatch': (-17.5, .8, [(C1, 'eat_02'), (B, 'bfh1_breaking_03')]), 'spore': (-18, 1.15, [('@sprout', 0), ('@sprout', 1)]), 'web': (-19, .6, [(W, 'slime_11'), (W, 'slime_08'), (W, 'slime_05')]),
  'spider': (-18, .6, [(C2, 'bug_08', .85), (C2, 'bug_13', .8)]), 'venom': (-18, .5, [(V, 'bite-small.'), (V, 'bite-small2'), (V, 'bite-small3')]), 'spikeset': (-18.5, .5, [(M, 'metal_hit_01'), (M, 'metal_hit_04')]),
- 'spikes': (-15, .9, [(B, 'rock_breaking_02'), (R, 'stones_03')]), 'chain': (-17.5, .9, [(R, 'chain_01'), (R, 'chain_02'), (R, 'chain_03')]), 'ballspin': (-17, 1.1, [(R, 'chain_03', .7), (R, 'chain_02', .6)]),
- 'boomer': (-20, .4, [(SW, 'swish-7', .5), (SW, 'swish-9', .5)]), 'sword': (-18, .7, [(S, '__sword.1.'), (S, '__sword.2'), (S, '__sword.5'), (S, '__sword.6')]), 'spear': (-17.5, .6, [(K, 'knife_slice_'), (K, 'knife_slice2')]),
+ 'spikes': (-15, SPK_, [('+', [(1, i * .075, (B, 'rock_breaking_0%d' % (i % 3 + 1), .85 + .08 * (i * 5 % 4))) for i in range(NSP_)] + [(.7, i * .075, (B, 'rock_falling_0%d' % (i % 7 + 1), .9)) for i in range(0, NSP_, 2)])]), 'chain': (-17.5, .9, [(R, 'chain_01'), (R, 'chain_02'), (R, 'chain_03')]), 'ballspin': (-17, 1.1, [(R, 'chain_03', .7), (R, 'chain_02', .6)]),
+ 'boomer': (-19.5, .46, [('@whirl', 0), ('@whirl', 1)]), 'sword': (-18, .7, [(S, '__sword.1.'), (S, '__sword.2'), (S, '__sword.5'), (S, '__sword.6')]), 'spear': (-17.5, .6, [(K, 'knife_slice_'), (K, 'knife_slice2')]),
  'fang': (-16, .7, [(C2, 'attack_02', .8), (C2, 'attack_04', .8)]), 'thunder': (-14.5, 1.9, [(K, 'Lightning Spell Impact 3'), (K, 'Lightning Spell Impact 5')]), 'chainzap': (-16.5, 1.1, [(K, 'HeavyZap'), (K, 'Lightning Spell Impact 1')]),
  'zaplet': (-20.5, .4, [(K, 'ElectroZap'), (K, 'ElectroZap', 1.2)]), 'bm_lightning': (-15.9, 1.5, [(K, 'Lightning Spell Impact 2'), (K, 'Lightning Spell Impact 4')]), 'totem': (-17.5, .7, [(AV, 'totem_open')]), 'totemx': (-17.5, .7, [(AV, 'totem_close')]),
  'frost': (-14.5, 1.4, [(K, 'Ice Spell Impact 1'), (K, 'Ice Spell Impact 4')]), 'bm_frost': (-15.8, 1.3, [(K, 'Ice Spell Impact 2'), (K, 'Ice Spell Impact 3')]), 'lance': (-17.5, .8, [(K, 'Ice Spell Impact 5')]),
  'shatter': (-13.5, .7, [(IS, 'IceShatters__LedasLuzta33'), (IS, 'IceShatters__LedasLuzta4'), (IS, 'IceShatters__LedasLuzta5')]), 'blackice': (-16.6, 1.0, [('ice-spells', 'coldsnap'), ('ice-spells', 'ice.wav')]),
  'slip': (-21, .4, [(SW, 'swish-1.', .45), (SW, 'swish-4', .45)]), 'melt': (-20, .8, [(ST, 'Marker _5'), (ST, 'Marker _2')]), 'bm_poison': (-18.5, 1.0, [(ST, 'Marker _4', .7), (W, 'bubble_03')]),
  'cloud': (-18.8, 1.5, [(K, 'Wind Spell Impact 3')]), 'echo': (-18, 1.0, [(H, 'gong_02')]), 'blink': (-20, .6, [(E, 'teleport_1')]), 'tele': (-18.5, 1.2, [('teleport-spell', 'teleport.wav')]), 'warp': (-17, 1.8, [(MG, 'magical_3_1'), (MG, 'magical_1_0')]),
- 'drill': (-18, .9, [('30-cc0-sfx-loops', 'saw')]), 'polarity': (-18.5, 1.1, [(E, 'powerdown')]), 'magnet': (-17.2, .8, [(K, 'EMP_01'), (K, 'EMP_02')]), 'spring': (-19.5, .7, [(H, 'spring_02'), (H, 'spring_07'), (H, 'spring_09')]),
+ 'drill': (-17.5, 1.05, [('@drill', 0)]), 'polarity': (-18.5, 1.1, [(E, 'powerdown')]), 'magnet': (-17.2, .8, [(K, 'EMP_01'), (K, 'EMP_02')]), 'spring': (-19.5, .7, [(H, 'spring_02'), (H, 'spring_07'), (H, 'spring_09')]),
  'mirror': (-18.5, 1.0, [(CU, 'Cure2')]), 'reflect': (-16.5, .8, [(H2, 'glass_05'), (H2, 'glass_06')]), 'decoy': (-20, .9, [(K, 'Retro Charge Magic 11')]), 'cloak': (-18, 1.4, [(K, 'Wind Spell Impact 2')]), 'sight': (-18, 2.2, [(GV, 'output _8_')]),
  'gaze': (-17, 1.0, [(K, 'Earth Spell Impact 2')]), 'drain': (-17, 1.6, [('energy-drain', 'PowerDrain')]), 'blood': (-16, .9, [(R, 'creature_die_01', 1.2)]), 'curse': (-15.5, 2.4, [(GV, 'output _12_')]), 'wail': (-12.5, 1.9, [('ghost', 'ghost.wav')]),
- 'raise': (-16.5, 1.6, [(GM, 'wav__qubodup-GhostMoan05')]), 'rage': (-16.5, .8, [(C2, 'roar_04', 1.15), (C2, 'monster_12', 1.15)]), 'arms': (-15.5, 1.4, [(H, 'gong_01')]), 'greed': (-20, .7, [(R, 'item_coins_01'), (R, 'item_coins_02'), (R, 'item_coins_03')]),
+ 'raise': (-16.5, 1.6, [(GM, 'wav__qubodup-GhostMoan05')]), 'rage': (-16.5, .8, [(C2, 'roar_04', 1.15), (C2, 'monster_12', 1.15)]), 'arms': (-15.5, 1.75, [('@trumpet', 0), ('@trumpet', 1)]), 'greed': (-20, .7, [(R, 'item_coins_01'), (R, 'item_coins_02'), (R, 'item_coins_03')]),
  'whoosh': (-17.5, .35, [(SW, 'swish-3', .55), (SW, 'swish-5', .55), (SW, 'swish-11', .5)]), 'ward': (-17.5, 1.1, [(CU, 'Cure1'), (CU, 'Cure3')]), 'stoneskin': (-16.5, 1.0, [(K, 'Earth Spell Impact 4')]), 'armed': (-19, .4, [(R, 'lock_02'), (H2, 'lock_open_01')]),
  'swap': (-18, 1.0, [(V, 'battle__magic1')]), 'burrow': (-16, .9, [(B, 'rock_falling_03', .8), (R, 'stones_02', .8)]), 'unburrow': (-17.5, .8, [(B, 'rock_falling_01', .85), (R, 'stones_01', .85)]), 'slug': (-17.5, .5, [(W, 'slime_15'), (C2, 'slime_07')]),
  'stalactite': (-16, 1.2, [('cave-in', 'starninjas_0', 1, 1.2), (B, 'rock_falling_01')]), 'quake': (-13.5, 1.5, [(K, 'Earth Spell Impact 5'), (K, 'Earth Spell Impact 1')]), 'steel': (-17, .6, [(S, 'sword_clash.3'), (S, 'sword_clash.4'), (S, 'sword_clash.8')]),
@@ -91,9 +104,69 @@ def loud(x):
     n = int(.12 * FS); y = np.concatenate([kw(x) ** 2, np.zeros(n)]); c = np.concatenate([[0], np.cumsum(y)]); return 10 * np.log10(((c[n:] - c[:-n]) / n).max() + 1e-12)
 def limit(x, c=.89):  # soft knee, so a clip lifted to its loudness never clips
     a = np.abs(x); t = c * .7; return np.where(a > t, np.sign(x) * (t + (c - t) * np.tanh((a - t) / (c - t))), x)
-def clip(n0, db, mx, q):
-    x = dec(find(q[0], q[1])); sp = q[2] if len(q) > 2 else 1; st = q[3] if len(q) > 3 else 0; x = x[int(st * FS):]
+# sounds no pack has: made here from tones and noise. (pack '@name', a number that picks the take)
+def _n(n, s): return np.random.default_rng(s).standard_normal(n)
+def _bp(x, lo, hi, o=2):
+    from scipy.signal import butter, sosfilt; return sosfilt(butter(o, [lo, hi], 'bandpass', fs=FS, output='sos'), x)
+def _env(n, at, tail): t = np.arange(n) / FS; return np.minimum(1, t / at) * np.minimum(1, np.maximum(0, n / FS - t) / tail)
+def _brass(f, d, soft=0):  # one horn: many harmonics that open up with the breath, slightly late vibrato
+    n = int(d * FS); t = np.arange(n) / FS; e = np.minimum(1, t / .035) * np.minimum(1, (d - t) / .07) * (1 + .35 * np.exp(-t / .06)); o = np.zeros(n)
+    for dt, a in ((1, 1), (1.004, .7), (.9965, .7)):
+        ph = 2 * np.pi * np.cumsum(f * dt * (1 - .03 * np.exp(-t / .018)) * (1 + .005 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - .25) * 4, 0, 1))) / FS
+        for h in range(1, 19):
+            if h * f < 11000: o += a * np.sin(h * ph) * (h ** -.55) * np.exp(-((h * f - 1300) / 2600) ** 2 * .9) * e ** (1 + h * .13)
+    return o
+def trumpet(v):
+    s = [(0, .13, 392), (.15, .13, 523.25), (.30, .13, 659.25), (.45, .85, 783.99)] if v == 0 else [(0, .11, 523.25), (.13, .11, 523.25), (.26, .13, 523.25), (.42, .85, 783.99)]
+    x = np.zeros(int(1.75 * FS))
+    for t, d, f in s:
+        for k, a in ((1, 1), (.749 if f > 700 else .794, .5)): y = _brass(f * k, d) * a; i = int(t * FS); x[i:i + len(y)] += y
+    w = np.zeros(len(x))  # a little room behind it
+    for d, a in ((.031, .3), (.047, .26), (.083, .2), (.127, .15), (.19, .1), (.27, .07)): i = int(d * FS); w[i:] += x[:-i] * a
+    return x + w
+def chirps(v):  # a handful of bats, each squeak sweeps down fast
+    r = np.random.default_rng(40 + v); x = np.zeros(int(1.1 * FS)); t0 = 0.
+    while t0 < .95:
+        f0, k = r.uniform(5200, 7600), int(r.integers(2, 5))
+        for _ in range(k):
+            d = r.uniform(.022, .045); n = int(d * FS); t = np.arange(n) / n; f = f0 * (1.25 - .62 * t ** .7) * r.uniform(.95, 1.05); ph = 2 * np.pi * np.cumsum(f) / FS; y = (np.sin(ph) + .35 * np.sin(ph * .5) + .2 * np.sin(2 * ph)) * np.sin(np.pi * t) ** .7 * r.uniform(.4, 1); i = int(t0 * FS); y = y[:max(0, len(x) - i)]; x[i:i + len(y)] += y; t0 += d + r.uniform(.012, .035)
+        t0 += r.uniform(.03, .13)
+    return x
+def wings(v):  # leathery wing beats of a swarm that flies away
+    r = np.random.default_rng(60 + v); T_ = 1.7; x = np.zeros(int(T_ * FS))
+    for b in range(9):
+        rate, ph, a = r.uniform(9, 13.5), r.uniform(0, 1), r.uniform(.5, 1); k = 0
+        while (k + ph) / rate < T_ - .1:
+            t0 = (k + ph) / rate + r.uniform(-.004, .004); n = int(.055 * FS); t = np.arange(n) / FS; lo = r.uniform(150, 260); y = _bp(_n(n, int(r.integers(1e9))), lo, lo * 5) * np.minimum(1, t / .009) * np.exp(-t / .016) * a * (1 - .75 * t0 / T_); i = max(0, int(t0 * FS)); y = y[:len(x) - i]; x[i:i + len(y)] += y; k += 1
+    return x
+def drill(v):  # a rock drill: a motor that runs up and a bit that hammers
+    n = int(1.05 * FS); t = np.arange(n) / FS; f = 74 * (1 - .45 * np.exp(-t / .09)) * (1 + .02 * np.sin(2 * np.pi * 3.1 * t)); ph = np.cumsum(f) / FS; m = 2 * (ph % 1) - 1; m = _bp(m + .5 * (2 * (ph * 2.01 % 1) - 1), 90, 1500)
+    hm = (np.cumsum(np.full(n, 31.)) / FS + .1 * np.sin(2 * np.pi * 2 * t)) % 1; k = np.exp(-hm * 9); g = _bp(_n(n, 5), 500, 3200) * k; wh = np.sin(2 * np.pi * np.cumsum(f * 9.2) / FS) * .1 + np.sin(2 * np.pi * np.cumsum(f * 13.7) / FS) * .06
+    return (m / np.abs(m).max() * .8 * (.6 + .4 * k) + g / np.abs(g).max() * .9 + wh) * _env(n, .03, .2)
+def whirl(v):  # a stick that turns round and round through the air: (turns a second, seconds, deep or high)
+    r, d, lo, hi = ((8.8, .46, 420, 1500), (8.8, .46, 380, 1350), (2.7, 1.6, 130, 620))[v]; n = int(d * FS); t = np.arange(n) / FS; w = .5 + .5 * np.sin(2 * np.pi * r * t - 1.3); x = _bp(_n(n, 9 + v), lo, hi) * w ** 2 + .55 * _bp(_n(n, 19 + v), lo * .55, lo * 1.4) * w ** 3
+    return x * _env(n, .03, .06 if v < 2 else .3)
+def sprout(v):  # mushrooms that squeeze out of wet soil: soft rising pops
+    r = np.random.default_rng(80 + v); x = np.zeros(int(1.15 * FS)); t0 = .0
+    while t0 < .98:
+        d = r.uniform(.05, .1); n = int(d * FS); t = np.arange(n) / n; f = r.uniform(170, 330) * (1 + r.uniform(1.0, 1.9) * t ** 1.6); y = np.sin(2 * np.pi * np.cumsum(f) / FS) * np.sin(np.pi * np.minimum(1, t * 1.05)) ** .6 * (1 - .4 * t) * r.uniform(.45, 1); y += .16 * _bp(_n(n, int(r.integers(1e9))), 500, 2200) * np.exp(-t * 7); i = int(t0 * FS); y = y[:len(x) - i]; x[i:i + len(y)] += y; t0 += r.uniform(.05, .13)
+    return x
+def dig(v):  # deep under the floor: a low roll with stones grinding in it
+    n = int(1.3 * FS); t = np.arange(n) / FS; r = np.random.default_rng(99 + v); g = np.interp(t, np.linspace(0, 1.3, 16), r.uniform(.45, 1, 16)); x = _bp(_n(n, 71 + v), 38, 150) * 1.4 * g
+    for _ in range(26): i = int(r.uniform(0, 1.2) * FS); m = int(r.uniform(.03, .08) * FS); m = min(m, n - i); x[i:i + m] += _bp(_n(m, int(r.integers(1e9))), 220, 1100) * np.exp(-np.arange(m) / FS / .018) * r.uniform(.15, .6)
+    return x * _env(n, .12, .3)
+def skid(v):  # feet that slide over ice
+    n = int(.75 * FS); t = np.arange(n) / FS; a = _bp(_n(n, 31 + v), 1500, 5200); b = _bp(_n(n, 33 + v), 400, 900); f = 1750 - 700 * t; return (a * (.5 + .5 * np.sin(2 * np.pi * (17 - 9 * t) * t) ** 2) + b * .5 + .06 * np.sin(2 * np.pi * np.cumsum(f) / FS)) * np.minimum(1, t / .05) * np.exp(-t * 2.4)
+def raw(q): return globals()[q[0][1:]](q[1]) if q[0][0] == '@' else dec(find(q[0], q[1]))
+def part(q):
+    x = raw(q); sp = q[2] if len(q) > 2 else 1; st = q[3] if len(q) > 3 else 0; x = x[int(st * FS):]
     if sp != 1: n = int(len(x) / sp); x = np.interp(np.arange(n) * sp, np.arange(len(x)), x)
+    return x
+def clip(n0, db, mx, q):
+    if q[0] == '+':  # several clips laid over each other: ('+', [(share, later by seconds, clip), ...])
+        L_ = [(g, int(w * FS), part(c)) for g, w, c in q[1]]; x = np.zeros(max(w + len(y) for _, w, y in L_))
+        for g, w, y in L_: x[w:w + len(y)] += y / (np.sqrt((kw(y) ** 2).max()) + 1e-9) * g
+    else: x = part(q)
     a = np.abs(x); on = np.where(a > a.max() * .04)[0]; x = x[max(0, on[0] - 120):on[-1] + 1]
     if n0 != 'a_cicada':  # no slow build-up before the hit: start 60 ms before it is well audible
         a = np.abs(x); h = np.where(a > a.max() * .15)[0][0] - int(.06 * FS)
@@ -133,5 +206,5 @@ if __name__ == '__main__':
         for i, ((n, q), x) in enumerate(zip(jobs, X)):
             m = 1024; y = np.concatenate([x, np.zeros(m)]); s = np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(y, m)[::512] * np.hanning(m), axis=1)); e = np.unique(np.geomspace(2, 480, 60).astype(int))
             z = 20 * np.log10(np.array([s[:, a:b].mean(1) for a, b in zip(e[:-1], e[1:])]) + 1e-5)[::-1]; z = np.clip((z + 45) * 4, 0, 255).astype(np.uint8); tw = max(2, int(min(1, len(x) / FS / 2) * (w - 4)))
-            im.paste(Image.fromarray(z).resize((tw, h - 14)), (i % c * w, i // c * h + 12)); d.text((i % c * w + 2, i // c * h), n + ' ' + q[1][-12:], fill='#ffd23f')
+            im.paste(Image.fromarray(z).resize((tw, h - 14)), (i % c * w, i // c * h + 12)); d.text((i % c * w + 2, i // c * h), n + ' ' + str(q[1])[-12:], fill='#ffd23f')
         im.save(sys.argv[2])

@@ -4,7 +4,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), ROOT =
 const pw = require(path.join(ROOT, 'server/node_modules/playwright')), D = require('./driver.js'), WHAT = process.argv[2] || '';
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.avif': 'image/avif', '.json': 'application/json' };
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
-const HALL = `window.hall=()=>{const q=G.ps[0];if(q.niC)niOff(q);for(let y=8;y<29;y++)for(let x=8;x<34;x++){const e=y==8||y==28||x==8||x==33;G.grid[y][x]=e?3:0;G.hp[y][x]=e?240:0;G.water[y][x]=0;if(G.lava)G.lava[y][x]=0;}
+const HALL = `window.hall=()=>{const q=G.ps[0];G.lairs.forEach(l=>{l.x=l.y=2;});if(q.niC)niOff(q);for(let y=8;y<29;y++)for(let x=8;x<34;x++){const e=y==8||y==28||x==8||x==33;G.grid[y][x]=e?3:0;G.hp[y][x]=e?240:0;G.water[y][x]=0;if(G.lava)G.lava[y][x]=0;}
   for(const f of['prj','fl','fq','bombs','drops','met','arm','bolts','peb','vials','lpool','mines','webs','spk','minions','fis','notes','bice','traps'])if(G[f])G[f]=[];for(const h of[G.zw,G.xs])if(h)for(const f in h)if(Array.isArray(h[f]))h[f]=[];
   G.mons=[];G.mimics=[];G.gobs=[];G.gobT=1e9;G.time=300;G.evPlan=[];G.subPlan=[];Object.assign(q,{x:20,px:20,rx:20,y:18,py:18,ry:18,vx:0,vy:0,hp:100,alive:true,ug:null,dash:null,tun:null,niC:null,dig:0,cd:0,stn:0,chk:0,cn:0,inv:0,niT:0,niS:0,mute:0,rev:0,frz:0,stat:0,cdw:{}});
   G.ps.forEach((e,i)=>{if(i){e.x=e.rx=e.px=i==1?24:2;e.y=e.ry=e.py=i==1?18:2+i;e.cd=1e9;e.stn=i==1?9:0;e.hp=100;e.alive=true;e.cn=0;}});};
