@@ -34,6 +34,9 @@ T = {
  'tarspray': (-17, .9, [('+', [(1, 0, (W, 'slime_10', .7)), (.8, .1, (W, 'slime_04', .65)), (.5, 0, (SW, 'swish-3', .35))])]), 'hamclank': (-15, .8, [('+', [(1, 0, (M, 'metal_hit_01', .8)), (.7, 0, (M, '/hammer_01', .7)), (.7, 0, (K, 'punch_heavy_002', .55))])]), 'iceslide': (-19, .75, [('@skid', 0), ('@skid', 1)]),
  # digging a bush: a different rustle every time, and a twig that snaps when the bush is gone
  'bush': (-17, .5, [(LF, '/rustle' + n, .8, s) for n, s in (('09', .04), ('10', .02), ('15', .05), ('16', .05), ('18', .06), ('19', .17))]), 'bushgone': (-15.5, .8, [(LF, '/rustle' + n, .8, s) for n, s in (('02', 0), ('14', .1), ('20', .05))]), 'twig': (-20, .4, [(M, 'wood_cracking_01'), (M, 'wood_cracking_03', 1.15)]),
+ # a bomb that rolls into a bush: leaves give way and spring back; two bombs that knock together
+ 'bushbump': (-16.5, .55, [('+', [(1, 0, (LF, '/rustle' + n, .95, s)), (.45, 0, (K, 'punch_medium_00' + p, .6))]) for n, s, p in (('02', 0, '0'), ('14', .1, '2'), ('20', .05, '4'))]),
+ 'clack': (-16, .35, [('+', [(1, 0, (M, 'metal_hit_0' + n, .72)), (.6, 0, (B, 'rock_breaking_0' + p, 1.3))]) for n, p in (('1', '1'), ('4', '2'), ('1', '3'))]),
  # the bosses of the Lava Forge secrets
  'rjhurt': (-16.5, .9, [(MB, '/Beast Growl 1.', .85), (MB, '/Beast Growl.', .75)]), 'rjroar': (-13.5, 2.4, [(MB, '/Beast Growl 3', .85)]), 'rjdie': (-14, 2.4, [(MB, '/Beast Growl 2', .8)]),
  'chhurt': (-16.5, .6, [(MB, '/Yucky Beast 1'), (MB, '/Yucky Beast.')]), 'chroar': (-14, .9, [(MB, '/Yucky Beast 5', .85), (MB, '/Yucky Beast 4', .85)]), 'chdie': (-14.5, 1.6, [(MB, '/Dieing Beast', .85)]), 'crowd': (-19, 4.5, [('crowd-shoutingspeaking-ambience', '/crowd_shouting.', 1, 3), ('crowd-shoutingspeaking-ambience', '/crowd_shouting.', 1, 12)]),

@@ -41,6 +41,16 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     await enter(true); await E.evaluate(() => { const p = ONL.peers.find(q => q.prof); ONL.peers.push({ n: 77, st: 'open', prof: JSON.parse(JSON.stringify(p.prof)), vote: '', u: null, r: null }); dedLob(); });
     await click('[data-o=vote_d]'); await sleep(700); const w1 = await left(); await E.evaluate(() => { ONL.peers.find(q => q.n == 77).vote = 'k'; dedLob(); }); const w2 = await left();
     ok('the timer waits until everyone voted, then shortens', w1 > 6000 && w2 > 0 && w2 <= 5000, [w1, w2]); await E.evaluate(() => { ONL.peers.splice(ONL.peers.findIndex(q => q.n == 77), 1); }); await click('.pl-ft [data-o=leave]'); await sleep(800);
+    /* nobody votes: when the timer is up the match starts by itself, in a land picked at random */
+    await enter(true); await sleep(500); const nv = await E.evaluate(() => { const v = ONL.peers.filter(q => q.prof).map(q => q.vote || ''); if (Date.now() + 1500 < DLB.until) { DLB.base = Date.now() + 1500; dedLob(); } return v; });
+    await E.waitForFunction(() => ONM.active && G, null, { timeout: 20000 }); const nb = await E.evaluate(() => ({ bio: S.bio, n: G.ps.length, bots: G.ps.filter(p => !p.human).map(p => ({ m: G.dist.filter(d => d.o === p && MERCD[d.k]).length, a: G.dist.filter(d => d.o === p && d.k == 'armoury').length, lo: p.blo ? p.blo.length : 0 })) }));
+    ok('nobody voted: the match starts anyway, in a random land', nv.every(v => !v) && 'ckd'.includes(nb.bio), [nv, nb.bio]);
+    ok('every bot has one mercenary, an Armoury and two loadouts', nb.bots.length > 0 && nb.bots.every(q => q.m == 1 && q.a == 1 && q.lo == 2), nb.bots);
+    await A.waitForFunction(() => ONM.active && G); ok('a public match shows no room code', await A.evaluate(() => { pauseOpen(); const r = !document.querySelector('.pzcode'); pauseClose(); return r; })); await A.evaluate(() => onlAct('leave')); await sleep(1500);
+    /* a private match: the pause menu shows its code */
+    await enter(false); await sleep(400); const code = await A.evaluate(() => SRV.room); await A.evaluate(() => { const b = document.querySelector('#onl [data-o=sstart]') || [...document.querySelectorAll('#onl button')].find(q => /start/i.test(q.textContent)); b.click(); }); await A.waitForFunction(() => ONM.active && G, null, { timeout: 20000 });
+    const pc = await A.evaluate(() => { pauseOpen(); const e = document.querySelector('.pzcode b'); return e && e.textContent; }); if (process.env.SHOT) { await sleep(300); await A.screenshot({ path: path.join(process.env.SHOT, 'code' + (process.env.PHONE ? '-phone' : '') + '.png') }); }
+    ok('the pause menu of a private match shows the room code', pc && pc == code, [pc, code]); await A.evaluate(() => { pauseClose(); onlAct('leave'); }); await sleep(1500);
     /* a private room keeps its window, so another room can be picked */
     await enter(false); await sleep(400); await click('#onleave'); await sleep(800); ok('leaving a private room still shows the Multiplayer window', await open(), 0);
     ok('no errors in the player\'s page', !errs.length, errs.slice(0, 3));

@@ -2,7 +2,7 @@
    Checks that each controls their own imp, moving and kicking any way through the server, that both views agree on where things are and move smoothly,
    that the server refuses bad kicks, the pause menu, Team Deathmatch, ghosts, the fog, and the switch in Settings.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
-   node tests/turn-online.js [play|tdm|weapons]   (SHOT=<folder> saves pictures) */
+   node tests/turn-online.js [play|tdm|weapons|throw]   (SHOT=<folder> saves pictures) */
 require('./gpu.js');
 const SHOT = process.env.SHOT || '', WHAT = process.argv[2] || '';
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
@@ -35,6 +35,15 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     /* where a tile is on the 3D player's screen */
     const at = (p, x, z) => p.evaluate(([x, z]) => { const m = TP.vp, y = TP.hill ? TP.hill().at(x, z) : 0 /* the ground has hills */, w = m[3] * x + m[7] * y + m[11] * z + m[15], R = TP.R; return [R.x + ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * R.w, R.y + (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * R.h]; }, [x, z]);
     const is3 = p => p.evaluate(() => { const c = [...document.querySelectorAll('canvas')].find(e => e !== cv && e.getClientRects().length && e.width > 300 && getComputedStyle(e).display != 'none'); return !!(TP.on && TP.g === G && c && document.body.classList.contains('tp3')); });
+    if (WHAT == 'throw') { /* Pitcher's Gloves: a thrown bomb is seen in the air by the others, lands on the same spot and stuns there; and a rolling bomb pushes another one */
+      await start({}); await sleep(600); await hall(); await sleep(600);
+      for (const p of [D, P]) await p.evaluate(() => { window.__t = { air: 0, k: 0 }; setInterval(() => { for (const q of G.thr || []) { __t.air++; __t.k = Math.max(__t.k, q.k); } }, 16); });
+      const land = await E(() => { const q = G.ps[0], e = G.ps[1]; q.inv = e.inv = 0; Object.assign(q, { x: 14, y: 18, px: 14, py: 18, rx: 14, ry: 18 }); const b = { x: 15, y: 18, t: 3, o: q, r: 2 }; G.bombs = [b]; const [x1, y1] = thrGo(15, 18, 1, 0, q), X = Math.round(x1); Object.assign(e, { x: X, px: X, rx: X, y: 18, py: 18, ry: 18, stn: 0, hp: 100 }); window.__st = 0; const iv = setInterval(() => { if (e.stn > window.__st) window.__st = e.stn; }, 10); setTimeout(() => clearInterval(iv), 2500); const ok = bombThrow(b, q, 1, 0); return [ok, x1, y1]; });
+      await sleep(1200); const st = await E(() => window.__st), sb = await E(() => G.bombs.map(b => [b.x + (b.ox || 0), b.y + (b.oy || 0)])); ok('a thrown bomb lands where it should and stuns whoever stands there', land[0] && st > .8 && sb.length == 1 && Math.abs(sb[0][0] - land[1]) < .4, [land, st, sb]);
+      for (const p of [D, P]) { const v = await p.evaluate(() => ({ ...__t, b: G.bombs.map(b => [b.x + (b.ox || 0), b.y + (b.oy || 0)]) })); ok(p.nm + ': sees it fly and land there', v.air > 3 && v.k > .5 && v.b.length == 1 && Math.hypot(v.b[0][0] - sb[0][0], v.b[0][1] - sb[0][1]) < .3, v); }
+      await E(() => { const q = G.ps[0]; G.ps.forEach((e, i) => { if (e.human) Object.assign(e, { x: 12, px: 12, y: 24 + i, py: 24 + i, stn: 0 }); }); const a = { x: 15, y: 14, t: 9, o: q, r: 2 }, c = { x: 18, y: 14, t: 9, o: q, r: 2 }; G.bombs = [a, c]; Object.assign(q, { x: 14, px: 14, y: 14, py: 14 }); q.fx = 1; q.fy = 0; a.tpr = Object.assign(frLaunch(a, q, 1, 0), { kb: q }); return 1; });
+      await sleep(1600); const s2 = await E(() => G.bombs.map(b => [b.x + (b.ox || 0), b.y + (b.oy || 0)])); for (const p of [D, P]) { const v = await p.evaluate(() => G.bombs.map(b => [b.x + (b.ox || 0), b.y + (b.oy || 0)])); ok(p.nm + ': a pushed bomb rolls on for everybody', s2.length == 2 && s2[1][0] > 19 && v.length == 2 && v.every((q, i) => Math.hypot(q[0] - s2[i][0], q[1] - s2[i][1]) < .3), [s2, v]); }
+    }
     if (WHAT == 'weapons') { /* what the weapons show must reach the other players' screens: rubble, splashes, the drain link, the poison cloud, broken-off limbs */
       await start({}); await sleep(600); const see = `window.__s={gfx:{},drn:0,dcl:0,gib:0,feath:0,bone:0,stal:0,ch:0};clearInterval(window.__si);window.__si=setInterval(()=>{const s=window.__s;for(const k in TP.gfxn||{})s.gfx[k]=TP.gfxn[k];if(G.ps.some(p=>p.drn))s.drn=1;if((G.dcl||[]).length)s.dcl=1;s.gib=Math.max(s.gib,TP.gibs||0);if((G.fth||[]).length||TP.solid().list.some(a=>a[0]=='x_sqc'))s.feath=1;if(TP.solid().list.some(a=>a[0]=='w_bsp'))s.bone=1;if(TP.solid().list.some(a=>a[0]=='w_stal'))s.stal=1;if(G.ps.some(p=>p.dash&&p.dash.ch))s.ch=1;},20)`;
       await hall(); await E(() => { clearInterval(window.__k); window.__sh = (k, i, fx, fy) => { const q = G.ps[i]; q.cd = 0; q.cdw = {}; q.stn = 0; q.fx = fx; q.fy = fy; q.w = WEAPONS.findIndex(w => w.k == k); q.sel = q.sel || {}; q.sel[WEAPONS[q.w].t] = k; q.ammo[k] = 5; AIM = {}; fire(q); }; G.ps.forEach(q => { q.inv = q.human ? 0 : 99; }); return 1; }); await sleep(700); for (const p of [D, P]) await p.evaluate(see);
@@ -48,7 +57,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       for(const b of G.bombs){const g=bombGlide(b),x=b.x+(b.ox||0)+(g?g[0]:0),y=b.y+(b.oy||0)+(g?g[1]:0),e=seen.get('b'+b.pt);if(e){const d=Math.hypot(x-e[0],y-e[1]);if(d>o.big)o.big=d;}seen.set('b'+b.pt,[x,y]);o.path.push([x,y,t-t0]);}
       if(t-t0<ms)requestAnimationFrame(f);else{o.ft.sort((a,b)=>a-b);res({p50:+o.ft[o.ft.length>>1].toFixed(1),p95:+o.ft[Math.floor(o.ft.length*.95)].toFixed(1),jump:o.jump,big:+o.big.toFixed(2),path:o.path});}};requestAnimationFrame(f);});0`;
     for (const p of all) await p.evaluate(watch);
-    if (WHAT != 'tdm' && WHAT != 'weapons') {
+    if (WHAT != 'tdm' && WHAT != 'weapons' && WHAT != 'throw') {
       await start({ gm: '' }); ok('everybody shows the match in 3D', await is3(D) && await is3(P) && await is3(N), 0);
       const who = await Promise.all(all.map(p => p.evaluate(() => ONM.me))); ok('three different imps', new Set(who).size == 3 && who[1] > 0 && who[2] > 0, who);
       const noCheat = await D.evaluate(() => ({ w: getComputedStyle(document.getElementById('tpwo')).display, go: !!document.getElementById('tpgo'), im: IMP && 1 })); ok('no test buttons in a real match', noCheat.w == 'none' && !noCheat.go, noCheat);
@@ -103,7 +112,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       await E(() => { G.time = .2; }); await P.waitForFunction(() => document.getElementById('res').classList.contains('on'), null, { timeout: 25000 }); await sleep(300); if (SHOT) await P.screenshot({ path: SHOT + '/on_results.png' }); for (const p of [D, P]) await done(p); await till(() => E(() => !ONM.active), 25000); await sleep(1500);
       const cl = await Promise.all([D, P].map(async p => [await is3(p), await p.evaluate(() => [document.body.classList.contains('tp3'), !!SRV.room, cv.style.cursor])])); ok('after the match both are back in the room and the 3D picture is gone', cl.every(c => !c[0] && !c[1][0] && c[1][1] && c[1][2] != 'none'), cl);
     }
-    if (WHAT != 'play' && WHAT != 'weapons') {
+    if (WHAT != 'play' && WHAT != 'weapons' && WHAT != 'throw') {
       if (WHAT != 'tdm') { await N.evaluate(c => { if (!SRV.room) srvSend({ ctl: 'join', code: c, room: c }); }, code).catch(() => 0); await sleep(1500); }
       const lead = async o => { await till(() => E(() => !ONM.active), 25000); await sleep(500); for (const p of all) await p.evaluate(o => { if (ONL.peers[0]) oSend(ONL.peers[0], { t: 'sstart', n: 8, o: Object.assign(srvOpts(), o) }, true); }, o); await till(() => E(() => !!(ONM.active && G && G.ps)), 20000); await D.waitForFunction(() => ONM.guest && G && G.grid && G.ps.length); await sleep(1500); };
       const sameHills = async n => { const hs = await Promise.all([E(() => G.hsd), ...[D, P].map(p => p.evaluate(() => G.hsd))]), hh = await Promise.all([D, P].map(p => p.evaluate(() => { const h = TP.hill(), l = []; for (let i = 0; i < 40; i++) l.push(+h.at(5 + i, 20).toFixed(3)); return h.on + ':' + l; }))); ok(n + ': the same hills for everyone', hs[0] > 0 && hs[1] === hs[0] && hs[2] === hs[0] && hh[0][0] == '1' && hh[0] === hh[1], [hs, hh]); }; 
