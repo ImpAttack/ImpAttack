@@ -3,7 +3,7 @@
    1. Rules and counting: whoever runs the match (this page, the host or the server's engine). A player only hears about their own challenge ({t:'stk'}).
    2. The choosing screen and the progress line: every player's page.
    Bots get none. No challenge is given that the map cannot offer, and no two players get the same one. ======== */
-var STKON = false, stkArm = null, stkHit = null, STKC = {};
+var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = () => -1, STKC = {};
 (function () {
   const WAIT = 8, SHOW = 3, PAY = 500, BONES = 7, off = /[?&]nosticks=1/.test(location.search);
   /* name, what to do, goal, can this map (still) offer it to this imp */
@@ -86,11 +86,16 @@ var STKON = false, stkArm = null, stkHit = null, STKC = {};
   document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'stk'; el.innerHTML = '<canvas></canvas><div id="stkT">BONE STICKS CHALLENGE</div><div id="stkN"></div><div id="stkG" aria-live="polite"></div>' + Array.from({ length: BONES }, (_, i) => '<button data-i="' + i + '" aria-label="Bone ' + (i + 1) + '"></button>').join(''); document.body.appendChild(el);
   const cs = el.querySelector('canvas'), cx = cs.getContext('2d'), tN = el.querySelector('#stkN'), tG = el.querySelector('#stkG'), bs = [...el.querySelectorAll('button')], pl = document.createElement('div'); pl.id = 'stkP'; document.body.appendChild(pl);
+  let GLOWI = -1; stkLit = () => GLOWI; /* for the test */
   let O = null, hov = -1, cur = -1, plK = '', dT = 0; const me = () => ONM.guest ? ONM.me : O && O.i !== undefined ? O.i : 0;
   const mineL = () => !G || !G.ps ? [] : ONM.guest ? (G.ps[ONM.me] && G.ps[ONM.me].human ? [ONM.me] : []) : ONM.active ? [0] : G.ps.filter(p => p.human).map(p => p.i);
   function pick(i, auto) { if (!O || O.pk >= 0) return; O.pk = i; O.t1 = performance.now(); O.x = 0; try { const p = G.ps[me()]; sfx('clack', p.x, p.y, false); } catch (e) { } if (auto) return; if (ONM.guest) { const h = ONL.peers[0]; if (h) oSend(h, { t: 'stk' }, true); } else choose(G.ps[O.i]); }
   bs.forEach((b, i) => { b.onclick = e => { e.stopPropagation(); pick(i); }; b.onpointerenter = () => { hov = i; }; b.onpointerleave = () => { if (hov == i) hov = -1; }; });
   addEventListener('keydown', e => { if (!STKON || paused || optEl.classList.contains('on') || /^(Escape|KeyM|F\d+)$/.test(e.code)) return; const n = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !O || O.pk >= 0) return; if (n) pick(n[1] - 1); else if (/^(ArrowLeft|KeyA|ArrowUp)$/.test(e.code)) cur = cur < 0 ? 0 : (cur + BONES - 1) % BONES; else if (/^(ArrowRight|KeyD|ArrowDown)$/.test(e.code)) cur = (cur + 1) % BONES; else if (/^(Enter|Space|NumpadEnter)$/.test(e.code) && cur >= 0) pick(cur); }, true);
+  /* a controller: either stick or the D-pad goes from bone to bone, any face button (not B) or trigger draws the lit one. The middle bone is lit from the start */
+  let pD = 0, pT = 0;
+  stkPad = (bt, edge, ax) => { pnavOff(); if (!O || O.pk >= 0) return; if (PAD.active && cur < 0) cur = 3; const s = [ax[0], ax[2], ax[1], ax[3]].map(v => v || 0).reduce((a, v) => Math.abs(v) > Math.abs(a) ? v : a, 0), d = bt[14] || bt[12] ? -1 : bt[15] || bt[13] ? 1 : Math.abs(s) > .5 ? Math.sign(s) : 0, now = performance.now();
+    if (d && (d !== pD || now > pT)) { cur = cur < 0 ? 3 : (cur + d + BONES) % BONES; pT = now + (d !== pD ? 320 : 150); padRumble(0, .15, 25); } pD = d; if ([0, 2, 3, 5, 7, 4, 6].some(edge)) pick(cur < 0 ? 3 : cur); };
   const clack = v => { try { const p = G.ps[me()]; sfx('clack', p.x, p.y, v); } catch (e) { } }, ez = u => u < 0 ? 0 : u > 1 ? 1 : 1 - (1 - u) ** 3;
   /* a loose bone, u pixels a unit. k: with this carving; sq: how far it is turned over (1 or -1 flat, 0 on its side) */
   function shaft(k, x, y, a, u, sq, lift, al) { if (!ready()) return; const q = PIC[k ? 'face' : 'loose'], w = q[2] / PU * u * Math.max(.3, Math.abs(sq)), h = q[3] / PU * u; cx.save(); cx.globalAlpha = al * .5 / (1 + lift / 60); cx.translate(x + .05 * u + lift * .35, y + .07 * u + lift * .6); cx.rotate(a); cx.fillStyle = '#000'; cx.beginPath(); cx.ellipse(0, 0, w * .42, h * .48, 0, 0, 7); cx.fill(); cx.restore();
@@ -102,8 +107,8 @@ var STKON = false, stkArm = null, stkHit = null, STKC = {};
     if (!ready()) return; const u = F.u, put = (n, x, y) => { const q = PIC[n]; cx.drawImage(IMG, q[0], q[1], q[2], q[3], F.x + (q[4] + x) * u, F.y + (y - q[5]) * u, q[2] / PU * u, q[3] / PU * u); };
     cx.save(); /* the arm is never quite still */ cx.translate(F.x, F.y + dy + 2.5 * u); cx.rotate(Math.sin(now / 1100) * .008); cx.translate(-F.x, -F.y - 2.5 * u); put('back', 0, 0);
     for (const i of [0, 2, 4, 6, 1, 3, 5]) { if (i == skip) continue; const up = O.up[i] = (O.up[i] || 0) + ((hot == i ? .2 : 0) - (O.up[i] || 0)) * .25, d = pull && hot == i ? pull : up;
-      if (up > .02) { const [gx, gy] = at(F, i, 1.45), R = .62 * u, g0 = cx.createRadialGradient(gx, gy, 0, gx, gy, R); g0.addColorStop(0, 'rgba(255,190,70,' + (up * 3).toFixed(3) + ')'); g0.addColorStop(1, 'rgba(255,150,30,0)'); cx.fillStyle = g0; cx.fillRect(gx - R, gy - R, R * 2, R * 2); }
-      put('b' + i, Math.sin(ang(i)) * d, -Math.cos(ang(i)) * d); }
+      /* the lit bone shines along its own outline */ const lit = up > .02 ? Math.min(1, up * 5) : 0, P = () => put('b' + i, Math.sin(ang(i)) * d, -Math.cos(ang(i)) * d);
+      if (lit) { cx.save(); cx.shadowColor = 'rgba(255,190,50,' + lit.toFixed(2) + ')'; const r = Math.min(2, devicePixelRatio || 1); for (const b of [.05, .05, .16]) { cx.shadowBlur = b * u * r; P(); } cx.restore(); GLOWI = i; } P(); }
     put('front', 0, 0); cx.restore(); }
   function draw2(now) {
     const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cs.width != Math.round(w * d) || cs.height != Math.round(h * d)) { cs.width = Math.round(w * d); cs.height = Math.round(h * d); } cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, w, h);
