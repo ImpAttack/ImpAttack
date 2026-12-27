@@ -1,0 +1,49 @@
+/* The public Team Deathmatch lobby: its own rooms next to the Free for all ones, the map vote, and the match it starts (map, 5 lives, stations, charges).
+   Runs the real server with its own match engine on 127.0.0.1 and throwaway accounts. Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
+   node tests/tdm-lobby.js [twin|corner|far]   (PHONE=1 for a phone screen, SHOT=<folder> for pictures) */
+require('./gpu.js');
+const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
+const R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), sleep = ms => new Promise(r => setTimeout(r, ms));
+let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
+(async () => {
+  const port = 8600 + Math.floor(Math.random() * 800), dbg = port + 1000, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'impmp-')), lf = path.join(tmp, 'server.log'), log = fs.openSync(lf, 'w');
+  /* open the engine's browser to this test, without touching the server's code */
+  const hook = path.join(tmp, 'hook.js');
+  fs.writeFileSync(hook, `const c=require(${JSON.stringify(path.join(R, 'server/node_modules/playwright'))}).chromium,l=c.launch;let b;c.launch=async function(o){return b=await l.call(c,o);};
+require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',async()=>{let v;try{const pg=b.contexts().flatMap(x=>x.pages()).find(x=>/dedicated=/.test(x.url()));v={v:await pg.evaluate('('+t+')()')};}catch(e){v={e:String(e)};}r.end(JSON.stringify(v));});}).listen(${dbg},'127.0.0.1');`);
+  const E = { evaluate: async f => { const v = await (await fetch('http://127.0.0.1:' + dbg, { method: 'POST', body: String(f) })).json(); if (v.e) throw new Error('engine: ' + v.e); return v.v; },
+    waitForFunction: async (f, a, o) => { const t = Date.now(); for (;;) { let v = 0; try { v = await E.evaluate(f); } catch (e) {} if (v) return; if (Date.now() - t > o.timeout) throw new Error('engine: waited too long for ' + f); await sleep(100); } } };
+  const srv = cp.spawn(process.execPath, ['--require', hook, 'server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { PORT: port, DATA_DIR: tmp, START_CASH: 5000, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] });
+  let b;
+  try {
+    await sleep(2500); b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] });
+    const errs = [], map = process.argv[2] || 'far', shot = async (p, n) => { if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, 'lob-' + map + '-' + n + (process.env.PHONE ? '-phone' : '') + '.png') }); };
+    const join = async nm => { const p = await (await b.newContext(process.env.PHONE ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1200, height: 760 } })).newPage(); p.on('console', m => { if (/^online|^tp /.test(m.text())) errs.push(nm + ' ' + m.text().slice(0, 160)); }); p.on('pageerror', e => errs.push(nm + ' ' + e.message));
+      await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(1000); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);
+      await p.evaluate(([n, q]) => srvSend({ ctl: 'register', name: n, pass: q }), [nm + Date.now().toString(36).slice(-6), crypto.randomBytes(9).toString('hex')]); await p.waitForFunction(() => SRV.acct && SRV.prof && document.getElementById('tgb')); return p; };
+    const [A, B] = await Promise.all([join('ta'), join('tb')]), press = (p, s) => p.evaluate(q => { const e = document.querySelector(q); if (!e) throw new Error('no button ' + q); e.click(); }, s), inRoom = p => p.waitForFunction(() => SRV.room && SRV.lob && ONL.peers[0] && ONL.peers[0].st == 'open' && document.getElementById('onl').classList.contains('on'), null, { timeout: 25000 });
+    await sleep(2500); await shot(A, 'menu'); const mb = await A.evaluate(() => ['cgb', 'tgb', 'jgb'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [document.getElementById(i).textContent, Math.round(r.width), Math.round(r.height), r.left >= 0 && r.right <= innerWidth && r.width > 0]; })); ok('the main menu has a Team Deathmatch button, all of it on the screen', mb[1][0] == 'Team Deathmatch' && mb.every(q => q[3]), mb);
+    if (process.env.PHONE) { await A.setViewportSize({ width: 390, height: 844 }); await sleep(700); await shot(A, 'menu-up'); await A.setViewportSize({ width: 844, height: 390 }); await sleep(400); }
+    /* nobody there: it makes a Team Deathmatch lobby. Somebody who presses Start Game does not land in it */
+    await press(A, '#tgb'); await inRoom(A); await press(B, '#cgb'); await inRoom(B); const r1 = await Promise.all([A, B].map(p => p.evaluate(() => [SRV.room, SRV.pub, SRV.gm, SRV.lob.gm, document.querySelector('.pl-t').textContent])));
+    ok('Start Game and Team Deathmatch open lobbies of their own', r1[0][0] != r1[1][0] && r1[0].slice(1).join() == 'true,tdm,tdm,Team Deathmatch' && r1[1].slice(1).join() == 'true,,,Public room', r1);
+    /* changing over with the other button joins the lobby that is there */
+    await press(B, '#onl .pl-ft [data-o=leave]'); await sleep(700); await press(B, '#tgb'); await B.waitForFunction(c => SRV.room == c, r1[0][0], { timeout: 15000 }); await inRoom(B); await sleep(600);
+    const page = await A.evaluate(() => ({ maps: [...document.querySelectorAll('#onl [data-o^=vote_]')].map(q => [q.dataset.o, q.querySelector('img').naturalWidth, q.textContent]), size: document.querySelectorAll('#onl [data-o^=size_]').length, wager: document.querySelectorAll('#onl [data-o^=tdmwg_]').length, n: SRV.lob.players.length, cd: document.querySelector('.pl-cd').textContent, over: document.getElementById('onlc').scrollWidth - document.getElementById('onlc').clientWidth }));
+    ok('the page: three maps with pictures, the wager, the countdown, no size vote', page.maps.length == 3 && page.maps.every(q => q[1] == 360) && !page.size && page.wager == 6 && page.n == 2 && /starts in/.test(page.cd) && page.over <= 1, page); await shot(A, 'page');
+    await press(A, '#onl [data-o=vote_' + map + ']'); await sleep(700); const w1 = await E.evaluate(() => DLB.until - Date.now()); await press(B, '#onl [data-o=vote_' + map + ']'); await sleep(700); const w2 = await E.evaluate(() => DLB.until - Date.now()); ok('the match starts soon once everybody voted', w1 > 6000 && w2 <= 5000, [w1, w2]);
+    await Promise.all([A, B].map(p => p.waitForFunction(() => ONM.active && G && G.tdm && G.grid && !document.getElementById('onl').classList.contains('on'), null, { timeout: 30000 }))); await sleep(2500);
+    const g = await Promise.all([A, B].map(p => p.evaluate(() => { const q = G.ps[ONM.me]; return { k: G.tdmk, L: G.tdmLc.length, rl: q.rl, team: q.team, me: ONM.me, st: [...new Set(G.dist.map(d => d.k))].sort().join(), kzt: G.kzt || '', dds: G.kds || 0, W, n: G.ps.length, zvn: Array.isArray(G.zvn) }; })));
+    ok('both play on the map they voted for, 5 lives, every station', g.every(q => q.k == map && q.rl == 4 && q.n == 8 && q.L == { twin: 2, corner: 4, far: 8 }[map] && q.st == 'armoury,heal,powder,sb_rack,sb_table,supply') && g[0].team != g[1].team && (map != 'far' || g[0].kzt == 'lav') && (map != 'corner' || g[0].dds), g);
+    await shot(A, 'match'); await shot(B, 'match-b');
+    /* the rack, with the key a player presses: the server changes the weapon, and it never runs out */
+    const own = await E.evaluate(() => { G.mons = []; G.evPlan = []; G.subPlan = []; return G.ps.slice(0, 2).map(q => { for (const v of G.ps) if (!v.human) { v.stn = 1e6; } const d = G.dist.find(d => d.k == 'sb_rack' && d.o.team == q.team); q.x = q.px = q.rx = d.x; q.y = q.py = q.ry = d.y; SBA[q.i] = { main: ['fireball_volley', 'ice_lance'], sec: [] }; q.sel.main = 'fireball_volley'; return [d.x, d.y, !!SBA[q.i]]; }); }); await sleep(700);
+    await A.evaluate(() => { const c = document.querySelector('.tb[data-a="n"]'); }); await shot(A, 'rack'); await A.keyboard.press('Digit2'); await sleep(700); const rk = await E.evaluate(() => { const q = G.ps[0]; return [q.sel.main, q.ammo[q.sel.main]]; }), seen = await A.evaluate(() => { const q = G.ps[ONM.me]; return [q.sel.main, q.ammo[q.sel.main]]; }); ok('the Weapons Rack swaps the primary weapon online', rk[0] == 'ice_lance' && rk[1] == 99 && seen.join() == rk.join(), [rk, seen, own]);
+    await A.evaluate(() => onlAct('leave')); await sleep(1200); const v = await A.evaluate(() => ({ on: document.getElementById('onl').classList.contains('on'), room: SRV.room, menu: !document.getElementById('menu').classList.contains('hide') })); ok('leaving goes back to the main menu', !v.on && !v.room && v.menu, v);
+    /* one team is out: the lobby opens again, still Team Deathmatch */
+    await E.evaluate(() => { for (const q of G.ps) if (q.team !== 1) { q.rl = 0; q.hp = 0; q.alive = false; q.rt = 0; } }); await E.waitForFunction(() => !ONM.active, null, { timeout: 25000 }); await B.waitForFunction(() => SRV.lob && !SRV.lob.busy, null, { timeout: 15000 }); ok('after the match the room is still a Team Deathmatch lobby', await B.evaluate(() => SRV.lob.gm == 'tdm' && SRV.gm == 'tdm'), 0);
+    ok('no errors in the players\' pages', !errs.length, errs.slice(0, 3));
+  } catch (e) { bad++; console.log('FAIL', String(e).slice(0, 500)); }
+  const L = fs.readFileSync(lf, 'utf8').split('\n').filter(l => /ERROR|error/.test(l)); if (L.length) { bad++; console.log('server log:', L.slice(0, 5).join('\n')); }
+  try { if (b) await b.close(); } catch (e) {} srv.kill(); console.log(bad ? bad + ' FAILED' : 'all good'); process.exit(bad ? 1 : 0);
+})();

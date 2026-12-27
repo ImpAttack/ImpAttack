@@ -2,7 +2,7 @@
    the same models, floor and wall materials as a match (land3d/). The page tilts its buttons by the same angle (TILT), so every floor tile lies exactly under its button.
    Without WebGL, or until the models are here, the page shows its flat pictures as before. The WebGL context is made when the tab is first seen and given back a few seconds after it is left. */
 (function () {
-  const LOW = matchMedia('(pointer:coarse)').matches, SPAN = 7.8, CAMH = 16, TILT = 20 * Math.PI / 180, FIT = .93, WH = .9, SUN = [-.42, 1, -.34], MODEL = { heal: 'nest', armoury: 'wrack', supply: 'anvil', organ: 'organ', wgas: 'stump', wwat: 'mpool', wlav: 'lavap', merc_b: 'merc0', merc_m: 'merc1', merc_n: 'merc2' };
+  const LOW = matchMedia('(pointer:coarse)').matches, SPAN = 7.8, CAMH = 16, TILT = 20 * Math.PI / 180, FIT = .93, WH = .9, SUN = [-.42, 1, -.34], MODEL = { heal: 'nest', armoury: 'wrack', powder: 'powder', supply: 'anvil', organ: 'organ', wgas: 'stump', wwat: 'mpool', wlav: 'lavap', merc_b: 'merc0', merc_m: 'merc1', merc_n: 'merc2' };
   let cv = null, gl = null, P = null, bad = 0, MD = {}, TX = {}, sp = null, raf = 0, seen = 0, last = 0, need = 1, ready = 0, frames = 0;
   const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   const VS = 'attribute vec3 aP;attribute vec2 aU;attribute vec3 aN;attribute vec3 aC;uniform vec4 uO;uniform vec2 uR;uniform float uF;varying vec2 vU;varying vec3 vN;varying vec3 vC;varying float vY;void main(){vec3 p=aP*uO.w;p=vec3(p.x*uR.x-p.z*uR.y,p.y,p.x*uR.y+p.z*uR.x)+uO.xyz;vY=p.y;if(uF>0.0){p.xz-=vec2(' + (SUN[0] * .55).toFixed(4) + ',' + (SUN[2] * .55).toFixed(4) + ')*max(p.y,0.0);p.y=.004;}'

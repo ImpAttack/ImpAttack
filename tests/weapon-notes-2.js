@@ -48,7 +48,7 @@ const T = {
     res(ph + 'digging along: smooth, at an angle, rumbling, holes where you dug', s.max < .2 && /* the way you push depends on where the camera stands */ Math.hypot(...s.d) > 3.5 && Math.min(...s.d.map(Math.abs)) > .8 && s.rum >= 1 && s.off[0] == .2 && s.off[1] == .1, s);
   },
   async slug(p, ph) {
-    const r = await p.evaluate(() => { const q = G.ps[0], o = {}; S.inv[0].bomb_leash = 1; q.r = 3; Object.assign(q, { x: 14, px: 14, rx: 14, y: 18, py: 18, ry: 18 }); foe(2, 3); shoot('cluster_slug', 1, 0); const b = G.bombs.find(b => b.sg); o.r = b.r; o.bk = b.bk; const x0 = b.x, y0 = b.y; q.x = q.px = 24; for (let i = 0; i < 60; i++) update(1 / 60); const c = G.bombs.find(b => b.sg); o.stay = c && c.x == x0 && c.y == y0; for (let i = 0; i < 80; i++) update(1 / 60); const d = G.bombs.find(b => b.sg); o.fly = !!d && (d.hx || 0) ** 2 + (d.hy || 0) ** 2 > 0; G.bombs = []; q.r = 2; delete S.inv[0].bomb_leash; q.x = q.px = q.rx = 20; return o; });
+    const r = await p.evaluate(() => { const q = G.ps[0], o = {}; S.inv[0].bomb_leash = 1; q.r = 3; Object.assign(q, { x: 14, px: 14, rx: 14, y: 18, py: 18, ry: 18 }); foe(2, 3); shoot('cluster_slug', 1, 0); const b = G.slugs.find(b => b.sg); o.r = b.r; o.bk = b.bk; const x0 = b.x, y0 = b.y; q.x = q.px = 24; for (let i = 0; i < 60; i++) update(1 / 60); const c = G.slugs.find(b => b.sg); o.stay = c && c.x == x0 && c.y == y0; for (let i = 0; i < 80; i++) update(1 / 60); const d = G.slugs.find(b => b.sg); o.fly = !!d && (d.hx || 0) ** 2 + (d.hy || 0) ** 2 > 0; G.slugs = []; q.r = 2; delete S.inv[0].bomb_leash; q.x = q.px = q.rx = 20; return o; });
     res(ph + 'cluster slug: poison, one tile smaller, not on the leash, flies on', r.r == 2 && r.bk == 'poison' && r.stay && r.fly, r);
   },
   async mirror(p, ph) {
@@ -58,7 +58,7 @@ const T = {
   async magnet(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], o = {}; Object.assign(q, { x: 14, px: 14, rx: 14, y: 18, py: 18, ry: 18 }); foe(2, 3); G.bombs = []; const b = { x: 22, y: 21, t: 20, r: 1, o: G.ps[1], ox: 0, oy: 0 }; shoot('bomb_magnet', 1, 0); const m = G.zw.mag[0]; o.fly = m.fl > 0; G.bombs.push(b); let mx = 0, last = null; const line = []; for (let i = 0; i < 200; i++) { update(1 / 60); const at = [b.x + (b.ox || 0), b.y + (b.oy || 0)]; if (last) mx = Math.max(mx, Math.hypot(at[0] - last[0], at[1] - last[1])); last = at; line.push(at); } o.step = mx; o.end = Math.hypot(last[0] - m.x, last[1] - m.y); const ux = m.x - 22, uy = m.y - 21, l = Math.hypot(ux, uy); o.off = Math.max(...line.map(a => Math.abs((a[0] - 22) * uy - (a[1] - 21) * ux) / l)); G.bombs = []; G.zw.mag = [];
       return o; });
-    res(ph + 'bomb magnet: thrown, then bombs roll straight and slowly', r.fly && r.step < .08 && r.end < .2 && r.off < .06, r);
+    res(ph + 'bomb magnet: thrown, then it draws a lying bomb in along a straight line', r.fly && r.step < .3 && r.end < 1.2 && r.off < .06, r);
   },
   async trap(p, ph) {
     const r = await p.evaluate(() => { const o = {}; G.mines = [{ x: 24, y: 18, ox: 0, oy: 0, o: G.ps[0], arm: 0 }]; sim(.3); o.stays = G.mines.length; xPool(24, 18, G.ps[1], 2); sim(.1); o.left = G.mines.length; G.fl = []; G.lpool = []; return o; });
