@@ -14065,7 +14065,15 @@ function vicAud(){const a=new Audio('music/victory.m4a');a.preload='auto';return
 function vicMusic(n){if(MUS){MUS.onended=null;MUS.pause();}const m=MUS=VMUS&&!VMUS.error?VMUS:vicAud();VMUS=null;m._vic=1;m._g=2.99;m.volume=Math.min(1,.3*m._g*S.vol.m*S.vol.mu);m.muted=muted;
   m.onended=()=>{if(MUS===m&&G&&!G.over)musicNext();};m.addEventListener('error',()=>{if(MUS===m&&G){if(!n)vicMusic(1);else if(!G.over)musicNext();}});/* one more try, then a normal track */
   const go=()=>{if(MUS===m&&m.paused&&!m.ended&&!paused&&G)m.play().catch(()=>{});};m.play().catch(()=>{for(const e of['pointerup','keydown'])addEventListener(e,go,{once:true,capture:true});});}
-if(!DED)setInterval(()=>{try{if(!bossLv()){BMUS=VMUS=null;VICD=0;return;}if(!G.bfw)VICD=0;if(!MUS||paused)return;
+/* ---- dead in a campaign level: with the retry screen every other track stops dead and the user's track (music/lose.m4a, 16.6 s) plays once; it ends with the screen. It measures 4.5 dB quieter than the victory track, more than a page's volume can make up, so a gain behind it brings it to the victory track's level ---- */
+let LMUS=null,LOSD=0;
+const loseCard=()=>cwEl.classList.contains('on')&&!!(cwEl.querySelector('#cwre')||GWC&&!GWC.won&&cwEl.querySelector('.gwcard'));
+function loseAud(){const a=new Audio('music/lose.m4a');a.preload='auto';return a;}
+function loseMusic(){if(MUS){MUS.onended=null;MUS.pause();}const m=MUS=LMUS&&!LMUS.error?LMUS:loseAud();LMUS=null;m._lose=1;m._g=3.26;m.volume=Math.min(1,.3*m._g*S.vol.m*S.vol.mu);m.muted=muted;
+  try{if(AC&&AC.state=='running'){const g=AC.createGain();g.gain.value=1.55;AC.createMediaElementSource(m).connect(g);g.connect(AC.destination);}}catch(e){}
+  const go=()=>{if(MUS===m&&m.paused&&!m.ended)m.play().catch(()=>{});};m.play().catch(()=>{for(const e of['pointerup','keydown'])addEventListener(e,go,{once:true,capture:true});});}
+if(!DED)setInterval(()=>{try{if(loseCard()){if(!LOSD){LOSD=1;loseMusic();}return;}LOSD=0;if(MUS&&MUS._lose)musicStop();if(!G||!G.camp)LMUS=null;else if(!LMUS)LMUS=loseAud();}catch(e){}},50);
+if(!DED)setInterval(()=>{try{if(loseCard())return;if(!bossLv()){BMUS=VMUS=null;VICD=0;return;}if(!G.bfw)VICD=0;if(!MUS||paused)return;
   if(G.bfw){if(!VICD){VICD=1;vicMusic();}return;}
   if(G.over)return;if((G.bfm||G.camp==10)&&!VMUS)VMUS=vicAud();if(MUS._boss||!bossLv())return;if(G.bfm)musicNext();else if(!BMUS)BMUS=bossAud();}catch(e){}},100);
 </script><script type="text/plain" id="junk">

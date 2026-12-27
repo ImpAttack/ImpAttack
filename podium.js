@@ -88,10 +88,13 @@ var PODON = false, PODT = {}, podShow = null;
     const end = Math.max(...P.S.map(s => s.at)) + 1; d.rest.forEach((i, k) => { const e = document.createElement('div'), im = document.createElement('img'), q = document.createElement('div'); e.className = 'podc'; im.src = IMP[i]; im.alt = ''; fill(q, i); e.append(im, q); eR.appendChild(e); P.C.push({ e, at: end + k * .25 }); }); eL.classList.toggle('none', !d.rest.length); eR.style.display = d.rest.length ? '' : 'none';
     eH.textContent = d.win >= 0 ? TDM_T[d.win].n + ' WINS!' : d.draw ? 'IT IS A DRAW!' : name(d.top[0]).toUpperCase() + ' WINS!'; eH.style.color = d.win >= 0 ? TDM_T[d.win].c : ''; eH.style.visibility = 'hidden'; P.head = P.S[0].at + .45;
     PODON = true; bg = null; el.classList.add('on'); layout(); requestAnimationFrame(frame);
-    try { VMUS = VPOD; VPOD = null; vicMusic(); } catch (e) { }
+    try { if (missed(d.top)) lostMusic(); else { VMUS = VPOD; vicMusic(); MUS.loop = true; } VPOD = LPOD = null; } catch (e) { }
   };
-  /* the podium plays the track of a beaten boss (the user's wish, 2026-12-27), as loud as there. It loads in the last 20 seconds, so that it starts at once; it goes on under the results until it ends or the menu or a new match comes */
-  let VPOD = null; setInterval(() => { try { if (!live()) return; if (!VPOD && (G.time < 20 || G.ps.filter(inGame).length < 3)) VPOD = vicAud(); } catch (e) { } }, 500);
+  /* the podium plays the track of a beaten boss (the user's wish, 2026-12-27), as loud as there. It loads in the last 20 seconds, so that it starts at once; only for whoever stands on the podium, over and over until the menu, the room or a new match */
+  let VPOD = null, LPOD = null; setInterval(() => { try { if (!live()) return; if (!VPOD && (G.time < 20 || G.ps.filter(inGame).length < 3)) { VPOD = vicAud(); LPOD = lostAud(); } } catch (e) { } }, 500);
+  /* whoever is not on the podium hears another track of the user's instead (music/podium-lose.m4a), over and over until the menu, the room or a new match. It measures 1.4 dB louder than the victory track: 2.545 plays it just as loud. */
+  const missed = top => { return ONM.guest && ONM.ghost || !G.ps.some(p => bubMine(p) && top.includes(p.i)); }, lostAud = () => { const a = new Audio('music/podium-lose.m4a'); a.preload = 'auto'; return a; };
+  function lostMusic() { if (MUS) { MUS.onended = null; MUS.pause(); } const m = MUS = LPOD && !LPOD.error ? LPOD : lostAud(); m._pod = 1; m._g = 2.545; m.loop = true; m.volume = Math.min(1, .3 * m._g * S.vol.m * S.vol.mu); m.muted = muted; const go = () => { if (MUS === m && m.paused) m.play().catch(() => { }); }; m.play().catch(() => { for (const e of ['pointerup', 'keydown']) addEventListener(e, go, { once: true, capture: true }); }); }
   function close() { P = null; bg = null; PODON = false; el.classList.remove('on'); }
   window.podClose = close;
   function layout() {
