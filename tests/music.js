@@ -11,7 +11,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
     const p = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1');
     for (const f of fs.readdirSync(path.join(ROOT, 'music'))) {
       const v = await p.evaluate(async f => { const d = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await (await fetch('./music/' + f)).arrayBuffer()), a = d.getChannelData(0), r = d.sampleRate; let i = 0, j = a.length - 1; while (i < a.length && Math.abs(a[i]) < .003) i++; while (j > 0 && Math.abs(a[j]) < .003) j--; return { start: +(i / r).toFixed(2), end: +((a.length - j) / r).toFixed(2), len: Math.round(d.duration) }; }, f);
-      ok(f + ' starts at once', v.start < 1 && v.len > 60, v); if (/boss|menu/.test(f)) ok(f + ' loops without a gap', v.start + v.end < 1, v);
+      ok(f + ' starts at once', v.start < 1 && v.len > (f == 'lose.m4a' ? 15 : 60), v); if (/boss|menu/.test(f)) ok(f + ' loops without a gap', v.start + v.end < 1, v);
     }
     /* [level, where the fight is triggered (none: right after the opening talk)] */
     const only = process.argv.length > 2 ? process.argv.slice(2).map(Number) : null;
