@@ -5946,7 +5946,7 @@ function kBiome(){const z=Math.random()<.5?'o':'i',zero=()=>G.grid.map(r=>r.map(
       const far=k=='cpt'||k=='trn'||k=='kng'?11:8;if(G.lairs.some(l=>Math.abs(x-l.x)<=far&&Math.abs(y-l.y)<=far))continue;
       if(taken.some(q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)<5))continue;sp=[x,y];}
     if(!sp)continue;taken.push(sp);G.mons.push(cMon(k,sp[0],sp[1],{home:[sp[0],sp[1]]}));}}}
-{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{if(G&&!G.camp){if(S.bio=='k')kBiome();else if(S.bio=='d')dBiome();}}catch(e){try{errBanner(e);}catch(x){}}return r;};}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{if(G&&!G.camp){if(S.bio=='k')kBiome();else if(S.bio=='d')dBiome();G.hsd=1+Math.floor(Math.random()*9000);/* every match has its own hills (looks only): third-person.js makes them from this number, the same for everyone */}}catch(e){try{errBanner(e);}catch(x){}}return r;};}
 {const _oa=onmApply;onmApply=function(m){const r=_oa.apply(this,arguments);try{/* lists that arrive from the host become Sets again (anything else, e.g. {} from an older host, becomes an empty Set) */if(G&&G.kber&&!(G.kber instanceof Set))G.kber=new Set(Array.isArray(G.kber)?G.kber:[]);if(G&&G.kspS&&!(G.kspS instanceof Set))G.kspS=(G.kspike&&Array.isArray(G.kspike.pl))?new Set(G.kspike.pl.map(q=>q.x+','+q.y)):null;}catch(e){}return r;};}
 /* ======== § CREATURE SAMPLES: CC0 recordings in csnd/ (sources in csnd/CREDITS.md) ======== */
 var CSMP={},CSMP_L=0,CSMP_T={};
@@ -7362,7 +7362,7 @@ function dsSpots(n,far,gap){const o=[];for(const q of dsOpen(far)){if(o.length>=
 function dBiome(){const zero=()=>G.grid.map(r=>r.map(()=>0)),c=W*H/1435;let zt=DSL[DSLAND]?DSLAND:'';
   if(!zt){let r=Math.random()*Object.values(DSL).reduce((a,l)=>a+l.w,0);for(const k in DSL){r-=DSL[k].w;if(r<=0){zt=k;break;}}zt=zt||'des';}
   const D=DSL[zt];
-  Object.assign(G,{kz:'o',kzt:zt,kds:1,hsd:zt=='des'?1+Math.floor(Math.random()*9000):0/* the Dunes have hills: third-person.js draws them, the same for everyone */,kbio:1,k1:zero(),kroad:zero(),kdec:[],kfire:[],kber:new Set(),amb:D.amb,night:false,torches:[],karw:[],kgate:[],klev:[],qs:zero(),zdvl:[],zaoe:[],zwd:null,zrock:null,qsg:null});DSQV++;
+  Object.assign(G,{kz:'o',kzt:zt,kds:1,kbio:1,k1:zero(),kroad:zero(),kdec:[],kfire:[],kber:new Set(),amb:D.amb,night:false,torches:[],karw:[],kgate:[],klev:[],qs:zero(),zdvl:[],zaoe:[],zwd:null,zrock:null,qsg:null});DSQV++;
   G.kber.toJSON=function(){return[...this];};
   /* the oasis has more water: ponds with a sandy bank */
   if(D.pool){let left=Math.round(D.pool*c);for(let t=0;t<400&&left>0;t++){const x=6+Math.floor(Math.random()*(W-12)),y=6+Math.floor(Math.random()*(H-12));if(G.water[y][x]||G.lairs.some(l=>Math.max(Math.abs(x-l.x),Math.abs(y-l.y))<8))continue;left--;const r=1.7+Math.random()*1.1;
@@ -13312,7 +13312,7 @@ function sbxMap(){
   G.ps.forEach((p,i)=>{p.x=SBX_HOME[i][0];p.y=SBX_HOME[i][1];if(p.rx!==undefined){p.rx=p.x;p.ry=p.y;}if(!p.human)sbxOff(i);});
   const D=[];const put=(k,x,y)=>D.push({x,y,k,o:null});put('armoury',10,9);put('armoury',10,25);put('sb_rack',10,13);put('sb_rack',10,21);put('sb_table',10,16);put('sb_table',10,18);put('heal',7,9);put('heal',7,25);
   ['sb_cave','sb_gol','sb_king','sb_imp','sb_clr'].forEach((k,i)=>put(k,18+i*4,17));
-  Object.assign(G,{grid,hp,own:z(-1),water:WT,dist:D,traps:[],tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,sbx:1,fog:0,time:1e6,tmax:1e6,vis:z(0),exp:z(0),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),
+  Object.assign(G,{grid,hp,own:z(-1),water:WT,dist:D,traps:[],tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,sbx:1,hsd:0,fog:0,time:1e6,tmax:1e6,vis:z(0),exp:z(0),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),
     /* a castle training yard: this also lets the Kingdom guards fight and draw as they do in the campaign */kz:'i',kbio:1,k1:z(0),kroad:z(0),kdec:[],kfire:[],kber:new Set(),amb:.06,night:false,torches:[],karw:[],kgate:[],klev:[]});G.kber.toJSON=function(){return[...this];};
   SBB={g:grid.map(r=>r.slice()),h:hp.map(r=>r.slice()),w:WT.map(r=>r.slice()),t:{},n:0};
   evInit();G.evPlan=[];G.subPlan=[];G.npcOn=0;if(!DED)SBA[0]=sbxArs(null,0);updateFog();follow(true);}

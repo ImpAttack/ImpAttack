@@ -74,7 +74,7 @@ async function holdUntil(page, k, cond, arg, ms) {
 const dirOf = (dx, dy) => dx > 0 ? 'r' : dx < 0 ? 'l' : dy > 0 ? 'd' : 'u';
 /* in the 3D camera weapons go toward the pointer: point at that tile */
 async function aim(page, x, y) {
-  const s = await page.evaluate(([x, z]) => { if (!window.TP || !TP.on || TP.g !== G || !TP.vp) return null; const m = TP.vp, w = m[3] * x + m[11] * z + m[15]; return [((m[0] * x + m[8] * z + m[12]) / w * .5 + .5) * innerWidth, (.5 - (m[1] * x + m[9] * z + m[13]) / w * .5) * innerHeight]; }, [x, y]);
+  const s = await page.evaluate(([x, z]) => { if (!window.TP || !TP.on || TP.g !== G || !TP.vp) return null; const m = TP.vp, y = TP.hill ? TP.hill().at(x, z) : 0 /* the ground has hills */, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * innerWidth, (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * innerHeight]; }, [x, y]);
   if (s) { await page.mouse.move(...s); await sleep(60); }
 }
 /* one tile: hold the direction key until the imp stands on it (digging on the way if it has to) */
