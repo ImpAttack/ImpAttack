@@ -1,0 +1,54 @@
+/* Team Deathmatch: its three maps (Twin Lairs, Four Corners, Scattered), the stations in every lair, 5 lives, weapons that never run out (bombs do), and the events and creatures of each map.
+   node tests/tdm.js [twin|corner|far]   (PHONE=1 for a phone screen, SHOT=<folder> for pictures) */
+require('./gpu.js');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..'), pw = require(path.join(ROOT, 'server/node_modules/playwright')), D = require('./driver.js');
+const MT = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.avif': 'image/avif', '.json': 'application/json' }, ph = process.env.PHONE ? 'phone ' : '', SHOT = process.env.SHOT;
+let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + ph + n + (c ? '' : '  ' + JSON.stringify(v))); };
+const EV = { twin: null, corner: ['ss', 'qsd', 'ava', 'worm', 'gas', 'wsp'], far: ['gey', 'ovf', 'ava'] };
+(async () => {
+  const s = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; } fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+  await new Promise(r => s.listen(0, '127.0.0.1', r)); const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] });
+  await Promise.all((process.argv[2] ? [process.argv[2]] : ['twin', 'corner', 'far']).map(async k => {
+    const c = await b.newContext(process.env.PHONE ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true } : { viewport: { width: 1100, height: 740 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/^tp |online/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+    try {
+      await D.open(p, 'http://127.0.0.1:' + s.address().port + '/index.html?nogate=1'); await p.waitForFunction(() => window.TP);
+      const m = await p.evaluate(k => { S.kseen = S.kseen || {}; for (const q in MON) S.kseen[q] = 1; const out = []; window.go = () => { TDMON = 1; TDMAP = k; newGame(8, 1); document.getElementById('menu').classList.add('hide'); cv.style.display = ''; };
+        /* the map is random: look at ten of them */
+        for (let n = 0; n < 10; n++) { go(); if (!G.npcOn) npcInit(); const e = [], L = G.tdmLc, bad = (t, v) => e.push([t, v]);
+          if (!G.tdm || G.tdmk != k) bad('map', G.tdmk); if (G.ps.some(p => p.rl != 4)) bad('lives', G.ps.map(p => p.rl)); if (L.length != { twin: 2, corner: 4, far: 8 }[k]) bad('lairs', L.length);
+          for (const p of G.ps) { const l = tdmLair(p.x, p.y); if (!l || l.t != p.team || G.grid[p.y][p.x] !== 0 || G.lairs[p.i].x != p.x || G.lairs[p.i].y != p.y) bad('starts at home', p.i); }
+          for (const l of L) { const ds = G.dist.filter(d => tdmLair(d.x, d.y) == l), n = G.ps.filter(p => tdmLair(p.x, p.y) == l); if (n.length != 8 / L.length) bad('imps in a lair', n.length); for (const q of ['heal', 'armoury', 'supply', 'powder', 'sb_rack', 'sb_table']) if (!ds.some(d => d.k == q)) bad('station', q); if (ds.some(d => d.o.team != l.t)) bad('station of the wrong team', 0); if (new Set(ds.map(d => d.x + ',' + d.y).concat(n.map(p => p.x + ',' + p.y))).size != ds.length + n.length) bad('two things on one tile', ds.map(d => [d.k, d.x - l.x, d.y - l.y]).concat(n.map(p => [p.x - l.x, p.y - l.y]))); }
+          if (k == 'corner') { const at = (a, b) => (L.find(l => (l.x < W / 2) == a && (l.y < H / 2) == b) || {}).t; if (at(true, true) !== at(false, false) || at(true, false) !== at(false, true) || at(true, true) === at(true, false)) bad('opposite corners', L); }
+          for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) if (Math.max(Math.abs(L[i].x - L[j].x), Math.abs(L[i].y - L[j].y)) < L[i].r + L[j].r + 1) bad('lairs apart', [L[i], L[j]]);
+          /* everybody can reach everybody: over floor and what can be dug */
+          const q = [[G.ps[0].x, G.ps[0].y]], seen = new Set([q[0].join()]); while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, s = X + ',' + Y; if (seen.has(s) || !G.grid[Y] || G.grid[Y][X] === undefined || G.grid[Y][X] == 1 || G.water[Y][X] || G.lava && G.lava[Y][X]) continue; seen.add(s); q.push([X, Y]); } }
+          if (G.ps.some(p => !seen.has(p.x + ',' + p.y))) bad('cannot reach', G.ps.filter(p => !seen.has(p.x + ',' + p.y)).map(p => p.i));
+          for (const l of L) for (let y = -l.r; y <= l.r; y++) for (let x = -l.r; x <= l.r; x++) if (G.water[l.y + y][l.x + x] || G.lava && G.lava[l.y + y][l.x + x] || G.qs && G.qs[l.y + y][l.x + x]) bad('water or lava in a lair', [x, y]);
+          if (G.tr.length || G.pu.length) bad('treasure', G.tr.length); if (!(G.mons || []).some(m => m.alive)) bad('creatures', 0);
+          out.push({ e, bio: bioNow(), kzt: G.kzt || '', ev: (G.evPlan || []).map(e => e.k || e[0] || e), mons: [...new Set(G.mons.map(m => m.k))], W, H, t: G.time, lv: (G.lv || []).length }); }
+        return out; }, k);
+      ok(k + ': lairs, teams, stations, 5 lives and a way to everybody, on ten maps', m.every(q => !q.e.length), m.find(q => q.e.length));
+      ok(k + ': its own land', k == 'twin' ? m.every(q => q.bio == 'c' && !q.kzt) : k == 'corner' ? m.every(q => q.bio == 'd') && new Set(m.map(q => q.kzt)).size > 1 : m.every(q => q.kzt == 'lav' && q.lv > 15 && q.W * q.H > 3500), m.map(q => [q.bio, q.kzt, q.W, q.H, q.lv]));
+      console.log('     ', k, JSON.stringify(m.slice(0, 3).map(q => [q.kzt, q.ev, q.mons.join(), q.W + 'x' + q.H])));
+      if (SHOT) { await p.evaluate(() => { go(); G.evPlan = []; for (const v of G.ps) if (v.i) v.stn = 1e6; }); await p.waitForTimeout(3500); await p.screenshot({ path: SHOT + '/' + ph.trim() + k + '.png' });
+        await p.evaluate(() => { TP.hd = 34; Object.defineProperty(G, 'fogOn', { get: () => false, set() { }, configurable: true }); }); await p.waitForTimeout(1500); await p.screenshot({ path: SHOT + '/' + ph.trim() + k + '-wide.png' }); }
+      const u = await p.evaluate(() => { go(); if (!G.npcOn) npcInit(); const q = G.ps[0], o = {}; G.evPlan = []; G.subPlan = []; G.gobT = 1e9; q.sel = { main: 'fireball_volley', sec: 'frost_nova', buff: null }; wpFill(q); SBA[0] = { main: ['fireball_volley', 'ice_lance', 'meteor'], sec: ['frost_nova', 'black_ice'] }; const b0 = bcap(q); q.bsup = b0; q.base = 'bomb';
+        const at = k => { const d = G.dist.find(d => d.k == k && d.o.team == q.team); q.x = q.px = q.rx = d.x; q.y = q.py = q.ry = d.y; }; for (const v of G.ps) if (v != q) v.stn = 1e6; G.mons = [];
+        let n = 0; for (let i = 0; i < 30; i++) { q.cd = 0; q.cdw = {}; q.chg = {}; const a = q.ammo.fireball_volley; slot(q, 'main'); update(1 / 60); if (q.ammo.fireball_volley >= 98 && a > 0) n++; q.hp = 100; q.alive = true; q.stn = 0; } o.shots = n;
+        place(q); o.bomb = [b0, q.bsup]; G.bombs = []; at('sb_rack'); cycleBase(q); o.rack = q.sel.main; o.ammo = q.ammo[q.sel.main]; at('sb_table'); cycleBase(q); o.table = q.sel.sec; o.bombs = q.bsup < b0; at('powder'); const _k = bmKinds; bmKinds = () => BOMBK; const bm = bmOf(q); cycleBase(q); o.pow = [bm, bmOf(q)];
+        const d = G.dist.find(d => d.k == 'sb_rack' && d.o.team != q.team); q.x = d.x; q.y = d.y; const s0 = q.sel.main; q.base = 'bomb'; cycleBase(q); o.enemy = q.sel.main === s0; return o; });
+      ok(k + ': weapons never run out, bombs do', u.shots == 30 && u.bomb[1] == u.bomb[0] - 1 && u.bombs, u); ok(k + ': the Weapons Rack, Weapons Table and Powder Chamber of your own team work, not theirs', u.rack == 'ice_lance' && u.ammo == 99 && u.table == 'black_ice' && u.pow[0] != u.pow[1] && u.enemy, u);
+      /* every event of the land runs from start to end */
+      const evs = EV[k]; if (evs) { const v = await p.evaluate(evs => { const o = {}; for (const e of evs) { go(); if (!G.npcOn) npcInit(); G.evPlan = []; G.subPlan = []; const a = (G.lv || []).length; let most = a, hot = 0; try { evStart(e); for (let i = 0; i < 60 * 50; i++) { for (const p of G.ps) { p.hp = 100; p.alive = true; p.inv = 9; } G.time = Math.max(G.time, 200); update(1 / 60); most = Math.max(most, (G.lv || []).length); if (G.zvn && G.zvn.length) hot = G.zvn.length; if (G.zov && G.zov.l.some(([x, y]) => tdmLair(x, y))) o.home = 1; } o[e] = [a, most, (G.lv || []).length, hot, (G.zvn || []).length]; } catch (x) { o[e] = String(x.stack || x).slice(0, 300); } } return o; }, evs);
+        ok(k + ': every event of the land runs', evs.every(e => Array.isArray(v[e])) && !v.home, v); if (k == 'far') ok('far: geysers come and go, and the lava rises and sinks back', v.gey[3] > 5 && v.gey[4] == 0 && v.ovf[1] > v.ovf[0] + 15 && Math.abs(v.ovf[2] - v.ovf[0]) < 12 /* bots leave a pool of their own now and then */, v); }
+      /* lava burns there, it does not kill at once */
+      if (k == 'far') { const l = await p.evaluate(() => { go(); G.evPlan = []; const q = G.ps[0], [x, y] = G.lv.find(([x, y]) => G.grid[y][x + 1] === 0 && !G.lava[y][x + 1]); q.x = q.px = q.rx = x; q.y = q.py = q.ry = y; q.hp = 100; q.inv = 0; for (let i = 0; i < 20; i++) update(1 / 60); return [q.hp, q.alive, q.rl]; }); ok('far: lava burns, it does not kill at once', l[1] && l[0] < 100 && l[0] > 50, l); }
+      /* a whole match with bots: they fight, and one team is left or the clock brings sudden death */
+      const g = await p.evaluate(async () => { go(); G.ps[0].human = false; const T0 = performance.now(), l0 = 40; let n = 0, home = 0, out = 0; const w = {}; while (!G.over && n < 60 * 700 && performance.now() - T0 < 45000) { update(1 / 60); n++; if (n % 60 == 0) { let h = 0; for (const p of G.ps) if (p.alive) { if (tdmLair(p.x, p.y)) h++; out++; } home += h; } if (n % 3000 == 0) await new Promise(r => setTimeout(r)); }
+        return { over: !!G.over, sec: Math.round(n / 60), left: G.ps.map(p => [p.team, p.alive ? 1 : 0, p.rl]), home: +(home / out).toFixed(2), t: Math.round(G.time), sd: G.sd, ms: +((performance.now() - T0) / n).toFixed(2) }; });
+      ok(k + ': bots fight a match to the end', g.over && g.left.filter(q => q[1] || q[2] > 0).every((q, i, a) => q[0] == a[0][0]), g); console.log('     ', k, JSON.stringify(g));
+      const eb = await p.evaluate(() => { const e = document.getElementById('errb'); return e ? e.textContent.slice(0, 300) : ''; }); ok(k + ': no errors', !errs.length && !eb, [errs.slice(0, 3), eb]);
+    } catch (e) { ok(k + ': ran', 0, String(e.stack || e).slice(0, 500)); } await c.close(); }));
+  await b.close(); s.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
+})();

@@ -414,6 +414,7 @@ function lairPut(id, cell, k) {
   const t = LAIR.get(k); if (!t) return { err: 'Unknown trap.' }; if (cur === k) return { err: 'It is already there.' };
   let rm = null, extra = 0; if (t.ward) for (const c in lay) if (c !== cell && LAIR.get(lay[c]).ward) { rm = c; extra = cost(lay[c]); }
   if (k === 'armoury' && Object.keys(lay).some(c => c !== cell && lay[c] === 'armoury')) return { err: 'Only one Armoury fits in a lair.' };
+  if (k === 'powder' && Object.keys(lay).some(c => c !== cell && lay[c] === 'powder')) return { err: 'Only one Powder Chamber fits in a lair.' };
   if (k === 'organ' && Object.keys(lay).some(c => c !== cell && lay[c] === 'organ')) return { err: 'Only one Haunting Organ fits in a lair.' };
   if (isMerc(k) && Object.keys(lay).filter(c => c !== cell && isMerc(lay[c])).length >= MERC_MAX) return { err: 'Only two Mercenary Posts fit in a lair.' };
   const nT = Object.values(lay).filter(v => LAIR.get(v).kind == 'trap').length, wasT = cur && LAIR.get(cur).kind == 'trap';

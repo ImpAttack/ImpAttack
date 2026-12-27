@@ -75,8 +75,8 @@ function closeRoom(room, why) {
 function addClient(room, ws) {
   const cid = room.next++; room.clients.set(cid, ws); ws.cid = cid; ws.room = room; clearTimeout(room.idle);
   if (ws.acct) room.accts.set(cid, ws.acct.id);
-  ctl(ws, { ctl: 'room', code: room.code, id: cid, pub: room.pub, solo: room.solo });
-  toHost(room, cid, 2, JSON.stringify({ join: cid, acct: ws.acct ? { name: ws.acct.name, prof: A.profile(ws.acct.id) } : null, camp: room.camp || 0, pub: !!room.pub }));
+  ctl(ws, { ctl: 'room', code: room.code, id: cid, pub: room.pub, gm: room.gm, solo: room.solo });
+  toHost(room, cid, 2, JSON.stringify({ join: cid, acct: ws.acct ? { name: ws.acct.name, prof: A.profile(ws.acct.id) } : null, camp: room.camp || 0, pub: !!room.pub, gm: room.gm }));
   LOG('room', room.code, 'player', cid, ws.acct ? ws.acct.name : '(guest)', 'joined', room.clients.size);
   if (room.pub) ctl(ws, W.view());
 }
@@ -90,7 +90,7 @@ function leaveRoom(ws) {
 function makeRoom(ws, o) {
   if (rooms.size >= MAX_ROOMS) { ctl(ws, { ctl: 'err', msg: 'The server is full right now. Try again in a few minutes.' }); return null; }
   const code = newCode(); if (!code) return null;
-  const room = { code, clients: new Map(), accts: new Map(), next: 1, host: null, queue: [], busy: false, closed: false, created: Date.now(), pub: !!o.pub, solo: !!o.solo, camp: o.camp || 0 };
+  const room = { code, clients: new Map(), accts: new Map(), next: 1, host: null, queue: [], busy: false, closed: false, created: Date.now(), pub: !!o.pub, gm: o.gm === 'tdm' ? 'tdm' : '', /* a Team Deathmatch lobby, listed apart from the Free for all ones */ solo: !!o.solo, camp: o.camp || 0 };
   rooms.set(code, room); addClient(room, ws); launchHostPage(room); LOG('room', code, 'created', room.pub ? 'public' : room.solo ? 'solo' : 'private'); return room;
 }
 /* ---------- Team Deathmatch wagers ----------
@@ -117,7 +117,7 @@ function wagerSettle(room, win) {
 /* players in a room, in the order they joined (the first is the leader): name and level */
 const roomPlayers = r => { const o = []; for (const w of r.clients.values()) { let lv = 0; if (w.acct) try { lv = A.levelOf(A.profile(w.acct.id).xp | 0); } catch (e) {} o.push({ n: w.acct ? w.acct.name : 'Guest', lv }); } return o; };
 const leaderName = r => { let best = null; for (const [cid, w] of r.clients) if (best === null || cid < best) best = cid; const w = r.clients.get(best); return w && w.acct ? w.acct.name : '...'; };
-function roomList() { const out = []; for (const r of rooms.values()) if (r.pub && !r.closed) out.push({ code: r.code, n: r.clients.size, busy: r.busy, by: leaderName(r), pl: roomPlayers(r) }); return out.sort((a, b) => b.n - a.n); }
+function roomList() { const out = []; for (const r of rooms.values()) if (r.pub && !r.closed) out.push({ code: r.code, n: r.clients.size, gm: r.gm, busy: r.busy, by: leaderName(r), pl: roomPlayers(r) }); return out.sort((a, b) => b.n - a.n); }
 function joinRoom(ws, code) {
   const room = rooms.get(String(code || '').toUpperCase().trim());
   if (!room || room.solo) { ctl(ws, { ctl: 'err', msg: 'No room with that code.' }); return false; }
@@ -161,7 +161,7 @@ const regs = new Map(); setInterval(() => regs.clear(), 24 * 3600e3).unref();
 function lobbyMsg(ws, m) {
   const need = () => { if (!ws.acct) { ctl(ws, { ctl: 'err', msg: 'Sign in first.', soft: 1 }); return false; } return true; };
   if (m.ctl === 'list') { ws.watch = true; ctl(ws, { ctl: 'list', rooms: roomList() }); return; }
-  if (m.ctl === 'create') { if (m.pub && !need()) return; makeRoom(ws, { pub: !!m.pub }); return; }
+  if (m.ctl === 'create') { if (m.pub && !need()) return; makeRoom(ws, { pub: !!m.pub, gm: m.gm }); return; }
   if (m.ctl === 'solo') { if (!need()) return; makeRoom(ws, { solo: true }); return; }
   /* a campaign level: a solo room whose game page plays that level. Only the next level you have reached is allowed. */
   if (m.ctl === 'camp') { if (!need()) return; if (ws.room) return; const lv = +m.lv;
@@ -169,8 +169,8 @@ function lobbyMsg(ws, m) {
     makeRoom(ws, { solo: true, camp: lv }); return; }
   if (m.ctl === 'join') { joinRoom(ws, m.room); return; }
   if (m.ctl === 'quick') {
-    if (!need()) return; const open = roomList().filter(r => !r.busy && r.n < MAX_PLAYERS);
-    if (open.length) { joinRoom(ws, open[0].code); return; } makeRoom(ws, { pub: true }); return;
+    if (!need()) return; const open = roomList().filter(r => !r.busy && r.n < MAX_PLAYERS && r.gm === (m.gm === 'tdm' ? 'tdm' : ''));
+    if (open.length) { joinRoom(ws, open[0].code); return; } makeRoom(ws, { pub: true, gm: m.gm }); return;
   }
   /* the Gauntlet (weekly challenge): what this week holds, and starting the next level of this account's run */
   if (m.ctl === 'gw') { if (!need()) return; const i = A.gwInfo(ws.acct.id); ctl(ws, { ctl: 'gw', w: i.w, k: i.k, own: i.own, left: W.nextReset(Date.now()) - Date.now(), prof: A.profile(ws.acct.id) }); return; }
