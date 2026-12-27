@@ -4,7 +4,7 @@ require('./gpu.js'); const cp = require('child_process'), fs = require('fs'), os
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, v === undefined ? '' : JSON.stringify(v)); };
 (async () => {
   const port = 8600 + Math.floor(Math.random() * 800), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'imprc-')), log = fs.openSync(path.join(tmp, 'server.log'), 'w');
-  const srv = cp.spawn(process.execPath, ['server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { PORT: port, DATA_DIR: tmp, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] }); let b;
+  const srv = cp.spawn(process.execPath, ['server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { NO_STICKS: 1, PORT: port, DATA_DIR: tmp, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] }); let b;
   try {
     await sleep(2500); b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] }); const errs = [];
     const page = async o => { const p = await (await b.newContext(o)).newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(900); await p.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await p.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);

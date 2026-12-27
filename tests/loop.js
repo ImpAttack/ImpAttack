@@ -10,7 +10,7 @@ module.exports = async run => {
       try { renderImp(); shop(); } catch (e) {}
       /* keep every message the game shows, to check the auto-buy one */window.__toasts = []; const t0 = window.srvToast || (() => {}); /* only set up with the sign-in screen, which the tests skip */ window.srvToast = function (t) { window.__toasts.push(String(t)); return t0.apply(this, arguments); };
     });
-    await page.evaluate(() => document.getElementById('go').click()); /* the shop's own Start (offline match); the bottom bar's Start Game looks for an online match */
+    await page.evaluate(() => { document.getElementById('go').click(); G.stkT = G.stkOn = 0; /* no Bone Sticks wait here (tests/sticks.js) */ }); /* the shop's own Start (offline match); the bottom bar's Start Game looks for an online match */
     await D.waitFor(page, () => G && !G.camp && G.ps && G.ps[0] && !G.over, null, 10000, 'the match to start');
     await D.settle(page);
     /* use one Boulder charge: walk a step, then Q */
@@ -33,7 +33,7 @@ module.exports = async run => {
     /* offline (no-account) matches do not use up weapons, so auto-buy has nothing to buy there; online it is checked by the server */
     if (after.inv < 2 && !/Auto-buy bought/.test(after.toast)) throw new Error('no auto-buy message (got "' + after.toast + '") before ' + dbg0 + ' after ' + JSON.stringify(after));
     if (after.w > w0 + 5000 || after.w < 0) throw new Error('gold looks wrong: ' + w0 + ' -> ' + after.w);
-    await page.evaluate(() => document.getElementById('go').click()); /* the shop's own Start (offline match); the bottom bar's Start Game looks for an online match */
+    await page.evaluate(() => { document.getElementById('go').click(); G.stkT = G.stkOn = 0; /* no Bone Sticks wait here (tests/sticks.js) */ }); /* the shop's own Start (offline match); the bottom bar's Start Game looks for an online match */
     await D.waitFor(page, () => G && !G.over && G.ps && G.ps[0] && G.ps[0].alive, null, 10000, 'the next match to start');
   });
 };
