@@ -10626,12 +10626,12 @@ function shotAt(q,T){[q.px,q.py]=aimGo(q,Math.max(0,Math.min(1,1-Math.max(0,q.cd
    step the whole way the shot flew since the last one is looked at, so nobody slips through between two steps. Creatures, bosses, blocks and bombs still go by tile. */
 const HBR=.3,HBW=.15/* a small shot */,HBS=new WeakMap();/* shot -> where it was, and who it already hit (not sent to other players) */
 function hbPos(v){const x=v.rx,y=v.ry;return x===undefined||y===undefined||Math.abs(x-v.x)>1.5||Math.abs(y-v.y)>1.5?[v.x,v.y]:[x,y];}
-/* does a shot of size r touch v on its way from x0,y0 to x1,y1? How far along (0 to 1), or -1. Not through a wall or around its corner (thru: over anything) */
-function hbSeg(v,x0,y0,x1,y1,r,thru){const[a,b]=hbPos(v),dx=x1-x0,dy=y1-y0,l=dx*dx+dy*dy,t=l>1e-9?Math.max(0,Math.min(1,((a-x0)*dx+(b-y0)*dy)/l)):0,x=x0+dx*t,y=y0+dy*t;
-  if(Math.hypot(a-x,b-y)>r+HBR)return-1;if(!thru){const R=G.grid[Math.round((b+y)/2)];if(!R||R[Math.round((a+x)/2)]!==0)return-1;}return t;}
+/* does a shot of size r touch v on its way from x0,y0 to x1,y1? How far along (0 to 1), or -1. (No look at walls: a shot stops at them by itself, and a wall is thicker than a shot and an imp reach) */
+function hbSeg(v,x0,y0,x1,y1,r){const[a,b]=hbPos(v),dx=x1-x0,dy=y1-y0,l=dx*dx+dy*dy,t=l>1e-9?Math.max(0,Math.min(1,((a-x0)*dx+(b-y0)*dy)/l)):0,x=x0+dx*t,y=y0+dy*t;
+  return Math.hypot(a-x,b-y)>r+HBR?-1:t;}
 function hbSt(q,x,y){let s=HBS.get(q);if(!s)HBS.set(q,s={x,y,h:new Set()});return s;}
 /* the shot q of o is now at x,y: everybody it touched since the last time, nearest first. x0,y0: where it started */
-function hbGo(q,o,x,y,r,thru,x0,y0){const s=hbSt(q,x0===undefined?x:x0,y0===undefined?y:y0),l=[];for(const v of G.ps){if(v===o||!v.alive||v.ug)continue;const t=hbSeg(v,s.x,s.y,x,y,r,thru);if(t>=0)l.push([t,v]);}s.x=x;s.y=y;return l.sort((a,b)=>a[0]-b[0]).map(e=>e[1]);}
+function hbGo(q,o,x,y,r,x0,y0){const s=hbSt(q,x0===undefined?x:x0,y0===undefined?y:y0),l=[];for(const v of G.ps){if(v===o||!v.alive||v.ug)continue;const t=hbSeg(v,s.x,s.y,x,y,r);if(t>=0)l.push([t,v]);}s.x=x;s.y=y;return l.sort((a,b)=>a[0]-b[0]).map(e=>e[1]);}
 /* the hit code asks for the imps on a tile: while fn runs it gets these ones instead (none: only creatures and the like are hit) */
 let HBV=null;function hbDo(l,fn){const o=HBV;HBV=l;try{return fn();}finally{HBV=o;}}
 const wvFoe=(o,v)=>v!==o&&v.alive&&!v.ug&&!v.tun&&!(!G.tdm&&o.team!==undefined&&o.team===v.team);
@@ -10822,7 +10822,7 @@ function xUpdate(dt){if(!G||G.over)return;const X=xInit();
     if(G.grid[s.y][s.x]===0){xDig(s.x,s.y,35,s.o,'rock');nwRing(s.x,s.y,'200,185,150',.9,.25);}else hit(s.x,s.y,35,s.o);
     csfx('stalhit',s.x,s.y,{v:.95});gfxEv('stk',s.x,s.y);for(let q=0;q<3;q++)if(DUST.length<140)DUST.push({x:s.x+Math.random()-.5,y:s.y+Math.random()-.5,t:performance.now(),life:700,r:6,a:.55,c:'176,160,130'});}
   for(const b of X.bone.slice()){b.t-=dt;const el=b.d+BNS-b.t;
-    if(!b.st){const u=Math.min(1,el/b.d);for(const v of hbGo(b,b.o,b.sx+(b.lx-b.sx)*u,b.sy+(b.ly-b.sy)*u,HBW,0,b.sx,b.sy)){const h=HBS.get(b).h;if(h.has(v))continue;h.add(v);if(hbDo([v],()=>xHit(v.x,v.y,30,b.o,'melee'))){csfx('bonehit',v.x,v.y,{v:1});gfxEv('bone',v.x,v.y);}}}
+    if(!b.st){const u=Math.min(1,el/b.d);for(const v of hbGo(b,b.o,b.sx+(b.lx-b.sx)*u,b.sy+(b.ly-b.sy)*u,HBW,b.sx,b.sy)){const h=HBS.get(b).h;if(h.has(v))continue;h.add(v);if(hbDo([v],()=>xHit(v.x,v.y,30,b.o,'melee'))){csfx('bonehit',v.x,v.y,{v:1});gfxEv('bone',v.x,v.y);}}}
     while(b.k<b.cells.length&&el>=(b.k+.6)*BNT){const[x,y]=b.cells[b.k++];if(hbDo([],()=>xHit(x,y,30,b.o,'melee'))){csfx('bonehit',x,y,{v:1});gfxEv('bone',x,y);}}
     if(!b.st&&el>=b.d){b.st=1;csfx('bonestk',Math.round(b.lx),Math.round(b.ly),{v:.9});gfxEv('chip',b.lx,b.ly);}if(b.t<=0)X.bone=X.bone.filter(q=>q!==b);}
   for(const f of X.fang.slice()){const o=f.o;
@@ -11129,24 +11129,24 @@ function zUpdate(dt){if(!G||G.over||!G.zw)return;const Z=G.zw;
     const vs0=zEnemies(s.o,nx,ny);if(xHit(nx,ny,30,s.o,'rock'))csfx('spikehit',nx,ny,{v:1});const side=Math.random()<.5?1:-1;for(const v of vs0)if(v.alive){zShove(v,-sdy*side,sdx*side,1);if(v.x==nx&&v.y==ny)zShove(v,sdy*side,-sdx*side,1);}
     if(DUST.length<150)DUST.push({x:nx,y:ny,t:performance.now(),life:500,r:6,a:.5,c:'160,140,110'});}
   for(const b of Z.boom.slice()){/* it hums round and round for as long as it flies */b.sw=(b.sw||0)-dt;if(b.sw<=0&&b.x!==undefined){b.sw=.34;csfx('boomer',Math.round(b.x),Math.round(b.y),{v:.8});}
-    const bm=(x,y,thru)=>{const s=hbSt(b,...hbPos(b.o));for(const v of hbGo(b,b.o,x,y,.25,thru)){if(s.h.has(v))continue;s.h.add(v);if(hbDo([v],()=>xHit(v.x,v.y,25,b.o,'melee')))csfx('boomhit',v.x,v.y,{v:1});}};/* each imp once on the way out and once on the way back */
+    const bm=(x,y)=>{const s=hbSt(b,...hbPos(b.o));for(const v of hbGo(b,b.o,x,y,.25)){if(s.h.has(v))continue;s.h.add(v);if(hbDo([v],()=>xHit(v.x,v.y,25,b.o,'melee')))csfx('boomhit',v.x,v.y,{v:1});}};/* each imp once on the way out and once on the way back */
     if(b.dir>0){b.cd-=dt;if(b.x!==undefined){const n=b.path[b.i+1],u=n?1-Math.max(0,Math.min(1,b.cd/.06)):0;bm(...aimOn(b,b.x+(n?n[0]-b.x:0)*u,b.y+(n?n[1]-b.y:0)*u));}if(b.cd>0)continue;b.cd=.06;b.i++;if(b.i<b.path.length){[b.x,b.y]=b.path[b.i];if(hbDo([],()=>zTileHit(b,b.x,b.y,25,.01,'melee')))csfx('boomhit',b.x,b.y,{v:1});continue;}b.dir=-1;hbSt(b,0,0).h.clear();b.i=b.path.length-1;b.lo=b.path[b.i];[b.x,b.y]=aimOn(b,...b.lo);/* it turns round where it is, on its own line */b.lt='';}
     /* the way back: straight to its thrower's place at this moment, over anything, until it gets there. Faster than any imp, so it always does */
     const o=b.o;let left=dt/.06,got=0;
     while(left>0&&o.alive&&!o.off){const tx=o.rx===undefined?o.x:o.rx,ty=o.ry===undefined?o.y:o.ry,dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy),s=Math.min(.4,left);left-=s;
       const x=Math.round(b.x),y=Math.round(b.y),k=x+','+y;if(k!==b.lt){b.lt=k;if(nwOpen(x,y))b.lo=[x,y];if(hbDo([],()=>xHit(x,y,25,o,'melee')))csfx('boomhit',x,y,{v:1});for(let i=G.tr.length-1;i>=0;i--){const t=G.tr[i];if(t.x==x&&t.y==y&&!t.m)b.carry.push(G.tr.splice(i,1)[0]);}}
-      if(d<=s+.05){got=1;break;}b.x+=dx/d*s;b.y+=dy/d*s;bm(b.x,b.y,1);}
+      if(d<=s+.05){got=1;break;}b.x+=dx/d*s;b.y+=dy/d*s;bm(b.x,b.y);}
     if(!got&&o.alive&&!o.off)continue;
     /* caught, or its thrower died: then the gold it carries falls where it is */
     Z.boom=Z.boom.filter(q=>q!==b);for(const t of b.carry){t.x=got?o.x:b.lo[0];t.y=got?o.y:b.lo[1];G.tr.push(t);}if(got&&b.carry.length)note(o.x,o.y,'Gold fetched!','#ffd23f');}
   for(const f of Z.fb.slice()){const fly=()=>{const k=Math.max(0,f.i-Math.max(0,f.cd)/.055)/10;f.px=f.ox+f.tx*k;f.py=f.oy+f.ty*k;};f.cd-=dt;let end=false;
-    if(f.i){fly();const s=hbSt(f,f.ox,f.oy),v=hbGo(f,f.o,f.px,f.py,HBW).find(v=>!s.h.has(v)&&!(f.sd&&f.i<2));if(v){s.h.add(v);hbDo([v],()=>xDig(v.x,v.y,15,f.o,'fire'));f.x=v.x;f.y=v.y;end=f.hit=true;}}
+    if(f.i){fly();const s=hbSt(f,f.ox,f.oy),v=hbGo(f,f.o,f.px,f.py,HBW).find(v=>!(f.sd&&f.i<2));if(v){if(s.h.has(v))f.ab=1;/* another ball of this volley already hurt them: it only bursts */else{s.h.add(v);hbDo([v],()=>xDig(v.x,v.y,15,f.o,'fire'));}f.x=v.x;f.y=v.y;end=f.hit=true;}}
     if(!end){if(f.cd>0)continue;f.cd+=.055;const nx=Math.round(f.ox+f.tx*(f.i+1)/10),ny=Math.round(f.oy+f.ty*(f.i+1)/10),dx=nx-f.x,dy=ny-f.y;
     if(f.i>=10||zBlock(nx,ny)||(dx&&dy&&!diagOK(f.x,f.y,dx,dy)))end=true;
     /* all three share the first tile: only the middle one hits there, so one volley never lands three times at point-blank range */
     else if(G.grid[ny][nx]>=2){if(!xLair(nx,ny)&&!(f.sd&&f.i===0))hit(nx,ny,25,f.o);end=true;f.x=nx;f.y=ny;}
     else{f.x=nx;f.y=ny;f.i++;if(!(f.sd&&f.i===1)&&hbDo([],()=>xDig(nx,ny,15,f.o,'fire')))end=f.hit=true;}
-    if(!end)fly();}if(end){csfx('fbhit',f.x,f.y,{v:f.hit?1:.6});gfxEv('fbh',f.x,f.y);Z.fb=Z.fb.filter(q=>q!==f);if(G.grid[f.y]&&G.grid[f.y][f.x]===0&&!(f.x==f.o.x&&f.y==f.o.y))G.fl.push({x:f.x,y:f.y,t:.5,o:f.o,d:5,wt:'fire',c:'#ff6a1f'});nwRing(f.x,f.y,'255,150,40',1,.25);}}
+    if(!end)fly();}if(end){csfx('fbhit',f.x,f.y,{v:f.hit?1:.6});gfxEv('fbh',f.x,f.y);Z.fb=Z.fb.filter(q=>q!==f);if(!f.ab&&G.grid[f.y]&&G.grid[f.y][f.x]===0&&!(f.x==f.o.x&&f.y==f.o.y))G.fl.push({x:f.x,y:f.y,t:.5,o:f.o,d:5,wt:'fire',c:'#ff6a1f'});nwRing(f.x,f.y,'255,150,40',1,.25);}}
   for(const d of Z.drill.slice()){d.a+=dt*30;d.cd-=dt;if(d.cd>0){if(d.go)shotAt(d,.1);continue;}d.cd+=.1;d.go=1;
     const nx=d.x+d.dx,ny=d.y+d.dy;if(d.n<=0||zBlock(nx,ny)||xLair(nx,ny)){Z.drill=Z.drill.filter(q=>q!==d);nwRing(d.x,d.y,'180,160,130',1,.3);continue;}
     if(G.grid[ny][nx]>=2){hit(nx,ny,9999,d.o);for(let q=0;q<3;q++)if(DUST.length<150)DUST.push({x:nx+Math.random()-.5,y:ny+Math.random()-.5,t:performance.now(),life:600,r:7,a:.6,c:'150,120,90'});if(G.grid[ny][nx]!==0){Z.drill=Z.drill.filter(q=>q!==d);continue;}}
@@ -11209,7 +11209,7 @@ function xUpdate2(dt){if(!G||G.over)return;const X=xInit();
     b.d+=b.v*dt;const lat=b.s*Math.min(b.d,3)*.5+Math.sin(b.ph+b.d*2.6)*.35;
     b.x=b.sx+b.ux*b.d-b.uy*lat;b.y=b.sy+b.uy*b.d+b.ux*lat;const tx=Math.round(b.x),ty=Math.round(b.y),c=G.grid[ty]&&G.grid[ty][tx];
     if(b.d>10||c!==0||!b.o){b.up=BATUP;b.wl=c!==0?1:0;if(c!==0){b.x-=b.ux*.45;b.y-=b.uy*.45;}if(!X.bats.some(q=>q!==b&&q.up>BATUP-.3))csfx('batcry',Math.round(b.x),Math.round(b.y),{v:.55,p:1.15});continue;}
-    for(const v of hbGo(b,b.o,b.x,b.y,HBW,0,b.sx,b.sy)){const h=HBS.get(b).h;if(h.has(v))continue;h.add(v);if(hbDo([v],()=>xHit(v.x,v.y,12,b.o,'creature')))sfx('venom',v.x,v.y,false);}
+    for(const v of hbGo(b,b.o,b.x,b.y,HBW,b.sx,b.sy)){const h=HBS.get(b).h;if(h.has(v))continue;h.add(v);if(hbDo([v],()=>xHit(v.x,v.y,12,b.o,'creature')))sfx('venom',v.x,v.y,false);}
     const key=tx+','+ty;if(key!==b.lt){b.lt=key;if(hbDo([],()=>xHit(tx,ty,12,b.o,'creature')))sfx('venom',tx,ty,false);}}
   for(const i of X.idol.slice()){i.t-=dt;i.age+=dt;
     if(i.t<=0||G.fl.some(f=>f.t>0&&f.x==i.x&&f.y==i.y)){X.idol=X.idol.filter(q=>q!==i);if(i.t>0){note(i.x,i.y,'Idol shattered','#c9b99a');sfx('stone',i.x,i.y,true);}nwRing(i.x,i.y,'196,119,255',1.6,.35);continue;}
@@ -13974,9 +13974,9 @@ function pxCells(p,k){const X=p.x,Y=p.y,A=aimRay(p),[fx,fy]=A?aimStp(A,0):[p.fx|
     case'bat_swarm':{const[ax,ay]=A||[fx,fy],L=Math.hypot(ax,ay),ux=ax/L,uy=ay/L,s=new Set([X+','+Y]);for(const j of[0,-1,1,-2,2])for(let d=.2;d<=10;d+=.2){const t=j*.55*Math.min(d,3)*.5,x=Math.round(X+ux*d-uy*t),y=Math.round(Y+uy*d+ux*t),q=x+','+y;if(at(x,y)!==0)break;if(!s.has(q)){s.add(q);add(x,y,j?.55:1);}}break;}
     case'thunder_hammer':[[fx,fy,1],[fx-fy,fy+fx,.6],[fx+fy,fy-fx,.6],...(at(X+fx,Y+fy)===0&&dg(X+fx,Y+fy,fx,fy)?[[cl(2)[0]-X,cl(2)[1]-Y,1]]:[])].forEach(([a,b,w])=>{const x=X+a,y=Y+b,c=at(x,y);if(c!=1&&c!=4&&!(c>=2&&lairN(x,y,2)))add(x,y,w);});break;
     case'plague_cloud':{let x=X+fx,y=Y+fy;if(!open(x,y))break;add(x,y);for(let i=0;i<7;i++){const[u,v]=sf(i+1);if(!open(x+u,y+v)||!dg(x,y,u,v))break;x+=u;y+=v;add(x,y);}break;}
-    case'fireball_volley':{const ox=SL[2],oy=SL[3],hs=new Set(),bs=volleyEnds(fx,fy,A).map(([tx,ty])=>({tx,ty,x:X,y:Y}));/* side by side, as they fly: one volley hits an imp once, the others fly on past it */
+    case'fireball_volley':{const ox=SL[2],oy=SL[3],bs=volleyEnds(fx,fy,A).map(([tx,ty])=>({tx,ty,x:X,y:Y}));
       for(let i=1;i<=10;i++)bs.forEach((f,j)=>{if(f.end)return;const a=Math.round(ox+f.tx*i/10),b=Math.round(oy+f.ty*i/10),q=at(a,b),no=i===1&&j;if(q==1||q==4||!dg(f.x,f.y,a-f.x,b-f.y)){f.end=1;return;}f.x=a;f.y=b;
-        const w=q===0&&!no&&pxBody(p,ox+f.tx*(i-1)/10,oy+f.ty*(i-1)/10,ox+f.tx*i/10,oy+f.ty*i/10);if(w&&!hs.has(w)){hs.add(w);f.x=w.x;f.y=w.y;f.end=1;}else if(q!==0||(!no&&((anyN(a,b)&&!pxMon(p,a,b))||pxMon(p,a,b,['mol','bat']))))f.end=1;});
+        const sg=[ox+f.tx*(i-1)/10,oy+f.ty*(i-1)/10,ox+f.tx*i/10,oy+f.ty*i/10],w=q===0&&!no&&pxBody(p,...sg);if(w){f.x=w.x;f.y=w.y;f.end=1;}else if(q!==0||(!no&&((anyN(a,b)&&!pxMon(p,a,b))||pxMon(p,a,b,['mol','bat']))))f.end=1;});
       for(const f of bs)if((f.x!=X||f.y!=Y)&&!out.some(q=>q[0]==f.x&&q[1]==f.y))add(f.x,f.y);break;}
   }return out;}
 /* black ice, the static dash and the slap look at the way the imp faces themselves: with exact aim that is the first step of the line */
