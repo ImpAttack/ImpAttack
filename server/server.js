@@ -141,7 +141,7 @@ function signedIn(ws, who, token) {
     ctl(ws, { ctl: 'auth', name: null, err: 'You are in a match in another window. Finish or leave it there first.' }); return; }
   if (old && old !== ws) { LOG('lobby', who.name, 'signed in somewhere else: the older connection is signed out'); ctl(old, { ctl: 'err', msg: 'You signed in somewhere else.' }); try { old.close(); } catch (e) {} }
   ws.acct = who; online.set(who.id, ws);
-  ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id), day: A.mtDay() });
+  ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id), day: A.mtDay(), off: A.offlineOk(who) ? 1 : 0 });
 }
 async function authMsg(ws, m) {
   const key = 'n|' + String(m.name || '').toLowerCase().slice(0, 40);

@@ -3,6 +3,7 @@
      node admin.js ban <name>        node admin.js unban <name>
      node admin.js password <name> <newpassword>      (players have no email, so this is how a forgotten password is reset)
      node admin.js give <name> <amount>               (add or remove money)
+     node admin.js offline <name> on|off              (may this account open offline test play, ?nogate=1? Nobody else can)
      node admin.js promo add <CODE> gold=5000 points=1 uses=100 days=14 note="..."   (a giveaway code: every part but the code is optional;
                                                       uses=0 or days=0 means no limit; each account can redeem a code once)
      node admin.js promo add <CODE> unlock=1 hours=1 kill=1   (unlocks everything; hours= works like days=; kill=1 deletes the code when it
@@ -21,6 +22,7 @@ const A = require('./accounts'), crypto = require('crypto');
   if (!acct) return console.log('No such account.');
   if (c === 'ban' || c === 'unban') { A.q.ban.run(c === 'ban' ? 1 : 0, acct.id); if (c === 'ban') A.q.sDelAcct.run(acct.id); console.log(c, 'done'); }
   else if (c === 'password' && arg) { const s = crypto.randomBytes(16).toString('hex'); A.q.setPw.run(s, await A.scrypt(arg, s), acct.id); A.q.sDelAcct.run(acct.id); console.log('password changed'); }
+  else if (c === 'offline' && (arg === 'on' || arg === 'off')) { const p = A.profile(acct.id); if (arg === 'on') p.off = 1; else delete p.off; A.saveProfile(acct.id, p); console.log('offline test play', arg, 'for', acct.name, '(from the next sign-in)'); }
   else if (c === 'give' && arg) { const p = A.profile(acct.id); p.w += +arg | 0; A.saveProfile(acct.id, p); console.log('wallet now', A.profile(acct.id).w); }
   else console.log('Usage: see top of admin.js');
 })();
