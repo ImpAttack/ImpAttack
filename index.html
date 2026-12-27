@@ -8731,7 +8731,7 @@ KLV[1003]={name:'The Glow-Worm Grotto',wake:5,
     const mons=[cMon('rat',21,5,{sleep:1}),cMon('rat',18,14,{sleep:1}),cMon('bat',24,12,{sleep:1}),cMon('rat',29,7,{sleep:1})];
     const gates=[{x:13,y:9,g:'A',c:'A'},{x:26,y:9,g:'H',c:'B',bars:1}];
     kStart(1003,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates:[{x:12,y:13,g:'A'}]});
-    kPushCrates([[11,13]]);
+    kPushCrates([[11,13]]);G.sok={box:[2,7,13,13],live:sokLive([2,7,13,13],[{x:12,y:13}],new Set(['13,9','2,7','9,7','2,11']))};
     sBraz([{x:15,y:4,c:'blue',col:'#4fc3f7'},{x:24,y:4,c:'green',col:'#7dffa8'},{x:15,y:14,c:'red',col:'#ff5a4a'},{x:24,y:14,c:'gold',col:'#ffd23f'}]);G.sbzOrder=['blue','green','red','gold'];
     G.sglow=[];for(let k=0;k<14;k++)G.sglow.push({x:27+Math.random()*4,y:6+Math.random()*6,p:Math.random()*6});
     G.kdec.push({k:'chest',x:30,y:9,on:()=>{G.cp.sdone=1;}});
@@ -8740,6 +8740,8 @@ KLV[1003]={name:'The Glow-Worm Grotto',wake:5,
       {x:29,y:11,ch:6,nm:'Burl',col:'#e9b0ff',lines:['Shhh... listen. They\'re humming. My glow-worms are home!','The chest is yours, friend. Inside is a Stone of Insight: it teaches you one more trick.']}]);},
   logic(p,c){sNpcTick(p,c);
     if(!c.gA&&G.plates&&G.plates.every(plateOn)){c.gA=1;kOpenGates('A');note(13,9,'The gate grinds open!','#4fc3f7');cLive('you','The crate did it! Into the hall.',2.2);return 0;}
+    /* the crate can be pushed where no push brings it back: the level starts again, as in the crate sheds */
+    if(G.sok)sStuckCheck(c,G.sok,c.gA);if(sStuckTick(c))return 1;
     if(!c.gH&&G.sbz.every(b=>b.lit)){c.gH=1;kOpenGates('H');evBanner('THE BRAZIERS BLAZE!','The barred gate to the heart of the grotto swings open.','#7dffa8');sNpcSay(G.snpc[0],['You did it! Look, look! They\'re coming back!','Go on through. Burl is waiting in the heart of the grotto.']);try{sfx('boom',p.x,p.y,true);}catch(e){}return 0;}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
