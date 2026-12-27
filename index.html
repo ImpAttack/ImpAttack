@@ -7901,7 +7901,7 @@ function lfDry(x,y){if(!lfWet(x,y))return;G.lava[y][x]=0;G.lv=G.lv.filter(l=>l[0
 function lfFlow(id,on){const R=G.zlr&&G.zlr[id];if(!R||!!R.on===!!on)return;R.on=on?1:0;let n=0;for(const[x,y]of R.t){if(G.grid[y][x]!==0)continue;if(on)setLava(x,y);else lfDry(x,y);if(!on&&n++%4==0)kPuff(x,y,'210,205,200');}
   if(on)for(const m of G.mons)if(m.alive&&!LFHOT[m.k]&&lfWet(m.x,m.y)){if(KHUM[m.k]&&KHUM[m.k].boss){const q=lfNear(m.x,m.y);m.x=m.px=m.rx=q[0];m.y=m.py=m.ry=q[1];}else{note(m.x,m.y-1,'SIZZLE!','#ff9a3c');monKill(m,G.ps[0],false);}}}
 /* an imp that touches lava is burned and climbs out where it last stood safely */
-function lfBurn(p){if(!p.human){const s=p.lsf||lfNear(p.x,p.y);p.x=p.px=p.rx=s[0];p.y=p.py=p.ry=s[1];return;}if(lbTry(p))return;note(p.x,p.y-1,'LAVA! -25','#ff7a2e');p.hp-=25;zSnd('flame',p.x,p.y);kPuff(p.x,p.y,'255,130,40');if(p.hp<=0){kill(p,null);return;}hurtSfx(p);
+function lfBurn(p){if(!p.human){const s=p.lsf||lfNear(p.x,p.y);p.x=p.px=p.rx=s[0];p.y=p.py=p.ry=s[1];return;}if(lbTry(p))return;note(p.x,p.y-1,'LAVA! -25','#ff7a2e');lfWord('lava');p.hp-=25;zSnd('flame',p.x,p.y);kPuff(p.x,p.y,'255,130,40');if(p.hp<=0){kill(p,null);return;}hurtSfx(p);
   let s=p.lsf||[p.x,p.y];if(lfWet(s[0],s[1])||G.grid[s[1]][s[0]]!==0)s=lfNear(s[0],s[1]);p.x=p.px=p.rx=s[0];p.y=p.py=p.ry=s[1];p.vx=p.vy=0;p.inv=Math.max(p.inv||0,1);}
 /* ---- lookups, rebuilt when the level changes ---- */
 var LFM={g:null,cv:null,n:-1};
@@ -7911,7 +7911,7 @@ function lfFar(x,y,r){return!G.ps.some(p=>p.alive&&p.human&&Math.abs(p.x-x)<=(r|
 /* where in its beat a geyser or a press is: vents: 0 quiet, 1 warning, 2 bursting */
 function lfVent(v){if(v.off)return 0;const c=((G.lfc||0)+v.ph)%v.per;return c<.9?2:c>v.per-1?1:0;}
 function lfPress(o){if(o.man)return o.t>0?(o.t>.35?{u:0,w:1}:{u:1-o.t/.35,w:1}):o.up>0?{u:Math.min(1,o.up/.8),w:0}:{u:0,w:0};const c=((G.lfc||0)+o.ph)%o.per;return c<.45?{u:1,w:0,s:1}:c<1.3?{u:1-(c-.45)/.85,w:0}:{u:c>o.per-.12?1-(o.per-c)/.12:0,w:c>o.per-.95?1:0};}
-function lfSlam(o){const far=lfFar(o.x,o.y);if(!far){zSnd('boom',o.x,o.y);G.shake=Math.max(G.shake||0,.1);}
+function lfSlam(o){const far=lfFar(o.x,o.y);if(!far){const q=G.ps[0];if(q&&q.alive&&Math.max(Math.abs(q.x-o.x),Math.abs(q.y-o.y))==2&&Math.random()<.3)lfWord('press');}if(!far){zSnd('boom',o.x,o.y);G.shake=Math.max(G.shake||0,.1);}
   for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(zPx(p)-o.x)<1.62&&Math.abs(zPy(p)-o.y)<1.62){kHit(p,o.d||28,'Press');if(p.alive)zPush(p,zPx(p)-o.x||1,zPy(p)-o.y,2);}
   for(const m of G.mons)if(m.alive&&!(KHUM[m.k]&&KHUM[m.k].fly)&&Math.abs(zPx(m)-o.x)<1.9&&Math.abs(zPy(m)-o.y)<1.9)lfCrush(m);}
 /* a press comes down on a creature */
@@ -7942,7 +7942,48 @@ function lfTickCrust(dt){if(!G.zth)return;for(const p of G.ps)if(p.alive&&p.huma
   for(const q of G.zth){if(!q.s)continue;q.t-=dt;if(q.t>0)continue;if(q.s==1){q.s=2;q.t=6;setLava(q.x,q.y);kPuff(q.x,q.y,'255,140,50');}else{q.s=0;lfDry(q.x,q.y);}}}
 /* ---- everything, once a tick ---- */
 function lfOn(){return!!(G&&(G.zlr||G.zcv||G.zvn||G.zpr||G.zmc||G.zth||G.camp>=76&&G.camp<=100));}
-function lfTick(dt){if(!lfOn()||G.over)return;G.lfc=(G.lfc||0)+dt;
+/* talk on the way through the forge: every level has its own bits of conversation, said one after another while you play, and there is a word for burnt feet, presses and a boss that starts to lose.
+   Grudge is heard through the brass speaking pipes he had built all over the mountain. a: the teammate, y: you, g: Grudge, p: Panzer. Only live bubbles, so nothing stops */
+const LFTALK={
+76:[[['g','Attention, forge! Two thieves on the Cinder Road! Whoever flattens them gets HALF a day off!'],['a','He talks through the pipes! Can he hear us?'],['y','HEY GRUDGE! YOUR CASTLE SMELLS!'],['g','It does NOT! ...Panzer, does it smell?']],[['a','My feet are warm.'],['y','You are standing next to lava, Sett.'],['a','It is NICE. Like slippers.']],[['g','Those valves are NOT toys! Who left the valves out?'],['p','You did, boss. For the ambience.']]],
+77:[[['a','What if one goes off right under me?'],['y','Then you will be the first flying Sett.'],['a','...What if I stand on it on PURPOSE?']],[['g','Is that a BEACON? Who lit my beacon? That is a decorative beacon!']],[['a','It smells like eggs here.'],['y','That is the sulphur.'],['a','I had eggs in my pocket. It is not the sulphur.']]],
+78:[[['a','Choo choo!'],['y','We are being quiet, Sett.'],['a','...choo choo.']],[['g','My carts! Do you know what a cart COSTS? Panzer, what does a cart cost?'],['p','You never paid for them, boss.'],['g','That is NOT the point!']],[['a','Who lays rails into a wall?'],['y','Somebody who was paid by the metre.']]],
+79:[[['a','I like this floor. It does the walking.'],['y','It is walking us into a furnace.'],['a','Nobody is perfect.']],[['g','Smiths! Faster belts! I want to see them RUN!']],[['a','Do we get paid for pushing crates?'],['y','No.'],['a','Then we are smiths now. Bad ones.']]],
+80:[[['g','Slag King! Squash them, and I will polish your crown!'],['a','I would like a crown too.'],['y','His is on FIRE.'],['a','I would like a hat.']],[['a','Hey, hot head! Over here! ...No, not HERE here!']]],
+81:[[['a','One, two, three, many. Many is the answer!'],['y','It is never many.']],[['g','If you break ONE more gauge, I am taking it out of your bones!'],['a','How many bones do I have?'],['y','Stop asking me for numbers.']],[['a','That clock is looking at me.'],['y','That IS one of the enemies. Hit it!']]],
+82:[[['a','I made up a song. Thump, thump, do not get squished...'],['y','Catchy. What is the second verse?'],['a','Nobody has ever lived to the second verse.']],[['g','Grease the presses! They squeak!'],['p','That is not the presses squeaking, boss.']],[['a','I went in a square and I came out a rectangle.']]],
+83:[[['g','Closer, Panzer! Use your SHELL!'],['p','I am using it, boss! I am hiding in it!']],[['g','I had this ring built for WINNERS! And look who turned up!']]],
+84:[[['a','Grandma cooked like this. A bit of iron, a bit of fire.'],['y','What was she cooking?'],['a','Grandpa\'s armour. While he was in it.']],[['g','Is somebody COOKING in MY kitchen? With MY spoons?']],[['a','It needs salt.'],['y','Do not taste it!'],['a','...It did not need salt.']]],
+85:[[['g','That Smelter ate three dwarves and a piano!'],['a','A PIANO? What sound did it make?'],['y','Focus, Sett!']],[['a','Here it comes! Say AAAAH, big boy!']]],
+86:[[['a','Nobody sneeze.'],['y','Why did you say that? Now I need to sneeze.'],['a','Now I need to sneeze TOO!']],[['g','No open flames in the powder mill! Who put my candles in the powder mill?!'],['p','You said it looked romantic, boss.']],[['a','I found a barrel that says DO NOT KICK.'],['y','Then do not...'],['a','I only read it afterwards.']]],
+87:[[['a','Is that your tail on my foot?'],['y','I am in front of you.'],['a','...Then whose tail is on my foot?']],[['a','Here, doggy doggy.'],['y','It is made of cinders and it hates you.'],['a','It is just shy.']],[['g','Good hounds! Fetch! No, not my slippers! The THIEVES!']]],
+88:[[['a','Left goes north, north goes boom, boom goes left.'],['y','That actually makes sense.'],['a','Now I am worried.']],[['g','The nine o\'clock cart is late! WHY is it late?'],['p','They blew it up, boss.'],['g','That is no excuse!']],[['a','When this is over I want a train.'],['y','When this is over you can have THIS train.']]],
+89:[[['g','You call that guarding? My grandmother guards better! And she is a STATUE!']],[['a','Panzer looks sad.'],['y','He keeps trying to flatten us.'],['a','He flattens us SADLY.']],[['p','Boss, may I have my break now?'],['g','You had a break in the YEAR OF THE GOAT!']]],
+90:[[['p','Sorry! ...Sorry! ...Oh, that one was close, sorry!'],['a','He is very polite for a boulder.']],[['g','HARDER, Panzer! Hit them like you hit the snooze button!']]],
+91:[[['a','Tip-toe. Tip... CRACK. Oh dear.'],['y','Keep moving, Panzer!']],[['a','I weigh as much as a small shed.'],['y','Then take small-shed steps.']],[['g','Panzer? Is that you out there with THEM?'],['a','...No. I am a rock.'],['g','Oh. Good. Carry on, rock.']]],
+92:[[['g','Traitor! Turncoat! Shell-face!'],['a','He used to call me worse on my birthday.']],[['a','Behind you! Also in front of you! Also everywhere!']],[['a','I have never been on the winning side before. Where do I stand?'],['y','Next to me. With your fists up.']]],
+93:[[['a','He keeps a portrait of himself on every wall.'],['y','We are going to ruin every single one.']],[['g','NOT THE RUG! That rug has seen more battles than you!'],['a','He lost most of them on that rug.']],[['a','That is his other hammer. And his OTHER other hammer.'],['y','What does he need them all for?'],['a','He names them. That one is Gerald.']]],
+94:[[['a','Gauge, melt, cart. Gauge, melt, cart. Gauge, melt, FART.'],['y','Panzer!'],['a','It helps me remember!']],[['g','That lock has NEVER been opened!'],['a','I open it every Tuesday to dust it.'],['g','...You are FIRED AGAIN!']]],
+95:[[['a','Nice wyrm. Good wyrm. You remember me? I fed you!'],['y','What did you feed it?'],['a','The last person who asked that.']],[['g','Do not hurt my Wyrm! It is the only one who LIKES me!'],['a','It bit him yesterday.']]],
+96:[[['a','The gate only opens for somebody who is very angry.'],['y','I have not had breakfast.'],['a','That will do it.']],[['g','You will NEVER get through the Black Gate! It is BLACK!'],['a','He ran out of ideas for the name.']],[['a','Ooh, my old broom cupboard! I slept there!'],['y','We are getting you a real bed, Panzer.']]],
+97:[[['a','We passed that rock before.'],['y','They are ALL rocks, Panzer.'],['a','That one is called Susan. We passed Susan.']],[['g','Lost, are we? HA! Turn left! No, wait. Do NOT turn left! Forget I said left!'],['y','Left it is.']],[['a','Listen... Swearing. North.'],['y','You are better than a compass.']]],
+98:[[['g','I forged this hammer from a falling star! And I STEPPED on the star first!']],[['g','Your little shell friend is not here to save you now!'],['y','I am not here to be saved. I am here for my gold.']]],
+99:[[['a','Four hundred and twelve steps. I counted. While carrying them.'],['y','You carried the STAIRS?'],['a','He wanted them higher.']],[['g','Stop walking up my stairs! Those are for TRIUMPHANT walking only!'],['y','Then we will do it triumphantly!']],[['a','When we get up there... can I say something mean to him?'],['y','You have earned it.'],['a','I will need a minute. I have never done it before.']]],
+100:[[['a','Grudge! Your soup was always COLD!'],['g','YOU TAKE THAT BACK!'],['a','That felt AMAZING.']],[['g','I had one friend in this whole mountain, and you STOLE him!'],['a','You threw a boot at me every morning!'],['g','They were GOOD boots!']]]},
+LFWORD={lava:{Sett:['Hot! HOT! Not like slippers! NOT like slippers!','That floor is a LIE!','You smell like toast. Good toast.'],Panzer:['The orange floor is the bad floor!','Ooh. I have done that. It tickles, then it does not.','Walk it off! Not THAT way!'],Grudge:['HA! Did it burn? Tell me it burned!','Watch your feet! No, actually, do NOT!']},
+  press:{Sett:['That one parted my hair!','I felt the wind of that!'],Panzer:['Breathe in! It helps!','I used to nap under that one.']},
+  gold:{Sett:['Shiny! Mine! Ours! Mostly mine!'],Panzer:['He counts that every night, you know. Out loud.']},
+  half:{sgk:['a','He is wobbling! Rocks do not wobble! KEEP GOING!'],smr:['a','I think it has a tummy ache!'],pzb:['p','Ow. That is... that is fair.'],wyr:['a','It is losing teeth! That is most of it!'],gru:['g','That was my FAVOURITE rib!']},
+  low:{sgk:['slagk','SO... COLD... SO... RUDE...'],smr:['a','One more snack! Make it a LOUD one!'],pzb:['p','Is it over? Can it be over?'],wyr:['a','Finish it! And then never tell me what was in that pool!'],gru:['g','I am NOT losing! I am winning SLOWLY!']}};
+function lfTell(k,t){if(k=='a'){const A=G.ps[1];if(!A||!A.alive)return;cLive('ally',t,3);}else cLive(k=='y'?'you':k=='g'?'grudge':k=='p'?'panzer':k,t,3);}
+/* a quick word about something that just happened, now and then */
+function lfWord(k){const T=G&&G.lft;if(!T||!(G.camp>=76&&G.camp<=100)||T.w>G.lfc||G.kboss&&k!='lava')return;const o=LFWORD[k],l=(o[G.camp<91?'Sett':'Panzer']||[]).map(s=>['a',s]).concat(o.Grudge&&G.camp!=80?o.Grudge.map(s=>['g',s]):[]);let i=Math.floor(Math.random()*l.length);if(i===T.li&&T.lk==k)i=(i+1)%l.length;T.li=i;T.lk=k;T.w=G.lfc+16;T.t=Math.max(T.t,6);lfTell(...l[i]);}
+function lfTalk(dt){const L=LFTALK[G.camp];if(!L||G.cp&&G.cp.done)return;const T=G.lft||(G.lft={t:16,i:0,j:0,w:0,b:0});
+  const b=G.mons.find(m=>LFWORD.half[m.k]&&KHUM[m.k]&&KHUM[m.k].boss&&m.alive);if(b&&b.max>0){const h=b.hp/b.max;if(T.b<1&&h<.5){T.b=1;T.t=Math.max(T.t,10);lfTell(...LFWORD.half[b.k]);}else if(T.b<2&&h<.2){T.b=2;T.t=Math.max(T.t,10);lfTell(...LFWORD.low[b.k]);}}
+  const p=G.ps[0];if(!p||!p.alive||G.hold||G.cp&&G.cp.q&&G.cp.q.length)return;T.t-=dt;if(T.t>0)return;
+  if(!T.j&&G.lbub&&G.lbub.length){T.t=2;return;}/* never over somebody who is already talking */
+  const E=L[T.i];if(!E)return;lfTell(...E[T.j]);T.j++;if(T.j<E.length)T.t=2.9;else{T.j=0;T.i++;T.t=30+Math.random()*12;}}
+function lfTick(dt){if(!lfOn()||G.over)return;G.lfc=(G.lfc||0)+dt;lfTalk(dt);
   lfTickBelts(dt);lfTickCarts(dt);lfTickCrust(dt);
   for(const v of G.zvn||[]){const s=lfVent(v);if(s==2&&v.ls!=2){v.hit=[];if(!lfFar(v.x,v.y,8))zSnd(v.s?'melt':'flame',v.x,v.y);}v.ls=s;if(s!=2)continue;const R=v.r||1.05;
     for(const p of G.ps)if(p.alive&&!p.ug&&Math.hypot(zPx(p)-v.x,zPy(p)-v.y)<=R&&!v.hit.includes(p.i)){v.hit.push(p.i);kHit(p,v.s?12:17,v.s?'Steam':'Geyser');if(p.alive)zPush(p,zPx(p)-v.x||1,zPy(p)-v.y,1);}
@@ -8174,7 +8215,7 @@ Object.assign(KLV,{
   logic(p,c){lfOnce(c,'t1',!G.zlr.a.on,()=>cLive('ally','It went cold! And hard! Can we walk on it?',2.2));lfOnce(c,'t2',p.y<=35,()=>cLive('you','Two dots on this one. So it switches two channels.',2.6));lfOnce(c,'t3',p.y<=23,()=>cLive('grudge','STILL following us? Smiths! Get them!',2.2));}},
 77:{name:'Geyser Fields',
   intro:['GEYSER FIELDS','The floor breathes here. A '+LR(LHOT,'geyser')+' glows red for a second, then bursts. They go off in waves, so watch the rhythm and run in the gaps.<br><br>The gate opens when all four '+LR('#ffb03a','beacons')+' burn. Slap a '+LR('#ffb03a','flame bowl')+' and carry the fire across the field before it dies.'],
-  open:[['ally','It is... burping.'],['you','Then we run between the burps.']],
+  open:[['ally','The ground is burping.'],['you','It is a geyser field, Sett.'],['ally','It had a big lunch and it is COMING BACK UP.'],['you','...Then we run between the burps.']],
   win:'Behind the gate, iron rails led deeper into the mountain.',
   steps:[['THE FOUR BEACONS','Carry the flame to all four beacons, through the geysers.'],['ONWARD','The gate is open. East!']],
   adv:[()=>zIsOpen('F')],
@@ -8200,7 +8241,7 @@ Object.assign(KLV,{
   logic(p,c){lfOnce(c,'t1',zIsOpen('b'),()=>{cLive('ally','BOOM! I love this place!',1.8);zWave([['emh',30,34],['emh',30,38]]);});lfOnce(c,'t2',zIsOpen('a'),()=>zWave([['csm',24,21],['emh',28,22]]));lfOnce(c,'t3',p.y<=12,()=>cLive('you','Three junctions, two switches. Think first.',2.4));lfOnce(c,'t4',zIsOpen('c'),()=>zWave([['emh',18,8],['emh',18,11],['cbt',36,11]]));}},
 79:{name:'The Slag Works',
   intro:['THE SLAG WORKS','The floor moves! '+LR(LGOLD,'Conveyor belts')+' carry imps, bombs, crates and enemies, sometimes straight into the lava. A lever with '+LR(LGOLD,'\u21c4')+' turns its belts round.<br><br>Two '+LR(LGOLD,'plates')+' lie at the two ends of one belt. And when a '+LR(LHOT,'press')+' starts to shake, do not be under it.'],
-  open:[['ally','I am running and I am not going anywhere!'],['you','Run the OTHER way.']],
+  open:[['ally','Help! I am running and I am not going anywhere!'],['you','Sett. You are on a conveyor belt.'],['ally','The FLOOR is cheating!'],['you','Run the OTHER way.']],
   win:'Past the presses the heat got worse. Something enormous was breathing in the next hall.',
   steps:[['THE PLATES','Push both crates onto the belt, one for each end.'],['THE LAVA BRIDGES','The belts over the lava run against you. Turn them round!'],['THE PRESS HALL','Slap the clock lever and race under the presses.'],['ONWARD','Take the exit north!']],
   adv:[()=>zIsOpen('P'),p=>p.y<=20,()=>zIsOpen('T')],
@@ -8213,7 +8254,7 @@ Object.assign(KLV,{
   logic(p,c){lfOnce(c,'t1',zIsOpen('P'),()=>{cLive('ally','Heavy things on both ends. We are basically engineers!',2.2);zWave([['emh',26,30],['csm',20,29]]);});lfOnce(c,'t2',p.y<=20,()=>zWave([['emh',10,17],['emh',42,17]]));lfOnce(c,'t3',p.y<=12,()=>cLive('you','A clock lever, and presses all the way back. Of course.',2.4));}},
 80:{name:'The Slag King',
   intro:['BOSS: THE SLAG KING','He wears a crown of cinders, and his skin is '+LR(LHOT,'red hot')+': your hits melt before they land.<br><br>Five '+LR(LBLU,'steam jets')+' hiss in turn around the hall. A jet turns '+LR(LBLU,'blue')+' a second before it blows. Lure him over one: steam '+LR(LGRN,'quenches')+' him, and for a few seconds he cracks like cold iron.'],
-  open:[['ally','That rock has a crown on it.'],['you','And legs. That is not a rock.']],
+  open:[['ally','That rock has a crown on it.'],['you','And legs. And a temper. That is not a rock.'],['ally','Can we fight the rocks that stay rocks?']],
   win:'The Slag King cooled into a very ugly statue. From far away came slow, angry clapping.',
   steps:[['STEAM','Lure him over a steam jet just as it blows.'],['THE SLAG KING','Hit him while he is cold. Then do it again!'],['ONWARD','Take the exit north!']],
   adv:[()=>G.zqn>0,(p,c)=>c.dead],
@@ -8227,7 +8268,7 @@ Object.assign(KLV,{
     if(!b.alive){c.dead=1;G.zaoe=[];lfFlee();zExit(23,0);c.q=[['ally','He went CRACK!'],['you','Come on. Grudge heard that.']];return cScript(c);}}},
 81:{name:'The Gauge House',
   intro:['THE GAUGE HOUSE','Everything in the forge runs on '+LR(LGOLD,'pressure')+'. Each hall has a gauge and valves marked with '+LR('#ffc27a','plus')+' or '+LR(LBLU,'minus')+' numbers. Bring the needle '+LR(LGRN,'exactly')+' to the green mark and hold it there.<br><br>Go over the top and it '+LR(LHOT,'blows')+': back to zero, with company. The '+LR('#e8c860','Clockwork Guards')+' do not like visitors either.'],
-  open:[['ally','Numbers? You did not say there would be NUMBERS.'],['you','Just count on your claws.']],
+  open:[['ally','Numbers? You did not say there would be NUMBERS.'],['you','Just count on your claws.'],['ally','I have four. What if it goes to FIVE?']],
   win:'The last gauge settled, the doors sighed open, and the floor ahead began to thump.',
   steps:[['THE FIRST GAUGE','Reach 11. The most it can take is 15.'],['THE SECOND GAUGE','Reach 13. The most it can take is 18.'],['THE LEAK','This one loses pressure all the time. Keep it in the green!'],['ONWARD','Take the exit east!']],
   adv:[()=>zIsOpen('A'),()=>zIsOpen('B'),()=>zIsOpen('C')],
@@ -8239,7 +8280,7 @@ Object.assign(KLV,{
   logic(p,c){lfOnce(c,'t1',p.x>=23,()=>cLive('ally','Seven, four, minus five... my head hurts more than my feet.',2.4));lfOnce(c,'t2',p.x>=45,()=>cLive('you','This one leaks. Be quick between the valves.',2.4));}},
 82:{name:'The Crushers',
   intro:['THE CRUSHERS','A long hall full of '+LR(LHOT,'presses')+', hammering in turn. The red floor and the shaking tell you which comes down next: go when it '+LR(LGRN,'lifts')+'.<br><br>They crush whatever is under them, and they do not take sides. Lead a '+LR(LGOLD,'Slag Golem')+' underneath one!'],
-  open:[['ally','THUMP. THUMP. THUMP. It is like a very angry drum.'],['you','Move with it. Never stop underneath.']],
+  open:[['ally','THUMP. THUMP. THUMP. It is like a very angry drum.'],['you','Move with it. Never stop underneath.'],['ally','What happens if I stop underneath?'],['you','You become a rug.']],
   win:'The thumping faded behind you. In front lay a round arena, and two familiar shapes waiting in it.',
   steps:[['THE LONG HALL','Run between the presses.'],['THE CLOCK','Slap the lever, then race to the gate.'],['AGAINST THE BELT','More presses, and the floor pulls you back.'],['THE GUARDS','Beat the guards to open the last gate!']],
   adv:[p=>p.y<=47,()=>G.ps[0].y<=30,p=>p.y<=12],
@@ -8269,7 +8310,7 @@ Object.assign(KLV,{
   logic(p,c){lfOnce(c,'tab',G.zp.some(o=>o.k=='tab'&&Math.max(Math.abs(o.x-p.x),Math.abs(o.y-p.y))<=2),()=>note(8,5,'The recipe!','#ffd23f'));const f=G.zp.find(o=>o.k=='frn');if(f.i!==(c.n|0)){if(f.i>(c.n|0)&&!f.ok)zWave([[['emh','csm','cbt','clk'][f.i-1]||'emh',29,31]]);c.n=f.i;}lfOnce(c,'ok',f.ok,()=>{cLive('ally','SOUP IS READY!',2);zWave([['emh',20,18],['emh',38,18]]);});}},
 85:{name:'The Great Smelter',
   intro:['BOSS: THE GREAT SMELTER','The biggest furnace in the forge has grown teeth. It is '+LR('#cfd4dc','solid iron')+' outside, but it swallows whatever its '+LR(LGOLD,'belts')+' bring.<br><br>Lay '+LR(LHOT,'bombs')+' on the belts and let them ride into its mouth! While it chokes, hit it with everything. Every so often it '+LR(LHOT,'spits the belts backwards')+': slap a '+LR(LGOLD,'\u21c4')+' lever to turn them round again.'],
-  open:[['ally','It is hungry. I know that look.'],['you','Then lunch is on us.']],
+  open:[['ally','It has a door for a belly. And it is hungry. I know that look.'],['you','You see that look in the mirror.'],['ally','EVERY morning.'],['you','Then lunch is on us.']],
   win:'The Great Smelter burped once, very loudly, and went out. In the silence you could hear Grudge shouting at somebody.',
   steps:[['FEED IT','Drop bombs on the belts while they run towards it!'],['ONWARD','Take the exit north!']],
   adv:[(p,c)=>c.dead],
@@ -8285,7 +8326,7 @@ function lfFlee(){for(const m of G.mons)if(m.alive&&!m.act){m.alive=false;m.dead
 Object.assign(KLV,{
 86:{name:'The Powder Mill',
   intro:['THE POWDER MILL','This is where they fill the kegs. '+LR(LHOT,'Powder Runners')+' light the fuse, scream, and run at you.<br><br>Their blast cracks '+LR(LGOLD,'cracked walls')+'. So stand by the wall, wait until the runner is close and the floor turns red, then '+LR(LHOT,'dive away')+'.'],
-  open:[['ally','Why are they screaming?'],['you','Would you not?']],
+  open:[['ally','Why are those little ones screaming?'],['you','They are carrying lit gunpowder.'],['ally','Where to?'],['you','To us. RUN!']],
   win:'The last wall fell, and with it the light. Ahead lay caves where only the lava glowed.',
   steps:[['THE FIRST WALL','Let a runner blow it up for you.'],['THE RIVER','Drain the lava, then lure a runner to the next wall.'],['THE LAST WALL','The belts pull you off the spot. Time it!'],['ONWARD','Take the exit east!']],
   adv:[()=>zIsOpen('a'),()=>zIsOpen('b'),()=>zIsOpen('c')],
@@ -8296,7 +8337,7 @@ Object.assign(KLV,{
   logic(p,c){lfPwrKeep(p,c,[{x:13,y:20,g:'a'},{x:35,y:20,g:'b'},{x:50,y:16,g:'c'}]);lfOnce(c,'t1',zIsOpen('a'),()=>cLive('ally','Thank you! Goodbye! Watch your fingers!',2));lfOnce(c,'t2',p.x>=47,()=>cLive('you','The floor drags me away from that wall. Get back up there at the last moment.',2.6));}},
 87:{name:'Ember Caverns',
   intro:['EMBER CAVERNS','It is dark, and only the lava gives '+LR('#ffb03a','light')+'. Five channels lie across your way.<br><br>'+LR(LGOLD,'Every valve')+' down here switches '+LR(LGOLD,'two')+' of them: one goes dry, another may flood in front of you. Read the '+LR(LGOLD,'coloured dots')+' before you slap, and look for the second valve.'],
-  open:[['ally','I can see your eyes. And theirs. Who are THEY?'],['you','Hounds. Stay near the lava.']],
+  open:[['ally','I can see your eyes. And theirs. Who are THEY?'],['you','Hounds. Stay near the lava, it is the only lamp in here.'],['ally','Never thought I would hug lava.'],['you','Do NOT hug lava.']],
   win:'You felt your way up a stair of warm stone and came out above a huge railway yard.',
   steps:[['FIVE CHANNELS','Get all the way north. Think about which channels each valve switches!']],adv:[],
   b(){const ch=(id,c,on,y)=>({id,c,on,b:[[4,y,39,y+1]]});lfBuild(87,{w:44,h:62,s:[22,58],ex:[22,0],exitNow:1,ally:'Sett',night:1,amb:.8,clumps:12,shrubs:16,ber:.35,rooms:[[4,6,39,60]],halls:[[21,1,23,6]],
@@ -8360,7 +8401,7 @@ Object.assign(KLV,{
   logic(p,c){lfOnce(c,'t1',p.x>=14,()=>cLive('ally','Do not stop! Do not stop! DO NOT STOP!',2));lfOnce(c,'t2',p.x>=34,()=>zWave([['cbt',24,20],['cbt',50,20]]));if(c.kkey&&!c.op&&p.x>=65&&Math.abs(p.y-20)<=3){c.op=1;zOpen('K','The gate opens!');}lfOnce(c,'t3',c.kkey&&p.x>=58,()=>zWave([['emh',60,14],['emh',60,26]]));}},
 92:{name:'Hold the Forge',
   intro:['HOLD THE FORGE','They are all coming. Panzer knows this hall: six big '+LR(LGOLD,'presses')+', and a red '+LR(LHOT,'button')+' for each.<br><br>Slap a button and its press comes down almost at once. '+LR(LHOT,'It hits everything underneath')+', imps as well. Hold out for '+LR(LGOLD,'five waves')+'.'],
-  open:[['ally','I used to clean these. Every day. With a toothbrush.'],['you','Today they get dirty.']],
+  open:[['ally','I used to clean these. Every day. With a toothbrush.'],['you','A toothbrush?'],['ally','My OWN toothbrush.'],['you','Right. Today they get VERY dirty.']],
   win:'The hall went quiet. Then, from deep below, one furious voice: "PANZERRRRR!"',
   steps:[['FIVE WAVES','Hold the hall! Use the presses.'],['ONWARD','The way north is open.']],
   adv:[(p,c)=>c.clear],
@@ -8398,7 +8439,7 @@ Object.assign(KLV,{
   logic(p,c){lfOnce(c,'t1',zIsOpen('H1'),()=>{cLive('ally','One! And nobody exploded!',1.8);zWave([['emh',38,36],['cbt',30,40]]);});lfOnce(c,'t2',zIsOpen('H2'),()=>{cLive('ally','That is the melt! I heard the gate!',1.8);zWave([['csm',62,40],['emh',66,48]]);});lfOnce(c,'t3',zIsOpen('H3'),()=>zWave([['slg',38,22],['emh',30,16],['emh',46,24]]));}},
 95:{name:'The Magma Wyrm',
   intro:['BOSS: THE MAGMA WYRM','It is older than the forge, and it lives in the three '+LR(LHOT,'lava pools')+'. Its scales are molten, so nothing gets through.<br><br>But lava needs a drain. When the Wyrm comes up in a pool, slap the '+LR(LGOLD,'valve with that pool\'s colour')+': the pool runs dry and the Wyrm lies '+LR(LGRN,'stranded')+'. The lava soon comes back, and no valve is next to its own pool!'],
-  open:[['ally','That is the thing with the teeth.'],['you','You could have said DRAGON.'],['ally','I said teeth!']],
+  open:[['ally','That is the thing with the teeth.'],['you','You could have said DRAGON.'],['ally','I said teeth! The dragon is just what the teeth are attached to!']],
   win:'The Magma Wyrm sank back into the deep with a long hiss. Panzer counted his fingers. Still ten. The road to Grudge\'s gate lay open.',
   steps:[['DRAIN ITS POOL','Slap the valve that has the colour of the Wyrm\'s pool.'],['THE WYRM','Hit it while it is stranded!'],['ONWARD','Take the exit north!']],
   adv:[()=>G.zstr>0,(p,c)=>c.dead],
@@ -11229,7 +11270,7 @@ function frTick(dt){if(!G||!G.bombs||G.over)return;for(const b of G.bombs.slice(
       if(tx!==b.x||ty!==b.y){if(G.water[ty][tx]){bombSplash(b,tx,ty);go=false;break;}
         if(bombStrike(b,tx,ty)){go=false;break;}if(G.lava&&G.lava[ty]&&G.lava[ty][tx]){b.x=tx;b.y=ty;b.ox=s.x-tx;b.oy=s.y-ty;b.t=0;go=false;break;}if(holeAt(tx,ty)){b.tpr=null;b.ox=b.oy=0;burrowCollapse(b,tx,ty);go=false;break;}b.x=tx;b.y=ty;}
       b.ox=s.x-b.x;b.oy=s.y-b.y;}
-    if((s.bn||0)>bn)sfx(s.hw&&leafAt(s.hw[0],s.hw[1])?'bushbump':'stone',b.x,b.y,false);if(!go&&b.tpr===s)b.tpr=null;}
+    if((s.bn||0)>bn){if(s.hw&&leafAt(s.hw[0],s.hw[1]))sfx('bushbump',b.x,b.y,false);else sfx('stone',b.x,b.y,false);}if(!go&&b.tpr===s)b.tpr=null;}
   thrTick(dt);}
 /* is this wall a bush, a hedge, trees or vines? */
 function leafAt(x,y){const c=G.grid[y]&&G.grid[y][x];return(c==1||c==2)&&G.kz=='o'&&!kShroom()&&!(G.k1&&c==1&&G.k1[y][x]===1);}
@@ -13590,6 +13631,10 @@ function losClear(x0,y0,x1,y1,grid){let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx
       for(const s of hs)if(losClear(s.x,s.y,x,y,grid)){ok=true;break;}
       if(!ok){vr[x]=2;any=1;}}}
   G.losAny=any;}catch(e){}};}
+/* the fog never hides a push puzzle: every tile inside its walls, and the walls themselves, are always in sight */
+{const _uf=updateFog;updateFog=function(){_uf.apply(this,arguments);try{if(!G||!G.fogOn||!G.kcrateHard||!G.plates)return;if(!G._sokV){const S=new Set(),done=new Set();for(const pl of G.plates){if(done.has(pl.x+','+pl.y))continue;/* one shed: its floor, then the whole block it stands in */let x0=pl.x,y0=pl.y,x1=x0,y1=y0,n=0;const q=[[x0,y0]];done.add(x0+','+y0);while(q.length&&n++<400){const[x,y]=q.pop();x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(X<1||Y<1||X>=W-1||Y>=H-1||done.has(k)||G.grid[Y][X]===1||G.kgate.some(g=>g.x==X&&g.y==Y))continue;done.add(k);q.push([X,Y]);}}
+    if(n<400)for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++)S.add(x+','+y);}Object.defineProperty(G,'_sokV',{value:[...S].map(k=>k.split(',').map(Number)),enumerable:false});}
+  for(const[x,y]of G._sokV){G.vis[y][x]=1;G.exp[y][x]=1;G.mc[y][x]=G.grid[y][x];G.mh[y][x]=G.hp[y][x];}}catch(e){}};}
 /* ---- the machines of the Lava Forge: scenery that stands in the rock and the walls beside the way (land2d/forge, tools/land2d/forge.py; the turning camera: land3d/forge). They only stand on tiles that are solid
    anyway, so no way changes; one that would stand on a tile a level opens later is not drawn from then on. Level: 'what x,y x,y|what ...', x: its left tile. FDK: [tiles wide, place in the sheet] ---- */
 const FDK={lbraz:[1,0],mono:[2,1],furn:[2,2],valve:[2,3],mcart:[1,4],loco:[3,5],lpil:[1,6],boil:[1,7],icage:[1,8],wboil:[2,9],ithr:[2,10],pipes:[2,11]};
