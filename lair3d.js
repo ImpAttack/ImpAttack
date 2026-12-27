@@ -1,12 +1,12 @@
-/* The lair in the Lair tab, in 3D and seen from straight above. The page (renderLair in index.html) keeps its buttons, one on each floor tile; this file draws the real lair under them with
-   the same models, floor and wall materials as a match (land3d/). The camera hangs right over the middle, so every floor tile lies exactly under its button.
+/* The lair in the Lair tab, in 3D, seen from high up: 70 degrees above the floor, not straight down. The page (renderLair in index.html) keeps its buttons, one on each floor tile; this file draws the real lair under them with
+   the same models, floor and wall materials as a match (land3d/). The page tilts its buttons by the same angle (TILT), so every floor tile lies exactly under its button.
    Without WebGL, or until the models are here, the page shows its flat pictures as before. The WebGL context is made when the tab is first seen and given back a few seconds after it is left. */
 (function () {
-  const LOW = matchMedia('(pointer:coarse)').matches, SPAN = 7.8, CAMH = 11, WH = .9, SUN = [-.42, 1, -.34], MODEL = { heal: 'nest', armoury: 'wrack', supply: 'anvil', organ: 'organ', wgas: 'stump', wwat: 'mpool', wlav: 'lavap', merc_b: 'merc0', merc_m: 'merc1', merc_n: 'merc2' };
+  const LOW = matchMedia('(pointer:coarse)').matches, SPAN = 7.8, CAMH = 16, TILT = 20 * Math.PI / 180, FIT = .93, WH = .9, SUN = [-.42, 1, -.34], MODEL = { heal: 'nest', armoury: 'wrack', supply: 'anvil', organ: 'organ', wgas: 'stump', wwat: 'mpool', wlav: 'lavap', merc_b: 'merc0', merc_m: 'merc1', merc_n: 'merc2' };
   let cv = null, gl = null, P = null, bad = 0, MD = {}, TX = {}, sp = null, raf = 0, seen = 0, last = 0, need = 1, ready = 0, frames = 0;
   const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   const VS = 'attribute vec3 aP;attribute vec2 aU;attribute vec3 aN;attribute vec3 aC;uniform vec4 uO;uniform vec2 uR;uniform float uF;varying vec2 vU;varying vec3 vN;varying vec3 vC;varying float vY;void main(){vec3 p=aP*uO.w;p=vec3(p.x*uR.x-p.z*uR.y,p.y,p.x*uR.y+p.z*uR.x)+uO.xyz;vY=p.y;if(uF>0.0){p.xz-=vec2(' + (SUN[0] * .55).toFixed(4) + ',' + (SUN[2] * .55).toFixed(4) + ')*max(p.y,0.0);p.y=.004;}'
-    + 'vN=vec3(aN.x*uR.x-aN.z*uR.y,aN.y,aN.x*uR.y+aN.z*uR.x);vU=aU;vC=aC;float w=' + CAMH.toFixed(1) + '-p.y,k=' + (CAMH / (SPAN / 2)).toFixed(5) + ';gl_Position=vec4(p.x*k,-p.z*k,(1.0-p.y/3.0)*.5*w,w);}';
+    + 'vN=vec3(aN.x*uR.x-aN.z*uR.y,aN.y,aN.x*uR.y+aN.z*uR.x);vU=aU;vC=aC;float h=p.y*' + Math.cos(TILT).toFixed(5) + '+p.z*' + Math.sin(TILT).toFixed(5) + ',v=p.y*' + Math.sin(TILT).toFixed(5) + '-p.z*' + Math.cos(TILT).toFixed(5) + ',w=' + CAMH.toFixed(1) + '-h,k=' + (CAMH * FIT / (SPAN / 2)).toFixed(5) + ';gl_Position=vec4(p.x*k,v*k,(1.0-h/3.0)*.5*w,w);}';
   const FS = 'precision highp float;varying vec2 vU;varying vec3 vN;varying vec3 vC;varying float vY;uniform sampler2D uT;uniform vec4 uK;uniform float uF;uniform float uG;void main(){if(uF>0.0){gl_FragColor=vec4(0.0,0.0,0.0,uF);return;}if(uG>0.0){float r=length(vU-.5)*2.0,a=max(0.0,1.0-r);gl_FragColor=vec4(uK.rgb*a*a*uK.a,0.0);return;}'
     + 'vec3 n=normalize(vN),s=normalize(vec3(' + SUN.join(',') + '));float l=max(dot(n,s),0.0);vec3 c=texture2D(uT,vU).rgb*vC*uK.rgb*(vec3(.44,.42,.48)+vec3(.86,.80,.70)*l+.10*max(vY,0.0));gl_FragColor=vec4(mix(c,texture2D(uT,vU).rgb*vC*uK.rgb,uK.a),1.0);}';
   function tex(src, rep) { const t = gl.createTexture(), g = gl; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(rep || [90, 80, 74]));
@@ -69,5 +69,7 @@
     if (!gl && !bad && start()) { sp.d = null; sp.grid.appendChild(cv); } if (bad) return; if (gl && ready && (need || now - last > (LOW ? 80 : 45))) { need = 0; last = now; try { draw(now); } catch (e) { console.warn('lair', e); bad = 1; free(); return; } } raf = requestAnimationFrame(tick);
   }
   /* grid: the element with the buttons. list: [[kind, x, y], ...]. col: the player's colour. tex: the picture of the wall material, w: its name, big: it covers 8 by 8 tiles */
-  window.LAIR3 = { up(o) { const d = sp && sp.w + sp.col === o.w + o.col ? sp.d : null; sp = o; sp.d = d; if (bad) return; if (cv && gl) { o.grid.appendChild(cv); show(); } need = 1; if (!raf) raf = requestAnimationFrame(tick); }, info: () => ({ gl: !!gl, ready, bad, frames, n: sp ? sp.list.length : 0 }) };
+  /* lay the buttons on the tilted floor: each one turns about the middle of the whole grid, with the camera's own distance */
+  function lay(g) { for (const b of g.querySelectorAll('.lc')) { const i = [...g.children].filter(c => c.classList.contains('lc')).indexOf(b), x = i % 7 - 3, y = (i / 7 | 0) - 3; b.style.setProperty('--tx', -x); b.style.setProperty('--ty', -y); } g.style.setProperty('--pd', CAMH); g.style.setProperty('--fit', FIT); }
+  window.LAIR3 = { up(o) { lay(o.grid); const d = sp && sp.w + sp.col === o.w + o.col ? sp.d : null; sp = o; sp.d = d; if (bad) return; if (cv && gl) { o.grid.appendChild(cv); show(); } need = 1; if (!raf) raf = requestAnimationFrame(tick); }, info: () => ({ gl: !!gl, ready, bad, frames, n: sp ? sp.list.length : 0 }) };
 })();
