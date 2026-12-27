@@ -20,7 +20,7 @@ const res = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ')
         const o = {}; o.stand = await run(200); o.walk = await run(400, () => { P.rx += .02; P.x = P.px = P.rx; }); put(P, CX, CY); await run(300); o.dig = await run(400, i => { if (i % 6 == 0) P.digN = (P.digN | 0) + 1; }); await run(500); o.dug = await run(150);
         P.kickN = (P.kickN | 0) + 1; o.kick = await run(300); await run(300); P.useN = (P.useN | 0) + 1; P.useC = 'main'; o.use = await run(300); await run(400); o.used = await run(150);
         P.hp = 100; await run(60); P.hp = 80; o.hurt = await run(120); await run(300);
-        V.alive = true; V.hp = 1; V.sd = 0; kill(V, P); o.fl = P.flN; o.fall = await run(700); await run(800); await run(500); o.after = await run(150); P.flN++; await run(400); o.flex = await run(150); put(P, CX, CY); o.cancel = await run(300, () => { P.rx += .02; P.x = P.px = P.rx; }); o.gone = await run(150);
+        V.alive = true; V.hp = 1; V.sd = 0; kill(V, P); o.fl = P.flN; o.fall = await run(700); await run(800); await run(2300); /* the body lies there for 3.2 seconds */ o.after = await run(150); P.flN++; await run(400); o.flex = await run(150); put(P, CX, CY); o.cancel = await run(300, () => { P.rx += .02; P.x = P.px = P.rx; }); o.gone = await run(150);
         put(P, CX, CY); await run(300); P.exM = 1.7; P.exT = 1.7; o.leave = await run(300, () => { P.exT -= .016; }); P.exT = 0; await run(100); P.exd = 1; P.alive = false; o.left = await run(200); TP.ilog = null; return o;
       }, n);
       const all = (o, k) => o[k] >= o.n * .8 && o.n > 4;
