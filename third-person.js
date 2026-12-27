@@ -1037,7 +1037,7 @@ const hk = clamp(1 - (now - (a.ht || -999)) / 200, 0, 1); if (TP.ilog) TP.ilog(p
       /* reversed polarity: two rings, one going up and one down, that push things off */
       if (p.rpol > 0) { for (let i = 0; i < 2; i++) { const u = (t * .9 + i * .5) % 1; hoop(x, (i ? u : 1 - u) * .8 * U, y, .7 + .9 * u, [...(i ? [.75, .45, 1] : [1, .5, .75]), .8 * (1 - u)], .06); } for (let i = 0; i < 10; i++) { const a = i * .628 + t * .6; sp(x + Math.cos(a) * 1.75, .12, y + Math.sin(a) * 1.75, .3, [.85, .5, 1, .55 + .25 * Math.sin(t * 8 + i)]); } }
       /* a trigger in hand: how long is left, as a hoop of sparks */
-      if (p.niT > 0) { const e = 6.28318 * Math.min(1, p.niT / 8); arc3(x, .16 * U, y, .52, -1.57, -1.57 + e, [1, .6, .2, .85], .07, LOW ? 9 : 16); sp(x + Math.cos(e - 1.57) * .52, .16, y + Math.sin(e - 1.57) * .52, .4, [1, .85, .5, 1]); }
+      if (p.niT > 0) { const e = 6.28318 * Math.min(1, p.niT / 12); arc3(x, .16 * U, y, .52, -1.57, -1.57 + e, [1, .6, .2, .85], .07, LOW ? 9 : 16); sp(x + Math.cos(e - 1.57) * .52, .16, y + Math.sin(e - 1.57) * .52, .4, [1, .85, .5, 1]); }
       if (p.dig > 0) for (let i = 0; i < 5; i++) { const u = (t * 1.1 + i * .2) % 1, a = i * 2.1 + t * 2; sp(x + Math.cos(a) * .34, .1 + u * .8, y + Math.sin(a) * .34, .2, [1, .55, .68, (1 - u) * .9]); }
       if (p.cn > 0) for (let i = 0; i < 4; i++) { const q = t * 1.2 + i * 1.57; pf('gloom', 1, i, x + Math.cos(q) * .3, .3 + i * .18, y + Math.sin(q) * .3, .6, [1.4, 1.2, 1.7, .32]); }
       if (p.tp > 0) { for (let i = 0; i < 4; i++) { const u = (t * 1.3 + i / 4) % 1; hoop(x, u * 1.3 * U, y, .5 - u * .18, [.72, .5, 1, Math.sin(u * 3.14)], .06); } bill(beam(), x, 1.2, y, .9, 2.6, [.7, .45, 1, .5], 1, null, 2); }
@@ -1098,7 +1098,7 @@ const hk = clamp(1 - (now - (a.ht || -999)) / 200, 0, 1); if (TP.ilog) TP.ilog(p
       if (m.sw2 > 0 && K && K.verb == 'Tongue') it('x_tng', x, y, { h: h * .52 / HU, l: Math.min(1, m.sw2 / .3) * (K.reach >= 2 ? 1.75 : .95) }, '', 0, 1, m.lfx !== undefined ? Math.atan2(m.lfx, m.lfy) : yw);
       if (m.bpT > 0) for (let i = 0; i < (LOW ? 3 : 6); i++) { const u = (t * .8 + i * .17) % 1, a = i * 2.4 + t * .6; sp(x + Math.cos(a) * r, .12 + u * .95, y + Math.sin(a) * r, .15 + .06 * (i % 3), [.6, 1, .25, 1 - u]); }
       if (m.fsl > 0) { it('x_ice', x, y, { r: r + .16 }, '', 0, 1); flat(glow(), x, y, r + .3, [.6, .88, 1, .35], 1, .03); }
-      if (m.ra !== undefined) { const a = m.raT < 2.5 ? .55 + .45 * Math.sin(t * 14) : 1; hoop(x, .06, y, r + .16, [...hex(COL[m.ra] || '#6fff96'), .8 * a], .07); for (let i = 0; i < 4; i++) { const u = (t * .7 + i * .25) % 1, w = i * 1.57 + t; sp(x + Math.cos(w) * r, u, y + Math.sin(w) * r, .2, [.5, 1, .67, (1 - u) * a]); } bill(glow(), x, h * .5, y, h * 1.2, h * 1.4, [.3, 1, .5, .28 * a], 1); } });
+      if (m.ra !== undefined) { const a = 1; hoop(x, .06, y, r + .16, [...hex(COL[m.ra] || '#6fff96'), .8 * a], .07); for (let i = 0; i < 4; i++) { const u = (t * .7 + i * .25) % 1, w = i * 1.57 + t; sp(x + Math.cos(w) * r, u, y + Math.sin(w) * r, .2, [.5, 1, .67, (1 - u) * a]); } bill(glow(), x, h * .5, y, h * 1.2, h * 1.4, [.3, 1, .5, .28 * a], 1); } });
   }
   const CRS = new WeakMap();
   function solidUp(now, near, mx, my, add) {

@@ -24,7 +24,7 @@
     A = []; cyl(A, 0, 0, 0, .42, .08, .37, hex('#3b4a30'), 12, hex('#5d7845')); ball(A, 0, .08, 0, .19, hex('#8ae04a')); for (let i = 0; i < 4; i++) { const a = i * 1.571 + .4; cyl(A, Math.cos(a) * .28, .07, Math.sin(a) * .28, .06, .19, .045, hex('#8ba364'), 8, hex('#18200f')); } MD.gas = mesh(A, w());
     A = []; cyl(A, 0, 0, 0, .36, .08, .3, hex('#2b2f3a'), 10, hex('#4a5160')); cyl(A, 0, .08, 0, .07, .42, .05, hex('#4a5160'), 8); for (const y of[.16, .25, .34]) cyl(A, 0, y, 0, .15, y + .05, .13, hex('#b8763a'), 12); ball(A, 0, .4, 0, .12, hex('#a8fbff')); MD.bolt = mesh(A, w());
     A = []; quad(A, [[-.5, 0, -.5], [-.5, 0, .5], [.5, 0, .5], [.5, 0, -.5]], [0, 1, 0], [1, 1, 1], [[0, 0], [0, 1], [1, 1], [1, 0]]); MD.glow = mesh(A, w());
-    /* the floor: a paved edge round every tile, so you see where one ends */
+    /* the floor: flagstones of all shapes, no grid (2026-12-27); the plus signs show the free tiles */
     A = []; quad(A, [[-3.5, 0, -3.5], [-3.5, 0, 3.5], [3.5, 0, 3.5], [3.5, 0, -3.5]], [0, 1, 0], [.66, .66, .70], [[0, 0], [0, 2], [2, 2], [2, 0]]); MD.floor = mesh(A, TX.floor);
   }
   function walls(col, big) { /* the ring of 24 blocks with the wall material, dark seams between the blocks, and the player's colour along both rims */
@@ -42,7 +42,7 @@
       if (!cv) { cv = document.createElement('canvas'); cv.className = 'l3d'; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (gl) { gl = null; stop(); } }); }
       gl = cv.getContext('webgl', { alpha: true, antialias: true, stencil: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) throw Error('no WebGL');
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; }, p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); 'aP aU aN aC'.split(' ').forEach((k, i) => gl.bindAttribLocation(p, i, k)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error('link'); P = {}; for (const k of['uO', 'uR', 'uF', 'uK', 'uG', 'uT']) P[k] = gl.getUniformLocation(p, k);
-      gl.useProgram(p); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); MD = {}; TX = { white: tex(null, [255, 255, 255]), floor: tex('land3d/slab' + (LOW ? '-s' : '') + '.webp', [84, 72, 66]), things: tex('land3d/things' + (LOW ? '-s' : '') + '.webp') }; shapes(); ready = 0; models();
+      gl.useProgram(p); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); MD = {}; TX = { white: tex(null, [255, 255, 255]), floor: tex('land3d/stone' + (LOW ? '-s' : '') + '.webp', [84, 72, 66]), things: tex('land3d/things' + (LOW ? '-s' : '') + '.webp') }; shapes(); ready = 0; models();
     } catch (e) { console.warn('lair', e.message || e); bad = 1; gl = null; } return !!gl;
   }
   function models() { const g = gl; fetch('land3d/things' + (LOW ? '-s' : '') + '.bin').then(q => { if (!q.ok) throw Error(q.status); return q.arrayBuffer(); }).then(b => { if (gl !== g) return; const n = new Int32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), D = new DataView(b, 4 + n);
