@@ -4546,7 +4546,7 @@ function bossEnd(c,t){if(!c.fin)c.fin=t||1.5;}
 function campWin(){if(G.over)return;allyGold(1);G.over=true;if(!storyLv(G.camp))winPlay();/* a boss level: with the card, after the scene */const p=G.ps[0],lv=G.camp,tm=Math.round((performance.now()-G.cp.t0)/1000);
   S.camp=S.camp||{done:{}};const best=S.camp.done[lv];if((p.bag||0)>0){p.cash+=p.bag;p.bag=0;}S.camp.done[lv]=Math.max(best||0,p.cash);if(lv==3)S.camp.lair=1;const stars=campStars(p.cash,G.lvlGold);S.camp.st=S.camp.st||{};S.camp.st[lv]=Math.max(S.camp.st[lv]||0,stars);const paid=campPay(lv,p);S.w[0]+=paid;campFreeUnl();save();
   cmEl.style.display='none';
-  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(BOSS_HEAD[lv]||'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'He never did say yes. The rats have your gold, and nobody at all wants your coin.',15:'The safest place in the caves is in pieces. Next: the Goblin King, who despises imps. He sounds perfect.',16:'Every lock solved. Nice rolling!',20:'He was sitting on a door. Nobody is sitting on it now.',25:'He was the floor. Next stop: up. The Kingdom, where it is bright.'}[lv]||(typeof KLV!='undefined'&&KLV[lv]&&KLV[lv].win)||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+(storyLv(lv)?'':'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div>')+(storyLv(lv)&&!(p.cash>0)?'':'<div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div>')+'<div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
+  cwEl.innerHTML=lv==3?'<div class="card"><h2 style="font-size:1.6rem">CONGRATULATIONS</h2><p style="margin:10px 0;font-size:1.4rem;color:#ffd23f">you now OWN a LAIR!</p><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>':'<div class="card"><h2>'+(BOSS_HEAD[lv]||'Level '+lv+' complete!')+'</h2><p style="margin:8px 0">'+({4:'You brought the treasure home to your lair.',7:'You banked a fortune.',8:'You stole a heart and got it home.',10:'He never did say yes. The rats have your gold, and nobody at all wants your coin.',15:'The safest place in the caves is in pieces. Next: the Goblin King, who despises imps. He sounds perfect.',16:'Every lock solved. Nice rolling!',20:'He was sitting on a door. Nobody is sitting on it now.',25:'He was the floor. Next stop: up. The Kingdom, where it is bright.'}[lv]||(typeof KLV!='undefined'&&KLV[lv]&&cNm(KLV[lv].win))||(typeof CGEN!='undefined'&&CGEN[lv]?{lair:'You brought the treasure home to your lair.',bank:'You banked a fortune.',heart:'You stole a heart and got it home.'}[CGEN[lv].goal]:'')||'You made it out of the cave.')+'</p>'+starsHtml(stars,30)+(storyLv(lv)?'':'<div style="font-size:1.1rem;margin:8px 0;color:#ffd23f">Gold: $'+p.cash+' / $'+G.lvlGold+'</div>')+(storyLv(lv)&&!(p.cash>0)?'':'<div style="color:'+(paid<p.cash?'#ffb15c':'#9fe870')+';margin:4px 0">Added to your gold: $'+paid+(paid<p.cash?' (treasure you already claimed pays nothing)':'')+'</div>')+'<div style="color:#cfc6be">Time: '+Math.floor(tm/60)+':'+String(tm%60).padStart(2,'0')+'</div><div class="row" style="margin-top:14px"><button id="cwgo">Back to the map</button></div></div>';
   cwEl.classList.add('on');document.getElementById('cwgo').onclick=()=>{cwEl.classList.remove('on');G=null;cv.style.display='none';showMenu('Level '+lv+' cleared.');shop();renderLair();touchUpdate();document.getElementById('campb').click();};}
 function campFail(){if(G.over)return;G.over=true;const lv=G.camp;cmEl.style.display='none';if(G.hold)clrHold();
   cwEl.innerHTML='<div class="card"><h2>You died!</h2><p style="margin:8px 0">The cave got you. Try again?</p><div class="row" style="margin-top:14px"><button id="cwre">Retry level</button> <button id="cwmp">Back to the map</button></div></div>';cwEl.classList.add('on');
@@ -4571,7 +4571,7 @@ const _updC=update;update=function(dt){
     if(!c.h1&&rocks<c.r0){c.h1=1;setHold('buff','Double Pickaxe','You broke your first rock! Rock is tough, so pull out your Double Pickaxe: 7 seconds of double digging damage.');return;}
     }
   let st=c.step;const CS=CSTEPS[G.camp],adv=CADV[G.camp];while(st<CS.length-1&&adv[st](p,c,dug))st++;c.step=st;
-  const k=''+st;if(k!==cmLast){cmLast=k;cmEl.innerHTML='<span id="cmx" style="position:absolute;top:-9px;right:-9px;width:22px;height:22px;line-height:20px;border-radius:50%;background:#e8832f;color:#000;font-weight:bold;font-size:14px;cursor:var(--cur,pointer);pointer-events:auto;border:2px solid #000" onclick="this.parentNode.style.display=\'none\'">&times;</span><b>'+(G.camp>1000?(G.camp-1000)+'-SECRET':gwLv(G.camp)?'GAUNTLET '+(G.camp-GWA+1)+'/'+GWN:'LEVEL '+G.camp)+' - STEP '+(st+1)+' OF '+CS.length+': '+CS[st][0]+'</b>'+CS[st][1];cmEl.style.display='block';}
+  const k=''+st;if(k!==cmLast){cmLast=k;cmEl.innerHTML='<span id="cmx" style="position:absolute;top:-9px;right:-9px;width:22px;height:22px;line-height:20px;border-radius:50%;background:#e8832f;color:#000;font-weight:bold;font-size:14px;cursor:var(--cur,pointer);pointer-events:auto;border:2px solid #000" onclick="this.parentNode.style.display=\'none\'">&times;</span><b>'+(G.camp>1000?(G.camp-1000)+'-SECRET':gwLv(G.camp)?'GAUNTLET '+(G.camp-GWA+1)+'/'+GWN:'LEVEL '+G.camp)+' - STEP '+(st+1)+' OF '+CS.length+': '+CS[st][0]+'</b>'+cNm(CS[st][1]);cmEl.style.display='block';}
   if(G.camp==4){const L=G.lairs[0];
     if(!c.h0){c.h0=1;c.lhp=p.hp;setHold('main','WELCOME to your LAIR you have a new SKILL! but it has CHARGES','Pebble Toss has <b style="display:inline;color:#7dd3ff">10 CHARGES</b>. Face an enemy and throw: a pebble flies up to 5 tiles.');return;}
     if(c.pressed=='main'&&!c.go){c.go=1;note(p.x,p.y,'GO FIND TREASURE!','#ffd23f');}
@@ -4910,7 +4910,31 @@ function cLockBuff(){const p=G&&G.ps&&G.ps[0];if(!p||!p.sel)return;const ib=CHAR
 const cLvImp=lv=>lv<=DIGGLER_TO?'Diggler':(typeof CGEN!='undefined'&&CGEN[lv]&&CGEN[lv].imp)||(cAway(lv,CHARS[chIx(S.ch)].n)?'Diggler':null);
 /* who is not with you, from the story (see story.js): Swoop flies off for help after 30, ends up in the pot of 73, and flies off again after 75. Skrrt is caged in 30, in a cell in 31, takes the goat trail in 56, and guards the gold from 71 on.
    Sett listens from the cliffs from 91 on. Panzer is not at the duel of 98. An imp who is away is no teammate, and whoever has that imp selected plays the level as Diggler. A secret level goes with its own level; the Gauntlet has no story */
-const CAWAY={Swoop:[[31,73],[76,100]],Skrrt:[[30,31],[56,56],[71,100]],Sett:[[91,100]],Panzer:[[98,98]]};
+const CAWAY={Swoop:[[31,73],[76,100]],Skrrt:[[30,31],[56,56],[71,100]],Sett:[[67,67],[70,70],[91,100]],Panzer:[[76,76],[83,83],[89,90],[98,98]],
+  /* ...and where the story has them on the other side: nobody fights himself. Afterwards they come back */
+  Glutt:[[54,54],[62,62],[72,72]],Galvic:[[54,54],[62,62],[72,72]],Grudge:[[76,76],[83,83],[89,90],[93,93],[96,96],[98,100]]};
+/* said first of all in the level where the imp you picked leaves (by Diggler, who plays instead) or is back (by that imp) */
+const CGONE={Swoop:{31:'Swoop\'s flown off to get HELP. He took the soup. I got the bucket.',76:'Swoop\'s flown off to get HELP again. We all remember the LAST help.'},
+  Skrrt:{30:'That\'s SKRRT in that cage! Fine, I\'ll go. He still owes me a shovel.',56:'Skrrt took the goat trail. He says I scream too slowly.',71:'Skrrt\'s staying behind to guard our gold. I\'ve counted it. Twice. In front of him.'},
+  Sett:{67:'Sett\'s run on ahead with his hands over his ears. ...Wait. Where\'s my PURSE?',70:'Sett\'s up at the stones with my gold, and he won\'t share. I\'ll ask nicely. With bombs.',91:'Sett\'s up on the cliffs, listening for the big one. He\'s asked me to die QUIETLY.'},
+  Panzer:{76:'Panzer heard his old boss shout, and his feet left without asking him.',83:'Panzer\'s gone to say sorry to Grudge. It\'s a long list. Grudge wrote it.',89:'Panzer\'s been ordered back to the vault. He brought his own shell to be hit with.',98:'Panzer can\'t watch this one. He\'s hiding behind that rock. Next to it. He doesn\'t fit.'},
+  Glutt:{54:'Glutt\'s gone back to HIM. He says it\'s nothing personal. It\'s his legs.',62:'Glutt\'s with HIM again. He only waves at me now when he thinks I\'m not looking.',72:'Glutt went back for one last chance. I\'ve kept his bones a place in the bag.'},
+  Galvic:{54:'Galvic\'s gone back to HIM. He\'s fond of his legs. They\'re his best feature.',62:'Galvic\'s with HIM again. He left in a hurry. His shadow left first.',72:'Galvic went back for one last chance. He asked if I\'d lose. As a treat.'},
+  Grudge:{76:'Grudge has gone home to his forge, and he took OUR gold with him. That\'s Grudge all over.',83:'Grudge is waiting for me in the ring. He\'s brought the big hammer. I\'ve brought ME.',89:'Grudge is guarding his vault against thieves. That\'s us. We ARE rather good.',93:'Grudge ran ahead to lock his gates. With us on the wrong side.',96:'Grudge is down there warming the dragon up. For US.',98:'It was always going to be Grudge. He\'s even swept the arena. With somebody.'}};
+const CBACK={Swoop:{74:'I went for HELP and came back as SOUP. Nobody\'s to say a word about it.'},
+  Skrrt:{32:'I\'m out! That skeleton never let me finish ONE story. I\'ve left him the bucket.',57:'I\'m back. The goats kept looking at my kidneys.'},
+  Sett:{68:'I\'m back. Your gold\'s fine. It\'s much happier with me.',71:'All right, all right, I\'ll stop biting. Listen! A whole mountain of gold, and it\'s HUMMING.'},
+  Panzer:{77:'I said sorry to Grudge, and he threw a door at me. So I\'m back, if nobody minds.',84:'I\'m back. Sorry about earlier. I aimed next to you as hard as I could.',91:'I\'ve been FIRED! Nobody\'s hit me all morning. What do I do with my hands?',99:'Is it over? I had my eyes shut. I could still hear the crunching.'},
+  Glutt:{55:'I\'m back. HE shouted until my horns bent. I\'ve still got both legs. I counted.',63:'I\'m back. HE ate Galvic\'s shadow. I\'d like to stand next to YOU for a bit.',73:'I ran all night, and look, it\'s you. My legs have chosen a side.'},
+  Galvic:{55:'I\'m back. I went to rescue my legs, and I\'d been standing on them.',63:'I\'m back. No shadow, though. It\'s draughty.',73:'Glutt\'s stopped running. I heard the splash. I\'ll come with you.'},
+  Grudge:{77:'Some FRAUD is shouting down these pipes in MY voice! NOBODY does my shouting but ME!',84:'That fraud\'s got my hammer, my pipes and my FACE! I\'ll have them back! In that order!',91:'He fired PANZER? Only I get to fire Panzer!',94:'He\'s locked MY gates on ME! I\'ll have his kneecaps for doorknobs!',97:'Nearly there. When I find that fraud, I\'m going to give him a piece of my hammer.'}};
+let CPICK='';/* the imp the player picked, also while Diggler plays instead */
+function cFirst(lv){if(!(lv>DIGGLER_TO&&lv<=100))return[];const t=((cAway(lv,CPICK)?CGONE:CBACK)[CPICK]||{})[lv];return t?[['you',t,1]]:[];}
+/* the imp whose words the teammate's lines are. If that is the imp you play, the two swap lines, and the texts name the teammate you really have */
+const CROLE=[['Skrrt',33,69],['Sett',71,90],['Panzer',91,100]];
+function cSwp(){const a=G&&G.ps&&G.ps[1],lv=G&&G.camp;if(!a||!(a.cally||a.team!==undefined&&a.team===G.ps[0].team)||!(lv<=100))return null;const r=CROLE.find(r=>lv>=r[1]&&lv<=r[2]);return r&&NAMES[0]==r[0]&&NAMES[1]!=r[0]?r[0]:null;}
+function cWho(w){return(w=='you'||w=='ally')&&cSwp()?(w=='you'?'ally':'you'):w;}
+function cNm(t){const n=cSwp();return n&&typeof t=='string'?t.replace(new RegExp('\\b'+n+'\\b','g'),NAMES[1]):t;}
 let CLVL=0;/* the level being built or played */
 function cAway(lv,nm){if(lv>900&&lv<1000)return false;lv=lv%1000;return (CAWAY[nm]||[]).some(r=>lv>=r[0]&&lv<=r[1]);}
 function cAwaySay(lv){const n=CHARS[chIx(S.ch)].n;if(lv>DIGGLER_TO&&cAway(lv,n))cunlToast(n+' is away.<br>You play as Diggler.');}
@@ -4948,7 +4972,7 @@ function cSay(who,txt){if(who=='tip'){setTimedHold('',txt[0],txt[1]);return;}
 {const _ch=clrHold;clrHold=function(){if(G)G.bub=null;return _ch.apply(this,arguments);};}
 function bubWrap(c,txt,maxW){const words=txt.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}
 /* live bubbles: short see-through lines that pop up without pausing the game (the caged imp cheering), gone after b.dur seconds */
-function cLive(who,txt,dur){if(!G)return;G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[G&&G.cp&&G.cp.swoop?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:(dur||1.8)+2,live:1});}/* every live speech bubble stays 2 s longer than its line asks for: they went by too quickly to read */
+function cLive(who,txt,dur,own){if(!G)return;if(!own)who=cWho(who);G.lbub=(G.lbub||[]).filter(b=>b.who!==who);const s=CSPK[who];G.lbub.push({who,nm:who=='you'?(NAMES[G&&G.cp&&G.cp.swoop?7:0]||'You').toUpperCase():s[0],col:s[1],txt,t0:performance.now(),dur:(dur||1.8)+2,live:1});}/* every live speech bubble stays 2 s longer than its line asks for: they went by too quickly to read */
 function bubDraw(){if(!G)return;const now=performance.now();
   BUBR=G.bub&&G.bub._r?[G.bub._r]:[];
   if(G.lbub){G.lbub=G.lbub.filter(b=>(now-b.t0)/1000<b.dur);for(const b of G.lbub){const age=(now-b.t0)/1000;bubPaint(b,Math.min(.72,age/.15*.72,(b.dur-age)/.3*.72));if(b._r)BUBR.push(b._r);}}
@@ -5010,7 +5034,7 @@ function bubPaint(b,alpha){const at=cSpeakerAt(b.who),cx=Math.round(G.cam.x),cy=
 /* runs a queue of steps: [who,text] shows a line, a function acts, a number waits that many seconds of play */
 function cScript(c){while(c.q&&c.q.length){const s=c.q[0];
     if(typeof s=='number'){c.qw=(c.qw||0)+1/30;if(c.qw<s)return 1;c.qw=0;c.q.shift();continue;}
-    c.q.shift();if(typeof s=='function'){s();continue;}cSay(s[0],s[1]);return 1;}
+    c.q.shift();if(typeof s=='function'){s();continue;}cSay(s[2]?s[0]:cWho(s[0]),s[1]);return 1;}
   return 0;}
 /* LEVEL 20: BOSS, the Goblin King. Weapons cannot hurt it: traps freeze it, lava kills it */
 function newCampaign20(){const M=cMap(29,27,2);cRect(M,10,21,18,25,0);cSet(M,14,20,0);cRect(M,2,3,26,19,0);
@@ -5453,12 +5477,12 @@ const BOSS_LINES={golem:{wake:'GRRRROOOOOAAAAR!',hit:['GRRK!','*angry rumbling*'
   gking:{hit:['Not in front of the GOLD!','Guards! GUARDS! ...I ate the guards.','I\'ll have you STUFFED!','Ow! My crown! It\'s load-bearing!'],low:['No no NO! Not the lava! I\'m GLAZED!','I\'ll... buy... my way out...']},
   golemking:{hit:['PEBBLE...','YOU... TICKLE...','THE MOUNTAIN... ENDURES.'],adds:'RISE... MY PEBBLES!',low:'I... AM... CRUMBLING...'}};
 {const _mk=monKill;monKill=function(m,by){if(G&&G.camp&&m&&m.alive&&by===G.ps[0])G.cp.kills=(G.cp.kills||0)+1;return _mk.apply(this,arguments);};}
-function cQuip(kind){const n=(NAMES[0]||'');const set=(CQUIP[CHARS[CHR[0]]&&CHARS[CHR[0]].n]||CQUIP._)[kind]||CQUIP._[kind];cLive('you',set[Math.floor(Math.random()*set.length)],2.2);}
+function cQuip(kind){const n=(NAMES[0]||'');const set=(CQUIP[CHARS[CHR[0]]&&CHARS[CHR[0]].n]||CQUIP._)[kind]||CQUIP._[kind];cLive('you',set[Math.floor(Math.random()*set.length)],2.2,1);}
 function cTalkTick(dt){const p=G.ps[0],c=G.cp,lv=G.camp;c.tt=(c.tt||0)+dt;
   /* opening lines: solid bubbles, one after another */
-  if(!c.topen&&c.tt>.4){c.topen=1;c.tq=(CTALK_OPEN[lv]||[]).slice();}
+  if(!c.topen&&c.tt>.4){c.topen=1;c.tq=cFirst(lv).concat(CTALK_OPEN[lv]||[]);}
   if(CTALK_BOSS[lv]&&!c.tboss&&(lv==20?!!G.gk:G.cGol&&G.cGol.sleep===0)){c.tboss=1;c.tq=(c.tq||[]).concat(CTALK_BOSS[lv]);}
-  if(c.tq&&c.tq.length){const[who,txt]=c.tq.shift();cSay(who,txt);return;}
+  if(c.tq&&c.tq.length){const[who,txt,own]=c.tq.shift();cSay(own?who:cWho(who),txt);return;}
   /* bosses */
   const boss=lv==10?'golem':lv==25?'golemking':lv==20?'gking':null;
   if(boss=='gking'){const k=G.gk,bl=BOSS_LINES.gking;
@@ -5736,7 +5760,7 @@ const KALLY=['Archers! Get behind a shrub! That one\'s mine!','Humans! So tall, 
   KSKRRT=['Nice boots! They\'re mine now!','You saw nothing! None of you!','He was like that when I stabbed him!','Skrrt skrrt! Mind your kidneys!','I\'d never hurt a fly! I\'d rob it!'];
 function kChat(p,c){const a=G.ps[1];if(!a||!a.cally||!a.alive||a.cpass)return;if(c.kq===undefined)c.kq=G.time-8;if(G.time>c.kq)return;
   if(!G.mons.some(m=>m.alive&&!m.sleep&&!m.calm&&KHUM[m.k]&&Math.abs(m.x-p.x)+Math.abs(m.y-p.y)<=9)){c.kq=G.time-3;return;}
-  c.kq=G.time-(9+Math.random()*6);const L=NAMES[1]=='Skrrt'?KSKRRT.concat(KALLY):KALLY;cLive('ally',L[Math.floor(Math.random()*L.length)],2.4);}
+  c.kq=G.time-(9+Math.random()*6);const L=NAMES[1]=='Skrrt'?KSKRRT.concat(KALLY):KALLY;cLive('ally',L[Math.floor(Math.random()*L.length)],2.4,1);}
 /* boss chatter: a line when it gets hit (at most every 3.5 s) */
 function kBossTalk(c,who,lines,low){const b=G.kboss;if(!b)return;if(c.bhp===undefined)c.bhp=b.hp;
   if(b.alive&&b.hp<c.bhp&&G.time<=(c.bt===undefined?1e9:c.bt)){c.bt=G.time-3.5;const L=b.hp<b.max*.3?low:lines;cLive(who,L[Math.floor(Math.random()*L.length)],2.2);}c.bhp=b.hp;}
@@ -5747,7 +5771,7 @@ function kMet(k){if(!S.kseen){S.kseen={};}if(S.kseen[k])return true;const d=(S.c
 function kMeet(k){S.kseen=S.kseen||{};S.kseen[k]=1;try{localStorage.setItem('ia_kseen',JSON.stringify(Object.keys(S.kseen)));}catch(e){}try{save();}catch(e){}}
 try{for(const k of JSON.parse(localStorage.getItem('ia_kseen')||'[]'))(S.kseen=S.kseen||{})[k]=1;}catch(e){}
 function kLogic(p,c){const L=KLV[G.camp];cWake(p,L.wake||6);
-  if(!c.h0){c.h0=1;setTimedHold('',L.intro[0],L.intro[1]);return 1;}
+  if(!c.h0){c.h0=1;setTimedHold('',L.intro[0],cNm(L.intro[1]));return 1;}
   if(G.ps[1]&&G.ps[1].cally&&!G.ps[1].cpass&&allyTick(p,c))return 1;
   for(const m of G.mons)if(KMT[m.k]&&!m.tn&&!kMet(m.k)&&m.alive&&!m.sleep&&!m.calm&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=7){kMeet(m.k);setTimedHold('',KMT[m.k][0],KMT[m.k][1]);return 1;}
   if(L.logic&&L.logic(p,c))return 1;
@@ -6706,7 +6730,7 @@ for(const id of['go','onb']){const b=document.getElementById(id);if(b)b.addEvent
 /* level 15 plays as Swoop: put your own imp back whenever the level ends or another game starts */
 {const _cf=campFail;campFail=function(){const r=_cf.apply(this,arguments);cRestoreChr();return r;};
  const _cw2=campWin;campWin=function(){const r=_cw2.apply(this,arguments);cRestoreChr();return r;};
- const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();if(lv>DIGGLER_TO&&cAway(lv,CHARS[CHR[0]].n))cForceImp('Diggler');/* before the level picks a teammate */const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}if(lv!==15)cLockBuff();return r;};
+ const _s0=startCampaign0;startCampaign0=function(lv){cRestoreChr();CPICK=(CHARS[CHR[0]]||{}).n;if(lv>DIGGLER_TO&&cAway(lv,CHARS[CHR[0]].n))cForceImp('Diggler');/* before the level picks a teammate */const r=_s0.apply(this,arguments);{const fi=cLvImp(lv);if(fi)cForceImp(fi);}if(lv!==15)cLockBuff();return r;};
  const _ng=newGame;newGame=function(){cRestoreChr();return _ng.apply(this,arguments);};
  const _sm=showMenu;showMenu=function(){cRestoreChr();return _sm.apply(this,arguments);};}
 /* ======== § KINGDOM 46-50 (2026-12-15): The Kingdom Strikes Back. Riders, shield knights, catapults, the Captain of the Guard, THE KING ======== */
