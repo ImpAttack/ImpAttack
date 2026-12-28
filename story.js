@@ -49,8 +49,8 @@ if (!DED) (function () {
       look(id, x, y) { const a = A(id); if (typeof x == 'string') { const p = pos(a), q = pos(A(x)); x = q.x - p.x; y = q.y - p.y; } face(a, x, y); },
       say(id, txt, s) { const a = A(id); G.bub = { who: id, nm: a.nm, col: a.col, txt, t0: performance.now() }; try { sfx('talk', C.ear.x, C.ear.y, true); } catch (e) { } C.skipT = 0; /* long enough to read; s can only make it longer */ const end = C.t + Math.max(s || 0, 1.4 + txt.length * .058); return () => { if (C.t < end && !(C.skipT && C.t > .25)) return false; C.skipT = 0; G.bub = null; return true; }; },
       cap(t) { eC.textContent = t || ''; eC.style.opacity = t ? 1 : 0; }, dark(k) { C.dk = k || 0; }, title(t) { if (t) eT.textContent = t; eT.style.opacity = t ? 1 : 0; }, logo(k) { eL.style.opacity = k ? 1 : 0; eL.classList.toggle('on', !!k); },
-      /* 'boss': the fight track, 'vic': the track for a beaten boss, both quieter than in a level; nothing: a calm track again */
-      mus(k) { try { musicStop(); if (k) { MUS = k == 'vic' ? vicAud() : bossAud(); MUS._sc = 1; MUS._g = 1.5; MUS.loop = true; MUS.volume = Math.min(1, .3 * MUS._g * S.vol.m * S.vol.mu); MUS.muted = muted; MUS.play().catch(() => { }); } else musicNext(); } catch (e) { } },
+      /* 'boss': the fight track, 'vic': the track for a beaten boss, 'lose': the track for players off the podium (1.4 dB louder by itself, so 1.28), all quieter than in a level; nothing: a calm track again */
+      mus(k) { try { musicStop(); if (k) { MUS = k == 'vic' ? vicAud() : k == 'lose' ? C.lose || missAud() : bossAud(); MUS._sc = 1; MUS._g = k == 'lose' ? 1.28 : 1.5; MUS.loop = true; MUS.volume = Math.min(1, .3 * MUS._g * S.vol.m * S.vol.mu); MUS.muted = muted; MUS.play().catch(() => { }); } else musicNext(); } catch (e) { } },
       cut(x, y, hd, yaw, hp, z) { C.mv = null; Object.assign(C.cam, { x, y, hd: hd || 9, yaw: yaw || 0, hp: hp || .8, z: z || .5 }); },
       pan(s, x, y, hd, yaw, hp, z) { const f = Object.assign({}, C.cam), t = { x, y, hd: hd || f.hd, yaw: yaw === undefined ? f.yaw : yaw, hp: hp || f.hp, z: z || f.z || .5 }; C.mv = { f, t, a: C.t, s }; return () => !C.mv; },
       snd(k, x, y) { try { sfx(k, x === undefined ? C.ear.x : x, y === undefined ? C.ear.y : y, true); } catch (e) { } },
@@ -87,9 +87,10 @@ if (!DED) (function () {
     aim(C, dt); C.k0 = cl((C.k0 === undefined ? 1 : C.k0) + (C.st == 'run' ? -dt / .55 : dt / .45), 0, 1); eF.style.opacity = C.k0; if (C.st == 'quit' && C.k0 >= 1) finish();
   }
   function finish() { const C = CINE; if (!C) return; CINE = null; document.body.classList.remove('cine'); if (G) G.bub = null; G = null; cv.style.display = 'none'; resizeView(); try { cRestoreChr(); } catch (e) { } musicStop(); touchUpdate(); try { C.done(); } catch (e) { errBanner(e); } }
+  const missAud = () => { const a = new Audio('music/podium-lose.m4a'); a.preload = 'auto'; return a; };
   function play(k, done) {
     if (CINE || !SCENES[k]) { done(); return; } mark(k); audio(); paused = false; if (G && G.hold) clrHold(); CINE = { k, done, shots: SCENES[k], i: 0, st: 'wait', age: 0, act: {}, k0: 1, solo: k == 'intro' ? 'Diggler' : null }; eF.style.opacity = 1; eC.style.opacity = eT.style.opacity = eL.style.opacity = 0; if (k == 'intro' && !eL.src) eL.src = 'art/logo.webp'; G = null; document.body.classList.add('cine'); try { document.activeElement.blur(); } catch (e) { }
-    if (k == 'intro' && AC) winGet(1); if (!MUS && k != 'intro') try { musicNext(); } catch (e) { } if (!ONM.active) build(CINE);
+    if (k == 'intro') { CINE.lose = missAud(); if (AC) winGet(1); } if (!MUS && k != 'intro') try { musicNext(); } catch (e) { } if (!ONM.active) build(CINE);
   }
   const skip = () => { const C = CINE; if (C && C.age > .25) { if (C.st == 'wait') finish(); else C.st = 'quit'; } }, on = () => { const C = CINE; if (C && C.st == 'run') C.skipT = 1; };
 
@@ -151,7 +152,7 @@ if (!DED) (function () {
         /* the golems win, so the dark itself comes in: they are pulled into it, one by one, and it spits out the bones */
         c.a('q').o.dkn = .9; c.dark(.32); out(4); yield .5; for (const n of ['g1', 'g3', 'g2']) { const p = c.at(n); c.go(n, [2.6, p.y], 9); c.snd('chainhook', p.x, p.y); yield .55; c.rid(n); c.snd('chomp', 4, 9); c.snd('rockdie', 4, 9); c.shake(.8); c.puff(6, Math.round(p.y), 1.4); yield .3; } yield .5; c.snd('moan', 4, 9); yield c.say('q', 'MORE.', 1.4);
         for (const f of foe) if (c.a(f[0]).o.alive) c.go(f[0], [2.4, 9], 5); c.cut(15, 9, 9.6, 0, .76, 1.3); c.a('q').o.dkn = 1; c.dark(.4); out(6); yield .7; yield c.say('o', 'Now, let’s be reasonable. Take an imp. Take THAT one.', 3.4); c.cut(14, 11.4, 5, .1, .67, .8); c.look('me', 0, 1); yield .9; c.snd('growl', 9, 9); yield c.say('q', 'WHAT IS IT?', 1.6); c.look('me', .6, -1); yield 1; yield c.say('o', '...I want to say Kevin.', 2.3); c.snd('growl', 9, 9); yield c.say('q', 'NOT WORTH CHEWING.', 1.9);
-        c.cut(14.6, 8.6, 10, 0, .76, 1.3); c.go('q', [12, 8.4], 3.4); c.go('o', [19.6, 6.4], 1.6); c.atk('o'); c.snd('ogre', 18, 7); yield .35; for (const [x, y] of [[13, 7], [14, 9], [15, 7]]) { c.boom(x, y, 1); yield .16; } yield .4; c.atk('o'); yield .35; c.boom(15, 8, 1); c.shake(1); out(8); c.dark(.72); yield .5; yield c.say('q', 'NOW YOU.', 1.3); c.mus(); c.dark(1); c.snd('maw', 17, 8); c.shake(1.5); yield .5; c.snd('chomp', 17, 8); yield .5; c.snd('beastdie', 17, 8); yield 1;
+        c.cut(14.6, 8.6, 10, 0, .76, 1.3); c.go('q', [12, 8.4], 3.4); c.go('o', [19.6, 6.4], 1.6); c.atk('o'); c.snd('ogre', 18, 7); yield .35; for (const [x, y] of [[13, 7], [14, 9], [15, 7]]) { c.boom(x, y, 1); yield .16; } yield .4; c.atk('o'); yield .35; c.boom(15, 8, 1); c.shake(1); out(8); c.dark(.72); yield .5; yield c.say('q', 'NOW YOU.', 1.3); c.mus('lose'); c.dark(1); c.snd('maw', 17, 8); c.shake(1.5); yield .5; c.snd('chomp', 17, 8); yield .5; c.snd('beastdie', 17, 8); yield 1;
       }),
       S1(warMine, function* (c) {
         c.map(g => { for (let y = 7; y <= 11; y++) { g.grid[y][3] = 0; g.hp[y][3] = 0; g.mc[y][3] = 0; } }); c.dark(.42); c.add('o', 'ovl', 17, 8, OV); Object.assign(c.a('o').o, { fal: .85, kF: .85 }); c.add('me', 'me', 13.4, 11, { fx: 1 }); c.add('d2', 'emh', 12.4, 6.6, { dead: 1 }); for (const [x, y] of [[14, 5], [20, 12], [11, 12], [21, 6]]) c.fire(x, y, 90);
@@ -170,7 +171,7 @@ if (!DED) (function () {
       }),
       S1(1, function* (c) {
         c.add('me', 'me', 1.2, 7, { fx: 1 }); c.dark(.24); c.cut(4, 6.5, 5.6, -.2, .7); yield .3; c.go('me', [4.4, 7], 2.6); yield c.arr('me'); c.look('me', 0, 1); yield .3; yield c.say('me', 'No boss. No home. Not even a hole.'); yield .5; c.snd('coin'); yield c.say('me', '...ONE coin. Best day of my LIFE!');
-        c.dark(.5); c.logo(1); c.win(1); c.shake(.5); yield 5.6; c.logo(); c.dark(1); yield 1.6;
+        c.dark(.5); c.logo(1); c.mus(); c.win(1); c.shake(.5); yield 5.6; c.logo(); c.dark(1); yield 1.6;
       }),
       /* and back in the dark, somebody counts */
       S1(warMine, function* (c) {
