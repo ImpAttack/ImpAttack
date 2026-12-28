@@ -23,6 +23,9 @@ T = {
  # weapon pass of 2026-12-27: a boulder that rolls (short pieces that overlap), a pebble in the eye, a pebble that dazes, sparks off somebody hit by lightning, one bat's wing beats
  'bldroll': (-17, 1.0, [('@roll', 0), ('@roll', 1), ('@roll', 2)]), 'eyehit': (-15.5, .45, [('@squish', 0), ('@squish', 1)]), 'stunhit': (-15.5, .8, [('+', [(1, 0, (K, 'punch_medium_002', .85)), (.75, .02, ('@dazed', 0))]), ('+', [(1, 0, (K, 'punch_medium_004', .85)), (.75, .02, ('@dazed', 1))])]),
  'sparkhit': (-16, .6, [('@sparks', 0), ('@sparks', 1), ('@sparks', 2)]), 'batflap': (-22, .3, [('@flap', 0), ('@flap', 1), ('@flap', 2), ('@flap', 3)]),
+ # weapon notes of 2026-12-27, seventh list: the idol's head comes off and is kicked about, a squashed spider, a leech's gulp
+ 'idolbreak': (-15.5, 1.1, [('+', [(1, 0, (B, 'rock_breaking_03', .8)), (.8, .06, (B, 'rock_falling_04', .85)), (.6, .02, (K, 'punch_medium_002', .7))])]), 'idolkick': (-17.5, .45, [(B, 'rock_breaking_01', 1.25), (B, 'rock_breaking_02', 1.25)]),
+ 'spiderdie': (-16.5, .8, [('+', [(1, 0, (W, 'slime_13', 1.0)), (.8, .04, (C2, 'bug_08', .7))])]), 'leech': (-20, .5, [(W, 'slime_05', 1.15), (W, 'slime_08', 1.15)]),
  # weapon notes of 2026-12-26, second list
  'toss': (-19.5, .35, [(SW, 'swish-13', .42), (SW, 'swish-12', .4)]), 'magthrow': (-18.5, .5, [('+', [(1, 0, (SW, 'swish-11', .4)), (.5, .02, (M, 'metal_hit_04', 1.3))])]), 'magland': (-16, .7, [('+', [(1, 0, (M, 'metal_hit_01', .7)), (.9, 0, (B, 'metal_falling_03')), (.8, 0, (K, 'punch_heavy_001', .6))])]),
  'splat': (-15.5, .8, [('+', [(1, 0, (W, 'slime_13', .8)), (.8, .03, (W, 'splash_08', .7))]), ('+', [(1, 0, (W, 'slime_09', .8)), (.8, .03, (W, 'splash_04', .75))])]), 'websplat': (-18.5, .4, [(W, 'slime_05', 1.15), (W, 'slime_08', 1.1), (W, 'slime_11', 1.2)]),
