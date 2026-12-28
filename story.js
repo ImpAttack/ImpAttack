@@ -47,13 +47,14 @@ if (!DED) (function () {
       go(id, ...pts) { const a = A(id); let sp = pts.length && typeof pts[pts.length - 1] == 'number' ? pts.pop() : 0; if (sp) a.sp = sp; a.path = pts.slice(); return () => !a.path.length; },
       arr: (...ids) => () => ids.every(i => !A(i).path.length),
       look(id, x, y) { const a = A(id); if (typeof x == 'string') { const p = pos(a), q = pos(A(x)); x = q.x - p.x; y = q.y - p.y; } face(a, x, y); },
-      say(id, txt, s) { const a = A(id); G.bub = { who: id, nm: a.nm, col: a.col, txt, t0: performance.now() }; try { sfx('talk', C.ear.x, C.ear.y, true); } catch (e) { } C.skipT = 0; const end = C.t + (s || 1.35 + txt.length * .058); return () => { if (C.t < end && !(C.skipT && C.t > .25)) return false; C.skipT = 0; G.bub = null; return true; }; },
+      say(id, txt, s) { const a = A(id); G.bub = { who: id, nm: a.nm, col: a.col, txt, t0: performance.now() }; try { sfx('talk', C.ear.x, C.ear.y, true); } catch (e) { } C.skipT = 0; /* long enough to read; s can only make it longer */ const end = C.t + Math.max(s || 0, 1.4 + txt.length * .058); return () => { if (C.t < end && !(C.skipT && C.t > .25)) return false; C.skipT = 0; G.bub = null; return true; }; },
       cap(t) { eC.textContent = t || ''; eC.style.opacity = t ? 1 : 0; }, dark(k) { C.dk = k || 0; }, title(t) { if (t) eT.textContent = t; eT.style.opacity = t ? 1 : 0; }, logo(k) { eL.style.opacity = k ? 1 : 0; eL.classList.toggle('on', !!k); },
       /* 'boss': the fight track, quieter than in a real fight so that the talk stays on top; nothing: a calm track again */
       mus(k) { try { musicStop(); if (k) { MUS = bossAud(); MUS._g = 1.5; MUS.loop = true; MUS.volume = Math.min(1, .3 * MUS._g * S.vol.m * S.vol.mu); MUS.muted = muted; MUS.play().catch(() => { }); } else musicNext(); } catch (e) { } },
       cut(x, y, hd, yaw, hp, z) { C.mv = null; Object.assign(C.cam, { x, y, hd: hd || 9, yaw: yaw || 0, hp: hp || .8, z: z || .5 }); },
       pan(s, x, y, hd, yaw, hp, z) { const f = Object.assign({}, C.cam), t = { x, y, hd: hd || f.hd, yaw: yaw === undefined ? f.yaw : yaw, hp: hp || f.hp, z: z || f.z || .5 }; C.mv = { f, t, a: C.t, s }; return () => !C.mv; },
       snd(k, x, y) { try { sfx(k, x === undefined ? C.ear.x : x, y === undefined ? C.ear.y : y, true); } catch (e) { } },
+      /* one whole heartbeat, 1.1 s (0 and 1: two takes of it) */ beat(i) { try { loadHeart(); heartSfx(i, C.ear.x + 4, C.ear.y); /* 4 tiles off: as loud as the battle (5 dB less than close by) */ } catch (e) { } },
       boom(x, y, r) { r = r || 1; for (let j = -r; j <= r; j++)for (let i = -r; i <= r; i++)if (Math.abs(i) + Math.abs(j) <= r && G.grid[y + j] && G.grid[y + j][x + i] === 0) G.fl.push({ x: x + i, y: y + j, t: .45, o: null, d: 0, wt: 'fire' }); c.snd('boom', x, y); c.shake(.7); smokePuff(x, y, 1.6); },
       fire(x, y, t) { G.fl.push({ x, y, t: t || 9, o: null, d: 0, wt: 'fire', c: '#ff6a1f' }); }, puff(x, y, k) { smokePuff(x, y, k || 1); }, shake(k) { if (window.TP) TP.shake = Math.max(TP.shake || 0, k || .6); C.shk = Math.max(C.shk || 0, k || .6); },
       dig(id, x, y) { const a = A(id); a.o.digN = (a.o.digN | 0) + 1; a.o.digT = a.o.digS = performance.now(); if (x !== undefined && G.grid[y][x] >= 2) { const s = G.hp[y][x]; hit(x, y, s + 1, null); G.grid[y][x] = 0; G.mc[y][x] = 0; } else c.snd('dirt', ...Object.values(c.at(id))); },
@@ -87,7 +88,7 @@ if (!DED) (function () {
   function finish() { const C = CINE; if (!C) return; CINE = null; document.body.classList.remove('cine'); if (G) G.bub = null; G = null; cv.style.display = 'none'; resizeView(); try { cRestoreChr(); } catch (e) { } musicStop(); touchUpdate(); try { C.done(); } catch (e) { errBanner(e); } }
   function play(k, done) {
     if (CINE || !SCENES[k]) { done(); return; } mark(k); audio(); paused = false; if (G && G.hold) clrHold(); CINE = { k, done, shots: SCENES[k], i: 0, st: 'wait', age: 0, act: {}, k0: 1, solo: k == 'intro' ? 'Diggler' : null }; eF.style.opacity = 1; eC.style.opacity = eT.style.opacity = eL.style.opacity = 0; if (k == 'intro' && !eL.src) eL.src = 'art/logo.webp'; G = null; document.body.classList.add('cine'); try { document.activeElement.blur(); } catch (e) { }
-    if (!MUS) try { musicNext(); } catch (e) { } if (!ONM.active) build(CINE);
+    try { loadHeart(); } catch (e) { } if (!MUS) try { musicNext(); } catch (e) { } if (!ONM.active) build(CINE);
   }
   const skip = () => { const C = CINE; if (C && C.age > .25) { if (C.st == 'wait') finish(); else C.st = 'quit'; } }, on = () => { const C = CINE; if (C && C.st == 'run') C.skipT = 1; };
 
@@ -167,8 +168,8 @@ if (!DED) (function () {
         c.cut(17, 8.6, 9, -.05, .74, 1.2); put(c.a('q'), 15, 8.2); c.a('h1').path = []; c.a('h2').path = []; put(c.a('h1'), 20.6, 9); put(c.a('h2'), 19.8, 10.4); c.rid('i2'); c.rid('i3'); yield .5; c.shake(.6); c.snd('growl', 15, 8); yield c.say('q', 'LET IT RUN. MEAT IS BETTER SCARED.', 2.8); yield .3;
       }),
       S1(1, function* (c) {
-        c.add('me', 'me', 1.2, 7, { fx: 1 }); c.dark(.24); c.cut(4, 6.5, 5.6, -.2, .7); yield .3; c.go('me', [4.4, 7], 2.6); yield c.arr('me'); c.look('me', 0, 1); yield .3; yield c.say('me', 'No boss. No home. Not even a hole.', 2.8); yield .7; c.snd('coin'); yield c.say('me', '...I’ve still got the coin.', 2.1); yield .4; yield c.say('me', 'Three hundred years. ONE coin. Best day of my LIFE!', 3);
-        c.look('me', 1, .5); c.pan(6, 5.4, 7, 6.6, 0, .72); yield .6; yield c.say('me', 'Somebody up here must have more.', 2.4); c.dark(.34); c.look('me', 0, 1); yield c.say('me', 'And they’ve got to sleep SOMETIME.', 2.6); c.pan(4, 9, 7, 12.5, 0, .86); c.dark(.5); c.logo(1); c.snd('gong'); c.shake(.5); yield 3.6; c.logo(); c.dark(1); yield .7;
+        c.add('me', 'me', 1.2, 7, { fx: 1 }); c.dark(.24); c.cut(4, 6.5, 5.6, -.2, .7); yield .3; c.go('me', [4.4, 7], 2.6); yield c.arr('me'); c.look('me', 0, 1); yield .3; yield c.say('me', 'No boss. No home. Not even a hole.'); yield .5; c.snd('coin'); yield c.say('me', '...ONE coin. Best day of my LIFE!');
+        c.look('me', 1, .5); c.pan(5, 5.4, 7, 6.6, 0, .72); c.dark(.34); yield .4; yield c.say('me', 'Somebody up here must have more. And they’ve got to SLEEP.'); c.pan(4, 9, 7, 12.5, 0, .86); c.dark(.5); c.logo(1); for (let k = 0; k < 3; k++) { c.beat(k % 2); c.shake(.35); yield 1.2; } c.logo(); c.dark(1); c.beat(1); yield 1.3;
       }),
       /* and back in the dark, somebody counts */
       S1(warMine, function* (c) {
