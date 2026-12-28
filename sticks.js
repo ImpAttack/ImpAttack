@@ -39,7 +39,7 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
   let SM = new WeakMap(), sent = {}, acc = 0, slow = 0; const L = {}; /* L: what this page shows, by imp */
   stkAim = i => { const s = SM.get(G.ps[i]); return s ? s.t : -1; };
   const run = () => !!(G && G.stkOn && !G.over && !ONM.guest), frozen = () => !!(G && G.stkT > 0), S0 = p => SM.get(p);
-  stkArm = function () { if (off || !G || G.camp || G.sbx || G.cine || G.ps.length < 2) return; SM = new WeakMap(); KO = new WeakMap(); sent = {}; for (const k in L) delete L[k]; G.stkOn = 1; G.stkT = WAIT; };
+  stkArm = function () { if (off || !G || G.camp || G.sbx || G.cine || G.ps.length < 2) return; SM = new WeakMap(); KO = new WeakMap(); sent = {}; for (const k in L) delete L[k]; G.stkOn = 1; G.stkT = WAIT; G.stkB = []; };
   function give(p, st) {
     const used = new Set(G.ps.map(q => S0(q)).filter(Boolean).map(s => s.k)), mine = S0(p), can = Object.keys(STKC).filter(k => !STKC[k][4] === !G.tdm && !used.has(k) && !(mine && mine.was.includes(k)) && STKC[k][3](p, 0, st));
     const k = can[Math.floor(Math.random() * can.length)]; if (!k) return; const s = { k, n: 0, d: 0, was: (mine ? mine.was : []).concat(k), hv: p.hv | 0, bk: p.bk | 0, tch: p.tch | 0, re: mine ? 1 : 0, t: -1, up: 0, f: 0, hs: new Set(), by: new Set() };
@@ -66,7 +66,8 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
   }
   const face = p => { const s = S0(p); return s ? { k: s.k, n: Math.floor(Math.min(s.n, STKC[s.k][2])), d: s.d, f: s.f, t: s.t, h: s.hs.size, re: s.re } : null; };
   function tell(dt) { acc += dt; if (acc < .2) return; acc = 0; for (const p of G.ps) { if (!p.human) continue; const f = face(p), j = JSON.stringify(f); if (sent[p.i] === j) continue; const q = ONM.active ? ONL.peers.find(q => q.slot === p.i && q.st == 'open') : null; if (q) { if (f) oSend(q, { t: 'stk', o: f }, true); } else if (!DED && f) L[p.i] = f; sent[p.i] = j; } }
-  function choose(p) { if (frozen() && !ONM.guest && p && p.human && !S0(p)) { give(p, 1); acc = 9; } }
+  /* G.stkB: [bone, imp] of every bone a player drew. It goes along with the match, so that bone leaves the hand on every screen. The last bone is never taken: everybody can always draw one */
+  function choose(p, b) { if (frozen() && !ONM.guest && p && p.human && !S0(p)) { give(p, 1); acc = 9; const l = G.stkB = G.stkB || []; if (Number.isInteger(b) && b >= 0 && b < BONES && l.length < BONES - 1 && !l.some(q => q[0] === b)) G.stkB = l.concat([[b, p.i]]); } }
   { const _u = update; update = function (dt) {
     if (!G || ONM.guest || !G.stkOn) return _u.apply(this, arguments);
     if (G.stkT > 0) { /* the first tiny step puts the creatures and chests on the map; then everything waits */
@@ -76,7 +77,7 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
   /* nobody acts while the match waits, whatever the button or the way in */
   for (const n of ['place', 'kick', 'baseUse', 'baseAs', 'cycleBase', 'slot']) { const f = window[n]; if (typeof f == 'function') window[n] = function () { return frozen() ? false : f.apply(this, arguments); }; }
   { const _v = onmVec; onmVec = function () { const v = _v.apply(this, arguments); return frozen() ? Object.assign(v, { x: 0, y: 0, m: 0 }) : v; }; }
-  { const _f = onmFromGuest; onmFromGuest = function (p, m) { if (m && m.t == 'stk') { if (G && p.slot != null) choose(G.ps[p.slot]); return true; } if (frozen() && m && (m.t == 'a' || m.t == 'k')) return true; return _f.apply(this, arguments); }; }
+  { const _f = onmFromGuest; onmFromGuest = function (p, m) { if (m && m.t == 'stk') { if (G && p.slot != null) choose(G.ps[p.slot], m.b); return true; } if (frozen() && m && (m.t == 'a' || m.t == 'k')) return true; return _f.apply(this, arguments); }; }
   { const _b = buildResults; buildResults = function () { const rs = _b.apply(this, arguments); for (const r of rs.rows || []) { const s = G.ps[r.i] && S0(G.ps[r.i]); if (s) r.stk = [s.k, s.d]; } return rs; }; }
   if (DED) return;
 
@@ -117,13 +118,16 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
   let GLOWI = -1; stkLit = () => GLOWI; /* for the test */
   let O = null, hov = -1, cur = -1, plK = '', dT = 0; const me = () => ONM.guest ? ONM.me : O && O.i !== undefined ? O.i : 0;
   const mineL = () => !G || !G.ps ? [] : ONM.guest ? (G.ps[ONM.me] && G.ps[ONM.me].human ? [ONM.me] : []) : ONM.active ? [0] : G.ps.filter(p => p.human).map(p => p.i);
-  function pick(i, auto) { if (!O || O.pk >= 0) return; O.pk = i; O.t1 = performance.now(); O.x = 0; try { const p = G.ps[me()]; sfx('clack', p.x, p.y, false); } catch (e) { } if (auto) return; if (ONM.guest) { const h = ONL.peers[0]; if (h) oSend(h, { t: 'stk' }, true); } else choose(G.ps[O.i]); }
+  /* bones the others drew (yours stays: you are looking at it) */
+  const gone = i => !!(O && O.pk !== i && G && (G.stkB || []).some(q => q[0] === i)), freeB = () => Array.from({ length: BONES }, (_, i) => i).filter(i => !gone(i));
+  const nextB = (c, d) => { for (let k = 0; k < BONES; k++) { c = (c + d + BONES) % BONES; if (!gone(c)) return c; } return c; };
+  function pick(i, auto) { if (!O || O.pk >= 0 || gone(i)) return; O.pk = i; O.t1 = performance.now(); O.x = 0; try { const p = G.ps[me()]; sfx('clack', p.x, p.y, false); } catch (e) { } if (auto) return; if (ONM.guest) { const h = ONL.peers[0]; if (h) oSend(h, { t: 'stk', b: i }, true); } else choose(G.ps[O.i], i); }
   bs.forEach((b, i) => { b.onclick = e => { e.stopPropagation(); pick(i); }; b.onpointerenter = () => { hov = i; }; b.onpointerleave = () => { if (hov == i) hov = -1; }; });
-  addEventListener('keydown', e => { if (!STKON || paused || optEl.classList.contains('on') || /^(Escape|KeyM|F\d+)$/.test(e.code)) return; const n = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !O || O.pk >= 0) return; if (n) pick(n[1] - 1); else if (/^(ArrowLeft|KeyA|ArrowUp)$/.test(e.code)) cur = cur < 0 ? 0 : (cur + BONES - 1) % BONES; else if (/^(ArrowRight|KeyD|ArrowDown)$/.test(e.code)) cur = (cur + 1) % BONES; else if (/^(Enter|Space|NumpadEnter)$/.test(e.code) && cur >= 0) pick(cur); }, true);
+  addEventListener('keydown', e => { if (!STKON || paused || optEl.classList.contains('on') || /^(Escape|KeyM|F\d+)$/.test(e.code)) return; const n = /^(?:Digit|Numpad)([1-7])$/.exec(e.code); e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !O || O.pk >= 0) return; if (n) pick(n[1] - 1); else if (/^(ArrowLeft|KeyA|ArrowUp)$/.test(e.code)) cur = cur < 0 ? nextB(-1, 1) : nextB(cur, -1); else if (/^(ArrowRight|KeyD|ArrowDown)$/.test(e.code)) cur = nextB(cur, 1); else if (/^(Enter|Space|NumpadEnter)$/.test(e.code) && cur >= 0) pick(cur); }, true);
   /* a controller: either stick or the D-pad goes from bone to bone, any face button (not B) or trigger draws the lit one. The middle bone is lit from the start */
   let pD = 0, pT = 0;
-  stkPad = (bt, edge, ax) => { pnavOff(); if (!O || O.pk >= 0) return; if (PAD.active && cur < 0) cur = 3; const s = [ax[0], ax[2], ax[1], ax[3]].map(v => v || 0).reduce((a, v) => Math.abs(v) > Math.abs(a) ? v : a, 0), d = bt[14] || bt[12] ? -1 : bt[15] || bt[13] ? 1 : Math.abs(s) > .5 ? Math.sign(s) : 0, now = performance.now();
-    if (d && (d !== pD || now > pT)) { cur = cur < 0 ? 3 : (cur + d + BONES) % BONES; pT = now + (d !== pD ? 320 : 150); padRumble(0, .15, 25); } pD = d; if ([0, 2, 3, 5, 7, 4, 6].some(edge)) pick(cur < 0 ? 3 : cur); };
+  stkPad = (bt, edge, ax) => { pnavOff(); if (!O || O.pk >= 0) return; if (PAD.active && (cur < 0 || gone(cur))) cur = gone(3) ? nextB(3, 1) : 3; const s = [ax[0], ax[2], ax[1], ax[3]].map(v => v || 0).reduce((a, v) => Math.abs(v) > Math.abs(a) ? v : a, 0), d = bt[14] || bt[12] ? -1 : bt[15] || bt[13] ? 1 : Math.abs(s) > .5 ? Math.sign(s) : 0, now = performance.now();
+    if (d && (d !== pD || now > pT)) { cur = cur < 0 ? 3 : nextB(cur, d); pT = now + (d !== pD ? 320 : 150); padRumble(0, .15, 25); } pD = d; if ([0, 2, 3, 5, 7, 4, 6].some(edge)) pick(cur < 0 ? 3 : cur); };
   const clack = v => { try { const p = G.ps[me()]; sfx('clack', p.x, p.y, v); } catch (e) { } }, ez = u => u < 0 ? 0 : u > 1 ? 1 : 1 - (1 - u) ** 3;
   /* a loose bone, u pixels a unit. k: with this carving; sq: how far it is turned over (1 or -1 flat, 0 on its side) */
   function shaft(k, x, y, a, u, sq, lift, al) { if (!ready()) return; const q = PIC[k ? 'face' : 'loose'], w = q[2] / PU * u * Math.max(.3, Math.abs(sq)), h = q[3] / PU * u; cx.save(); cx.globalAlpha = al * .5 / (1 + lift / 60); cx.translate(x + .05 * u + lift * .35, y + .07 * u + lift * .6); cx.rotate(a); cx.fillStyle = '#000'; cx.beginPath(); cx.ellipse(0, 0, w * .42, h * .48, 0, 0, 7); cx.fill(); cx.restore();
@@ -134,14 +138,15 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
   function fist(F, now, dy, skip, hot, pull) {
     if (!ready()) return; const u = F.u, put = (n, x, y) => { const q = PIC[n]; cx.drawImage(IMG, q[0], q[1], q[2], q[3], F.x + (q[4] + x) * u, F.y + (y - q[5]) * u, q[2] / PU * u, q[3] / PU * u); };
     cx.save(); /* the arm is never quite still */ cx.translate(F.x, F.y + dy + 2.5 * u); cx.rotate(Math.sin(now / 1100) * .008); cx.translate(-F.x, -F.y - 2.5 * u); put('back', 0, 0);
-    for (const i of [0, 2, 4, 6, 1, 3, 5]) { if (i == skip) continue; const up = O.up[i] = (O.up[i] || 0) + ((hot == i ? .2 : 0) - (O.up[i] || 0)) * .25, d = pull && hot == i ? pull : up;
+    for (const i of [0, 2, 4, 6, 1, 3, 5]) { if (i == skip || gone(i)) continue; const up = O.up[i] = (O.up[i] || 0) + ((hot == i ? .2 : 0) - (O.up[i] || 0)) * .25, d = pull && hot == i ? pull : up;
       /* the lit bone shines along its own outline */ const lit = up > .02 ? Math.min(1, up * 5) : 0, P = () => put('b' + i, Math.sin(ang(i)) * d, -Math.cos(ang(i)) * d);
       if (lit) { cx.save(); cx.shadowColor = 'rgba(255,190,50,' + lit.toFixed(2) + ')'; const r = Math.min(2, devicePixelRatio || 1); for (const b of [.05, .05, .16]) { cx.shadowBlur = b * u * r; P(); } cx.restore(); GLOWI = i; } P(); }
     put('front', 0, 0); cx.restore(); }
   function draw2(now) {
     const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); if (cs.width != Math.round(w * d) || cs.height != Math.round(h * d)) { cs.width = Math.round(w * d); cs.height = Math.round(h * d); } cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, w, h);
     const low = h < 480, F = fit(w, h), A = O.t0 || (O.t0 = now), rise = (1 - ez((now - A) / 550)) * h * .8;
-    tN.style.top = (low ? h * .115 : h * .085) + 'px'; bs.forEach((b, i) => { b.style.display = O.pk < 0 ? '' : 'none'; const a = ang(i), [x, y] = at(F, i, 1.45), bw = .5 * F.u, bh = 1.15 * F.u; b.style.left = x - bw / 2 + 'px'; b.style.top = y - bh / 2 + 'px'; b.style.width = bw + 'px'; b.style.height = bh + 'px'; b.style.transform = 'rotate(' + a.toFixed(3) + 'rad)'; });
+    tN.style.top = (low ? h * .115 : h * .085) + 'px'; bs.forEach((b, i) => { b.style.display = O.pk < 0 && !gone(i) ? '' : 'none'; const a = ang(i), [x, y] = at(F, i, 1.45), bw = .5 * F.u, bh = 1.15 * F.u; b.style.left = x - bw / 2 + 'px'; b.style.top = y - bh / 2 + 'px'; b.style.width = bw + 'px'; b.style.height = bh + 'px'; b.style.transform = 'rotate(' + a.toFixed(3) + 'rad)'; });
+    { const m = (G.stkB || []).length; if (O.tk !== undefined && m > O.tk && O.pk < 0) clack(false); O.tk = m; if (gone(cur)) cur = -1; if (gone(hov)) hov = -1; }
     if (O.pk < 0) { fist(F, now, rise, -1, PNAV.on && bs.includes(PNAV.el) ? bs.indexOf(PNAV.el) : cur >= 0 ? cur : hov); return; }
     /* the bone is drawn out of the fist, the fist sinks away, and the bone turns over: the carving was on the other side */
     const t = (now - O.t1) / 1000, k = O.o && O.o.k, a0 = ang(O.pk), out = ez(t / .4), U2 = Math.min(h * (low ? .5 : .46) / 2.08, 230), S2 = U2 / 144, cY = low ? h * .5 : h * .44;
@@ -162,6 +167,6 @@ var STKON = false, stkArm = null, stkHit = null, stkPad = () => { }, stkLit = ()
     const l = frozen() && !G.over ? mineL() : []; if (O && (O.G !== G || !l.length)) { O = null; STKON = false; el.classList.remove('on'); pnavOff(); }
     /* two players on one page choose one after the other */
     if (l.length && (!O || O.g && now - O.t1 > 2300 && l.some(i => !L[i]))) { const i = l.find(i => !L[i]); if (i !== undefined || !O) { O = { G, i: i === undefined ? l[0] : i, pk: -1, x: 0, up: [] }; hand(); cur = -1; tG.classList.remove('on'); el.classList.add('on'); STKON = true; } }
-    if (O) { /* the camera tip waits for the match */ if (typeof TP != 'undefined' && TP && TP.hint > now) TP.hint = Math.max(TP.hint, now + 5000); O.o = L[O.i] || null; if (O.o && O.pk < 0) pick(Math.floor(Math.random() * BONES), 1); const n = Math.ceil(G.stkT), a = Math.ceil(G.stkT - SHOW), who = l.length > 1 ? NAMES[O.i] + ': ' : ''; const s = (O.pk < 0 ? who + 'Pick a bone <b>' + Math.max(1, a) + '</b>' : 'Match starts in <b>' + Math.max(1, n) + '</b>'); if (O.s !== s) { O.s = s; tN.innerHTML = s; } draw2(now); }
+    if (O) { /* the camera tip waits for the match */ if (typeof TP != 'undefined' && TP && TP.hint > now) TP.hint = Math.max(TP.hint, now + 5000); O.o = L[O.i] || null; if (O.o && O.pk < 0) { const l = freeB(); pick(l[Math.floor(Math.random() * l.length)], 1); } const n = Math.ceil(G.stkT), a = Math.ceil(G.stkT - SHOW), who = l.length > 1 ? NAMES[O.i] + ': ' : ''; const s = (O.pk < 0 ? who + 'Pick a bone <b>' + Math.max(1, a) + '</b>' : 'Match starts in <b>' + Math.max(1, n) + '</b>'); if (O.s !== s) { O.s = s; tN.innerHTML = s; } draw2(now); }
     line(now); } catch (e) { errBanner(e); } })(performance.now());
 })();

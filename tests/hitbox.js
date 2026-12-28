@@ -15,7 +15,7 @@ const KIT = `clearInterval(window.IV);window.IV=setInterval(()=>{G.time=300;},16
  window.foe=(x,y,o)=>{const e=G.ps[1];Object.assign(e,{x,y,px:x,py:y,rx:x,ry:y,hp:100,alive:true,inv:0,stn:0,stk:0,dis:null,gl:0,chk:0,dash:null,cd:1e9,human:true},o||{});return e;};
  window.arm=(k,fx,fy)=>{const q=G.ps[0];q.w=WEAPONS.findIndex(w=>w.k==k);q.ammo[k]=5;q.cdw={};q.chg={};q.rc={};q.fx=fx;q.fy=fy;q.sel=q.sel||{};q.sel[WEAPONS[q.w].t]=k;AIM={};};
  window.shoot=(k,fx,fy)=>{arm(k,fx,fy);fire(G.ps[0]);};window.sim=t=>{let n=0;while(n<t){update(1/60);n+=1/60;}};`;
-const W1 = ['boulder', 'pebble_toss', 'disease', 'ice_lance', 'bone_spear', 'fireball_volley', 'bone_boomerang', 'bat_swarm', 'chicken', 'gargoyle_gaze', 'soul_chain', 'chain_lightning', 'lightning_strike'];
+const W1 = ['boulder', 'pebble_toss', 'disease', 'ice_lance', 'bone_spear', 'fireball_volley', 'bone_boomerang', 'bat_swarm', 'chicken', 'gargoyle_gaze', 'soul_chain', 'chain_lightning', 'lightning_strike', 'charge'];
 const MORE = `window.W1=${JSON.stringify(W1)};
  /* imp 0 at y=me shoots right at a player who stands still at fx,fy. What happened to them? */
  window.duel=(k,me,fx,fy,more,end)=>{hall();clearInterval(window.IV);G.time=300;for(const o of[G.xs,G.zw])for(const n in o)if(Array.isArray(o[n]))o[n]=[];G.beam=[];G.peb=[];G.vials=[];G.dcl=[];const q=G.ps[0];for(const v of G.ps)for(const n of ['chn','chain','sc','dr','drain'])delete v[n];Object.assign(q,{inv:0,human:true,x:20,px:20,rx:20,y:Math.round(me),py:me,ry:me,alive:true,hp:100});

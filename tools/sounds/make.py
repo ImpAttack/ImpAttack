@@ -20,12 +20,15 @@ AV, WN, GM, GV, BC = '25-sounds-from-avalanche-minigame', 'chain-winch-sounds', 
 LF, MB, MS, SH = '20-rustles-dry-leaves/rustle', 'monster-or-beast-sounds/Monsters or Beasts', 'mechanical-sounds', 'steam-whistle'
 NSP_, SPK_ = 12, 1.45
 T = {
+ # weapon pass of 2026-12-27: a boulder that rolls (short pieces that overlap), a pebble in the eye, a pebble that dazes, sparks off somebody hit by lightning, one bat's wing beats
+ 'bldroll': (-17, 1.0, [('@roll', 0), ('@roll', 1), ('@roll', 2)]), 'eyehit': (-15.5, .45, [('@squish', 0), ('@squish', 1)]), 'stunhit': (-15.5, .8, [('+', [(1, 0, (K, 'punch_medium_002', .85)), (.75, .02, ('@dazed', 0))]), ('+', [(1, 0, (K, 'punch_medium_004', .85)), (.75, .02, ('@dazed', 1))])]),
+ 'sparkhit': (-16, .6, [('@sparks', 0), ('@sparks', 1), ('@sparks', 2)]), 'batflap': (-22, .3, [('@flap', 0), ('@flap', 1), ('@flap', 2), ('@flap', 3)]),
  # weapon notes of 2026-12-26, second list
  'toss': (-19.5, .35, [(SW, 'swish-13', .42), (SW, 'swish-12', .4)]), 'magthrow': (-18.5, .5, [('+', [(1, 0, (SW, 'swish-11', .4)), (.5, .02, (M, 'metal_hit_04', 1.3))])]), 'magland': (-16, .7, [('+', [(1, 0, (M, 'metal_hit_01', .7)), (.9, 0, (B, 'metal_falling_03')), (.8, 0, (K, 'punch_heavy_001', .6))])]),
  'splat': (-15.5, .8, [('+', [(1, 0, (W, 'slime_13', .8)), (.8, .03, (W, 'splash_08', .7))]), ('+', [(1, 0, (W, 'slime_09', .8)), (.8, .03, (W, 'splash_04', .75))])]), 'websplat': (-18.5, .4, [(W, 'slime_05', 1.15), (W, 'slime_08', 1.1), (W, 'slime_11', 1.2)]),
  'glass': (-15.5, .9, [(B, 'glass_breaking_01'), (B, 'glass_breaking_03'), (B, 'glass_breaking_05')]), 'minion': (-17, 1.0, [('+', [(1, .12, (G, 'goblin-7', 1.25)), (.8, 0, (W, 'bubble_02', .8)), (.6, 0, (K, 'Retro Charge Magic 11', 1.3))]), ('+', [(1, .12, (G, 'goblin-10', 1.25)), (.8, 0, (W, 'bubble_01', .8)), (.6, 0, (K, 'Retro Charge Magic 11', 1.2))])]),
  'rumble': (-18, 1.3, [('@dig', 0), ('@dig', 1)]), 'fangup': (-15.5, .9, [('+', [(1, 0, (B, 'rock_breaking_01', .75)), (.8, .05, (C2, 'attack_02', .65, .3)), (.6, .02, (B, 'rock_falling_04', .8))])]), 'eggthrow': (-19, .45, [('+', [(1, 0, (SW, 'swish-5', .42)), (.7, .05, (W, 'bubble_03', 1.3))])]), 'eggland': (-16.5, .7, [('+', [(1, 0, (B, 'bfh1_breaking_03', 1.2)), (1, .03, (W, 'slime_13', .75))]), ('+', [(1, 0, (B, 'bfh1_breaking_01', 1.2)), (1, .03, (W, 'slime_10', .75))])]),
- 'batfly': (-19, 1.7, [('@wings', 0), ('@wings', 1)]), 'batcry': (-22, 1.1, [('@chirps', 0), ('@chirps', 1), ('@chirps', 2)]), 'ballwhoosh': (-16.5, 1.6, [('@whirl', 2)]), 'ballthud': (-14.5, .8, [('+', [(1, 0, (K, 'punch_heavy_003', .5)), (.7, 0, (M, 'metal_hit_01', .5)), (.6, .02, (B, 'rock_falling_05', .8))]), ('+', [(1, 0, (K, 'punch_heavy_001', .5)), (.7, 0, (M, 'metal_hit_04', .5)), (.6, .02, (B, 'rock_falling_02', .8))])]),
+ 'batcry': (-22, 1.1, [('@chirps', 0), ('@chirps', 1), ('@chirps', 2)]), 'ballwhoosh': (-16.5, 1.6, [('@whirl', 2)]), 'ballthud': (-14.5, .8, [('+', [(1, 0, (K, 'punch_heavy_003', .5)), (.7, 0, (M, 'metal_hit_01', .5)), (.6, .02, (B, 'rock_falling_05', .8))]), ('+', [(1, 0, (K, 'punch_heavy_001', .5)), (.7, 0, (M, 'metal_hit_04', .5)), (.6, .02, (B, 'rock_falling_02', .8))])]),
  'spikehit': (-15.5, .6, [('+', [(1, 0, (K, 'punch_medium_002', .75)), (.8, 0, (K, 'knife_slice2', .8))]), ('+', [(1, 0, (K, 'punch_medium_004', .75)), (.8, 0, (K, 'knife_slice_', .8))])]), 'boomhit': (-16, .5, [('+', [(1, 0, (B, 'wood_hit_01', .8)), (.8, 0, (K, 'punch_medium_000', .8))]), ('+', [(1, 0, (B, 'wood_hit_03', .8)), (.8, 0, (K, 'punch_medium_002', .8))])]),
  'fbhit': (-15.5, 1.0, [(K, 'Fire Spell Impact 5', 1.2, .2), (K, 'Fire Spell Impact 3', 1.25, .22)]), 'lancehit': (-15.5, .8, [('+', [(1, 0, (IS, 'IceShatters__LedasLuzta33', 1.15)), (.7, 0, (K, 'punch_medium_002', .8))]), ('+', [(1, 0, (IS, 'IceShatters__LedasLuzta5', 1.15)), (.7, 0, (K, 'punch_medium_004', .8))])]),
  'zaphit': (-16.5, .7, [(K, 'Lightning Spell Impact 1', 1.15, .42), (K, 'Lightning Spell Impact 1', 1.35, .42)]), 'chainhook': (-16, .8, [('+', [(1, 0, (R, 'chain_01', .85)), (.9, 0, (M, 'metal_hit_04', .7))]), ('+', [(1, 0, (R, 'chain_02', .85)), (.9, 0, (M, 'metal_hit_01', .7))])]),
@@ -160,6 +163,26 @@ def dig(v):  # deep under the floor: a low roll with stones grinding in it
     return x * _env(n, .12, .3)
 def skid(v):  # feet that slide over ice
     n = int(.75 * FS); t = np.arange(n) / FS; a = _bp(_n(n, 31 + v), 1500, 5200); b = _bp(_n(n, 33 + v), 400, 900); f = 1750 - 700 * t; return (a * (.5 + .5 * np.sin(2 * np.pi * (17 - 9 * t) * t) ** 2) + b * .5 + .06 * np.sin(2 * np.pi * np.cumsum(f) / FS)) * np.minimum(1, t / .05) * np.exp(-t * 2.4)
+def roll(v):  # a heavy boulder on a stone floor: deep rumble with a slow wobble, and grit crushed under it. Swells and fades so that pieces started every half second run into each other
+    n = FS; t = np.arange(n) / FS; r = np.random.default_rng(130 + v); w = .75 + .25 * np.sin(2 * np.pi * 4 * t + v * 2); x = _bp(_n(n, 131 + v), 45, 170) * w + .35 * _bp(_n(n, 141 + v), 170, 480) * w ** 2; x /= np.abs(x).max()
+    for _ in range(34): i = int(r.uniform(0, .95) * FS); m = min(int(r.uniform(.015, .05) * FS), n - i); y = _bp(_n(m, int(r.integers(1e9))), 300, 1700) * np.exp(-np.arange(m) / FS / .01); x[i:i + m] += y / (np.abs(y).max() + 1e-9) * r.uniform(.08, .3)
+    return x * np.sin(np.pi * np.clip(t, 0, 1)) ** .5
+def squish(v):  # something small and hard into something soft and wet
+    n = int(.4 * FS); t = np.arange(n) / FS; r = np.random.default_rng(150 + v); x = _bp(_n(n, 151 + v), 250, 1100) * np.exp(-t / .03) * .8
+    f = (420 + 90 * v) * np.exp(-t / .07) + 130; x += np.sin(2 * np.pi * np.cumsum(f) / FS) * np.exp(-t / .055) * 1.1
+    for _ in range(9): i = int(r.uniform(.03, .24) * FS); m = min(int(r.uniform(.012, .03) * FS), n - i); u = np.arange(m) / m; g = r.uniform(500, 1100) * (1 + 1.1 * u); x[i:i + m] += np.sin(2 * np.pi * np.cumsum(g) / FS) * np.sin(np.pi * u) * r.uniform(.2, .6) * np.exp(-i / FS / .14)
+    return x * _env(n, .002, .08)
+def dazed(v):  # the ring in the ears after a knock on the head: a dull bell with a wobble
+    n = int(.75 * FS); t = np.arange(n) / FS; f = (760, 690)[v]; w = 1 + .012 * np.sin(2 * np.pi * 9 * t); x = sum(a * np.sin(2 * np.pi * np.cumsum(f * k * w) / FS) * np.exp(-t / d) for k, a, d in ((1, 1, .24), (2.76, .45, .12), (5.4, .2, .05)))
+    return x * _env(n, .002, .2)
+def sparks(v):  # a short burst of crackling sparks
+    n = int(.55 * FS); t = np.arange(n) / FS; r = np.random.default_rng(170 + v); x = _bp(_n(n, 171 + v), 1200, 7000) * np.exp(-t / .03) * .7; t0 = 0.
+    while t0 < .45: i = int(t0 * FS); m = min(int(r.uniform(.003, .012) * FS), n - i); y = _bp(_n(max(m, 64), int(r.integers(1e9))), 1800, 9000)[:m] * np.exp(-np.arange(m) / FS / .002); x[i:i + m] += y / (np.abs(y).max() + 1e-9) * r.uniform(.3, 1) * np.exp(-t0 / .2); t0 += r.exponential(.012 + t0 * .06) + .002
+    b = 2 * ((np.cumsum(np.full(n, 118.)) / FS) % 1) - 1; return x / np.abs(x).max() + .35 * _bp(b, 300, 3000) * np.exp(-t / .07)
+def flap(v):  # one bat close by: three quick leathery beats
+    n = int(.28 * FS); x = np.zeros(n); r = np.random.default_rng(190 + v)
+    for k in range(3): i = int((k * .085 + r.uniform(0, .006)) * FS); m = min(int(.06 * FS), n - i); t = np.arange(m) / FS; lo = r.uniform(170, 260); x[i:i + m] += _bp(_n(m, int(r.integers(1e9))), lo, lo * 5) * np.minimum(1, t / .009) * np.exp(-t / .016) * (1, .8, .55)[k]
+    return x
 def raw(q): return globals()[q[0][1:]](q[1]) if q[0][0] == '@' else dec(find(q[0], q[1]))
 def part(q):
     x = raw(q); sp = q[2] if len(q) > 2 else 1; st = q[3] if len(q) > 3 else 0; x = x[int(st * FS):]
@@ -171,7 +194,7 @@ def clip(n0, db, mx, q):
         for g, w, y in L_: x[w:w + len(y)] += y / (np.sqrt((kw(y) ** 2).max()) + 1e-9) * g
     else: x = part(q)
     a = np.abs(x); on = np.where(a > a.max() * .04)[0]; x = x[max(0, on[0] - 120):on[-1] + 1]
-    if n0 != 'a_cicada':  # no slow build-up before the hit: start 60 ms before it is well audible
+    if n0 not in ('a_cicada', 'bldroll'):  # no slow build-up before the hit: start 60 ms before it is well audible
         a = np.abs(x); h = np.where(a > a.max() * .15)[0][0] - int(.06 * FS)
         if h > .1 * FS: x = x[h:].copy(); x[:2400] *= np.linspace(0, 1, 2400)
     cut = len(x) > mx * FS; x = x[:int(mx * FS)].copy(); x -= x.mean()
