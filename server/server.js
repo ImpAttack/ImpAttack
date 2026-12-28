@@ -21,6 +21,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/health') { res.end(JSON.stringify({ ok: true, rooms: rooms.size, online: online.size })); return; }
+  /* the main menu's buttons ask whether a public lobby is open: how many players sit in the fullest one, per mode. No names, no codes */
+  if (u.pathname === '/lobbies') { const l = roomList(), m = (gm, busy) => l.filter(r => (r.gm || '') === gm && !!r.busy === busy && r.n < MAX_PLAYERS).reduce((a, r) => Math.max(a, r.n), 0); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify({ ffa: { open: m('', false), busy: m('', true) }, tdm: { open: m('tdm', false), busy: m('tdm', true) } })); return; }
   let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
   if (/^\/(server|\.git)(\/|$)/.test(p)) { res.statusCode = 404; res.end('not found'); return; }
   const f = path.resolve(path.join(ROOT, p));
