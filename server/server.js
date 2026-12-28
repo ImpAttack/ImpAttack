@@ -261,6 +261,7 @@ function onClient(ws) {
       if (!m || typeof m.ctl !== 'string') return;
       if (m.ctl === 'cerr') { if ((ws.cerrN = (ws.cerrN || 0) + 1) <= 12) { const r = ws.room; LOG(r ? 'room ' + r.code : 'lobby', 'player', ws.acct ? ws.acct.id : '-', 'CLIENT ERROR', String(m.b || '').slice(0, 20), String(m.m || '').slice(0, 300), r ? '| engine last sent ' + (r.hostT ? Date.now() - r.hostT : '?') + ' ms ago, waiting to send to this player ' + (ws.bufferedAmount | 0) + ' bytes' : '');
         if (r && /^stall/.test(String(m.m || ''))) toHost(r, 0, 2, JSON.stringify({ diag: 1 })); } return; }
+      if (m.ctl === 'set') { if (ws.acct) A.setSettings(ws.acct.id, m.set); return; } /* the account's settings: allowed at any time, also during a match */
       if (ws.room && m.ctl === 'met') { if (ws.acct && ws.room.camp) A.met(ws.acct.id, String(m.k)); return; }
       if (ws.room && m.ctl === 'wager') { const r = ws.room; if (!ws.acct || r.solo || r.camp) return; if (!r.pub) { ws.wager = 0; ctl(ws, { ctl: 'wager', v: 0 }); return; } if (r.busy) { ctl(ws, { ctl: 'wager', v: ws.wager | 0 }); return; }
         let gold = 0; try { gold = Math.floor(A.profile(ws.acct.id).w); } catch (e) {} ws.wager = Math.max(0, Math.min(A.WAGER_MAX, gold, Math.floor(+m.v) || 0)); ctl(ws, { ctl: 'wager', v: ws.wager }); toHost(r, ws.cid, 2, JSON.stringify({ wager: ws.cid, v: ws.wager })); return; }

@@ -94,7 +94,7 @@ T = {
  'wormroar': (-13, 1.4, [(R, 'creature_roar_02', .6)]),
  # now and then, from somewhere around you
  'a_owl': (-27, .9, [(BC, '__birdNight')]), 'a_crow': (-30, .7, [('crow', 'crow_0')]), 'a_frog': (-28, .5, [(BC, '__frog.'), ('mutant-frog', 'mutant_frog-1')]), 'a_bird': (-31, .8, [(BC, '__bird.'), (BC, '__bird2')]), 'a_vulture': (-31, 1.2, [('vulture-imitation', 'vulture-1.wav', .9)]),
- 'a_rock': (-30, .9, [(B, 'rock_falling_02', .8), (B, 'rock_falling_05', .8), (B, 'rock_falling_09', .8)]), 'a_cicada': (-34, 5.0, [('swamp-environment-audio', 'cicada_2')]), 'a_gust': (-30, 2.0, [('short-wind-sound', 'short_wind')]), 'a_creak': (-31, .6, [(M, 'wood_squeak_01', .5), (M, 'metal_open_01', .6)]), 'a_leaf': (-31, .8, [(M, 'wood_cracking_01', .7)]),
+ 'a_rock': (-30, .9, [(B, 'rock_falling_02', .8), (B, 'rock_falling_05', .8), (B, 'rock_falling_09', .8)]), 'a_cicada': (-34, 5.0, [('swamp-environment-audio', 'cicada_2')]), 'a_gust': (-30, 2.0, [('short-wind-sound', 'short_wind')]), 'a_hall': (-32, 3.0, [('@castle', 0), ('@castle', 1), ('@castle', 2)]), 'a_leaf': (-31, .8, [(M, 'wood_cracking_01', .7)]),
 }
 # land loops: (average loudness dB, seconds, start, source). The game overlaps the end of a loop with its start for 2 seconds, so no seam is heard
 L = {'wind': (-36, 24, 2, ('wind1', 'wind3')), 'birds': (-37, 26, 1.5, ('ambient-bird-sounds', 'isaiah658_0')), 'crickets': (-38, 11, .2, ('crickets-ambient-noise-loopable', 'crickets_1')), 'drips': (-37, 18, .5, ('dripping-water-loop', 'atmo')),
@@ -186,6 +186,15 @@ def flap(v):  # one bat close by: three quick leathery beats
     n = int(.28 * FS); x = np.zeros(n); r = np.random.default_rng(190 + v)
     for k in range(3): i = int((k * .085 + r.uniform(0, .006)) * FS); m = min(int(.06 * FS), n - i); t = np.arange(m) / FS; lo = r.uniform(170, 260); x[i:i + m] += _bp(_n(m, int(r.integers(1e9))), lo, lo * 5) * np.minimum(1, t / .009) * np.exp(-t / .016) * (1, .8, .55)[k]
     return x
+def castle(v):  # far away in a big stone building, with its echo: a heavy door falls shut, a draught goes through a hall, a chain settles
+    d = np.random.default_rng(210 + v); n = int(1.9 * FS)
+    if v == 0:
+        t = np.arange(n) / FS; x = np.zeros(n)
+        for at, a in ((.02, 1), (.21, .28)): u = np.maximum(0, t - at); x += (t >= at) * a * (np.sin(2 * np.pi * (58 * u + 2.6 * (1 - np.exp(-u / .03)))) * np.exp(-u / .13) + .6 * _bp(_n(n, 211), 90, 420) * np.exp(-u / .05))
+    elif v == 1: n = int(2.6 * FS); t = np.arange(n) / FS; c = np.sin(np.pi * np.clip(t / 2.6, 0, 1)) ** 2; x = (_bp(_n(n, 212), 150, 420) * c + .8 * _bp(_n(n, 213), 380, 760) * c ** 3)
+    else: x = dec(find(R, 'chain_01')); s = .7; x = np.interp(np.arange(int(len(x) / s)) * s, np.arange(len(x)), x); x = _bp(x, 220, 1100); x = x / np.abs(x).max()
+    m = int(1.6 * FS); h = _bp(d.standard_normal(m), 110, 1500) * np.exp(-np.arange(m) / FS / .38); h /= np.sqrt((h ** 2).sum())
+    from scipy.signal import fftconvolve; w = fftconvolve(x, h); w[:len(x)] += x * (.25 if v == 2 else .6); return _bp(w, 45, 2600)
 def raw(q): return globals()[q[0][1:]](q[1]) if q[0][0] == '@' else dec(find(q[0], q[1]))
 def part(q):
     x = raw(q); sp = q[2] if len(q) > 2 else 1; st = q[3] if len(q) > 3 else 0; x = x[int(st * FS):]
@@ -197,7 +206,7 @@ def clip(n0, db, mx, q):
         for g, w, y in L_: x[w:w + len(y)] += y / (np.sqrt((kw(y) ** 2).max()) + 1e-9) * g
     else: x = part(q)
     a = np.abs(x); on = np.where(a > a.max() * .04)[0]; x = x[max(0, on[0] - 120):on[-1] + 1]
-    if n0 not in ('a_cicada', 'bldroll'):  # no slow build-up before the hit: start 60 ms before it is well audible
+    if n0 not in ('a_cicada', 'bldroll', 'a_hall'):  # no slow build-up before the hit: start 60 ms before it is well audible
         a = np.abs(x); h = np.where(a > a.max() * .15)[0][0] - int(.06 * FS)
         if h > .1 * FS: x = x[h:].copy(); x[:2400] *= np.linspace(0, 1, 2400)
     cut = len(x) > mx * FS; x = x[:int(mx * FS)].copy(); x -= x.mean()
