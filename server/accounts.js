@@ -370,7 +370,7 @@ function cleanSet(s) {
   const names = (x, n, ok) => { const o = {}; if (x && typeof x == 'object' && !Array.isArray(x)) for (const k of Object.keys(x).slice(0, n)) if (/^[a-z][a-z0-9]{0,7}$/.test(k) && ok(x[k])) o[k] = x[k]; return o; };
   const btn = v => Number.isInteger(v) && v >= -1 && v < 40, code = v => typeof v == 'string' && /^[A-Za-z0-9]{0,24}$/.test(v) && !/^N\d/.test(v);
   const dev = x => { const o = pick(x, { zoom: [.2, 2], tz: [.5, 2], lh: [0, 1], touch: [0, 1] }); if (x && ['fit', 'fill', 'std'].includes(x.mode)) o.mode = x.mode; return o; };
-  const o = { vol: pick(s.vol, { m: [0, 1], mu: [0, 2], fx: [0, 1.5], am: [0, 2] }), view: pick(s.view, { oct: [0, 1], lwwalk: [0, 1], tips: [0, 1], pxh: [0, 1], pxs: [0, 1] }) };
+  const o = { vol: pick(s.vol, { m: [0, 1], mu: [0, 2], fx: [0, 1.5], am: [0, 2] }), view: pick(s.view, { oct: [0, 1], lwwalk: [0, 1], tips: [0, 1], pxh: [0, 1], pxs: [0, 1], pxv: [0, 9] }) };
   if (s.pad && typeof s.pad == 'object') { o.pad = pick(s.pad, { on: [0, 1], dz: [0, 1], sens: [0, 4], vib: [0, 1], inv: [0, 1], v: [0, 99] }); o.pad.map = names(s.pad.map, 24, btn); if (s.pad.own) o.pad.own = names(s.pad.own, 24, btn); }
   if (Array.isArray(s.keys)) o.keys = s.keys.slice(0, 2).map(k => names(k, 32, code));
   for (const k of ['p', 'd']) if (s[k] && typeof s[k] == 'object') o[k] = dev(s[k]);

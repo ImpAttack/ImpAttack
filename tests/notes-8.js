@@ -32,7 +32,7 @@ const T = {
       dig(); sim(.3); const n = q.ammo.burrow; put(q, 16, 18); sim(.1); o.off = [!q.bdg, !q.ug, n, q.ammo.burrow]; sim(2); o.again = !(q.cdw.burrow > 0);
       dig(); sim(.8); put(q, 14, 25); surface(q); sim(.1); o.cd = q.cdw.burrow; return o; });
     res(ph + 'Burrow: .75 s of digging in plain sight, then down', r.start.join() == 'true,false' && r.half.join() == 'true,false,true' && r.open && r.down.join() == 'false,true' && r.stay == '14,18', r);
-    res(ph + 'Burrow: a bomb kicked in kills whoever is still down there, not somebody who came out', r.fell && r.dead && r.fell2 && r.up && r.saved && r.shut, r); res(ph + 'Burrow: thrown off the spot, the charge comes back; still a minute to recharge', r.off[0] && r.off[1] && r.off[3] >= 1 && r.again && r.cd > 50, r);
+    res(ph + 'Burrow: a bomb kicked in kills whoever is still down there, not somebody who came out', r.fell && r.dead && r.fell2 && r.up && r.saved && r.shut, r); res(ph + 'Burrow: thrown off the spot, the charge comes back; 30 seconds to recharge', r.off[0] && r.off[1] && r.off[3] >= 1 && r.again && r.cd > 20 && r.cd <= 30, r);
     await p.evaluate(() => { const q = G.ps[0]; wipe(); q.alive = true; q.ug = null; put(q, 20, 18); arm('burrow', 1, 0); fire(q); q.bdg.t = .3; }); await p.waitForTimeout(120); await shot(p, ph, 'dig');
   },
   async spikes(p, ph) {
