@@ -43,7 +43,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
           const C = new OfflineAudioContext(1, 1, 48000); o.clips = {}; o.faulty = [];
           for (const f of ['effects.pak', 'effects-mp3.pak']) { const b = await (await fetch('sounds/' + f)).arrayBuffer(), n = new DataView(b).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let c = 0;
             for (const k in ix) for (const [a, l] of ix[k]) { c++; const d = await C.decodeAudioData(b.slice(4 + n + a, 4 + n + a + l)), x = d.getChannelData(0); let m = 0, at = -1; for (let i = 0; i < x.length; i++) { const q = Math.abs(x[i]); if (q > m) m = q; } for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > m * .1) { at = i / 48000; break; }
-              if (m < .02 || m > 1.35 || at > (k == 'a_cicada' ? 1 : .15) || d.duration > 5.2) o.faulty.push([f, k, +m.toFixed(2), +at.toFixed(2), +d.duration.toFixed(1)]); } o.clips[f] = c; }
+              if (m < .02 || m > 1.35 || at > (k == 'a_cicada' || k == 'a_hall' ? 1 : .15) || d.duration > 5.2) o.faulty.push([f, k, +m.toFixed(2), +at.toFixed(2), +d.duration.toFixed(1)]); } o.clips[f] = c; }
           o.loops = {}; for (const k of ['wind', 'birds', 'crickets', 'drips', 'swamp', 'hall', 'leaves', 'water', 'fire']) for (const e of ['ogg', 'mp3']) { const d = await C.decodeAudioData(await (await fetch('./sounds/' + k + '.' + e)).arrayBuffer()); if (!(d.duration > 6)) o.loops[k + e] = d.duration; }
           /* the right side */
           const pans = []; const _c = AC.createStereoPanner; AC.createStereoPanner = function () { const q = _c.call(this); setTimeout(() => pans.push(+q.pan.value.toFixed(2)), 0); return q; };

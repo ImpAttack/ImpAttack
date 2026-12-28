@@ -234,6 +234,7 @@ function clean(p) {
   o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) if (p.sunl && p.sunl[k]) o.sunl[k] = 1;
   if (o.inv.bomb_leash && !o.sunl.bomb_leash) delete o.inv.bomb_leash; /* Bomb Leash needs its gold unlock */ /* gear unlocked by clearing a secret level */
   o.skn = {}; o.skw = {}; for (const [k, t] of SKIN) { if (p.skn && p.skn[k]) o.skn[k] = 1; const n = +k.slice(-1); if (p.skw && (p.skw[t.i] | 0) === n && skinOwn(p, k)) o.skw[t.i] = n; } /* cosmetics owned and worn */
+  { const s = cleanSet(p.set); if (s) o.set = s; } /* the player's own settings, the same on every device */
   o.newc = p.newc ? 1 : 0; if (p.all) o.all = 1; /* everything unlocked (a tester promo code) */ o.camp = cleanCamp(p.camp); for (const k in CUNL_W) if ((o.cap[k] || 0) < 0 && cleared(o, CUNL_W[k])) delete o.cap[k]; if ((o.cap.minion || 0) < 0 && campStars(o) >= MINION_STARS) delete o.cap.minion; /* a weapon earned in the campaign is unlocked for free: no gold unlock fee */
   { const b = (p.bst && typeof p.bst == 'object') ? p.bst : {}; o.bst = {}; for (const k of BST) o.bst[k] = int(b[k], 0, 1e7, 0); o.bm = bombOpen(o, p.bm) ? p.bm : 'fire'; }
   return o;
@@ -361,6 +362,21 @@ function buyLw(id, k) {
   if (t.c > 0 && !p.lw.own[k]) { if (p.w < t.c) return { err: 'Not enough money.' }; p.w -= t.c; p.lw.own[k] = 1; }
   p.lw.sel = k; saveProfile(id, p); return { p };
 }
+/* the settings of an account (keys, controller, volume, view): only known names, numbers in range and short key codes get through, so the copy stays small */
+function cleanSet(s) {
+  if (!s || typeof s != 'object' || Array.isArray(s)) return null;
+  const num = (v, a, b) => typeof v == 'number' && isFinite(v) ? Math.min(b, Math.max(a, Math.round(v * 1000) / 1000)) : undefined;
+  const pick = (x, spec) => { const o = {}; if (x && typeof x == 'object') for (const k in spec) { const v = num(x[k], spec[k][0], spec[k][1]); if (v !== undefined) o[k] = v; } return o; };
+  const names = (x, n, ok) => { const o = {}; if (x && typeof x == 'object' && !Array.isArray(x)) for (const k of Object.keys(x).slice(0, n)) if (/^[a-z][a-z0-9]{0,7}$/.test(k) && ok(x[k])) o[k] = x[k]; return o; };
+  const btn = v => Number.isInteger(v) && v >= -1 && v < 40, code = v => typeof v == 'string' && /^[A-Za-z0-9]{0,24}$/.test(v) && !/^N\d/.test(v);
+  const dev = x => { const o = pick(x, { zoom: [.2, 2], tz: [.5, 2], lh: [0, 1], touch: [0, 1] }); if (x && ['fit', 'fill', 'std'].includes(x.mode)) o.mode = x.mode; return o; };
+  const o = { vol: pick(s.vol, { m: [0, 1], mu: [0, 2], fx: [0, 1.5], am: [0, 2] }), view: pick(s.view, { oct: [0, 1], lwwalk: [0, 1], tips: [0, 1], pxh: [0, 1], pxs: [0, 1] }) };
+  if (s.pad && typeof s.pad == 'object') { o.pad = pick(s.pad, { on: [0, 1], dz: [0, 1], sens: [0, 4], vib: [0, 1], inv: [0, 1], v: [0, 99] }); o.pad.map = names(s.pad.map, 24, btn); if (s.pad.own) o.pad.own = names(s.pad.own, 24, btn); }
+  if (Array.isArray(s.keys)) o.keys = s.keys.slice(0, 2).map(k => names(k, 32, code));
+  for (const k of ['p', 'd']) if (s[k] && typeof s[k] == 'object') o[k] = dev(s[k]);
+  return o;
+}
+function setSettings(id, s) { const c = cleanSet(s); if (!c) return; const p = profile(id); if (JSON.stringify(p.set) === JSON.stringify(c)) return; p.set = c; saveProfile(id, p); }
 /* an enemy was introduced to this player: never again */
 function met(id, k) { if (!/^[a-z]{2,5}$/.test(k)) return; const p = profile(id); if (p.ksn[k]) return; p.ksn[k] = 1; saveProfile(id, p); }
 function setLook(id, m) {
@@ -472,4 +488,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { met, offlineOk, weaponLock, gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, buySkin, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { met, setSettings, offlineOk, weaponLock, gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, buySkin, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };

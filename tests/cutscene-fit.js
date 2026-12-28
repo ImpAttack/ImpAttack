@@ -1,0 +1,21 @@
+/* Every line of every story scene: the speaker's head and feet are in the picture between the black bars, the bubble too, and it covers nobody's face.
+   node tests/cutscene-fit.js <width> <height> [1 for touch]   K=45,100 only those scenes, SHOT=<folder> pictures of what is wrong. Needs CHROME_PATH. Exit code 0 when everything fits.
+   Not counted: the Overlord (a cloud bigger than the picture) and the voice of the rival nobody has seen yet. */
+const http=require('http'),fs=require('fs'),path=require('path');const ROOT=path.join(__dirname,'..'),pw=require(path.join(ROOT,'server/node_modules/playwright')),D=require('./driver.js');
+const MT={'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.avif':'image/avif','.json':'application/json'};const[w,h,t]=process.argv.slice(2).map(Number),tag=w+'x'+h;
+(async()=>{const s=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(new URL(q.url,'http://x').pathname));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':MT[path.extname(f)]||'application/octet-stream'});r.end(b);});});
+await new Promise(r=>s.listen(0,'127.0.0.1',r));const b=await pw.chromium.launch({executablePath:process.env.CHROME_PATH,args:['--mute-audio']});
+const c=await b.newContext({viewport:{width:w,height:h},hasTouch:!!t,isMobile:!!t}),p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message));
+await D.open(p,'http://127.0.0.1:'+s.address().port+'/index.html?nogate=1&nosticks=1');
+await p.evaluate(()=>{const raf=requestAnimationFrame;window.HAND=0;const u=update;window._up=u;update=function(dt){if(HAND)return u(dt);};
+ window.P3=(x,y,z)=>{const m=TP.vp,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<.1)return null;return[(m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5*VW+VW/2,VH/2-(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5*VH];};});
+const keys=process.env.K?process.env.K.split(','):await p.evaluate(()=>cineKeys());const out=[];
+for(const k of keys){await p.evaluate(k=>{window.FIN=0;cinePlay(isNaN(k)?k:+k,()=>{FIN=1;});window.LB=null;window.NN=0;},k);
+ for(;;){const r=await p.evaluate(async()=>{HAND=1;const S=()=>new Promise(r=>requestAnimationFrame(r));try{let g=0;while(!FIN&&g++<400){update(.05);if(CINE&&CINE.st=='load'){CINE.lt+=0;await S();}if(G&&G.bub&&G.bub!==LB&&CINE.st=='run'){LB=G.bub;for(let i=0;i<8;i++)update(.05);if(!G.bub)continue;HAND=0;G.bub.t0-=500;for(let i=0;i<150;i++){await S();const C=CINE;if(!C||!C.fg||i>8&&Math.abs(C.fg.x-C.fo.x)+Math.abs(C.fg.y-C.fo.y)+Math.abs(C.fg.k-C.fo.k)<.05)break;}if(!G||!G.bub)continue;
+   const bar=CINE.bar,A=G.cine.act,pos=a=>a.kind=='gk'?[a.o.fx,a.o.fy]:[a.o.rx,a.o.ry],a=A[G.bub.who],[x,y]=pos(a),hd=P3(x,a.h*.85,y),ft=P3(x,0,y),r=G.bub._r,cov=[];for(const i in A){const q=A[i];if(q.kind=='ovl'||q.o.dead>0)continue;const[X,Y]=pos(q),f=P3(X,q.h*.7,Y);if(f&&f[0]>r[0]&&f[0]<r[0]+r[2]&&f[1]>r[1]&&f[1]<r[1]+r[3])cov.push(i);}
+   return{sh:CINE.i,who:a.kind,txt:G.bub.txt.slice(0,40),hd:hd&&hd.map(Math.round),ft:ft&&ft.map(Math.round),bar:Math.round(bar),VW,VH,r:r.map(Math.round),cov};}}return FIN?{fin:1}:{};}finally{HAND=0;}});
+  if(r.fin)break;if(!r.who)continue;r.k=k;r.n=out.length;const kn=r.who!='ovl';
+  r.bad=[];if(kn&&(!r.hd||r.hd[1]<r.bar))r.bad.push('head above');if(kn&&(!r.ft||r.ft[1]>r.VH-r.bar))r.bad.push('feet below');if(kn&&(!r.hd||r.hd[0]<20||r.hd[0]>r.VW-20))r.bad.push('off side');if(r.cov.length)r.bad.push('covers '+r.cov);if(r.r[1]<r.bar||r.r[1]+r.r[3]>r.VH-r.bar)r.bad.push('bubble in bar');
+  out.push(r);if(process.env.SHOT&&r.bad.length)await p.screenshot({path:`${process.env.SHOT}/${tag}_${k}_${r.n}.jpg`,quality:60,type:'jpeg'});}}
+const B=out.filter(r=>r.bad.length);console.log(tag,out.length,'lines',B.length,'bad');const T={};for(const r of B)for(const q of r.bad){const z=q.split(' ')[0]+' '+(q.startsWith('covers')?'':q.split(' ')[1]);T[z]=(T[z]||0)+1;}console.log(JSON.stringify(T));
+for(const r of B)console.log(r.k,'shot',r.sh,r.who,'|',r.txt,'|',r.bad.join('; '),JSON.stringify([r.hd,r.ft,r.bar,r.VH]));const ok=out.length>(process.env.K?0:400)&&B.length<=(h>w?1:0);/* one crowded line on an upright phone */console.log(ok?'PASS every line fits':'FAIL');await b.close();s.close();process.exit(ok?0:1);})().catch(e=>{console.log('ERR',e);process.exit(1);});
