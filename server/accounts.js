@@ -165,7 +165,7 @@ function spin(id) {
   const s = WHEEL[i][0], o = { i, s }; p.tk--;
   if (s == 'gold' || s == 'gold2') o.gold = s == 'gold' ? 1000 : 2500; else if (s == 'pt') { p.cpt++; o.pt = 1; }
   else if (s == 'imp') { const l = WIMP.filter(q => !p.all && !p.won['imp:' + q.n]); if (l.length) { const q = l[crypto.randomInt(l.length)]; o.k = 'imp:' + q.n; p.won[o.k] = 1; giveK(p, q.b); } else { o.gold = 2500; o.full = 1; } }
-  else if (s == 'skin') { /* evenly from the skins the account does not have; one for an imp it does not have pays tokens instead */ const l = [...SKIN.values()].filter(q => !skinOwn(p, q.k)), q = l.length ? l[crypto.randomInt(l.length)] : null; if (q && !impLock(p, CHAR_NAMES.indexOf(q.i))) { p.skn[q.k] = 1; o.k = 'skin:' + q.k; } else { o.tk = ECON.wsktk || 2; p.tk += o.tk; if (q) o.miss = q.k; else o.full = 1; } }
+  else if (s == 'skin') { /* evenly from the skins the account does not have yet, for the imps it owns; tokens only when it has every skin of all of them */ const l = [...SKIN.values()].filter(q => !skinOwn(p, q.k) && !impLock(p, CHAR_NAMES.indexOf(q.i))); if (l.length) { const q = l[crypto.randomInt(l.length)]; p.skn[q.k] = 1; o.k = 'skin:' + q.k; } else { o.tk = ECON.wsktk || 2; p.tk += o.tk; o.full = 1; } }
   else { const l = (WPOOL[s] || []).filter(k => ITEM.has(k) && !ownsK(p, k)); if (l.length) { o.k = l[crypto.randomInt(l.length)]; giveK(p, o.k); } else { o.gold = 2500; o.full = 1; } }
   if (o.gold) p.w = Math.min(MAX_CASH, p.w + o.gold); saveProfile(id, p); o.p = profile(id); return o;
 }
@@ -229,6 +229,7 @@ function clean(p) {
   const ls = p.lw && p.lw.sel; o.lw = { own, sel: ls == 'slate' || own[ls] ? ls : 'slate' };
   o.fl = p.fl == null ? null : int(p.fl, 0, 10, null); o.ch = int(p.ch, 0, ECON.chars - 1, 0); o.colr = int(p.colr, 0, ECON.colors - 1, 0);
   if (p.lair && typeof p.lair == 'object') { o.lair = {}; let nt = 0, nw = 0, nm = 0; for (const c of Object.keys(p.lair)) { const t = LAIR.get(p.lair[c]); if (!t || !cellOk(c)) continue; if (t.kind == 'trap' && ++nt > 4) continue; if (t.ward && ++nw > 1) continue; if (isMerc(t.k) && ++nm > MERC_MAX) continue; o.lair[c] = t.k; } }
+  o.ksn = {}; if (p.ksn && typeof p.ksn == 'object') for (const k of Object.keys(p.ksn).slice(0, 80)) if (/^[a-z]{2,5}$/.test(k)) o.ksn[k] = 1; /* the enemies this account has been introduced to */
   o.og = int(p.og, 0, 3, 0); /* Haunting Organ range upgrades */
   o.sunl = {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) if (p.sunl && p.sunl[k]) o.sunl[k] = 1;
   if (o.inv.bomb_leash && !o.sunl.bomb_leash) delete o.inv.bomb_leash; /* Bomb Leash needs its gold unlock */ /* gear unlocked by clearing a secret level */
@@ -360,6 +361,8 @@ function buyLw(id, k) {
   if (t.c > 0 && !p.lw.own[k]) { if (p.w < t.c) return { err: 'Not enough money.' }; p.w -= t.c; p.lw.own[k] = 1; }
   p.lw.sel = k; saveProfile(id, p); return { p };
 }
+/* an enemy was introduced to this player: never again */
+function met(id, k) { if (!/^[a-z]{2,5}$/.test(k)) return; const p = profile(id); if (p.ksn[k]) return; p.ksn[k] = 1; saveProfile(id, p); }
 function setLook(id, m) {
   const p = profile(id);
   if (m.ch != null && +m.ch !== p.ch) { const lk = impLock(p, int(m.ch, 0, ECON.chars - 1, 0)); if (lk) return { err: lk }; }
@@ -469,4 +472,4 @@ function wagerTake(id, amt) { const p = profile(id), a = Math.max(0, Math.min(WA
 function wagerGive(id, amt) { const p = profile(id); p.w = Math.min(MAX_CASH, p.w + int(amt, 0, 2 * WAGER_MAX, 0)); saveProfile(id, p); return profile(id); }
 const nameOf = id => { const r = q.byId.get(id); return r ? r.name : '?'; };
 setInterval(() => { try { q.sOld.run(Date.now() - SESSION_DAYS * 864e5); } catch (e) {} }, 6 * 3600e3).unref();
-module.exports = { offlineOk, weaponLock, gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, buySkin, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
+module.exports = { met, offlineOk, weaponLock, gwWeek, gwInfo, gwNext, gwBegin, gwRefund, gwWin, daily, mtDay, redeemAll, matchStat, claim, spin, promoRedeem, promoAdd, promoNorm, promoSweep, WAGER_MAX, wagerTake, wagerGive, orgUp, grantPrize, nameOf, campOk, applyCamp, CAMP_ONLINE_MAX, register, login, newToken, resume, logout, profile, saveProfile, buy, sell, buyLw, buySkin, setLook, lairPut, applyResult, alloc, levelOf, xpCum, xpGain, clean, db, q, scrypt, DATA_DIR, fresh };
