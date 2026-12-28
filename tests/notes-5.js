@@ -26,7 +26,7 @@ const T = {
     res(ph + 'Tar Pit: tar on or beside burning tar catches fire', r.top[0] && r.top[2] && r.beside[2] && !r.away[2], r);
   },
   async spring(p, ph) {
-    const r = await p.evaluate(() => { wipe(); const q = G.ps[0], z = G.zw, P = []; put(q, 10, 18); shoot('spring_pad', 1, 0); const a = z.pad[0]; a.x = 11; a.y = 18; /* pads on every tile it can land on */ for (let x = 12; x < 18; x++) z.pad.push({ ...a, x, y: 18 }); q.free = true; put(q, 11, 18); q.zcx = 10; q.zcy = 18; q.padc = 0; q.fx = 1; q.fy = 0; let ups = 0, was = false; for (let i = 0; i < 60 * 4; i++) { q.fx = 1; q.fy = 0; update(1 / 60); const up = !!(q.tun && q.tun.air); if (up && !was || up && q.tun.t < .02 && was) ups++; was = up; P.push(q.x); } return { ups, x: q.x }; });
+    const r = await p.evaluate(() => { wipe(); const q = G.ps[0], z = G.zw, P = []; put(q, 10, 18); shoot('spring_pad', 1, 0); const a = z.pad[0]; a.x = a.u = 11; a.y = a.v = 18; /* pads on every tile it can land on */ for (let x = 13; x < 24; x++) z.pad.push({ ...a, x, y: 18, u: x, v: 18, cdm: {} }); q.free = true; TP.aimOf = p => p === q ? [1, 0] : null; put(q, 11, 18); q.zcx = 10; q.zcy = 18; q.padc = 0; q.fx = 1; q.fy = 0; let ups = 0, was = false; for (let i = 0; i < 60 * 4; i++) { q.fx = 1; q.fy = 0; update(1 / 60); const up = !!(q.tun && q.tun.air); if (up && q.tun !== was) ups++; was = up ? q.tun : false; P.push(q.x); } delete TP.aimOf; return { ups, x: q.x }; });
     res(ph + 'Spring Pad: landing on another one throws you on again', r.ups >= 2 && r.x > 15, r);
   },
   async polarity(p, ph) {

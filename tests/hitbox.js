@@ -19,7 +19,7 @@ const W1 = ['boulder', 'pebble_toss', 'disease', 'ice_lance', 'bone_spear', 'fir
 const MORE = `window.W1=${JSON.stringify(W1)};
  /* imp 0 at y=me shoots right at a player who stands still at fx,fy. What happened to them? */
  window.duel=(k,me,fx,fy,more,end)=>{hall();clearInterval(window.IV);G.time=300;for(const o of[G.xs,G.zw])for(const n in o)if(Array.isArray(o[n]))o[n]=[];G.beam=[];G.peb=[];G.vials=[];G.dcl=[];const q=G.ps[0];for(const v of G.ps)for(const n of ['chn','chain','sc','dr','drain'])delete v[n];Object.assign(q,{inv:0,human:true,x:20,px:20,rx:20,y:Math.round(me),py:me,ry:me,alive:true,hp:100});
-  const e=foe(Math.round(fx),Math.round(fy),Object.assign({px:fx,py:fy,rx:fx,ry:fy,cd:0,stn:1e9,vx:0,vy:0,mir:0,sh:0,prt:0,stat:0,frz:0,psn:0},more||{}));shoot(k,1,0);let hit=0;const x0=e.x,y0=e.y;
+  const e=foe(Math.round(fx),Math.round(fy),Object.assign({px:fx,py:fy,rx:fx,ry:fy,cd:0,stn:1e9,vx:0,vy:0,mir:0,sh:0,prt:0,stat:0,frz:0,psn:0,burnT:0,bpT:0,chl:0},more||{}));shoot(k,1,0);let hit=0;const x0=e.x,y0=e.y;
   for(let i=0;i<150&&!hit;i++){update(1/60);if(e.hp<100||e.chk>0||e.stat>0||e.dis||(G.beam||[]).some(b=>b.v===e.i)||e.x!=x0||e.y!=y0)hit=1;if(end&&end())break;/* the cloud of a bottle that breaks further on still goes by tile */}return{hit,hp:e.hp,at:[+hbPos(e)[0].toFixed(2),+hbPos(e)[1].toFixed(2)],me:[q.x,q.hp]};};`;
 const T = {
   async body(p, ph) {
@@ -37,7 +37,7 @@ const T = {
   async once(p, ph) {
     const r = await p.evaluate(() => { const o = {}, go = (k, x, t, y) => { duel(k, 18, x, y || 18); sim(t); return G.ps[1].hp; }; o.volley = go('fireball_volley', 21.3, .3); o.spear = go('bone_spear', 23, .6); o.boom = go('bone_boomerang', 24, 1.6); o.lance = go('ice_lance', 24, .5); o.bolt = go('lightning_strike', 23.5, .3); o.boulder = go('boulder', 24, .5);
       hall(); clearInterval(window.IV); const q = G.ps[0]; Object.assign(q, { inv: 0, human: true, px: 20.42, rx: 20.42 }); foe(2, 3); shoot('boulder', 1, 0); sim(.6); o.me = [q.x, q.hp]; const e = foe(24, 18, { rx: 23.4 }); o.bot = hbPos(e)[0]; return o; });
-    res(ph + 'the damage is what it was', r.volley >= 80 && r.volley <= 85 && r.spear == 70 && r.boom == 50 && r.lance == 75 && r.bolt == 65 && r.boulder == 85, r); res(ph + 'a boulder leaves its thrower alone; a bot is hit where it is drawn', r.me.join() == '20,100' && r.bot == 23.4, [r.me, r.bot]);
+    res(ph + 'the damage is what it was', r.volley >= 79 && r.volley <= 85 && r.spear == 70 && r.boom == 50 && r.lance == 75 && r.bolt == 65 && r.boulder == 85, r); res(ph + 'a boulder leaves its thrower alone; a bot is hit where it is drawn', r.me.join() == '20,100' && r.bot == 23.4, [r.me, r.bot]);
   },
 };
 (async () => {

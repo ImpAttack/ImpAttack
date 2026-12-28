@@ -49,6 +49,9 @@ T = {
  'gdwail': (-15.5, 1.3, [(MB, '/Spirit Shout', .9)]), 'whistle': (-16, 2.3, [(SH, '/steam_whistle')]), 'kettle': (-17, 2.0, [(SH, '/steamwhistle_0', 1.15)]), 'clank': (-16.5, .5, [(MS, '/clank1'), (MS, '/mechanical1', .9)]),
  # weapons
  # weapon fixes of 2026-12-26: a charge's thumping feet and the slam at its end, stalactites and a bone spear landing, a bomb going under
+ # the eleventh list: feet that brake on stone, a giant's foot, a drill that shakes itself to pieces
+ 'skid': (-19, .55, [('@skid', 0, .8), ('@skid', 1, .8)]), 'bigstomp': (-13, 1.0, [('+', [(1, 0, (K, 'punch_heavy_000', .42)), (.9, .015, (B, 'rock_falling_0' + n, .5)), (.45, .05, (B, 'rock_breaking_0' + n, .55))]) for n in ('1', '3')]),
+ 'drillbreak': (-16, .9, [('+', [(1, 0, (M, 'metal_hit_0' + n, .75)), (.7, .09, (M, 'metal_hit_04', 1.1)), (.6, .2, (M, 'metal_hit_01', 1.35)), (.6, .05, (B, 'rock_breaking_0' + p, .9))]) for n, p in (('1', '1'), ('3', '3'))]),
  'stomp': (-19.5, .32, [(K, 'punch_heavy_000', .62), (K, 'punch_heavy_001', .6), (K, 'punch_heavy_002', .62), (K, 'punch_heavy_004', .6)]), 'thud': (-14.5, .7, [(K, 'melee__Impact_01', .8), (K, 'melee__Impact_02', .8), (K, 'punch_heavy_003', .55)]),
  'stalhit': (-16, .8, [(B, 'rock_breaking_01'), (B, 'rock_breaking_03'), (B, 'rock_falling_05'), (B, 'rock_falling_07')]), 'bonehit': (-16, .5, [(K, 'punch_medium_000', .7), (K, 'punch_medium_002', .7), (K, 'punch_medium_004', .7)]),
  'bonestk': (-17, .5, [(B, 'wood_hit_01', .85), (B, 'wood_hit_03', .85)]), 'plunge': (-15.5, 1.2, [(W, 'splash_02', .7), (W, 'splash_04', .7), (W, 'splash_08', .7)]),

@@ -78,7 +78,7 @@ const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {})
 const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
 const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 1000] && (p.all || (p.camp && p.camp.sf && p.camp.sf[lv - 1000]))) : lv >= 1 && lv <= CAMP_ONLINE_MAX && (p.all || lv <= campMax(p) + 1));
 const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
-const WNEW = new Set(['ice_lance','chain_lightning','black_ice','storm_totem','static_dash','thunder_hammer','plague_cloud','wrecking_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image','sticky_fingers','swap','trigger','cling','raise']); /* 2026-12-18 and 2026-12-22 weapons: coming soon for every account */
+const WNEW = new Set(['ice_lance','chain_lightning','black_ice','storm_totem','static_dash','thunder_hammer','plague_cloud','wrecking_ball','chain_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image','sticky_fingers','swap','trigger','cling','raise']); /* 2026-12-18 and 2026-12-22 weapons: coming soon for every account */
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
   if (p.won && p.won[k]) return ''; /* won on the Fortune Wheel or with a challenge */
   if (!p.all && wheelKs.has(k) && (WNEW.has(k) || p.newc) && !(k == 'lava_trap' && p.lt15)) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is locked: win it on the Fortune Wheel' + (chalOf(k) ? ' or with the ' + chalOf(k).n + ' challenge.' : '.'); }
@@ -370,7 +370,7 @@ function cleanSet(s) {
   const names = (x, n, ok) => { const o = {}; if (x && typeof x == 'object' && !Array.isArray(x)) for (const k of Object.keys(x).slice(0, n)) if (/^[a-z][a-z0-9]{0,7}$/.test(k) && ok(x[k])) o[k] = x[k]; return o; };
   const btn = v => Number.isInteger(v) && v >= -1 && v < 40, code = v => typeof v == 'string' && /^[A-Za-z0-9]{0,24}$/.test(v) && !/^N\d/.test(v);
   const dev = x => { const o = pick(x, { zoom: [.2, 2], tz: [.5, 2], lh: [0, 1], touch: [0, 1] }); if (x && ['fit', 'fill', 'std'].includes(x.mode)) o.mode = x.mode; return o; };
-  const o = { vol: pick(s.vol, { m: [0, 1], mu: [0, 2], fx: [0, 1.5], am: [0, 2] }), view: pick(s.view, { oct: [0, 1], lwwalk: [0, 1], tips: [0, 1], pxh: [0, 1], pxs: [0, 1], pxv: [0, 9] }) };
+  const o = { vol: pick(s.vol, { m: [0, 1], mu: [0, 2], fx: [0, 1.5], am: [0, 2] }), view: pick(s.view, { oct: [0, 1], lwwalk: [0, 1], tips: [0, 1], pxh: [0, 1], pxs: [0, 1], pxv: [0, 9], mate: [0, 20] }) };
   if (s.pad && typeof s.pad == 'object') { o.pad = pick(s.pad, { on: [0, 1], dz: [0, 1], sens: [0, 4], vib: [0, 1], inv: [0, 1], v: [0, 99] }); o.pad.map = names(s.pad.map, 24, btn); if (s.pad.own) o.pad.own = names(s.pad.own, 24, btn); }
   if (Array.isArray(s.keys)) o.keys = s.keys.slice(0, 2).map(k => names(k, 32, code));
   for (const k of ['p', 'd']) if (s[k] && typeof s[k] == 'object') o[k] = dev(s[k]);

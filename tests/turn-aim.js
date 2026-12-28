@@ -13,7 +13,7 @@ const HALL = `window.hall=()=>{const q=G.ps[0];G.lairs.forEach(l=>{l.x=l.y=2;});
 const SHOT = `window.shot=k=>{const X=G.xs||{},Z=G.zw||{},l=a=>a&&a[a.length-1],d=(q,f)=>q&&f(q);switch(k){
   case'pebble_toss':return d(l(G.peb),q=>aimGo(q,q.cd>0?1-q.cd/.15:1));case'boulder':return d(l(G.prj),q=>aimOn(q,q.x,q.y));case'disease':return d(l(G.vials),q=>aimOn(q,q.x,q.y));
   case'ice_lance':return d(l(Z.lance),q=>[q.px,q.py]);case'drill_charge':return d(l(Z.drill),q=>[q.px,q.py]);case'magma_maw':return d(l(X.maw),q=>[q.px,q.py]);case'fungal_spores':return d(l(X.spore),q=>[q.px,q.py]);
-  case'bone_spear':return d(l(X.bone),q=>l(q.cells));case'lightning_strike':return d(l(G.bolts),q=>[q.x1/T-.5,q.y1/T-.5]);case'spike_wave':return d(l(Z.spike),q=>[q.x0+q.ux*q.d,q.y0+q.uy*q.d]);case'bone_boomerang':return d(l(Z.boom),q=>l(q.path));
+  case'bone_spear':return d(l(X.bone),q=>l(q.cells));case'lightning_strike':return d(l(G.bolts),q=>[q.x1/T-.5,q.y1/T-.5]);case'spike_wave':return d(l(Z.spike),q=>[q.x0+q.ux*q.d,q.y0+q.uy*q.d]);case'bone_boomerang':return d(l(Z.boom),q=>[q.x,q.y]);
   case'fireball_volley':return d((Z.fb||[]).find(q=>!q.sd),q=>[q.px,q.py]);case'charge':case'frenzy':return G.ps[0].dash?[G.ps[0].x,G.ps[0].y]:null;}};`;
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
