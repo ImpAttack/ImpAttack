@@ -62,8 +62,8 @@ const T = {
     res(ph + 'Team Deathmatch: .3 seconds between two bombs', r[0].join() == 'true,false,true,true' && r[1] == 2, r);
   },
   async sound(p, ph) {
-    const r = await p.evaluate(async () => { const k = G.kz; G.kz = 'i'; const c = ambLand(); G.kz = k; const b = await (await fetch('sounds/effects.pak')).arrayBuffer(), n = new DataView(b).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); return { c: c.c, all: c.c.every(q => ix[q]), old: !!ix.a_creak, n: ix.a_hall.length }; });
-    res(ph + 'the castle no longer creaks, and every sound it calls for is there', !r.c.includes('a_creak') && r.all && !r.old && r.n == 3, r);
+    const r = await p.evaluate(async () => { const k = G.kz; G.kz = 'i'; const c = ambLand(); G.kz = k; const b = await (await fetch('sounds/effects.pak')).arrayBuffer(), n = new DataView(b).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); return { c: c.c, all: c.c.every(q => ix[q]), old: !!ix.a_creak || !!ix.a_hall, loop: !!c.b.hall }; });
+    res(ph + 'the castle no longer creaks, and every sound it calls for is there', !r.c.includes('a_creak') && r.all && !r.old && !r.loop && !r.c.includes('a_hall'), r);
   },
   async tips(p, ph) {
     const r = await p.evaluate(() => { const o = {}; S.view.tips = 1; clrHold(); setTimedHold('', 'T', 'x'); o.on = !!G.hold; tipsSet(false); o.drop = !G.hold; setTimedHold('', 'T', 'x'); o.off = !G.hold; setHold('cycle', 'SWITCH', '', { need: 'bomb' }); o.lesson = !!G.hold; clrHold(); const w = document.querySelector('[data-bf]') || document.body.appendChild(Object.assign(document.createElement('b'), {})); w.dataset.bf = 'burrow'; bfTip(w); o.hover = document.getElementById('bftip').classList.contains('on'); tipsSet(true); bfTip(w); o.hover2 = document.getElementById('bftip').classList.contains('on'); return o; });
