@@ -84,7 +84,7 @@ T = {
  'frog': (-18, .8, [('mutant-frog', 'mutant_frog-1'), ('mutant-frog', 'mutant_frog-2.wav')]), 'froghurt': (-17.5, .6, [('frog-croaks', 'croak_01_0'), ('frog-croaks', 'croak_04')]), 'frogdie': (-16.5, .8, [(C1, 'burp_02')]),
  'treehurt': (-17.5, .4, [(M, 'wood_cracking_02'), (M, 'wood_cracking_03'), (M, 'wood_cracking_04')]), 'treewake': (-17, .7, [(M, 'wood_squeak_01', .6), (M, 'wood_squeak_02', .6)]), 'treedie': (-15.5, .9, [(M, 'wood_breaking_02', .7), (M, 'wood_falling_06', .8)]), 'treeswing': (-16.5, .5, [(M, 'wood_slam_02', .8)]),
  'spirit': (-17.5, .9, [(V, 'shade3'), (V, 'shade5'), (V, 'shade10')]), 'spiritdie': (-16.5, 1.4, [(V, 'shade8'), (V, 'shade9')]), 'moan': (-18, 1.7, [(GM, 'wav__qubodup-GhostMoan05', 1.2), ('ghost-breath', 'ghostbreath')]), 'gust': (-17.5, 1.4, [(K, 'Wind Spell Impact 5'), (AV, 'Misc__gust')]),
- 'bird': (-18, 1.1, [('vulture-imitation', 'vulture-1.wav')]), 'eagle': (-18, .8, [('vulture-imitation', 'vulture-1.wav', 1.35)]), 'caw': (-16.5, .7, [('crow', 'crow_0'), ('crow', 'crow_0', .9)]), 'birddie': (-17, .8, [('crow', 'crow_0', .75)]),
+ 'vult': (-18, 1.3, [('@vulture', 0), ('@vulture', 1)]), 'vulthurt': (-17, .7, [('@vulture', 2), ('@vulture', 3)]), 'bird': (-18, 1.1, [('vulture-imitation', 'vulture-1.wav')]), 'eagle': (-18, 1.0, [('@eagle', 0), ('@eagle', 1)]), 'caw': (-16.5, .7, [('crow', 'crow_0'), ('crow', 'crow_0', .9)]), 'birddie': (-17, .8, [('crow', 'crow_0', .75)]),
  'croc': (-17, 1.0, [('small-dino-raspy-calls', 'calls_0', .7)]), 'crochurt': (-16.5, .7, [(C1, 'grunt_03', .8)]), 'monkey': (-18, .6, [(C1, 'alien_02'), (C1, 'alien_03')]), 'monkeydie': (-17, .7, [(C1, 'scream_02', 1.2)]),
  'cat': (-16.5, 1.1, [('bear-growls', 'flac__bear_01'), ('bear-growls', 'flac__bear_02')]), 'catdie': (-16, .8, [(C1, 'monster_03')]), 'beasthurt': (-17, .6, [(R, 'creature_hurt_02'), (R, 'creature_hurt_01')]), 'beastdie': (-15.5, .8, [(C2, 'die_03')]), 'pigdie': (-16, .8, [(C1, 'monster_06', 1.3)]),
  'hiss': (-18.5, .7, [(C1, 'spit_01'), (C1, 'monster_02')]), 'spit': (-18, .6, [(C1, 'spit_02'), (C1, 'spit_03')]), 'click': (-18.5, .6, [('insect-sounds', 'insect1'), ('insect-sounds', 'insect5')]),
@@ -93,7 +93,7 @@ T = {
  'dart': (-20, .3, [(SW, 'swish-13', .5), (SW, 'swish-12', .5)]), 'thwump': (-14.5, .6, [(M, 'wood_slam_04', .7)]), 'hex': (-18, 1.0, [(R, 'spell_01', .9), (R, 'spell_02', .9)]), 'witchhurt': (-17, .5, [(C1, 'hurt_02'), (C1, 'hurt_01')]), 'wisp': (-20, 1.1, [(MG, 'magical_6_0'), (MG, 'magical_5_1')]),
  'wormroar': (-13, 1.4, [(R, 'creature_roar_02', .6)]),
  # now and then, from somewhere around you
- 'a_owl': (-27, .9, [(BC, '__birdNight')]), 'a_crow': (-30, .7, [('crow', 'crow_0')]), 'a_frog': (-28, .5, [(BC, '__frog.'), ('mutant-frog', 'mutant_frog-1')]), 'a_bird': (-31, .8, [(BC, '__bird.'), (BC, '__bird2')]), 'a_vulture': (-31, 1.2, [('vulture-imitation', 'vulture-1.wav', .9)]),
+ 'a_owl': (-27, .9, [(BC, '__birdNight')]), 'a_crow': (-30, .7, [('crow', 'crow_0')]), 'a_frog': (-28, .5, [(BC, '__frog.'), ('mutant-frog', 'mutant_frog-1')]), 'a_bird': (-31, .8, [(BC, '__bird.'), (BC, '__bird2')]), 'a_vulture': (-31, 1.4, [('@vulture', 0), ('@vulture', 1)]),
  'a_rock': (-30, .9, [(B, 'rock_falling_02', .8), (B, 'rock_falling_05', .8), (B, 'rock_falling_09', .8)]), 'a_cicada': (-34, 5.0, [('swamp-environment-audio', 'cicada_2')]), 'a_gust': (-30, 2.0, [('short-wind-sound', 'short_wind')]), 'a_hall': (-32, 3.0, [('@castle', 0), ('@castle', 1), ('@castle', 2)]), 'a_leaf': (-31, .8, [(M, 'wood_cracking_01', .7)]),
 }
 # land loops: (average loudness dB, seconds, start, source). The game overlaps the end of a loop with its start for 2 seconds, so no seam is heard
@@ -133,6 +133,17 @@ def trumpet(v):
     w = np.zeros(len(x))  # a little room behind it
     for d, a in ((.031, .3), (.047, .26), (.083, .2), (.127, .15), (.19, .1), (.27, .07)): i = int(d * FS); w[i:] += x[:-i] * a
     return x + w
+def _clean(x, noise, lo, hi, k=1.6):  # a field recording without its background: takes off what the quiet part of the same recording sounds like
+    from scipy.signal import stft, istft
+    _, _, N = stft(_bp(noise, lo, hi), FS, nperseg=1024); _, _, X = stft(_bp(x, lo, hi), FS, nperseg=1024); m = np.sqrt((np.abs(N) ** 2).mean(1))[:, None]; a = np.abs(X); g = np.clip(1 - (k * m / (a + 1e-9)) ** 2, .02, 1)
+    g = (g + np.roll(g, 1, 1) + np.roll(g, -1, 1)) / 3; return istft(X * g, FS, nperseg=1024)[1][:len(x)]
+def _slow(x, r): return np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
+def vulture(v):  # a real turkey vulture: a long hiss from the throat (0-1), with a deep croak under it when it dives or is hit (2-3)
+    r = dec(find('turkey-vulture', 'Turkey_Vulture')); a, d = ((2.0, 1.25), (2.75, 1.2), (2.2, .7), (18.45, .5))[v]; x = _clean(r[int(a * FS):int((a + d) * FS)], r[int(14 * FS):int(18 * FS)], 420, 7000); x = _slow(x, .86); n = len(x); t = np.arange(n) / FS
+    x = x / (np.abs(x).max() + 1e-9) * np.minimum(1, t / .05) * np.minimum(1, np.maximum(0, n / FS - t) / .3); c = _slow(dec(find('crow', 'crow_0')), (.5, .46, .52, .44)[v]); c = c / np.abs(c).max(); i = int((.12, .3, 0, 0)[v] * FS); m = min(len(c), n - i); x[i:i + m] += c[:m] * (.45, .4, .9, 1)[v] * _env(m, .01, .12)
+    return x
+def eagle(v):  # a bald eagle from the Yellowstone sound library, a little deeper
+    x = dec(find('bald-eagle-yellowstone', 'Bald_Eagle')); return _slow(_bp(x, 900, 8000, 3), .84)[int((.35 + .9 * v) * FS):][:int(1.0 * FS)] * _env(FS, .02, .25)[:int(1.0 * FS)]
 def chirps(v):  # a handful of bats, each squeak sweeps down fast
     r = np.random.default_rng(40 + v); x = np.zeros(int(1.1 * FS)); t0 = 0.
     while t0 < .95:

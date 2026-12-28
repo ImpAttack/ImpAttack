@@ -32,7 +32,7 @@ A few sounds are not from any pack: `tools/sounds/make.py` makes them from tones
 | [Cave In](https://opengameart.org/content/cave-in) | StarNinjas | cave_in_-_starninjas_0.ogg → rockdie, stalactite |
 | [Chain winch sounds](https://opengameart.org/content/chain-winch-sounds) | bart | winch - Marker _5.wav → gate<br>winch - Marker _7.wav → gate |
 | [Crickets Ambient Noise - loopable](https://opengameart.org/content/crickets-ambient-noise-loopable) | Wolfgang_ | crickets_1.mp3 → crickets (loop) |
-| [Crow](https://opengameart.org/content/crow) | fvcalderan | crow_0.ogg → a_crow, birddie, caw |
+| [Crow](https://opengameart.org/content/crow) | fvcalderan | crow_0.ogg → a_crow, a_vulture, birddie, caw, vult |
 | [Cure Magic](https://opengameart.org/content/cure-magic) | Someoneman | Cure1.wav → ward<br>Cure2.wav → mirror<br>Cure3.wav → ward<br>Cure5.wav → chime<br>Cure8.wav → chime |
 | [Dripping water loop](https://opengameart.org/content/dripping-water-loop) | qubodup | atmo.mp3 → drips (loop) |
 | [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | powerdown.wav → polarity<br>teleport_1.wav → blink |
@@ -58,5 +58,12 @@ A few sounds are not from any pack: `tools/sounds/make.py` makes them from tones
 | [Swamp Environment Audio](https://opengameart.org/content/swamp-environment-audio) | LokiF | cicada_2.ogg → a_cicada<br>swamp.ogg → swamp (loop) |
 | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | swishes__swish-1.wav → slip<br>swishes__swish-11.wav → fireball, magthrow, whoosh<br>swishes__swish-12.wav → dart, toss<br>swishes__swish-13.wav → dart, toss<br>swishes__swish-2.wav → swing<br>swishes__swish-3.wav → bigswing, fireball, tarspray, whoosh<br>swishes__swish-4.wav → slip<br>swishes__swish-5.wav → eggthrow, whoosh<br>swishes__swish-6.wav → swing<br>swishes__swish-8.wav → bigswing, swing |
 | [Teleport Spell](https://opengameart.org/content/teleport-spell) | Ogrebane | teleport.wav → tele |
-| [Vulture Imitation](https://opengameart.org/content/vulture-imitation) | AntumDeluge | vulture-1.wav → a_vulture, bird, eagle |
+| [Vulture Imitation](https://opengameart.org/content/vulture-imitation) | AntumDeluge | vulture-1.wav → bird |
 | [wind1](https://opengameart.org/content/wind1) | Luke.RUSTLTD | wind3.wav → wind (loop) |
+
+Two recordings are from Wikimedia Commons, both in the public domain:
+
+| Page | By | File → sound in the game |
+|---|---|---|
+| [Turkey Vulture](https://commons.wikimedia.org/wiki/File:Turkey_Vulture.ogg) | G. McGrane | Turkey_Vulture.ogg → a_vulture, vult, vulthurt |
+| [Bald Eagle, Yellowstone National Park](https://commons.wikimedia.org/wiki/File:Bald_Eagle_Yellowstone_National_Park.ogg) | National Park Service | Bald_Eagle_Yellowstone.ogg → eagle |
