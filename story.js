@@ -367,7 +367,7 @@ if (!DED) (function () {
       S1(100, function* (c) {
         c.add('g', 'imp:Grudge', 26, 8, { fy: 1 }); unk(c, 26, 12); for (const [x, y] of [[22, 7], [30, 7]]) c.fire(x, y, 90); c.dark(.2); c.cut(26, 10, 13, -.35, .7); yield .5; c.pan(6, 26, 8.6, 6.4, .05, .68); yield 1; yield* talk(c, ['g', 'Nine thousand, nine hundred and ninety-nine. ONE. SHORT.']); c.dark(.36); yield* voice(c, 'LITTLE SMITH.', 1.8); c.look('g', 0, 1); yield* talk(c, ['g', 'NOT YET! It’ll HOLD! I don’t need the Smelter! Or the Wyrm!'], ['g', 'I don’t need ANYBODY! Isn’t that right, Panzer?']); yield 1.2; c.look('g', 1, 0); yield 1; yield* talk(c, ['g', '...Right.']);
       }),
-      S1(96, function* (c) { c.add('me', 'me', 26, 55, { fy: -1 }); c.add('p', 'imp:Panzer', 27.4, 55, { fy: -1 }); c.cut(26.6, 52.6, 9, 0, .68); yield .2; c.go('me', [26, 51], 2.8); c.go('p', [27.4, 51.2], 2.8); yield c.arr('me', 'p'); yield* talk(c, ['me', 'Ready?'], ['p', 'No. But I’ve brought my good fists.']); c.go('me', [26, 47], 3); c.go('p', [27.4, 47], 3); c.pan(2.4, 26.4, 45, 13, 0, .78); yield 1.8; })],
+      S1(96, function* (c) { c.add('me', 'me', 23, 55, { fy: -1 }); c.add('p', 'imp:Panzer', 24.4, 55, { fy: -1 }); c.cut(23.6, 52.6, 9, 0, .68); yield .2; c.go('me', [23, 51], 2.8); c.go('p', [24.4, 51.2], 2.8); yield c.arr('me', 'p'); yield* talk(c, ['me', 'Ready?'], ['p', 'No. But I’ve brought my good fists.']); c.go('me', [23, 47], 3); c.go('p', [24.4, 47], 3); c.pan(2.4, 24.4, 45, 13, 0, .78); yield 1.8; })],
     /* THE FINAL ACT: what the gold was for, whose fault it was, and what the imps do about it */
     100: [
       S1(100, function* (c) {

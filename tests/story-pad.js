@@ -19,12 +19,12 @@ async function play(p, win) {
   await p.evaluate(() => startCampaign(1)); await scene(p, 9); await p.waitForFunction(() => G && G.camp === 1, null, { timeout: 30000 }); await sleep(1500);
   const open = () => p.evaluate(() => ({ hold: !!(G && G.hold), msg: document.getElementById('cmsg') ? document.getElementById('cmsg').style.display : '', bub: !!(G && G.bub), paused, soft: typeof pzSoft != 'undefined' && !!pzSoft })), a = await open(); for (let k = 0; k < 14; k++) await press(p, 0, 90); const z = await open(); const x0 = await p.evaluate(() => { const q = MYP() || G.ps[0]; return [q.px === undefined ? q.x : q.px, q.py === undefined ? q.y : q.py]; });
   let moved = 0; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { await p.evaluate(a => { __pad.A[0] = a[0]; __pad.A[1] = a[1]; }, [ax, ay]); await sleep(500); moved = Math.max(moved, await p.evaluate(o => { const q = MYP() || G.ps[0]; return Math.hypot((q.px === undefined ? q.x : q.px) - o[0], (q.py === undefined ? q.y : q.py) - o[1]); }, x0)); } await p.evaluate(() => { __pad.A[0] = __pad.A[1] = 0; }); ok(moved > .5, 'after the intro: the first windows of level 1 close with A and the imp walks', [a, z, moved, await st(p)]);
-  /* a boss level: the card, A on Continue, the scene, then the map */
+  /* a boss level: the scene by itself, the card, Story again, A on Continue, then the map */
   await p.evaluate(() => { if (ONM.active) { srvSend({ ctl: 'leave' }); srvToLobby(); } G = null; showMenu(''); }); await sleep(ON ? 1800 : 300);
-  await lvl(10); await win(p); await gone(p); await sleep(400); await alive(p, 'the win card before the scene'); if (await pick(p, 'cwst')) { await press(p, 0); await scene(p, 9); await alive(p, 'the win card after watching with Story'); }
-  if (await pick(p, 'cwgo')) { await press(p, 0); await sleep(700); if (await p.evaluate(() => !!CINE)) await scene(p, 9); await alive(p, 'the campaign map after the card'); }
+  await lvl(10); await win(p); await scene(p, 9); await gone(p); await sleep(400); await alive(p, 'the win card after the scene'); if (await pick(p, 'cwst')) { await press(p, 0); await scene(p, 9); await alive(p, 'the win card after watching with Story'); }
+  if (await pick(p, 'cwgo')) { await press(p, 0); await sleep(700); ok(await p.evaluate(() => !CINE), 'Continue does not play the scene again'); await alive(p, 'the campaign map after the card'); }
   await p.evaluate(() => { localStorage.setItem('ia_story', '["intro"]'); if (ONM.active) { srvSend({ ctl: 'leave' }); srvToLobby(); } G = null; showMenu(''); }); await sleep(ON ? 1800 : 300);
-  await lvl(15); await win(p); await gone(p); await sleep(400); if (await pick(p, 'cwgo')) { await press(p, 0); await scene(p, 9); await alive(p, 'the window after a scene that played by itself'); }
+  await lvl(15); await win(p); await scene(p, 9); await gone(p); await sleep(400); await alive(p, 'the card after a scene that played by itself');
 }
 module.exports = { pad, press, st, alive, pick, scene, gone };
 if (require.main === module) (async () => {
