@@ -4836,7 +4836,7 @@ function cGasVein(){const cx=W>>1,cy=H>>1,p=G.ps[0];let best=null,bd=1e9;
 /* in the campaign, a gas explosion that reaches the vein seals it for good */
 {const _eg=explodeGas;explodeGas=function(E,owner){const r=_eg.apply(this,arguments);
   if(G&&G.camp&&G.cVein&&E.some(([x,y])=>x==G.cVein[0]&&y==G.cVein[1])){const v=G.cVein;G.veins=G.veins.filter(q=>q[0]!=v[0]||q[1]!=v[1]);G.cVein=null;if(!G.veins.length)G.gt=-1;
-    note(v[0],v[1],'GAS VEIN SEALED!','#7dffa8');if(G.ps[0]&&G.ps[0].alive)cLive('you','KA-BOOM! That takes care of THAT.',2.4);}
+    note(v[0],v[1],'GAS VEIN SEALED!','#7dffa8');if(G.ps[0]&&G.ps[0].alive)cLive('you','KA-BOOM! They\'ll be finding bits of that for WEEKS.',2.4);}
   return r;};}
 function cGenSteps(lv){const L=CGEN[lv],nT=L.tr-(L.mim||0);
   return L.goal=='exit'?[[L.intro[0],'Find the glowing arrow exit on the far side of the caves.']]
@@ -4853,7 +4853,7 @@ function cGenLogic(p,c){const L=G.cfg;cWake(p,6);
   /* gas vein: once you have gathered L.gasAt gold, a vein bursts open in the middle of the cave. Fire (a bomb blast) ignites the gas and seals the vein */
   if(L.gasAt&&!c.gas&&p.cash+(p.bag||0)>=L.gasAt){const v=cGasVein();if(v){c.gas=1;
     setTimedHold('','GAS VEIN!','A gas vein burst open in the middle of the cave! The gas spreads, and it <b style="display:inline;color:#e9d84a">hurts you</b> while you stand in it. Use <b style="display:inline;color:#ff8a4a">FLAME damage</b> to blow it up: drop a <b style="display:inline;color:#ff8a4a">BOMB</b> next to the gas, then run. The blast hits everything beside the cloud.');return 1;}}
-  if(c.gas==1){c.gas=2;cLive('you','Ugh, what is that SMELL?! Time to light it up...',2.6);}
+  if(c.gas==1){c.gas=2;cLive('you','Ugh, what IS that smell? Let\'s set fire to it and find out...',2.6);}
   if(c.wsp==1){c.wsp=2;cLive('you',(CHARS[CHR[0]]&&CHARS[CHR[0]].n)=='Swoop'?'EEK! Water! My wings will get soggy!':'Whoa! Where did all that water come from?!',2.6);}
   if(L.gob&&!c.gob&&(p.bk||0)>0){c.gob=1;const sp=gobSpot();if(sp){G.gobs.push({x:sp[0],y:sp[1],rx:sp[0],ry:sp[1],alive:true,dead:0,mv:.3,t:0,life:42,fx:1,fy:0,esc:0});note(sp[0],sp[1],'A Treasure Goblin!','#ffd23f');}}
   if(L.goal=='lair'){if(!c.hAll&&!G.tr.some(t=>!t.m)){c.hAll=1;setTimedHold('lair','All the treasure!','Take it home: step on your lair waypoint.');return 1;}
@@ -7865,7 +7865,7 @@ Object.assign(KLV,{
   logic(p,c){const s=G.ps[1];if(!s)return;const l=s.rl+(s.alive?1:0);if(c.l===undefined)c.l=l;if(l<c.l){c.l=l;if(l>0){cLive('sett',['','LAST ONE! Everybody, BITE THEM!','Monkeys! Lunch has come to US!','That tickled! MONKEYS!'][Math.min(3,l)],2.2);zWave([['mky',17,4],['mky',17,22]].concat(l<3?[['mky',10,13],['mky',24,13]]:[],l<2?[['jag',17,13]]:[]));}}}},
 71:{name:'Into the Jungle',
   intro:['THE JUNGLE','Sett leads the way into a steaming '+B+'#7dffa8">jungle'+E+'. '+B+'#f0c050">Jaguars'+E+' circle in the ferns, '+B+'#c8326a">flytraps'+E+' snap from the bushes, and somebody has laid '+B+'#e0c890">snares'+E+'.<br><br>An ancient door listens to '+B+'#ffd23f">drums'+E+'. Slap the BIG drum to hear the rhythm, then repeat it on the four small ones. It gets longer each time!'],
-  open:[['ally','It\'s close. Thousands of coins, all whispering at once. They want us to hurry.'],['you','Probably?'],['ally','...They\'ve never said PLEASE before.']],
+  open:[['ally','It\'s close. Thousands of coins, all whispering at once. They want us to hurry.'],['you','What are they whispering?'],['ally','"Help." ...Silly things. Come on!']],
   win:'The skulls on sticks got closer together. Drums beat somewhere in the trees.',
   steps:[['THE FERNS','Follow Sett north. Mind the snares!'],['THE DRUM DOOR','Slap the big drum, then repeat its rhythm.'],['THE GORGE','Cross the rotten log bridges.'],['ONWARD','Take the exit north!']],
   adv:[p=>p.y<=46,()=>zIsOpen('M'),p=>p.y<=17],
@@ -8345,7 +8345,7 @@ Object.assign(KLV,{
   logic(p,c){const n=G.zp.filter(o=>o.k=='bcn'&&o.on).length;if(n!==(c.n|0)){c.n=n;if(n<4){cLive('ally',['','One! My feet are warm.','Two! My feet are SMOKING!','One more! What feet?'][n],1.8);zWave([['emh',p.x<30?50:6,24]].concat(n>1?[['cbt',30,p.y<24?40:8]]:[]));}else cLive('you','That\'s all four. East, quick!',2);}}},
 78:{name:'The Ore Line',
   intro:['THE ORE LINE','Nothing you carry breaks these '+LR(LGOLD,'cracked walls')+', but a '+LR(LHOT,'mine cart full of powder')+' will.<br><br>Red '+LR(LHOT,'GO')+' levers send the cart off. The arrows on the floor show which way each '+LR(LGOLD,'junction')+' points, and the dots on a switch show '+LR(LGOLD,'which junctions')+' it turns. Do not stand on the rails!'],
-  open:[['ally','A cart full of explosives. On rails. I can hear it purring.'],['you','No.'],['ally','Push it, then run. In that order.']],
+  open:[['ally','A cart full of explosives. On rails. I want to go out like THAT.'],['you','No.'],['ally','...When I\'m OLDER, then.']],
   win:'The last wall came down, and warm wind blew in from a hall full of moving floors.',
   steps:[['THE VAULT','Send the powder cart into the cracked wall in the east. A lever is hidden behind it.'],['THE NORTH WALL','Turn the junctions and crack the wall in the north.'],['THE SECOND LINE','One more cart, three junctions.'],['ONWARD','Take the exit east!']],
   adv:[()=>zIsOpen('L'),()=>zIsOpen('a')&&zIsOpen('L')&&G.ps[0].y<=13,()=>zIsOpen('c')],
@@ -8489,7 +8489,7 @@ Object.assign(KLV,{
     pre(M){for(const[x,y]of[[2,12],[2,28],[32,6],[46,6],[46,34],[55,12],[55,28]])kFireAt(M,x,y,'braz',3.6);},tr:[[4,13,75],[4,27,75],[12,12,75],[33,7,100],[46,9,100],[46,31,100],[36,34,100],[56,14,100],[56,26,100]],
     mons:[['csm',9,15],['clk',9,25],['emh',12,20],['clk',34,10],['csm',34,28],['lsp',42,12],['lsp',42,27],['emh',45,20],['pwr',46,24]],done(){const a=lfWho('gru',59,18,[],{stay:1}),b=lfWho('pzb',59,22,[],{stay:1});}});},
   logic(p,c){const gr=G.mons.find(m=>m.k=='gru'),pz=G.mons.find(m=>m.k=='pzb');
-    if(!c.tk&&p.x>=52){c.tk=1;c.q=[['grudge','And here they ARE! Fix this, Panzer, or you sleep outside!'],['panzer','Boss, outside is lava.'],['grudge','Then you\'ll be WARM!'],['grudge','EXACTLY!'],()=>{gr.stay=0;gr.go=[[62,20],[64,20]];gr.gi=0;},['panzer','He doesn\'t mean it. He never means it. ...Does he?'],()=>{pz.stay=0;pz.go=[[62,20],[64,20]];pz.gi=0;}];c.rn=1;}
+    if(!c.tk&&p.x>=52){c.tk=1;c.q=[['grudge','And here they ARE! Fix this, Panzer, or you sleep outside!'],['panzer','Boss, outside is lava.'],['grudge','Then you\'ll be WARM!'],()=>{gr.stay=0;gr.go=[[62,20],[64,20]];gr.gi=0;},['panzer','He doesn\'t mean it. He never means it. ...Does he?'],()=>{pz.stay=0;pz.go=[[62,20],[64,20]];pz.gi=0;}];c.rn=1;}
     if(cScript(c))return 1;if(c.rn&&!c.ex){c.ex=1;zExit(65,20);zWave([['csm',56,13],['csm',56,27],['emh',52,20]]);cLive('ally','I almost feel sorry for him. It\'s horrible. Make it stop.',2.2);}}},
 90:{name:'Panzer',
   intro:['BOSS: PANZER','Panzer does not really want to fight. But he is very, very good at it: rolled up in his '+LR('#5ac8a8','shell')+', nothing can touch him.<br><br>Except the four '+LR(LGOLD,'presses')+'. Lure him, or his '+LR(LHOT,'shell roll')+', under one when it comes down: it '+LR(LGRN,'cracks')+' his shell, and for a few seconds you can hurt him.'],
