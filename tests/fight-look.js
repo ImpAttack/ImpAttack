@@ -14,7 +14,7 @@ const T = {
   /* a wall that has been hit looks hit, and drops chips */
   async wear(p, ph) {
     for (const td of [1]) {
-      await p.evaluate(td => { G.grid[14][20] = 2; G.hp[14][20] = 120; TP.yaw = 0; TP.hd = 10; TP.hp = .8; }, td); await p.waitForTimeout(700);
+      await p.evaluate(td => { G.grid[14][20] = 2; G.hp[14][20] = 120; TP.yaw = 0; TP.hd = 10; TP.hp = .8; }, td); await p.waitForTimeout(1900); /* the chips of the cleared hall have to land first: there is a limit */
       if (td) { const a = await p.evaluate(async () => { const n = TP.part.length; G.hp[14][20] = 30; await frames(4); return TP.part.length - n; }); res(ph + 'wear: chips fly off a wall that is hit (3D)', a > 2, a); }
       const s1 = await p.screenshot(); await p.evaluate(() => { G.hp[14][20] = 120; }); await p.waitForTimeout(500); const s2 = await p.screenshot();
 

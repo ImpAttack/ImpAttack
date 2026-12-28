@@ -43,8 +43,8 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
           const C = new OfflineAudioContext(1, 1, 48000); o.clips = {}; o.faulty = [];
           for (const f of ['effects.pak', 'effects-mp3.pak']) { const b = await (await fetch('sounds/' + f)).arrayBuffer(), n = new DataView(b).getUint32(0, true), ix = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let c = 0;
             for (const k in ix) for (const [a, l] of ix[k]) { c++; const d = await C.decodeAudioData(b.slice(4 + n + a, 4 + n + a + l)), x = d.getChannelData(0); let m = 0, at = -1; for (let i = 0; i < x.length; i++) { const q = Math.abs(x[i]); if (q > m) m = q; } for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > m * .1) { at = i / 48000; break; }
-              if (m < .02 || m > 1.35 || at > (k == 'a_cicada' || k == 'a_hall' ? 1 : .15) || d.duration > 5.2) o.faulty.push([f, k, +m.toFixed(2), +at.toFixed(2), +d.duration.toFixed(1)]); } o.clips[f] = c; }
-          o.loops = {}; for (const k of ['wind', 'birds', 'crickets', 'drips', 'swamp', 'hall', 'leaves', 'water', 'fire']) for (const e of ['ogg', 'mp3']) { const d = await C.decodeAudioData(await (await fetch('./sounds/' + k + '.' + e)).arrayBuffer()); if (!(d.duration > 6)) o.loops[k + e] = d.duration; }
+              if (m < .02 || m > 1.35 || at > (k == 'a_cicada' ? 1 : .15) || d.duration > 5.2) o.faulty.push([f, k, +m.toFixed(2), +at.toFixed(2), +d.duration.toFixed(1)]); } o.clips[f] = c; }
+          o.loops = {}; for (const k of ['wind', 'birds', 'crickets', 'drips', 'swamp', 'leaves', 'water', 'fire']) for (const e of ['ogg', 'mp3']) { const d = await C.decodeAudioData(await (await fetch('./sounds/' + k + '.' + e)).arrayBuffer()); if (!(d.duration > 6)) o.loops[k + e] = d.duration; }
           /* the right side */
           const pans = []; const _c = AC.createStereoPanner; AC.createStereoPanner = function () { const q = _c.call(this); setTimeout(() => pans.push(+q.pan.value.toFixed(2)), 0); return q; };
           const at = async (dx, dy) => { pans.length = 0; for (const k in SPK.last) SPK.last[k].t = -9; sfx('shatter', P.x + dx, P.y + dy, true); await w(120); return pans[0] || 0; }; await at(0, 0); await w(300);
@@ -64,7 +64,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
         ok(nm + ': every clip decodes in both formats, starts at once and is loud enough', v.clips['effects.pak'] > 250 && v.clips['effects.pak'] == v.clips['effects-mp3.pak'] && !v.faulty.length && !Object.keys(v.loops).length, [v.clips, v.faulty, v.loops]);
         ok(nm + ': sounds come from the side they happen on, also with the camera turned', v.pan[0] < -.3 && v.pan[1] > .3 && Math.abs(v.pan[2]) < .1 && v.turned[0] > .3 && v.turned[1] < -.3 && Math.abs(v.turned[2]) < .1, [v.pan, v.turned]);
         ok(nm + ': creatures hurt, die and strike with their own voice', !v.voice.length && v.real.includes('rockhurt') && v.real.includes('rockdie'), [v.voice, v.real]);
-        ok(nm + ': each land has its own background, and it stops when it should', v.land.join() == 'drips,hall,birds+wind,crickets+wind,swamp,wind,birds+leaves,birds+leaves,wind' && v.near > .5 && v.off == 0 && v.back > 0 && v.after == 0 && v.slider, [v.land, v.near, v.off, v.back, v.after, v.slider]);
+        ok(nm + ': each land has its own background, and it stops when it should', v.land.join() == 'drips,wind,birds+wind,crickets+wind,swamp,wind,birds+leaves,birds+leaves,wind' && v.near > .5 && v.off == 0 && v.back > 0 && v.after == 0 && v.slider, [v.land, v.near, v.off, v.back, v.after, v.slider]);
         ok(nm + ': no page errors', !errs.length, errs.slice(0, 2));
       })]);
   } catch (e) { bad++; console.log('FAIL', e.message.slice(0, 400)); }

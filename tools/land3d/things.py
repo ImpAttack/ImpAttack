@@ -1,5 +1,5 @@
 """Small models of the things you use and collect (waypoints, districts, treasure, chests, fires, sandbox stations) for the turning camera.
-   python things.py <work folder> [forge]    (forge: the machines of the Lava Forge, land3d/forge.*, only loaded in that zone)    a folder per downloaded model, as props.py wants them, with qem.exe and mesh.exe (tools/npc-baker/mesh.c) beside them
+   python things.py <work folder> [forge | scene]    (forge: the machines of the Lava Forge, land3d/forge.*, only loaded in that zone; scene: the houses, tents, doors, mine shafts and furniture of the campaign and its story scenes, land3d/scene.*)    a folder per downloaded model, as props.py wants them, with qem.exe and mesh.exe (tools/npc-baker/mesh.c) beside them
    Writes land3d/things.webp + things.bin and, for phones, things-s.*. Same layout as props.bin (see props.py), but 1 unit = 1 tile, the floor is y = 0 and nothing sways.
 """
 import sys, os, json, struct, subprocess, numpy as np
@@ -13,8 +13,21 @@ THINGS = dict(way=['glb', 900, 420, .50, 0, 0, 1.25, .95, 0], amu=['glb', 460, 2
     merc0=['mercpost 0', 1100, 520, .66, 0, 0, 1, 1, 0], merc1=['mercpost 1', 1100, 520, .66, 0, 0, 1, 1, 0], merc2=['mercpost 2', 1100, 520, .66, 0, 0, 1, 1, 0], rack=['sandbox 1', 1000, 460, .84, 0, 0, 1, 1, 0], table=['sandbox 2', 1000, 460, .84, 0, 0, 1, 1, 0], lever0=['sandbox 3', 360, 200, .84, 0, 0, 1, 1, 0], lever1=['sandbox 4', 360, 200, .84, 0, 0, 1, 1, 0])
 FORGE = dict(lbraz=['glb', 1100, 460, .56, 0, 0, 1.3, .95, 0], mono=['glb', 1200, 480, .86, 0, 0, 1.5, .9, 0], furn=['glb', 1700, 640, 1.0, 0, 0, 1.55, .9, 0], valve=['glb', 1300, 520, .86, 0, 0, 1.3, .95, 0], mcart=['glb', 1200, 480, .60, 0, 0, .95, 1, 0], loco=['glb', 2400, 900, 1.55, 0, 0, 1.9, .85, 0],
     lpil=['glb', 700, 300, .80, 0, 0, 1.25, .95, 0], boil=['glb', 1200, 480, .78, 0, 0, 1.6, .9, 0], icage=['glb', 1500, 560, .76, 0, 0, 1.8, .85, 0], wboil=['glb', 1500, 560, .92, 0, 0, 1.25, .95, 0], ithr=['glb', 1800, 700, 1.1, 0, 0, 2.2, .85, 0], pipes=['glb', 1700, 640, .94, 0, 0, 1.25, .95, 0])
+SCENE = dict(shaft=['glb', 2200, 900, 1, 0, 0, 1.35, .9, 0], arch=['glb', 760, 320, 1, 0, 0, 1.3, .9, 0], leaf=['glb', 260, 140, 1, 0, 0, 1.55, .85, 0], irondoor=['glb', 420, 200, 1, 0, 0, 1.9, .8, 0], cage=['glb', 700, 420, 1, 0, 0, 1.4, .9, 0], cageo=['glb', 560, 340, 1, 0, 0, 1.4, .9, 0], tent=['glb', 900, 380, 1, 0, 0, 1.25, .95, 0],
+    house=['glb', 1700, 680, 1, 0, 0, 1.35, .9, 0], roof=['glb', 520, 220, 1, 0, 0, 1.15, .95, 0], stall=['glb', 1900, 760, 1, 0, 0, 1.3, .9, 0], cauldron=['glb', 900, 380, 1, 0, 0, 1.3, .9, 0], totem=['glb', 900, 380, 1, 0, 0, 1.15, .95, 0], throne=['glb', 1200, 480, 1, 0, 0, 1.25, .95, 0],
+    pole=['glb', 240, 130, 1, 0, 0, .95, 1, 0], wban=['glb', 260, 150, 1, 0, 0, .95, 1, 0], gban=['glb', 260, 150, 1, 0, 0, .95, 1, 0], bench=['glb', 260, 140, 1, 0, 0, 1.2, .95, 0], table=['glb', 420, 200, 1, 0, 0, 1.35, .9, 0], barrel=['glb', 420, 220, 1, 0, 0, 1.25, .95, 0], crates=['glb', 700, 320, 1, 0, 0, 1.0, 1, 0], picks=['glb', 700, 320, 1, 0, 0, 1.15, .95, 0])
+FROM = dict(cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
+LEAF = lambda c: (abs(c[:, 0]) < .349) & (abs(c[:, 2]) < .085) & (c[:, 1] < .45 + .205 * np.sqrt(np.clip(1 - (c[:, 0] / .35) ** 2, 0, 1)))
+CLOTH = lambda c: (c[:, 0] < .195) & (c[:, 1] > -.5)
+def ROOF(c): h = c[:, 1] + 1.05 * abs(c[:, 0] + .11); return (h > .77) & ~((h > .87) & (abs(c[:, 2] + .12) < .115) & (c[:, 0] > -.06))
+def pale(t): l = t.reshape(-1, 3).astype(np.float32) @ [.45, .4, .15]; return np.clip(l * 1.7, 0, 235).astype(np.uint8)[:, None].repeat(3, 1)
+def grey(t):  # the red cloth turned white, so the game can give it any colour
+    t = t.reshape(-1, 3).astype(np.float32); r, g, b = t.T; m = np.clip((r - 2.2 * g) / 40, 0, 1)[:, None]; return (t * (1 - m) + np.clip(r, 0, 255)[:, None] * [.9, .9, .9] * m).astype(np.uint8)
+RECOL = dict(gban=grey, roof=pale)
+CUT = dict(cageo=lambda c: ~((c[:, 2] > .45) & (abs(c[:, 0]) < .62) & (c[:, 1] > -.72) & (c[:, 1] < .74)), wban=CLOTH, gban=CLOTH, pole=lambda c: ~CLOTH(c), house=lambda c: ~ROOF(c), roof=ROOF, leaf=LEAF, arch=lambda c: ~LEAF(c))  # the middles of the triangles that stay: the cage without its front bars, the cloth without its post, the stone arch and the leaf that swings in it
 SET = 'things'
 if len(sys.argv) > 2 and sys.argv[2] == 'forge': THINGS, SET = FORGE, 'forge'; K.TINT['furn0'] = K.TINT['furn1'] = [1.15, .82, .66]
+if len(sys.argv) > 2 and sys.argv[2] == 'scene': THINGS, SET = SCENE, 'scene'; K.SPECK = dict(crates=16, table=16, cage=16, cageo=16); K.TINT['totem0'] = K.TINT['totem1'] = [.95, .82, .62]
 STRIPS = ['#b8c4d0 #ffffff', '#5a3a1e #a87844', '#3c6a24 #8cc04a']  # crystal (tinted in the game), wood, leaf
 K.TINT['mpool0'] = K.TINT['mpool1'] = [.8, .62, .86]  # a quieter blue
 def code(name, kind, f):
@@ -46,13 +59,16 @@ def make(a):
     if src != 'glb': q = code(n + str(s), *src.split()); nm = n + str(s)
     else:
         nm = n + str(s); os.makedirs(f'{W}/{nm}', exist_ok=True)
+        if n in CUT and not os.path.exists(f'{W}/{nm}/w_idx0.bin'): V, F = np.fromfile(f'{W}/{FROM.get(n, n)}/w_pos0.bin', np.float32).reshape(-1, 3), np.fromfile(f'{W}/{FROM.get(n, n)}/w_idx0.bin', np.int32).reshape(-1, 3); F[CUT[n](V[F].mean(1))].tofile(f'{W}/{nm}/w_idx0.bin')
+        if n in RECOL and not os.path.exists(f'{W}/{nm}/tex0.bin'): RECOL[n](np.fromfile(f'{W}/{FROM[n]}/tex0.bin', np.uint8)).tofile(f'{W}/{nm}/tex0.bin')
         for f in ('pos.npy', 'uv.npy', 'nor.npy', 'idx.npy', 'tex0.bin', 'w_pos0.bin', 'w_idx0.bin'):
-            o = f'{W}/{n}/{f}'; o = o if os.path.exists(o) else o.replace('0.bin', '.bin')
+            o = f'{W}/{FROM.get(n, n)}/{f}'; o = o if os.path.exists(o) else o.replace('0.bin', '.bin')
             if not os.path.exists(f'{W}/{nm}/{f}'): os.link(o, f'{W}/{nm}/{f}')
     im, p, vn, uv = K.bake(nm, (t0, t1)[s], sh, tile, br, lift, q); p = p - np.array([0, .95, 0]) * (q is not None)
     if n == 'way':  # its own crystal is taken out: the game puts one in the player's colour there
         x = (uv.mean(1) * tile).astype(int); c = im[x[:, 1], x[:, 0]].astype(float); m = p.mean(1); cr = (m[:, 1] > 1.2) & (np.hypot(m[:, 0], m[:, 2]) < .3) & (c.min(1) > 150); print('crystal', cr.sum(), p[cr].reshape(-1, 3).min(0), p[cr].reshape(-1, 3).max(0)); p, vn, uv = p[~cr], vn[~cr], uv[~cr]
-    c, d = np.cos(lean), np.sin(lean); R = np.array([[1, 0, 0], [0, c, d], [0, -d, c]]); p = p @ R.T; vn = vn @ R.T; p *= sc; p[..., 1] -= p[..., 1].min(); p[..., 2] -= (p[..., 2].min() + p[..., 2].max()) / 2 if q is None else 0; return im, p, vn, uv
+    c, d = np.cos(lean), np.sin(lean); R = np.array([[1, 0, 0], [0, c, d], [0, -d, c]]); p = p @ R.T; vn = vn @ R.T; p *= sc; p[..., 1] -= p[..., 1].min(); p[..., 2] -= (p[..., 2].min() + p[..., 2].max()) / 2 if q is None else 0
+    return im, p, vn, uv
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor as E
     for s, full, sfx in ((0, 2048, ''), (1, 1024, '-s')):  # the picture's sides must be a power of two

@@ -50,6 +50,7 @@ def shell(P, F, n, th, cl):
         def at(a, b): Y = X.copy(); Y[:, u] -= a; Y[:, v] -= b; return id_[Y[:, 0], Y[:, 1], Y[:, 2]]
         q = np.stack([at(1, 1), at(0, 1), at(0, 0), at(1, 0)], 1); q[~up] = q[~up][:, ::-1]; T += [q[:, [0, 1, 2]], q[:, [0, 2, 3]]]
     return V.astype(np.float32), np.concatenate(T).astype(np.int32)
+SPECK = {}
 def bake(name, tris, sh, size, bright, lift, src=None):  # src: (points, normals, colours) on the surface, for a model that has no picture
     D = os.path.join(W, name); os.chdir(D)
     if src is None: P, UV, NO = np.load('pos.npy'), np.load('uv.npy'), np.load('nor.npy'); I = np.load('idx.npy').reshape(-1, 3).astype(int); tx = np.fromfile('tex0.bin', np.uint8).reshape(2048, 2048, 3)
@@ -64,9 +65,11 @@ def bake(name, tris, sh, size, bright, lift, src=None):  # src: (points, normals
      r = np.random.default_rng(2); a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); k = r.choice(len(I), 700000, p=ar / ar.sum()); u, v = r.random((2, len(k), 1)); f = u + v > 1; u = np.where(f, 1 - u, u); v = np.where(f, 1 - v, v); w = 1 - u - v; q = w * a[k] + u * b[k] + v * c[k]; t = w * UV[I[k, 0]] + u * UV[I[k, 1]] + v * UV[I[k, 2]]; qn = w * NO[I[k, 0]] + u * NO[I[k, 1]] + v * NO[I[k, 2]]; qn /= np.linalg.norm(qn, axis=1, keepdims=True) + 1e-9
      co = tx[(t[:, 1] % 1 * 2047).astype(int), (t[:, 0] % 1 * 2047).astype(int)].astype(np.float32)
     if name == 'mush': co = co @ np.array([[.62, .34, .16], [.20, .42, .12], [.10, .10, .40]], np.float32)  # a brown cap: small red things on the ground look like berries
+    if name[:-1] in SPECK:  # thin straw or boards with dark insides that shine through as specks: each point takes the brighter half of its neighbours
+        d_, ix = cKDTree(q).query(q, k=SPECK[name[:-1]], workers=6); g_ = co[ix]; l_ = g_.sum(2); m_ = (l_ >= np.quantile(l_, .5 if SPECK[name[:-1]] < 20 else .8, axis=1, keepdims=True))[..., None]; co = (g_ * m_).sum(1) / m_.sum(1)
     # how open each point is to the sky: how much of the model is round it and above it
     s = 1.9 / 48; o = P.min(0) - .4; gd = ((np.ptp(P, axis=0) + .8) / s).astype(int) + 2; G = np.zeros(gd, np.float32); i = ((q - o) / s).astype(int); G[i[:, 0], i[:, 1], i[:, 2]] = 1; G = nd.gaussian_filter(nd.binary_fill_holes(G).astype(np.float32), 2.2)
-    def sky(p, nn): x = ((p + nn * .07 + np.array([0, .07, 0]) - o) / s).T; return np.clip(1.22 - 1.05 * nd.map_coordinates(G, x, order=1, mode='nearest'), .35, 1.1)
+    def sky(p, nn): x = ((p + nn * .07 + np.array([0, .07, 0]) - o) / s).T; return np.clip(1.22 - 1.05 * nd.map_coordinates(G, x, order=1, mode='nearest'), .8 if SPECK.get(name[:-1], 0) > 20 else .35, 1.1)
     ab = np.linalg.norm(B - A, axis=1); cx = ((B - A) * (C - A)).sum(1) / np.maximum(ab, 1e-9); cy = np.sqrt(np.maximum(((C - A) ** 2).sum(1) - cx ** 2, 1e-12)); mn = np.minimum(0, cx); wd = np.maximum(ab, cx) - mn; PAD = 2
     def pack(k):
         ws, hs = np.ceil(wd * k).astype(int) + 2 * PAD + 1, np.ceil(cy * k).astype(int) + 2 * PAD + 1; x = y = rh = 0; pos = np.zeros((n, 2), int)
