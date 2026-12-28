@@ -62,6 +62,11 @@ const T = {
     const r = await p.evaluate(() => { const q = G.ps[0]; hall(); put(q, 12, 18); shoot('disease', 1, 0); let last = 0; sim(1.4, () => { const b = (G.vials || [])[0]; if (b) last = aimGo(b, 1 - Math.max(0, Math.min(1, b.cd / .15)))[0]; }); return [r2(last), G.dcl[0] && G.dcl[0].u]; });
     res(ph + 'disease: the cloud is where the bottle breaks', r[1] && Math.abs(r[0] - r[1]) < .3, r);
   },
+  async models(p, ph) {
+    const r = await p.evaluate(async () => { const q = G.ps[0], v = G.ps[1], w = t => new Promise(r => setTimeout(r, t)), o = {}, seen = {}; hall(); const see = n => { seen[n] = seen[n] || []; for (const e of TP.shw || []) if (!seen[n].includes(e[0])) seen[n].push(e[0]); };
+      put(v, 22, 18); const iv = setInterval(() => { G.time = 300; v.hp = 100; if (o.on) { v.chk = 5; } }, 8); o.on = 1; for (let i = 0; i < 12; i++) { await w(100); see('chicken'); } G.zw.mag.push({ o: q, kind: 'bomb', x: 18, y: 18, sx: 18, sy: 18, fl: 0, f0: 1, stick: null, t: 60, s: 1 }); for (let i = 0; i < 12; i++) { if (!G.zw.boom.length) shoot('bone_boomerang', 1, 0); await w(80); see('things'); } o.on = 0; clearInterval(iv); v.chk = 5; v.inv = 0; G.zw.boom = []; kill(v, null); await w(500); see('flat'); o.err = TP.m3e; return { ...seen, err: o.err }; });
+    res(ph + 'models: chicken, flat chicken, boomerang and magnet are the real ones', (r.chicken || []).includes('chk') && ['bmr', 'hmg'].every(k => r.things.includes(k)) && r.flat.includes('chk') && !r.err, r);
+  },
   async won(p, ph) {
     const r = await p.evaluate(() => { const names = WEAPONS.map(w => w.n), long = WEAPONS.filter(w => w.d.length < 40).map(w => w.k); return { names: ['Bomb Bag', 'Monster Decoy', 'Whirlwind', 'Wrecking Ball'].filter(n => !names.includes(n)), dup: names.filter((n, i) => names.indexOf(n) != i), long, lock: wSoon('chain_ball') }; });
     res(ph + 'new names are in the shop, and the new weapon waits for a later unlock', !r.names.length && !r.dup.length && !r.long.length && r.lock, r);

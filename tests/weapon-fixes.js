@@ -42,7 +42,7 @@ const T = {
     for (const t of [120, 330]) { await p.evaluate(async () => { G.bfx = []; foe(2, 3); G.ps[0].x = G.ps[0].px = 18; shoot('dragon_breath', 1, 0); }); await p.waitForTimeout(t); await shot(p, ph, 'breath' + t); await p.waitForTimeout(900); }
   },
   async chicken(p, ph) {
-    const r = await p.evaluate(async () => { const q = G.ps[0], e = foe(24, 18); shoot('chicken', 1, 0); const o = { stn: q.stn, cd: q.cdw.chicken }; for (let i = 0; i < 30 && !(e.chk > 0); i++) await wait(16); o.chk = e.chk; await wait(700); o.free = !(q.stn > 0); const n = TP.part.length; q.x = 24; q.px = 24; for (let i = 0; i < 8 && e.alive; i++) await wait(30); await wait(150); o.dead = !e.alive; o.f = TP.part.filter(z => z.f).length; o.sq = TP.solid().list.some(a => a[0] == 'x_sqc'); q.x = q.px = 22; return o; }); await p.waitForTimeout(350); await shot(p, ph, 'chicken');
+    const r = await p.evaluate(async () => { const q = G.ps[0], e = foe(24, 18); shoot('chicken', 1, 0); const o = { stn: q.stn, cd: q.cdw.chicken }; for (let i = 0; i < 30 && !(e.chk > 0); i++) await wait(16); o.chk = e.chk; await wait(700); o.free = !(q.stn > 0); const n = TP.part.length; q.x = 24; q.px = 24; for (let i = 0; i < 8 && e.alive; i++) await wait(30); await wait(150); o.dead = !e.alive; o.f = TP.part.filter(z => z.f).length; o.sq = TP.solid().list.some(a => a[0] == 'x_sqc' || a[0] == 'x_scf'); q.x = q.px = 22; return o; }); await p.waitForTimeout(350); await shot(p, ph, 'chicken');
     res(ph + 'chicken: 30 seconds, half a second of rooting', r.cd > 29 && r.cd <= 30 && r.stn > .4 && r.stn <= .5 && r.free && r.chk > 5, r); res(ph + 'chicken: feathers and a flat chicken, no imp body', r.dead && r.f > 10 && r.sq, r);
   },
   async disease(p, ph) {
