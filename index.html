@@ -3839,7 +3839,7 @@ function txStamp(t,x,y,font,col,al,lw,ss){
   /* stamped on whole pixels, so the letters stay sharp */
   const X=Math.round(m.a*(x-(al=='center'?e.w/2:al=='right'?e.w:0))+m.e-e.ox),Y=Math.round(m.d*y+m.f-e.oy);g.setTransform(1,0,0,1,0,0);g.drawImage(e.c,X,Y);g.setTransform(m);}
 /* the same for a piece of the interface that does not change: drawn once by fn (at 0,0, w x h with an edge of pad), stamped at x,y after that */
-var ARC=new Map();
+var ARC=new Map(),BTNID=0;
 function artStamp(id,x,y,w,h,pad,fn){const m=TXC_ON&&g.getTransform?g.getTransform():null,k=m?m.a:0;if(!m||m.b||m.c||!(k>0)||Math.abs(m.d-k)>.001){g.save();g.translate(x,y);try{fn();}finally{g.restore();}return;}
   const q=id+'|'+k.toFixed(3);let e=ARC.get(q);if(!e){if(ARC.size>80)ARC.clear();const c=document.createElement('canvas'),o=Math.ceil(pad*k);c.width=Math.ceil(w*k)+2*o+1;c.height=Math.ceil(h*k)+2*o+1;const c2=c.getContext('2d'),g0=g;c2.setTransform(k,0,0,k,o,o);g=c2;try{fn();}finally{g=g0;}ARC.set(q,e={c,o});}
   const X=Math.round(m.a*x+m.e)-e.o,Y=Math.round(m.d*y+m.f)-e.o;g.setTransform(1,0,0,1,0,0);g.drawImage(e.c,X,Y);g.setTransform(m);}
@@ -3885,8 +3885,10 @@ function drawSkillBar(p){
   const HS=hudScale(),VWs=VW/HS,VHs=VH/HS,SW=56,GP=8,SG=16,tot=SW*4+GP*2+SG,pw=tot+20,ph=SW+34,px=(VWs-pw)/2,py=VHs-ph-6;
   const labs=[keyName(KEYS[0].c),keyName(KEYS[0].f),keyName(KEYS[0].z)],pu=hudPulse();
   g.save();g.scale(HS,HS);hudPlate(px,py,pw,ph,COL[p.i],8);
-  const sy=py+10;let sx=px+10;
-  const slot=(x,key,icon,cnt,cd,act,actT,hi,ch,c0,low,rcw,rcm)=>{
+  let sy=py+10,sx=px+10;
+  /* a button on which nothing is counting down or lit up is one picture: frame, weapon, charges, key and number together (TXC_ON=false: piece by piece, for comparing) */
+  const slot=(x,key,icon,cnt,cd,act,actT,hi,ch,c0,low,rcw,rcm)=>{const ic=icon&&icon.complete;if(TXC_ON&&!act&&!hi&&!(cd>0)&&!(rcw>0)&&(!icon||ic&&icon.naturalWidth))artStamp('btn|'+[key,icon?icon._bid||(icon._bid=++BTNID):'',cnt,ch,ch?c0:0,low?1:0].join('|'),x,sy,SW,SW,3,()=>{const o=sy;try{sy=0;slot0(0,key,icon,cnt,cd,act,actT,hi,ch,c0,low,rcw,rcm);}finally{sy=o;}});else slot0(x,key,icon,cnt,cd,act,actT,hi,ch,c0,low,rcw,rcm);};
+  const slot0=(x,key,icon,cnt,cd,act,actT,hi,ch,c0,low,rcw,rcm)=>{
     artStamp('slot'+(act?1:0)+(low?1:0),x,sy,SW,SW,3,()=>{g.fillStyle=act?'rgba(255,143,163,.30)':'#1b1612';g.beginPath();g.roundRect(0,0,SW,SW,5);g.fill();
     const gr=g.createLinearGradient(0,0,0,SW);gr.addColorStop(0,'rgba(255,255,255,.07)');gr.addColorStop(1,'rgba(0,0,0,.25)');g.fillStyle=gr;g.fill();
     g.strokeStyle='#050303';g.lineWidth=3;g.beginPath();g.roundRect(.5,.5,SW-1,SW-1,5);g.stroke();g.strokeStyle=act?'#ff8fa3':low?'#4a3e35':'#86715f';g.lineWidth=1.6;g.beginPath();g.roundRect(1.5,1.5,SW-3,SW-3,4);g.stroke();if(!low&&!act){g.strokeStyle='rgba(255,90,30,.45)';g.lineWidth=1;g.beginPath();g.roundRect(3.5,3.5,SW-7,SW-7,3);g.stroke();}});
