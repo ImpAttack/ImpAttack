@@ -13,8 +13,8 @@ CREATE TABLE IF NOT EXISTS profiles(acct INTEGER PRIMARY KEY, json TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS promos(code TEXT PRIMARY KEY, gold INTEGER DEFAULT 0, pts INTEGER DEFAULT 0, uses_max INTEGER DEFAULT 0, uses INTEGER DEFAULT 0, expires INTEGER DEFAULT 0, off INTEGER DEFAULT 0, created INTEGER, note TEXT);
 CREATE TABLE IF NOT EXISTS promo_used(code TEXT NOT NULL, acct INTEGER NOT NULL, at INTEGER, PRIMARY KEY(code, acct));
 CREATE TABLE IF NOT EXISTS promo_dead(code TEXT PRIMARY KEY, at INTEGER);`);
-/* newer promo columns: unlock = unlocks everything; kill = when it ends it is deleted and its name can never be used again */
-for (const c of ['unlock', 'kill']) try { db.exec('ALTER TABLE promos ADD COLUMN ' + c + ' INTEGER DEFAULT 0'); } catch (e) {}
+/* newer promo columns: tk = wheel tokens; unlock = unlocks everything; kill = when it ends it is deleted and its name can never be used again */
+for (const c of ['unlock', 'kill', 'tk']) try { db.exec('ALTER TABLE promos ADD COLUMN ' + c + ' INTEGER DEFAULT 0'); } catch (e) {}
 const ECON = JSON.parse(fs.readFileSync(path.join(__dirname, 'econ.json'), 'utf8'));
 const ITEM = new Map(ECON.items.map(t => [t.k, t])), LW = new Map(ECON.lw.map(t => [t.k, t])), LAIR = new Map(ECON.lair.map(t => [t.k, t]));
 const MERC_MAX = 2, isMerc = k => /^merc_/.test(k || '');
@@ -30,7 +30,7 @@ const q = {
   pGet: db.prepare('SELECT json FROM profiles WHERE acct=?'), pSet: db.prepare('INSERT INTO profiles(acct,json,updated) VALUES(?,?,?) ON CONFLICT(acct) DO UPDATE SET json=excluded.json, updated=excluded.updated'),
   list: db.prepare('SELECT id,name,created,last_login,banned,matches,earned FROM accounts ORDER BY id'),
   prGet: db.prepare('SELECT * FROM promos WHERE code=?'), prList: db.prepare('SELECT * FROM promos ORDER BY created'),
-  prIns: db.prepare('INSERT INTO promos(code,gold,pts,uses_max,uses,expires,off,created,note,unlock,kill) VALUES(?,?,?,?,0,?,0,?,?,?,?)'),
+  prIns: db.prepare('INSERT INTO promos(code,gold,pts,uses_max,uses,expires,off,created,note,unlock,kill,tk) VALUES(?,?,?,?,0,?,0,?,?,?,?,?)'),
   prDead: db.prepare('SELECT 1 FROM promo_dead WHERE code=?'), prKill: db.prepare('INSERT OR IGNORE INTO promo_dead(code,at) VALUES(?,?)'), prDel: db.prepare('DELETE FROM promos WHERE code=?'),
   prEnded: db.prepare('SELECT code FROM promos WHERE kill=1 AND expires>0 AND expires<?'),
   prOff: db.prepare('UPDATE promos SET off=? WHERE code=?'), prUse: db.prepare('UPDATE promos SET uses=uses+1 WHERE code=?'),
@@ -300,7 +300,7 @@ function resume(tok) {
 const logout = tok => { try { q.sDel.run(sha(String(tok || ''))); } catch (e) {} };
 /* ---- shop actions (the only way money goes down) ---- */
 /* ---- promo codes (giveaways) ----
-   Made with admin.js (promo add CODE gold=5000 points=1 uses=100 days=14). Each account can redeem a code once.
+   Made with admin.js (promo add CODE gold=5000 points=1 tokens=5 uses=100 days=14). Each account can redeem a code once.
    Codes are matched without case or spaces. Too many wrong tries in a row lock redeeming for a while, so codes cannot be guessed. */
 const promoNorm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 const PROMO_TRY = new Map(); /* acct -> { n, t } wrong tries */
@@ -314,24 +314,24 @@ function promoRedeem(id, raw) {
   if (pr.uses_max && pr.uses >= pr.uses_max) return { err: 'That code has been used up.' };
   if (q.prUsed.get(code, id)) return { err: 'You have already used this code.' };
   PROMO_TRY.delete(id);
-  const p = profile(id); p.w = int((p.w || 0) + (pr.gold | 0), 0, MAX_CASH, p.w); p.ppt = int((p.ppt | 0) + (pr.pts | 0), 0, 100, 0);
+  const p = profile(id); p.w = int((p.w || 0) + (pr.gold | 0), 0, MAX_CASH, p.w); p.ppt = int((p.ppt | 0) + (pr.pts | 0), 0, 100, 0); p.tk = int((p.tk | 0) + (pr.tk | 0), 0, 99999, 0);
   if (pr.unlock) { /* everything: every weapon at capacity 1 or more (the coming-soon ones too), every imp, all secret gear, Bomb Leash, Minion, every level */
     p.all = 1; for (const [k, t] of ITEM) if (isWeapon(t) && (p.cap[k] || 0) < 0) delete p.cap[k];
     p.sunl = p.sunl || {}; for (const k of [...Object.keys(SEC_GEAR), ...Object.keys(SEC_W), 'bomb_leash']) p.sunl[k] = 1;
     p.camp = p.camp || {}; p.camp.sf = p.camp.sf || {}; for (const n in SEC_P) p.camp.sf[n] = 1; }
   q.prMark.run(code, id, now); q.prUse.run(code); saveProfile(id, p);
-  const got = [pr.unlock ? 'EVERYTHING unlocked' : '', pr.gold ? '$' + pr.gold : '', pr.pts ? pr.pts + ' level point' + (pr.pts > 1 ? 's' : '') : ''].filter(Boolean).join(' and ');
+  const got = [pr.unlock ? 'EVERYTHING unlocked' : '', pr.gold ? '$' + pr.gold : '', pr.pts ? pr.pts + ' level point' + (pr.pts > 1 ? 's' : '') : '', pr.tk ? pr.tk + ' wheel token' + (pr.tk > 1 ? 's' : '') : ''].filter(Boolean).join(' and ');
   return { p: profile(id), msg: 'Code redeemed! You got ' + (got || 'nothing (an empty code)') + '.' };
 }
 /* a code made with kill=1 is deleted once it ends and its name goes on a list that can never be added again: no way to turn it back on */
 function promoSweep() { for (const r of q.prEnded.all(Date.now())) { q.prKill.run(r.code, Date.now()); q.prDel.run(r.code); } }
 setInterval(() => { try { promoSweep(); } catch (e) {} }, 60e3).unref();
-function promoAdd(raw, gold, pts, uses, days, note, unlock, kill) {
+function promoAdd(raw, gold, pts, uses, days, note, unlock, kill, tk) {
   promoSweep(); const code = promoNorm(raw); if (code.length < 3) return 'The code needs 3 or more letters or digits.';
   if (q.prDead.get(code)) return 'That code was closed forever and cannot be used again.';
   if (q.prGet.get(code)) return 'That code already exists.';
   if (kill && !(days > 0)) return 'A code that closes forever needs an end (hours= or days=).';
-  q.prIns.run(code, int(gold, 0, 1e6, 0), int(pts, 0, 20, 0), int(uses, 0, 1e6, 0), days > 0 ? Date.now() + days * 864e5 : 0, Date.now(), note || '', unlock ? 1 : 0, kill ? 1 : 0);
+  q.prIns.run(code, int(gold, 0, 1e6, 0), int(pts, 0, 20, 0), int(uses, 0, 1e6, 0), days > 0 ? Date.now() + days * 864e5 : 0, Date.now(), note || '', unlock ? 1 : 0, kill ? 1 : 0, int(tk, 0, 100, 0));
   return 'added ' + code;
 }
 function buy(id, k) {
