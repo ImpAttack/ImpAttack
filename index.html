@@ -3137,7 +3137,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -6043,7 +6043,7 @@ function kGateSet(q,open){if(!!q.open===!!open)return true;
   q.open=open?1:0;G.grid[q.y][q.x]=open?0:1;G.hp[q.y][q.x]=0;if(G.mc&&G.mc[q.y])G.mc[q.y][q.x]=G.grid[q.y][q.x];try{sfx('stone',q.x,q.y,true);}catch(e){}return true;}
 function kPushCrates(list){for(const[x,y]of list){G.kdec.push({k:'crate',x,y,hx:x,hy:y});G.grid[y][x]=5;G.hp[y][x]=200;if(G.mc&&G.mc[y])G.mc[y][x]=5;G.water[y][x]=0;}}
 function kCrateAt(x,y){return G&&G.kdec&&G.kdec.find(d=>d.k=='crate'&&!d.gone&&d.x==x&&d.y==y);}
-function kCrateFree(x,y){return !(G.camp==4&&c4No(x,y))&&x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===0&&!G.water[y][x]&&!(G.lava&&G.lava[y][x])&&!G.ps.some(q=>q.alive&&q.x==x&&q.y==y)&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&!bombAt(x,y)&&!(G.kber&&G.kber.has(x+','+y))&&!kCrateAt(x,y);}
+function kCrateFree(x,y){if(G.kno&&G.kno.some(q=>q[0]==x&&q[1]==y))return false;/* never into a doorway */return !(G.camp==4&&c4No(x,y))&&x>0&&y>0&&x<W-1&&y<H-1&&G.grid[y][x]===0&&!G.water[y][x]&&!(G.lava&&G.lava[y][x])&&!G.ps.some(q=>q.alive&&q.x==x&&q.y==y)&&!G.mons.some(m=>m.alive&&m.x==x&&m.y==y)&&!bombAt(x,y)&&!(G.kber&&G.kber.has(x+','+y))&&!kCrateAt(x,y);}
 function kCrateSet(d,x,y){G.grid[d.y][d.x]=0;G.hp[d.y][d.x]=0;if(G.mc&&G.mc[d.y])G.mc[d.y][d.x]=0;d.x=x;d.y=y;G.grid[y][x]=5;G.hp[y][x]=200;if(G.mc&&G.mc[y])G.mc[y][x]=5;}
 function kCratePush(p,d,dx,dy){if(!dx==!dy)return;const x=d.x+dx,y=d.y+dy;if(!kCrateFree(x,y)){if(!(p.cbump>0)){p.cbump=.6;note(d.x,d.y,'Stuck!','#c8925a');}return;}kCrateSet(d,x,y);try{sfx('crate',x,y,true);}catch(e){}}
 /* a crate broken by a bomb (or anything else) comes back where it started, once that tile is free */
@@ -6051,7 +6051,7 @@ function kCrateTick(dt){for(const d of G.kdec)if(d.k=='crate'){if(!d.gone&&G.gri
   if(d.gone){d.rt-=dt;if(d.rt<=0&&kCrateFree(d.hx,d.hy)){d.gone=0;d.x=d.hx;d.y=d.hy;G.grid[d.y][d.x]=5;G.hp[d.y][d.x]=200;if(G.mc&&G.mc[d.y])G.mc[d.y][d.x]=5;try{kPuff(d.x,d.y,'200,150,90');}catch(e){}note(d.x,d.y,'Crate back!','#c8925a');}}}
   for(const q of G.ps)if(q.cbump>0)q.cbump-=dt;}
 /* walking into a crate (an imp's own dig) pushes it; bombs and other hits still break it */
-{const _hit=hit;hit=function(a,b,dmg,p,own){const d=own===1&&p&&G&&(G.kz||G.camp==4)&&kCrateAt(a,b);if(d){if(p.human)kCratePush(p,d,a-p.x,b-p.y);return;}return _hit.apply(this,arguments);};}
+{const _hit=hit;hit=function(a,b,dmg,p,own){const d=own===1&&p&&G&&(G.kz||G.camp==4||G.gem)&&kCrateAt(a,b);if(d){if(p.human)kCratePush(p,d,a-p.x,b-p.y);return;}return _hit.apply(this,arguments);};}
 function kOpenGates(id){for(const q of G.kgate)if(q.g==id)kGateSet(q,true);}
 /* levers: slap (or hit) a lever to flip it. Each lever flips a set of gates. It will not close a gate with something standing in it */
 function kLever(l){if(G.camp==3&&l.on)return;/* level 3's levers only go one way */const now=performance.now();if(now-(l.t||0)<450)return;l.t=now;const gs=G.kgate.filter(q=>l.g.includes(q.g));
@@ -6195,7 +6195,7 @@ function kTick(dt){const p=G.ps[0];kArrows(dt);
 KDEC.crate=function(d){if(d.gone||!vs(d.x,d.y))return;const X=d.x*T,Y=d.y*T;g.save();g.fillStyle='#8a5a30';g.fillRect(X+3,Y+3,T-6,T-6);g.strokeStyle='#4a2c14';g.lineWidth=2.5;g.strokeRect(X+4,Y+4,T-8,T-8);g.strokeStyle='#5e3a1c';g.lineWidth=3;g.beginPath();g.moveTo(X+6,Y+6);g.lineTo(X+T-6,Y+T-6);g.moveTo(X+T-6,Y+6);g.lineTo(X+6,Y+T-6);g.stroke();g.fillStyle='rgba(255,220,160,.18)';g.fillRect(X+4,Y+4,T-8,4);g.restore();};
 /* a dropped key: gold, bobbing, with a glow */
 KDEC.key=function(d){if(d.taken)return;const X=d.x*T+20,Y=d.y*T+20+Math.sin(performance.now()/300)*2.5;g.save();g.shadowColor='#ffd23f';g.shadowBlur=12;g.strokeStyle='#ffd23f';g.fillStyle='#ffd23f';g.lineWidth=3;g.beginPath();g.arc(X-6,Y,5,0,7);g.stroke();g.fillRect(X-1,Y-1.5,13,3);g.fillRect(X+7,Y,2.5,5);g.fillRect(X+10.5,Y,2.5,4);g.restore();};
-{const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&G.kz&&!G.over&&!(G.camp&&G.hold)){try{kTick(dt);}catch(e){console.error(e);}try{qsTick(dt);thirstTick(dt);zTeamTick();zRockTick(dt);}catch(e){console.error(e);}}return r;};}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&(G.kz||G.gem)&&!G.over&&!(G.camp&&G.hold)){try{kTick(dt);}catch(e){console.error(e);}try{qsTick(dt);thirstTick(dt);zTeamTick();zRockTick(dt);}catch(e){console.error(e);}}return r;};}
 
 /* ---- speakers, first sightings, the ally's chatter ---- */
 Object.assign(CSPK,{sheriff:['THE SHERIFF','#7a4a20'],skrrt:['SKRRT','#4f7a36'],warden:['THE WARDEN','#4a4f5a'],captain:['KING\'S CAPTAIN','#9b2226']});
@@ -9180,6 +9180,7 @@ function sBraz(lines){G.sbz=lines.map(q=>Object.assign({lit:0},q));for(const q o
 function sBrazHit(x,y){const q=G&&G.sbz&&G.sbz.find(b=>b.x==x&&b.y==y);if(!q||q.lit)return false;const now=performance.now();if(now-(G.sbzT||0)<300)return true;G.sbzT=now;
   const nx=G.sbz.filter(b=>b.lit).length,want=G.sbzOrder[nx];
   if(q.c===want){q.lit=1;note(q.x,q.y-1,'WHOOSH!',q.col);try{sfx('flame',q.x,q.y,true);}catch(e){}}
+  else if(G.snfT>0){note(q.x,q.y-1,'He blew one out. Light that one first!','#ffb37a');}
   else{for(const b of G.sbz)b.lit=0;note(q.x,q.y-1,'Fwoomp... the flames die!','#9a8f84');try{sfx('melt',q.x,q.y,true);}catch(e){}if(G.cp)G.cp.sbzMiss=(G.cp.sbzMiss|0)+1;
     const p=G.ps[0];for(let k=0;k<2;k++){const sp=cTwAdj(q.x,q.y);if(sp)G.mons.push(cMon('bat',sp[0],sp[1]));}if(p)cLive('you',['Wrong order! And... bats. Of course there are bats.','Not that one first. My hand\'s still smoking.','All right. Think about the rhyme. Poets have killed for less.'][(G.cp.sbzMiss|0)%3],2.4);}
   return true;}
@@ -9332,31 +9333,90 @@ KLV[1023]={name:'The Rusty Forge',wake:5,
 {const _mh=monHurt;monHurt=function(m){if(G&&m&&m===G.sfm&&G.sfmSh&&m.alive){const now=performance.now();if(now-(G._shT||0)>900){G._shT=now;note(Math.round(m.x),Math.round(m.y)-1,'SHIELDED!','#7ac8ff');}return;}return _mh.apply(this,arguments);};}
 const SKIT=KK('pebble_toss',10);
 
+/* ======== LAIR LEVELS: your lair in the middle, rooms around it, a gem in each. Carry every gem to an altar and the last door opens. One life.
+   G.gem: {k: which gem (land3d/gems), l: [{x, y, s: 0 hidden, 1 lying there, 2 carried, 3 on its altar}], a: [[x, y] of the altars], n: how many are set} */
+function lgInit(k,altars,gems){for(const[x,y]of altars){G.grid[y][x]=1;G.hp[y][x]=0;if(G.mc)G.mc[y][x]=1;}G.gem={k,a:altars.map(q=>q.slice()),l:gems.map(([x,y,s])=>({x,y,s:s?1:0})),n:0};}
+function lgShow(i,x,y){const q=G.gem.l[i];if(q.s)return;q.s=1;if(x!==undefined){q.x=x;q.y=y;}try{sfx('chime',q.x,q.y,true);}catch(e){}note(q.x,q.y-1,'A GEM!','#e08aff');}
+/* picks gems up and sets them on the altars. on(i): gem i was taken, set(n): gem number n is on its altar */
+function lgTick(p,on,set){const g=G.gem;if(!p.alive)return;g.l.forEach((q,i)=>{if(q.s===1&&Math.hypot(q.x-p.rx,q.y-p.ry)<.8){q.s=2;try{sfx('chime',p.x,p.y,true);}catch(e){}note(p.x,p.y-1,'GOT IT! Take it to an altar.','#e08aff');if(on)on(i);}});
+  const q=g.l.find(q=>q.s===2);if(!q)return;const a=g.a.find(([x,y])=>!g.l.some(o=>o.s===3&&o.x===x&&o.y===y)&&Math.hypot(x-p.rx,y-p.ry)<1.6);
+  if(a){q.s=3;q.x=a[0];q.y=a[1];g.n++;G.shake=Math.max(G.shake||0,.25);try{sfx('chime',a[0],a[1],true);}catch(e){}note(a[0],a[1]-1,g.n+' OF '+g.l.length,'#ffd23f');if(set)set(g.n);}}
+/* 3-Secret: the Glow-Worm Grotto. Four rooms in any order, then the Choirmaster */
+const S1003={hub:[18,33,30,41],lair:[24,46],altars:[[21,35],[27,35],[21,39],[27,39]],
+  gates:[[20,31,'C'],[27,24,'L'],[24,31,'X']],
+  walk:{x0:5,x1:11,y0:33,y1:41,ledge:12},
+  jets:[36,38,40,42,44],
+  sok:[28,20,['#...#.#...','.x.......#','.#.....o..','###..####.','..##.##..#','x..#......','......o#..','.S.#.....#']],
+  braz:[[19,5,'blue','#4fc3f7'],[29,5,'green','#7dffa8'],[19,12,'red','#ff5a4a'],[29,12,'gold','#ffd23f']],boss:300,open:6};
+CSPK.cho=['THE CHOIRMASTER','#c084fc'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='cho'){const m=G&&(G.mons||[]).find(m=>m.cho);return m?{x:m.rx,y:m.ry}:{x:24,y:9};}return _sa.apply(this,arguments);};}
+const s3In=(v,a,b)=>Math.max(a,Math.min(b,v)),s3Boss=()=>G.mons.find(m=>m.cho);
+/* a way over the dark slabs, from the ledge in the east to the gem in the west */
+function s3Path(){const w=S1003.walk,P=[];let y=w.y0+Math.floor(Math.random()*(w.y1-w.y0+1));for(let x=w.x1;x>=w.x0;x--){P.push([x,y]);const t=s3In(y+[-3,-2,2,3][Math.floor(Math.random()*4)],w.y0,w.y1);if(x>w.x0)while(y!==t){y+=Math.sign(t-y);P.push([x,y]);}}return P;}
+function s3Walk(p,c,dt){const w=S1003.walk,k=G.wlk,I=q=>q[0]*100+q[1];if(G.gem.l[0].s>1){k.dn=1;return;}
+  if(k.t>=0)k.t+=dt;const inR=p.x>=3&&p.x<=13&&p.y>=32&&p.y<=42;if(!inR){k.seen=0;k.t=-1;return;}
+  const on=p.x>=w.x0&&p.x<=w.x1;if(!on){k.off=0;if(p.x>=w.ledge&&(k.t<0||k.t>k.P.length*k.dl+k.hold+3.5)){k.t=0;try{csfx('bat',p.x,p.y,{v:.3});}catch(e){}}if(p.x>=w.ledge&&!c.sayW){c.sayW=1;cLive('you','The worms light the way, then they lose interest. I know the feeling.',3);}return;}
+  if(k.P.some(q=>I(q)===p.x*100+p.y)){k.off=0;return;}
+  k.off=(k.off||0)+dt;if(k.off<.16||p.inv>0)return;k.off=0;k.miss=(k.miss|0)+1;gfxEv('rock',p.x,p.y);kHit(p,15,'Wrong slab');try{sfx('stone',p.x,p.y,true);}catch(e){}k.t=-1;
+  if(p.alive){p.x=w.ledge;p.y=37;p.px=p.rx=p.x;p.py=p.ry=p.y;p.inv=.8;cLive('you',['Wrong slab. It bit me. The FLOOR bit me.','Left foot, right foot, wrong foot.','I\'d like to speak to the worm in charge.'][(k.miss-1)%3],2.2);}}
+/* the throat: fire in the walls, and a swallow of fire behind you once the gem is gone */
+function s3Throat(p,c,dt){const q=G.gem.l[1];if(q.s<2||c.sw===undefined||c.sw>1e5)return;c.sw+=dt;const f=(c.sw-2.6)*1.75;/* tiles it has come so far */if(f<0)return;
+  const T=G.sthr;let n=0;for(let i=c.swi|0;i<T.length&&T[i][2]<=f;i++){c.swi=i+1;n++;}for(let i=Math.max(0,(c.swi|0)-9);i<(c.swi|0);i++){const[x,y]=T[i];if(!G.fl.some(z=>z.x==x&&z.y==y))G.fl.push({x,y,t:.4,o:null,d:30,wt:'fire'});}
+  if(n)G.shake=Math.max(G.shake||0,.12);if((c.swi|0)>=T.length&&f>T[T.length-1][2]+1.5)c.sw=1e6;}
+/* the choir: three verses, and nobody leaves before the end */
+const S3V=[[['bat',3]],[['rat',3],['bat',2]],[['spi',2],['rat',2],['bat',2]]];
+function s3Choir(p,c,dt){if(c.vd)return;if(c.v===undefined){if(p.x<=21&&p.y<=27&&p.y>=19){c.v=0;c.vt=1.6;c3Gate('C',0);evBanner('THE CHOIR','Three verses. The door opens after the last one.','#c084fc');cLive('sn1','Don\'t clap! They take it as a request!',2.4);}return;}
+  const live=G.mons.filter(m=>m.ch3&&m.alive).length;if(live)return;c.vt-=dt;if(c.vt>0)return;
+  if(c.v>=3){c.vd=1;c3Gate('C',1);lgShow(2);cLive('you','And that was the encore. All of it. On the floor.',2.4);return;}
+  let i=0;for(const[k,n]of S3V[c.v])for(let j=0;j<n;j++){const sp=[[11,20],[20,20],[11,27],[15,20],[17,27],[11,24],[20,24],[15,27]][i++%8];if(Math.hypot(sp[0]-p.x,sp[1]-p.y)<2.5)sp[0]=sp[0]>15?12:19;G.mons.push(cMon(k,sp[0],sp[1],{ch3:1}));smokePuff(sp[0],sp[1],.6);}
+  c.v++;c.vt=1.4;note(p.x,p.y-1,'VERSE '+c.v+' OF 3','#c084fc');}
+/* the boulder room: two boulders, two plates, and a lever that puts them back */
+function s3Sok(p,c){const l=G.klev[0];
+  /* shut in behind your own boulder: after 12 s they roll back by themselves */
+  c.shT=(c.shT||0)+CDT;if(c.shT>.5){const[X,Y,R]=S1003.sok,w=R[0].length,h=R.length;let out=1;if(p.x>=X&&p.x<X+w&&p.y>=Y&&p.y<Y+h){out=0;const S=new Set([p.x+','+p.y]),q=[[p.x,p.y]];while(q.length){const[x,y]=q.pop();if(x==29&&y==27){out=1;break;}for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+a)+','+(y+b);if(!S.has(k)&&G.grid[y+b][x+a]===0){S.add(k);q.push([x+a,y+b]);}}}}
+    c.shut=out?0:(c.shut||0)+c.shT;c.shT=0;if(c.shut>12){c.shut=0;l.on=l.on?0:1;}}if(!!l.on!==!!l.was){l.was=l.on;for(const d of G.kdec)if(d.k=='crate'&&!(p.x==d.hx&&p.y==d.hy)){G.grid[d.y][d.x]=0;G.hp[d.y][d.x]=0;if(G.mc)G.mc[d.y][d.x]=0;}for(const d of G.kdec)if(d.k=='crate'&&!(p.x==d.hx&&p.y==d.hy)){d.x=d.hx;d.y=d.hy;kCrateSet(d,d.x,d.y);}note(l.x,l.y-1,'The boulders roll back.','#c9b79a');try{sfx('stone',l.x,l.y,true);}catch(e){}}
+  if(!c.sok&&G.plates.every(plateOn)){c.sok=1;openGate('L');lgShow(3);cLive('you','Two boulders, two plates. My back would like it noted.',2.2);}}
+/* the Choirmaster: a bat the size of a cart. In the dark nothing touches him. With all four flames lit he is blind: hit him. He blows them out when he wakes, and snuffs one when you leave him alone too long */
+function s3Cho(m,dt){const p=G.ps[0],c=G.cp;m.fm=0;if(m.px===undefined){m.px=m.x;m.py=m.y;}const lit=G.sbz.filter(b=>b.lit),go=(x,y,v)=>{const dx=x-m.px,dy=y-m.py,l=Math.hypot(dx,dy);if(l>.05){const s=Math.min(l,v*dt);m.px+=dx/l*s;m.py+=dy/l*s;m.fx=dx/l;m.fy=dy/l;}return l;};
+  if(m.opn>0){m.opn-=dt;m.sc=.9;go(24,9,9);/* never on a pillar, where nobody reaches him */if(m.opn<=0){for(const b of G.sbz)b.lit=0;m.q=0;m.qt=2.6;note(m.x,m.y-1,'WHOOOSH!','#c084fc');try{sfx('melt',m.x,m.y,true);}catch(e){}if(Math.hypot(p.x-m.px,p.y-m.py)<4)zPush(p,p.x-m.px,p.y-m.py,2);if(!c.bk){c.bk=1;cLive('cho','WHO lit that?! We rehearse in the DARK!',2.4);}}}
+  else if(lit.length>=4){m.opn=S1003.open;m.q=0;note(m.x,m.y-1,'BLINDED!','#ffd23f');G.shake=Math.max(G.shake||0,.35);if(!c.bl){c.bl=1;cLive('you','Bright, isn\'t it? Hold still.',1.8);}}
+  else{m.sc=1;m.qt-=dt;if(G.snfT>0)G.snfT-=dt;m.snf=(m.snf===undefined?17:m.snf)-dt;
+    if(m.q===3){const b=G.sbz[m.tb];if(!b||!b.lit){m.q=0;m.qt=1.5;}else if(go(b.x,b.y+1,5.5)<.3){b.lit=0;G.snfT=5;note(b.x,b.y-1,'Snuffed!','#9a8f84');try{sfx('melt',b.x,b.y,true);}catch(e){}m.q=0;m.qt=2;}}
+    else if(m.q===1){m.fx=m.ux;m.fy=m.uy;if(m.qt<=0){m.q=2;m.qt=.75;m.hitp=0;}}
+    else if(m.q===2){m.px+=m.ux*11*dt;m.py+=m.uy*11*dt;m.px=s3In(m.px,15,33);m.py=s3In(m.py,4,14);if(p.alive&&!m.hitp&&Math.hypot(p.rx-m.px,p.ry-m.py)<1.1){m.hitp=1;kHit(p,18,'Swoop');if(p.alive)zPush(p,m.ux,m.uy,1.5);}if(m.qt<=0){m.q=0;m.qt=m.hp<m.max/2?2.2:3.2;}}
+    else{const a=(m.t||0)*.5;go(24+Math.cos(a)*4.5,9+Math.sin(a)*3,2.6);if(m.snf<=0&&lit.length){m.snf=14;m.q=3;m.tb=G.sbz.indexOf(lit[lit.length-1]);note(m.x,m.y-1,'He goes for a flame!','#c084fc');}
+      else if(m.qt<=0&&p.alive){const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1;m.ux=dx/l;m.uy=dy/l;m.q=1;m.qt=.7;note(m.x,m.y-1,'!!','#ff4d4d');try{csfx('bat',m.x,m.y,{v:1});}catch(e){}}}}
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;}
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(!m||!m.cho)return _mh.apply(this,arguments);if(!m.alive)return;if(!(m.opn>0)){const n=performance.now();if(n-(m.bln||0)>900){m.bln=n;note(m.x,m.y-1,'Nothing there. Just dark.','#9a8fb8');}return;}return _mh.call(this,m,d,by,0);};}
 KLV[1003]={name:'The Glow-Worm Grotto',wake:5,
-  intro:['3-SECRET: THE GLOW-WORM GROTTO','You squeezed through the old bars into a hidden grotto. Somebody lives down here... Talk to the locals (stand next to them), solve the grotto\'s locks and find its treasure. <b style="display:inline;color:#c084fc">Secret levels give no gold or XP</b>: their prize is a special unlock.'],
+  intro:['3-SECRET: THE GLOW-WORM GROTTO','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>. Four rooms, four gems. Take them in any order and carry each one to an altar in the hall. When all four stand there, the last door opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
   open:[['you','Where am I? It smells of moss and candle wax. Like a funeral for a frog.'],['sn0','A visitor! A live one! Come here, little one, let me look at you!']],
-  steps:[['THE GROTTO','Talk to Wick by the entrance, then find a way past the barred gate.'],['THE BRAZIERS','Pip knows the rhyme. Slap the four braziers in the right order.'],['THE HEART','Open the chest in the heart of the grotto.']],
-  adv:[(p,c)=>c.gA,(p,c)=>c.gH],
-  b(){const M=kMap(34,19,'i');kRectK(M,1,1,32,17,0);
-    kOpen(M,2,7,9,11);kOpen(M,10,9,13,9);kOpen(M,10,11,12,13);/* its east wall (x 13) stays: without it the hall was open past the gate */kOpen(M,11,10,11,10);kOpen(M,14,3,25,15);kOpen(M,26,9,26,9);kOpen(M,27,6,31,12);
-    for(const[x,y]of[[16,8],[23,8],[16,10],[23,10],[19,6],[20,12]])cSet(M,x,y,2);for(const[x,y]of[[2,7],[9,7],[2,11]])cSet(M,x,y,3);
-    for(let y=12;y<=14;y++)for(let x=17;x<=22;x++)if(((x-19.5)/3)**2+((y-13.5)/1.4)**2<=1)M.water[y][x]=1;
-    const p=cImp(3,9,1,0,SKIT);
-    const mons=[cMon('rat',21,5,{sleep:1}),cMon('rat',18,14,{sleep:1}),cMon('bat',24,12,{sleep:1}),cMon('rat',29,7,{sleep:1})];
-    const gates=[{x:13,y:9,g:'A',c:'A'},{x:26,y:9,g:'H',c:'B',bars:1}];
-    kStart(1003,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates:[{x:12,y:13,g:'A'}]});
-    kPushCrates([[11,13]]);G.sok={box:[2,7,13,13],live:sokLive([2,7,13,13],[{x:12,y:13}],new Set(['13,9','2,7','9,7','2,11']))};
-    sBraz([{x:15,y:4,c:'blue',col:'#4fc3f7'},{x:24,y:4,c:'green',col:'#7dffa8'},{x:15,y:14,c:'red',col:'#ff5a4a'},{x:24,y:14,c:'gold',col:'#ffd23f'}]);G.sbzOrder=['blue','green','red','gold'];
-    G.sglow=[];for(let k=0;k<14;k++)G.sglow.push({x:27+Math.random()*4,y:6+Math.random()*6,p:Math.random()*6});
-    G.kdec.push({k:'chest',x:30,y:9,on:()=>{G.cp.sdone=1;}});
-    sNpcSet([{x:5,y:8,ch:5,nm:'Wick',col:'#ffd27a',lines:['Nobody finds the Grotto by accident. The ones who did are over there, in the moss.','The braziers went out last winter, and my glow-worms fled into the dark. So did the choir. I only miss the worms.','Light all four in the right order and they\'ll come home. Pip remembers the old rhyme.','Oh, and that gate behind me? It opens when something heavy sits on the plate in the little side room. Something that doesn\'t mind staying.'],on:(q,c)=>{c.wick=1;}},
-      {x:19,y:9,ch:3,nm:'Pip',col:'#9be07a',lines:['The rhyme? Ahem. First the cold of water deep...','...then the moss where beetles sleep...','...then the fire\'s angry red...','...and last the gold where kings are fed!','Slap a brazier to light it. Get it wrong and they all go out, and something else comes in.']},
-      {x:29,y:11,ch:6,nm:'Burl',col:'#e9b0ff',lines:['Shhh... listen. They\'re humming. My glow-worms are home! They\'re singing about you. It isn\'t flattering.','The chest is yours, friend. Inside is a Stone of Insight: it teaches you one more trick. Use it on somebody horrible.']}]);},
-  logic(p,c){sNpcTick(p,c);
-    if(!c.gA&&G.plates&&G.plates.every(plateOn)){c.gA=1;kOpenGates('A');note(13,9,'The gate grinds open!','#4fc3f7');cLive('you','The crate did it! Into the hall.',2.2);return 0;}
-    /* the crate can be pushed where no push brings it back: the level starts again, as in the crate sheds */
-    if(G.sok)sStuckCheck(c,G.sok,c.gA);if(sStuckTick(c))return 1;
-    if(!c.gH&&G.sbz.every(b=>b.lit)){c.gH=1;kOpenGates('H');evBanner('THE BRAZIERS BLAZE!','The barred gate to the heart of the grotto swings open.','#7dffa8');sNpcSay(G.snpc[0],['You did it! Look, look! They\'re coming back! They\'ve grown!','Go on through. Burl\'s waiting in the heart of the grotto. He doesn\'t blink. Don\'t mention it.']);try{sfx('boom',p.x,p.y,true);}catch(e){}return 0;}
+  steps:[['FOUR GEMS','West: the slabs. East: the throat. North-west: the choir. North-east: the boulders. Any order.'],['THE CHOIRMASTER','The north door is open. He lives in the dark, so light all four flames, in Pip\'s order.'],['THE CHEST','He is done. Open his chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1003,M=cMap(49,52,1),[lx,ly]=s.lair;cLair(M,lx,ly,0,[0,-1]);cSet(M,24,42,0);cRect(M,...s.hub,0);for(const[x,y]of[[18,33],[30,33],[18,41],[30,41]])cSet(M,x,y,1);
+    cRect(M,3,32,13,42,0);cRect(M,14,37,17,37,0);
+    cRect(M,31,37,33,37,0);cRect(M,34,36,45,38,0);cRect(M,44,34,45,35,0);cRect(M,41,28,46,33,0);for(const[x,y]of[[41,28],[46,28],[43,31]])cSet(M,x,y,1);
+    cRect(M,10,19,21,28,0);cRect(M,20,29,20,32,0);for(const[x,y]of[[13,22],[18,22],[13,25],[18,25]])cSet(M,x,y,1);
+    const[sx,sy,R]=s.sok,bl=[],pl=[];R.forEach((r,j)=>[...r].forEach((q,i)=>{if(q=='#')return;cSet(M,sx+i,sy+j,0);if(q=='o')bl.push([sx+i,sy+j]);if(q=='x')pl.push({x:sx+i,y:sy+j,g:'L'});}));cRect(M,29,28,29,32,0);cSet(M,26,24,0);
+    cRect(M,14,3,34,15,0);cRect(M,24,16,24,32,0);for(const[x,y]of[[14,3],[34,3],[14,15],[34,15],[20,9],[28,9]])cSet(M,x,y,1);for(const[x,y]of s.gates)cSet(M,x,y,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);cStart(1003,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:22,y:46,k:'heal',o:p},{x:26,y:46,k:'supply',o:p}],mons:[cMon('rat',42,32,{sleep:1}),cMon('rat',45,30,{sleep:1}),cMon('rat',42,29,{sleep:1})]});
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=pl;G.kgate=[];G.kdec=[];G.karw=[];G.kfire=[];G.kcrateHard=1;G.kno=[[29,27]];kPushCrates(bl);G.klev=[c3Lev(30,30,'r','A')];c3Gate('C',1);
+    lgInit('amethyst',s.altars,[[3,37,1],[44,29,1],[15,23,0],[26,24,0]]);G.wlk={P:s3Path(),t:-1,dl:.14,hold:1.5};
+    G.gz=s.jets.map((x,i)=>({k:'jet',x,y:35,dx:0,dy:1,n:3,per:2.6,on:1,ph:-i*.55,d:18}));
+    /* the way the swallow comes: from the gem back to the hall */G.sthr=[];{const q=[[44,28,0]],S=new Set(['44,28']);for(let i=0;i<q.length;i++){const[x,y,d]=q[i];G.sthr.push(q[i]);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(S.has(k)||X<34||G.grid[Y][X]!==0||Y>38)continue;S.add(k);q.push([X,Y,d+1]);}}}
+    sBraz(s.braz.map(([x,y,c,col])=>({x,y,c,col})));G.sbzOrder=['blue','green','red','gold'];
+    G.sglow=[];for(let k=0;k<26;k++)G.sglow.push({x:3+Math.random()*10,y:32+Math.random()*10,p:Math.random()*6});
+    sNpcSet([{x:22,y:41,ch:5,nm:'Wick',col:'#ffd27a',lines:['Nobody finds the Grotto by accident. The ones who did are under the slabs.','The Choirmaster ate the light. My glow-worms hid what was left of it in four gems, and the rooms grew teeth.','Four gems, four altars. The more you wake, the less the hall likes you.','And do come back. Nobody ever comes back.']},
+      {x:26,y:34,ch:3,nm:'Pip',col:'#9be07a',lines:['He can\'t abide a flame. Light four and he\'s blind as a boot. But it goes by the rhyme. Ahem.','First the cold of water deep...','...then the moss where beetles sleep...','...then the fire\'s angry red...','...and last the gold where kings are fed!','Get it wrong and they all go out. Then something else comes in.']},
+      {x:26,y:5,ch:6,nm:'Burl',col:'#e9b0ff',hide:1,lines:['Shhh... listen. They\'re humming. My glow-worms are home! They\'re singing about you. It isn\'t flattering.','The chest was his. Inside is a Stone of Insight: it teaches you one more trick. Use it on somebody horrible.']}]);},
+  logic(p,c){const dt=CDT;sNpcTick(p,c);if(!p.alive)return 0;
+    lgTick(p,i=>{if(i==0)cLive('you','Mine. The worms look relieved. Or hungry.',2);if(i==1){c.sw=0;c.swi=0;evBanner('THE THROAT SWALLOWS!','Run back to the hall!','#ff6b4a');G.shake=.5;}},n=>{
+      const E=[[['rat',19,37],['rat',29,37]],[['spi',19,34],['spi',29,40]],[['spi',19,40],['rat',29,34]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(cMon(k,x,y));smokePuff(x,y,.6);}for(const o of G.gz)o.per=Math.max(2,2.6-.2*n);G.wlk.hold=1.5-.3*n;
+        evBanner('THE GROTTO STIRS',['Something crawls out of the walls.','The fires burn faster, and the worms are losing patience.','One gem left. It knows.'][n-1],'#c084fc');}
+      else{c.all=1;openGate('X');evBanner('THE LAST DOOR IS OPEN!','North. Mind the dark. It has teeth and a good ear.','#e08aff');}});
+    s3Walk(p,c,dt);s3Throat(p,c,dt);s3Choir(p,c,dt);s3Sok(p,c);
+    if(c.all&&!c.met&&p.y<=14){c.met=1;c3Gate('X',0);const m=cMon('bat',24,6,{cho:1,big:2.6,hp:S1003.boss,max:S1003.boss,nm:'The Choirmaster',boss:'THE CHOIRMASTER',q:0,qt:3,ux:0,uy:1});G.mons.push(m);CSPK.boss=CSPK.cho;c.tq=[['cho','You\'re LATE. You\'re FLAT. And you brought LIGHT into my hall.'],['you','I also brought hands.']];return 1;}
+    if(c.met&&!c.bwon){const m=s3Boss();if(!m||!m.alive){c.bwon=1;for(const q of G.mons)if(q.alive&&q.k=='bat')monKill(q,null);for(const b of G.sbz)b.lit=1;const f=G.snpc[2];f.hide=0;G.kdec.push({k:'chest',x:24,y:5,on:()=>{G.cp.sdone=1;}});evBanner('THE CHOIR IS OVER!','The worms come home, and the grotto shines.','#7dffa8');for(let k=0;k<20;k++)G.sglow.push({x:15+Math.random()*18,y:4+Math.random()*10,p:Math.random()*6});}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
 /* 8-Secret's vault lock: five levers, one six-pull sequence. A wrong pull snaps every lever back and wakes rats.
@@ -13166,8 +13226,8 @@ function wrmTick(dt){const w=G&&G.worm,on=!!(AC&&!muted&&G&&!G.over&&w&&w.state!
    Loops from sounds/, loaded when a land first needs them. Every player hears their own: nothing is sent online ---- */
 var AMB={G:null,buf:{},on:{},t:0,call:8};
 function ambLand(){if(!G)return null;const n=G.night;
-  if(G.kz=='i')return{b:{wind:.3},c:['a_rock'],gap:16};
-  if(G.kz=='o')switch(G.kzt){case'lav':return{b:{fire:.45},c:['a_rock']};case'mtn':return{b:{wind:1.25},c:['a_gust','a_rock','a_vulture']};case'des':return{b:n?{wind:.8,crickets:.6}:{wind:1},c:n?['a_gust']:['a_gust','a_vulture']};
+  if(G.kz=='i')return{b:{wind:.3},c:['a_creak','a_rock'],gap:16};
+  if(G.kz=='o')switch(G.kzt){case'lav':return{b:{fire:.45},c:['a_rock','a_creak','a_rock']};case'mtn':return{b:{wind:1.25},c:['a_gust','a_rock','a_vulture']};case'des':return{b:n?{wind:.8,crickets:.6}:{wind:1},c:n?['a_gust']:['a_gust','a_vulture']};
     case'oas':return{b:n?{crickets:1}:{birds:.8,leaves:.6},c:n?['a_frog','a_owl']:['a_bird','a_frog','a_cicada']};case'jun':return{b:n?{crickets:1,leaves:.7}:{leaves:1,birds:.7},c:n?['a_frog','a_owl']:['a_cicada','a_bird','a_leaf','a_frog']};
     default:return G.kswp?{b:{swamp:1,crickets:n?.7:0},c:['a_frog','a_frog','a_crow']}:n?{b:{crickets:1,wind:.35},c:['a_owl','a_leaf']}:{b:G.kwood?{leaves:1,birds:.6}:{birds:1,wind:.3},c:['a_bird','a_crow','a_leaf']};}
   return{b:{drips:1},c:['a_rock']};}

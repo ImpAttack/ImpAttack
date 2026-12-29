@@ -8,7 +8,7 @@ A .pak is: 4 bytes little-endian length of the JSON index, the index {name:[[off
 Needs numpy, scipy and imageio_ffmpeg."""
 import sys, os, json, struct, subprocess, glob, tempfile
 import numpy as np, imageio_ffmpeg
-from scipy.signal import lfilter
+from scipy.signal import lfilter, butter, sosfilt
 from concurrent.futures import ThreadPoolExecutor
 F = imageio_ffmpeg.get_ffmpeg_exe(); FS = 48000
 SRC = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'sounds')
@@ -97,12 +97,12 @@ T = {
  'wormroar': (-13, 1.4, [(R, 'creature_roar_02', .6)]),
  # now and then, from somewhere around you
  'a_owl': (-27, .9, [(BC, '__birdNight')]), 'a_crow': (-30, .7, [('crow', 'crow_0')]), 'a_frog': (-28, .5, [(BC, '__frog.'), ('mutant-frog', 'mutant_frog-1')]), 'a_bird': (-31, .8, [(BC, '__bird.'), (BC, '__bird2')]), 'a_vulture': (-31, 1.4, [('@vulture', 0), ('@vulture', 1)]),
- 'a_rock': (-30, .9, [(B, 'rock_falling_02', .8), (B, 'rock_falling_05', .8), (B, 'rock_falling_09', .8)]), 'a_cicada': (-34, 5.0, [('swamp-environment-audio', 'cicada_2')]), 'a_gust': (-30, 2.0, [('short-wind-sound', 'short_wind')]), 'a_leaf': (-31, .8, [(M, 'wood_cracking_01', .7)]),
+ 'a_rock': (-30, .9, [(B, 'rock_falling_02', .8), (B, 'rock_falling_05', .8), (B, 'rock_falling_09', .8)]), 'a_cicada': (-34, 5.0, [('swamp-environment-audio', 'cicada_2')]), 'a_gust': (-30, 2.0, [('short-wind-sound', 'short_wind')]), 'a_leaf': (-31, .8, [(M, 'wood_cracking_01', .7)]), 'a_creak': (-31, .6, [(M, 'wood_squeak_01', .5), (M, 'metal_open_01', .6)]),
 }
 # land loops: (average loudness dB, seconds, start, source). The game overlaps the end of a loop with its start for 2 seconds, so no seam is heard
 L = {'wind': (-36, 24, 2, ('wind1', 'wind3')), 'birds': (-37, 26, 1.5, ('ambient-bird-sounds', 'isaiah658_0')), 'crickets': (-38, 11, .2, ('crickets-ambient-noise-loopable', 'crickets_1')), 'drips': (-37, 18, .5, ('dripping-water-loop', 'atmo')),
      'swamp': (-37, 26, 2, ('swamp-environment-audio', '/swamp.ogg')), 'leaves': (-37, 26, 3, ('forest-ambience', 'Ambience_0')),
-     'water': (-30, 7, 0, (W, 'loop_water_02')), 'fire': (-28, 14, .3, ('fire-crackling', 'fire-1_0'))}
+     'water': (-30, 7, 0, (W, 'loop_water_02')), 'fire': (-33, 27, 1, ('fireplace-sound-loop', 'fire.wav'))}
 def find(pack, part):
     fs = [f.replace('\\', '/') for f in glob.glob(os.path.join(SRC, pack, '*')) if part in '/' + os.path.basename(f) and not f.endswith('.txt')]
     assert len(fs) == 1, (pack, part, [os.path.basename(f) for f in fs]); return fs[0]
@@ -200,6 +200,8 @@ def flap(v):  # one bat close by: three quick leathery beats
     n = int(.28 * FS); x = np.zeros(n); r = np.random.default_rng(190 + v)
     for k in range(3): i = int((k * .085 + r.uniform(0, .006)) * FS); m = min(int(.06 * FS), n - i); t = np.arange(m) / FS; lo = r.uniform(170, 260); x[i:i + m] += _bp(_n(m, int(r.integers(1e9))), lo, lo * 5) * np.minimum(1, t / .009) * np.exp(-t / .016) * (1, .8, .55)[k]
     return x
+def fire(x):  # only the crackle of a real fireplace: its low rumble sounded like something grinding (2026-12-29); one pop never much louder than the rest
+    x = sosfilt(butter(2, 7000, fs=FS, output='sos'), sosfilt(butter(6, 500, 'high', fs=FS, output='sos'), x)); p = 6 * np.sqrt((x ** 2).mean()); return np.tanh(x / p) * p
 def raw(q): return globals()[q[0][1:]](q[1]) if q[0][0] == '@' else dec(find(q[0], q[1]))
 def part(q):
     x = raw(q); sp = q[2] if len(q) > 2 else 1; st = q[3] if len(q) > 3 else 0; x = x[int(st * FS):]
@@ -235,11 +237,7 @@ if __name__ == '__main__':
             h = json.dumps(ix, separators=(',', ':')).encode(); open(os.path.join(OUT, nm), 'wb').write(struct.pack('<I', len(h)) + h + b''.join(D)); print(nm, len(jobs), 'clips', o // 1024, 'KB')
         for n, (db, sec, st, q) in L.items():
             x = dec(find(*q))
-            if n == 'fire':  # a short recording: laid end to end at slightly different speeds, with less rumble, so it does not repeat every 3 seconds
-                x = x - lfilter([.02], [1, -.98], x); o, f = np.zeros(0), int(.5 * FS); r = np.linspace(0, 1, f)
-                for sp in (1, .92, 1.08, .96, 1.04):
-                    y = np.interp(np.arange(int(len(x) / sp) - 1) * sp, np.arange(len(x)), x); o = np.concatenate([o[:-f], o[-f:] * np.cos(r * np.pi / 2) + y[:f] * np.sin(r * np.pi / 2), y[f:]]) if len(o) else y
-                x = o
+            if n == 'fire': x = fire(x)
             x = x[int(st * FS):int((st + sec) * FS)].copy(); x -= x.mean(); x = limit(x * 10 ** ((db - 10 * np.log10((kw(x) ** 2).mean())) / 20))
             for k in ('ogg', 'mp3'): open(os.path.join(OUT, n + '.' + k), 'wb').write(enc(x, k, '40k'))
             print(n, '%.1f s' % (len(x) / FS), 'peak %.2f' % np.abs(x).max())
