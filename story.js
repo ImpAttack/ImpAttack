@@ -217,6 +217,14 @@ if (!DED) (function () {
         c.add('q', 'ovl', 13, 9, UNK); Object.assign(c.a('q').o, { dkn: 1, kD: 1 }); c.dark(.62); c.fire(16, 5, 60); c.cut(14.6, 6.4, 7, .05, .72, .9); for (let k = 0; k < 4; k++) { c.snd('coin', 14, 6); yield .42; } yield .8; c.snd('growl', 14, 6); yield c.say('q', 'ONE COIN IS MISSING.', 2.3); yield .5; c.shake(1.6); c.snd('roar', 14, 6); yield c.say('q', 'FIND IT.', 1.4); c.map(g => { g.fl = []; }); c.snd('batflap', 15, 6); c.dark(1); yield 1;
       })],
     /* ---------- ONE COIN SHORT: Diggler looks for a new boss; every boss he asks was holding the dark down ---------- */
+    /* the nest is a crater, one egg is left, and the hole under the nest gives things back */
+    5: [
+      S1(5, function* (c) {
+        c.add('me', 'me', 15, 14, { fy: -1 }); c.cut(15, 11, 8, .1, .74); c.map(() => { G.fl = []; G.holes.push({ a: { x: 15, y: 7 }, b: { x: 15, y: 7 } }); }); yield .4; c.go('me', [15, 11.4], 2.8); yield c.arr('me'); yield* talk(c, ['me', 'Madam? About the job. ...I’ll take that as “we’ll let you know.”']); yield .4;
+        c.add('b', 'bee', 17.4, 10.6, { nm: 'A SMALL BEETLE', col: '#ff9a5a', fx: -1, h: .7, m: { sc: .6 } }); c.snd('splat', 17, 10); c.look('me', 1, 0); c.cut(16.4, 10.8, 5, .2, .7, .8); yield .6; yield* talk(c, ['b', 'Boss?'], ['me', 'Me? No. No no no. I’m barely an IMP.'], ['b', 'BOSS.'], ['me', 'Nobody ever called me... hang on. You’re fizzing. Why are you fiz-']);
+        c.boom(17, 10, 1); c.rid('b'); c.shake(.5); yield 1.1; c.look('me', 0, 1); yield* talk(c, ['me', '...Best worker I ever had.']); yield .5;
+        c.go('me', [15, 8.6], 2.6); c.pan(1.6, 15, 7.6, 5.4, -.1, .66); yield c.arr('me'); c.look('me', 0, -1); yield* talk(c, ['me', 'She was sitting on a hole. It’s ever so deep. Hello?']); c.snd('stone', 15, 6); yield 1.4; c.dark(.35); c.shake(.4); c.snd('growl', 15, 6); yield 1; yield* talk(c, ['me', 'I threw a pebble in. Something threw it BACK.']); yield .3; c.go('me', [15, 16], 6); c.dark(1); yield .9;
+      })],
     /* the first big rock he asks; the rats will not touch the coin */
     10: [
       S1(10, function* (c) {
