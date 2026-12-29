@@ -7,8 +7,8 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
 async function rules() {
   process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ia-looks-')); const A = require('../server/accounts.js'), E = require('../server/econ.json');
   const id = (await A.register('lk_' + Date.now() % 1e5, pass())).id, P = () => A.profile(id), wear = (i, n) => A.setLook(id, { skw: { i, n } });
-  ok('the price list has 39 looks, each $10,000', E.skins.length == 39 && E.skins.every(s => s.c == 10000));
-  let p = P(); p.w = 17000; p.newc = 0; A.saveProfile(id, p); let r;
+  ok('the price list has 39 looks, $10,000, $25,000 and $50,000 for each imp', E.skins.length == 39 && E.skins.every((s, i) => s.c == [10000, 25000, 50000][i % 3] && s.i == E.skins[i - i % 3].i));
+  let p = P(); p.w = 32000; p.newc = 0; A.saveProfile(id, p); let r;
   ok('a look you do not own cannot be worn', !!wear('Diggler', 1).err && !P().skw.Diggler);
   r = A.buySkin(id, 'Diggler1'); ok('buying takes the price and puts it on', !r.err && P().w == 7000 && P().skn.Diggler1 == 1 && P().skw.Diggler == 1, [r.err, P().w, P().skn, P().skw]);
   ok('it cannot be bought twice', !!A.buySkin(id, 'Diggler1').err && P().w == 7000); ok('nor without the gold', !!A.buySkin(id, 'Diggler2').err && P().w == 7000 && !P().skn.Diggler2);
@@ -23,7 +23,7 @@ async function match() {
   fs.writeFileSync(hook, `const c=require(${JSON.stringify(path.join(R, 'server/node_modules/playwright'))}).chromium,l=c.launch;let b;c.launch=async function(o){return b=await l.call(c,o);};
 require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',async()=>{let v;try{const pg=b.contexts().flatMap(x=>x.pages()).find(x=>/dedicated=/.test(x.url()));v={v:await pg.evaluate('('+t+')()')};}catch(e){v={e:String(e)};}r.end(JSON.stringify(v));});}).listen(${dbg},'127.0.0.1');`);
   const E = async f => { const v = await (await fetch('http://127.0.0.1:' + dbg, { method: 'POST', body: String(f) })).json(); if (v.e) throw new Error('engine: ' + v.e); return v.v; };
-  const srv = cp.spawn(process.execPath, ['--require', hook, 'server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { NO_STICKS: 1, PORT: port, DATA_DIR: tmp, START_CASH: 30000, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] }); let b;
+  const srv = cp.spawn(process.execPath, ['--require', hook, 'server.js'], { cwd: path.join(R, 'server'), env: Object.assign({}, process.env, { NO_STICKS: 1, PORT: port, DATA_DIR: tmp, START_CASH: 70000, REG_LIMIT: 50, IP_TRIES: 50 }), stdio: ['ignore', log, log] }); let b;
   try {
     await sleep(2500); b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] }); const errs = [];
     const join = async (nm) => { const c = await b.newContext(PH ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } }), p = await c.newPage(); p.on('pageerror', e => errs.push(nm + ' ' + e.message)); 
@@ -33,7 +33,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     /* A buys Diggler's second look on the page; B only tries one on */
     const nA = await who(A); ok('a new account starts on an imp with looks', await A.evaluate(() => document.querySelectorAll('.skr button').length) == 4, nA); const w0 = await A.evaluate(() => SRV.prof.w);
     await click(A, `[data-sk="${nA}2"]`); await sleep(300); ok('trying it on sends nothing and costs nothing', await A.evaluate(() => !Object.keys(SRV.prof.skw).length) && await A.evaluate(() => SRV.prof.w) == w0); await click(A, `[data-skb="${nA}2"]`);
-    ok('Buy on the page: the server takes $10,000 and it is worn', await A.waitForFunction(([n, w]) => SRV.prof.skn[n + 2] && SRV.prof.skw[n] == 2 && SRV.prof.w == w - 10000 && VAR[0].sk == n + 2 && S.w[0] == w - 10000, [nA, w0], { timeout: 6000 }).then(() => 1, () => 0), await A.evaluate(() => [SRV.prof.skn, SRV.prof.skw, SRV.prof.w, VAR[0].sk]));
+    ok('Buy on the page: the server takes $50,000 and it is worn', await A.waitForFunction(([n, w]) => SRV.prof.skn[n + 2] && SRV.prof.skw[n] == 2 && SRV.prof.w == w - 50000 && VAR[0].sk == n + 2 && S.w[0] == w - 50000, [nA, w0], { timeout: 6000 }).then(() => 1, () => 0), await A.evaluate(() => [SRV.prof.skn, SRV.prof.skw, SRV.prof.w, VAR[0].sk]));
     await click(A, `[data-sk="${nA}0"]`); const off = await A.waitForFunction(() => !Object.keys(SRV.prof.skw).length && !VAR[0].sk, null, { timeout: 5000 }).then(() => 1, () => 0); await click(A, `[data-sk="${nA}2"]`); ok('off and on again', off && await A.waitForFunction(n => SRV.prof.skw[n] == 2 && VAR[0].sk == n + 2, nA, { timeout: 5000 }).then(() => 1, () => 0));
     await A.reload(); await A.waitForFunction(() => window.SRV && SRV.prof && SRV.acct, null, { timeout: 15000 }).catch(() => 0); ok('still worn after a reload', await A.waitForFunction(n => VAR[0].sk == n + 2, nA, { timeout: 8000 }).then(() => 1, () => 0), await A.evaluate(() => [!!SRV.acct, VAR[0].sk]));
     await click(B, `[data-sk="${nA}3"]`);
