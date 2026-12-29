@@ -3157,7 +3157,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -4065,7 +4065,7 @@ function drawTouchHud(p,tmo){/* tmo: the timer only (a ghost who joined mid-matc
   g.restore();}
 function speedInfo(p){let cur=1;const segs=[];
   const pl=purseSlow(p);if(pl>0){segs.push(['gold',cur*pl]);cur*=1-pl;}
-  if(G.water[p.y]&&G.water[p.y][p.x]){segs.push(['blue',cur*.4]);cur*=.6;}
+  if(G.water[p.y]&&G.water[p.y][p.x]&&!s8Dry(p)){segs.push(['blue',cur*.4]);cur*=.6;}
   if(p.hearts&&p.hearts.length){segs.push(['red',cur*.5]);cur*=.5;}
   if(p.stk>0){segs.push(['red',cur]);cur=0;}
   const buff=(!!p.dash||p.spd>0)?1:0;
@@ -9481,42 +9481,98 @@ function sCage(x,y,open,t){const X=x*T,Y=y*T;g.save();g.fillStyle='rgba(0,0,0,.3
   g.lineWidth=3;g.strokeStyle='#8a929c';const bars=open?[0,1]:[0,1,2,3,4];for(const k of bars){const bx=X+4+k*8;g.beginPath();g.moveTo(bx,Y-3);g.lineTo(bx,Y+T-3);g.stroke();g.fillStyle='#c9ced6';g.beginPath();g.moveTo(bx-3,Y-6);g.lineTo(bx,Y-13);g.lineTo(bx+3,Y-6);g.closePath();g.fill();}
   if(open){g.strokeStyle='#8a929c';for(let k=0;k<3;k++){g.beginPath();g.moveTo(X+T+2+k*5,Y);g.lineTo(X+T+4+k*5,Y+T-6);g.stroke();}}
   else{g.fillStyle='#d8b23a';g.fillRect(X+T/2-4,Y+T/2-2,8,7);g.strokeStyle='#d8b23a';g.lineWidth=2;g.beginPath();g.arc(X+T/2,Y+T/2-2,3,Math.PI,0);g.stroke();}g.restore();}
-function drawSec8(){if(!G.lseq)return;{const cg=G.kdec.find(d=>d.k=='cage');if(cg&&vs(cg.x,cg.y))sCage(cg.x,cg.y,!!cg.free,performance.now()/1000);}const t=performance.now()/1000,c=G.cp,st=c.vault?SLSEQ.length:(c.lstep|0);
-  for(let i=0;i<SLSEQ.length;i++){const x=24+i,y=10;if(!vs(x,y))continue;const cx=x*T+20,cy=y*T+30;g.save();g.fillStyle='#2b2b30';g.beginPath();g.arc(cx,cy,7,0,7);g.fill();
-    if(i<st){g.globalCompositeOperation='lighter';g.fillStyle='#ffd23f';g.beginPath();g.arc(cx,cy,5,0,7);g.fill();g.fillStyle='rgba(255,210,63,.3)';g.beginPath();g.arc(cx,cy,12,0,7);g.fill();}else{g.fillStyle='#55524a';g.beginPath();g.arc(cx,cy,4,0,7);g.fill();}g.restore();}
-  for(const q of G.snotes||[]){if(q.hide||!vs(q.x,q.y))continue;const cx=q.x*T+20,cy=q.y*T+22;const cov=sNoteHid(q);g.save();
-    if(cov){if(q.under=='crate'&&kCrateAt(q.x,q.y)){g.fillStyle='#e9dcb0';g.beginPath();g.moveTo(cx+12,cy+14);g.lineTo(cx+19,cy+12);g.lineTo(cx+17,cy+19);g.closePath();g.fill();}}
-    else sScroll(cx,cy-2+(q.got?0:Math.sin(t*2.5+q.x)*2),t,q.got);
-    g.restore();}}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1008)drawSec8();}catch(e){}};}
 
+/* 8-Secret: Smugglers' Hollow, the second lair level. West: a pool that rises. East: the night watch and its lanterns. North-west: chests with lying labels. North-east: the five levers.
+   Then Captain Ratsnitch, who hides in a crate. G.s8 (travels online): pt/ph the tide (0 calm, 1 it gurgles, 2 the stones are under), kg kegs in the air, sq what the Captain does */
+const S1008={hub:[20,30,32,38],lair:[26,43],altars:[[23,32],[29,32],[23,36],[29,36]],gates:[[39,18,'V'],[26,28,'X']],
+  /* S a stone that goes under, R a big rock that never does */pool:[5,29,['.........','.S...S...','.....RSS.','.....S.S.','SSR..S.S.','S.S..S.SS','..S..S.S.','..S.SS.S.','..SSRSSS.','.........','.........']],
+  watch:[36,27,['...............','.###.###.###.##','.##..###.###.##','..............#','.###.###.###...','.###.##..###...','.###.###.###.##','..............#','.###.###.###.##','.##..###..##...','.###.###.###...','..............#','.###.###.##..##','.###.###.###.##','...............']],
+  beat:[[[4,3],[8,3],[8,11],[4,11]],[[12,0],[8,0],[8,7],[12,7]],[[8,14],[12,14],[12,7],[8,7]]],see:4.6,fan:.45,
+  loot:[10,14,23,24],lev:[31,13],boss:300,cap:100,open:5};
+CSPK.cap8=['CAPTAIN RATSNITCH','#ffb46a'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='cap8'){const m=G&&(G.mons||[]).find(m=>m.cap);return m?{x:m.rx,y:m.ry}:{x:26,y:6};}return _sa.apply(this,arguments);};}
+const s8St=(x,y)=>{const[X,Y,R]=S1008.pool;return R[y-Y]&&R[y-Y][x-X]||'';},s8Dry=p=>{if(!G||!G.s8)return false;const q=s8St(p.x,p.y);return q=='R'||q=='S'&&G.s8.ph<2;};
+/* a chest or a crate: it stands there like a dummy, and s8Hit is set when anything strikes it */
+const s8Prop=(k,x,y,o)=>Object.assign(cMon('dum',x,y,{fixed:1,prp:k,hp:1e6,max:1e6}),o);
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(!m||!G||!G.s8||!(m.prp||m.gd||m.cap))return _mh.apply(this,arguments);if(!m.alive)return;if(m.prp||m.gd){m.s8Hit=1;return;}
+  if(!(m.opn>0)){const n=performance.now();if(n-(m.bln||0)>700){m.bln=n;note(m.x,m.y-1,'CLANG!','#c9ced6');try{csfx('hamclank',m.x,m.y,{v:.5});}catch(e){}}return;}
+  /* a dizzy captain takes a third of his health at most, then he comes round */const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+{const _f=fBlocked;fBlocked=function(p,x,y){if(G&&G.s8&&p&&p.hearts&&G.s8.sq!==2)for(const m of G.mons)if(m.prp&&m.alive&&Math.hypot(m.px-x,m.py-y)<.72&&!(p.px!==undefined&&Math.hypot(m.px-p.px,m.py-p.py)<.72))return true;return _f.apply(this,arguments);};}
+function s8Put(p,x,y){p.x=x;p.y=y;p.px=p.rx=x;p.py=p.ry=y;p.vx=p.vy=0;p.dash=null;p.inv=Math.max(p.inv||0,.9);}
+/* the pool: it gurgles, then every stone goes under. Only the big rocks stay */
+function s8Pool(p,c,dt){const s=G.s8,L=[2.7-.2*G.gem.n,.95,1.4],inR=p.x<=16&&p.y>=28&&p.y<=40;s.pt+=dt;if(s.pt>=L[s.ph]){s.pt=0;s.ph=(s.ph+1)%3;if(inR&&s.ph){try{csfx(s.ph==1?'lavabub':'splash',9,34,{v:.6});}catch(e){}}}
+  if(!inR)return;if(!c.sayP&&p.x<=15){c.sayP=1;cLive('you','It gurgles before it rises. So do I.',2.6);}
+  const q=s8St(p.x,p.y);if(q===''||q=='R'){s.sx=p.x;s.sy=p.y;s.off=0;return;}if(q=='S'&&s.ph<2){s.off=0;return;}
+  s.off=(s.off||0)+dt;if(s.off<.15||p.inv>0||p.tun)return;s.off=0;s.dk=(s.dk|0)+1;kHit(p,15,'Cold water');try{csfx('splash',p.x,p.y,{v:1});}catch(e){}if(!p.alive)return;s8Put(p,s.sx,s.sy);
+  cLive('you',['Cold! And something down there has my toe. It can keep it.','The stones went under. So did my dignity.','I have now drunk more of this pool than the fish have.'][(s.dk-1)%3],2.2);}
+/* the night watch: three smugglers walk their rounds. Seen, touched or poked: thrown out */
+const s8Sees=(m,x,y)=>{const dx=x-m.px,dy=y-m.py,d=Math.hypot(dx,dy);if(d<.85)return true;if(d>S1008.see)return false;let a=Math.atan2(dy,dx)-m.an;a=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(a)<=S1008.fan&&sLos(Math.round(m.px),Math.round(m.py),Math.round(x),Math.round(y));};
+function s8Guard(m,dt){const p=G.ps[0],c=G.cp,[ox,oy]=S1008.watch,B=S1008.beat[m.gd-1];m.fm=0;if(m.px===undefined){m.px=m.x;m.py=m.y;}const[tx,ty]=B[m.wi],dx=ox+tx-m.px,dy=oy+ty-m.py,l=Math.hypot(dx,dy),A=l>.04?Math.atan2(dy,dx):m.an;let da=A-m.an;da=Math.atan2(Math.sin(da),Math.cos(da));
+  /* he turns first, lantern and all, and then he walks */if(l<=.04){m.px=ox+tx;m.py=oy+ty;m.wi=(m.wi+1)%B.length;m.ps=.45;}else if(m.ps>0)m.ps-=dt;else if(Math.abs(da)>.12)m.an+=Math.sign(da)*Math.min(Math.abs(da),2.6*dt);else{m.an=A;const v=Math.min(l,(1.9+.2*G.gem.n)*dt);m.px+=dx/l*v;m.py+=dy/l*v;}
+  m.fx=Math.cos(m.an);m.fy=Math.sin(m.an);m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;
+  const see=p.alive&&p.x>=ox&&(m.s8Hit||s8Sees(m,p.rx,p.ry));m.s8Hit=0;m.sn=see?(m.sn||0)+dt:Math.max(0,(m.sn||0)-dt*2);if(m.sn<.24)return;for(const q of G.mons)if(q.gd)q.sn=0;
+  c.ct=(c.ct|0)+1;note(m.x,m.y-1,'OI! YOU!','#ff4d4d');try{csfx('whistle',m.x,m.y,{v:.6});}catch(e){}kHit(p,14,'Caught');if(!p.alive)return;s8Put(p,35,34);cLive('you',['Thrown out. By the ear. I need that ear.','They have lanterns, I have a tail. Hardly fair.','Behind the crates. BEHIND them. Honestly, me.'][(c.ct-1)%3],2.2);}
+/* the loot room. Each round: as many chests as labels, a rule about how many of them are true, and only one chest that fits */
+const S8R=[[3,1,'Exactly ONE label is true.'],[4,3,'Exactly ONE label is a lie.'],[4,2,'Exactly TWO labels are true.']];
+function s8Labels(n,want){const R=k=>Math.floor(Math.random()*k);for(let z=0;z<4000;z++){const L=[];for(let i=0;i<n;i++){let a=R(n),b=R(n);while(a==i)a=R(n);while(b==a)b=R(n);const k=R(5);
+    L.push(k==0?['In here',q=>q==i]:k==1?['Not in here',q=>q!=i]:k==2?['In '+(a+1),q=>q==a]:k==3?['Not in '+(a+1),q=>q!=a]:['In '+(Math.min(a,b)+1)+' or '+(Math.max(a,b)+1),q=>q==a||q==b]);}
+    if(new Set(L.map(q=>q[0])).size<n)continue;const fit=[];for(let q=0;q<n;q++)if(L.filter(l=>l[1](q)).length==want)fit.push(q);if(fit.length==1)return{t:L.map(q=>q[0]),a:fit[0]};}return null;}
+function s8Loot(p,c,dt){if(c.lt>=3)return;const s=G.s8,B=S1008.loot,inR=p.x>=B[0]&&p.x<=B[2]&&p.y>=B[1]&&p.y<=B[3];if(c.lt===undefined){if(!inR)return;c.lt=0;c.ltT=.6;}
+  const L=G.mons.filter(m=>m.prp=='chest');if(!L.length){c.ltT-=dt;if(c.ltT>0||(G.mimics||[]).some(m=>m.alive)||!inR)return;const[n,w,rule]=S8R[c.lt],q=s8Labels(n,w),X=n==3?[12,16,20]:[12,15,18,21];c.key=q.a;s.rule=rule;
+    q.t.forEach((t,i)=>{G.mons.push(s8Prop('chest',X[i],16,{n:i+1,lab:t,px:X[i],py:16}));smokePuff(X[i],16,.5);});evBanner('ROUND '+(c.lt+1)+' OF 3',rule+' Slap the chest with the loot.','#ffd23f');return;}
+  const h=L.find(m=>m.s8Hit);if(!h)return;G.mons=G.mons.filter(m=>m.prp!='chest');for(const m of L)if(m!==h)smokePuff(m.x,m.y,.4);c.ltT=1.1;
+  if(h.n-1===c.key){c.lt++;note(h.x,h.y-1,'THE LOOT!','#ffd23f');try{sfx('chime',h.x,h.y,true);}catch(e){}if(c.lt>=3){s.rule='';lgShow(3);for(const q of G.snotes)if(q.lt)q.hide=0;cLive('you','Three rounds, no lies left. I miss them already.',2.4);}}
+  else{c.lbad=(c.lbad|0)+1;mimicSmackOut(h.x,h.y,p);cLive('you',['That one had teeth. The label did NOT mention teeth.','Wrong. The chest is laughing. With my finger.','I was lied to by a piece of paper.'][(c.lbad-1)%3],2.2);}}
+/* the Captain. sq 0: he fights, his buckler stops everything, and he throws kegs. 1: he climbs into a crate (you see which). 2: the crates change places. 3: strike one. Right: he is dizzy. Wrong: it was full of powder */
+function s8Boom(x,y,r,d){G.shake=Math.max(G.shake||0,.3);try{sfx('boom',x,y,true);}catch(e){}for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)if(Math.abs(a)+Math.abs(b)<=r&&G.grid[y+b]&&G.grid[y+b][x+a]===0)G.fl.push({x:x+a,y:y+b,t:.38,o:null,d,wt:'fire'});}
+function s8Cap(m,dt){const p=G.ps[0],c=G.cp,s=G.s8;m.fm=0;if(m.px===undefined){m.px=m.x;m.py=m.y;}m.tq-=dt;const cr=()=>G.mons.filter(q=>q.prp=='crate'),face=()=>{const a=p.rx-m.px,b=p.ry-m.py,l=Math.hypot(a,b)||1;m.fx=a/l;m.fy=b/l;return l;},
+    fight=t=>{G.mons=G.mons.filter(q=>q.prp!='crate');s.sq=0;m.hd=0;m.tq=t;m.kt=1.1;m.wu=0;},out=q=>{m.px=q.px;m.py=q.py;m.hd=0;smokePuff(Math.round(m.px),Math.round(m.py),1);};
+  if(s.sq===0&&!(m.opn>0)&&!m.wk){const l=face();if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.3;try{csfx('swing',m.x,m.y,{v:.7});}catch(e){}if(l<1.75&&p.alive){kHit(p,16,'Cutlass');if(p.alive)zPush(p,m.fx,m.fy,1);}}}
+    else if(l<1.35&&m.at<=0)m.wu=.45;else if(l>1.1){const v=Math.min(l,(2.3+.35*m.ph)*dt),x=m.px+m.fx*v,y=m.py+m.fy*v;if(G.grid[Math.round(y)][Math.round(x)]===0){m.px=x;m.py=y;}else if(G.grid[Math.round(m.py)][Math.round(x)]===0)m.px=x;else if(G.grid[Math.round(y)][Math.round(m.px)]===0)m.py=y;}
+    m.kt-=dt;if(m.kt<=0&&l>1.6){m.kt=1.7-.3*m.ph;const n=m.ph>1?2:1;for(let k=0;k<n;k++){const x=s3In(p.x+(k?Math.floor(Math.random()*5)-2:0),15,37),y=s3In(p.y+(k?Math.floor(Math.random()*5)-2:0),2,11);if(G.grid[y][x]===0)s.kg.push({a:m.px,b:m.py,x,y,t:0,d:1.05});}try{csfx('fuse',m.x,m.y);}catch(e){}}
+    if(m.tq<=0){const n=3+m.ph,X=[[22,26,30],[20,24,28,32],[18,22,26,30,34]][m.ph];s.sq=1;m.tq=1.5;s.sp=null;m.cb=Math.floor(Math.random()*n);X.forEach((x,i)=>{G.mons.push(s8Prop('crate',x,6,{px:x,py:6,n:i,cap8:i==m.cb?1:0}));smokePuff(x,6,.6);});for(const q of cr())if(Math.hypot(p.px-q.px,p.py-q.py)<1)zPush(p,0,1,2);const q=cr()[m.cb];m.px=q.px;m.py=q.py;m.hd=1;note(m.x,m.y-1,'Hop!','#ffb46a');s.sh=5+m.ph*2;if(!c.sayC){c.sayC=1;cLive('cap8','Now you see me! Now you owe me money!',2.4);}}}
+  else if(s.sq===1){if(m.tq<=0){s.sq=2;s.u=1;}}
+  else if(s.sq===2){const D=[.62,.5,.4][m.ph];if(s.u>=1){if(s.sp){const L=cr(),[i,j]=s.sp,a=L.find(q=>q.n==i),b=L.find(q=>q.n==j);a.px=s.xb;b.px=s.xa;a.py=b.py=6;}if(s.sh--<=0){s.sp=null;s.sq=3;m.tq=6;for(const q of cr())if(Math.hypot(p.px-q.px,p.py-q.py)<1)zPush(p,0,1,2);cLive('cap8',['Which one, which one?','Take your time. I\'m comfortable.','Not that one. Or IS it?'][m.ph],1.8);}
+        else{const L=cr().sort((a,b)=>a.px-b.px),i=Math.floor(Math.random()*(L.length-1)),j=Math.min(L.length-1,i+1+(Math.random()<.35?1:0));s.sp=[L[i].n,L[j].n];s.xa=L[i].px;s.xb=L[j].px;s.u=0;s.sd=Math.random()<.5?1:-1;try{csfx('bldroll',L[i].px,6,{v:.5});}catch(e){}}}
+    else{s.u=Math.min(1,s.u+dt/D);const L=cr(),a=L.find(q=>q.n==s.sp[0]),b=L.find(q=>q.n==s.sp[1]),e=s.u*s.u*(3-2*s.u),mx=(s.xa+s.xb)/2,r=(s.xb-s.xa)/2,A=e*Math.PI;a.px=mx-Math.cos(A)*r;b.px=mx+Math.cos(A)*r;a.py=6+Math.sin(A)*1.5*s.sd;b.py=6-Math.sin(A)*1.5*s.sd;}
+    for(const q of cr()){q.s8Hit=0;q.rx=q.px;q.ry=q.py;q.x=Math.round(q.px);q.y=Math.round(q.py);}const h=cr().find(q=>q.cap8);if(h){m.px=h.px;m.py=h.py;}}
+  else if(s.sq===3){const L=cr(),h=L.find(q=>q.s8Hit),me=L.find(q=>q.cap8);if(h&&h.cap8){out(h);fight(6);m.opn=S1008.open;m.flo=Math.max(0,m.max-S1008.cap*(m.ph+1));note(m.x,m.y-1,'FOUND HIM!','#7dffa8');G.shake=.35;if(!c.sayF){c.sayF=1;cLive('you','Special delivery. It\'s my foot.',1.8);}}
+    else if(h){s8Boom(h.x,h.y,2,18);out(me);fight(6);note(h.x,h.y-1,'POWDER!','#ff6b4a');cLive('cap8','Hahaha! That one was the GOOD powder!',2);}
+    else if(m.tq<=0){out(me);fight(5);for(const[a,b]of[[0,0],[2,0],[-2,0]]){const x=s3In(p.x+a,15,37),y=s3In(p.y+b,2,11);if(G.grid[y][x]===0)s.kg.push({a:m.px,b:m.py,x,y,t:0,d:1.05});}cLive('cap8','Too slow! I was getting cramp!',1.8);}}
+  if(m.opn>0||m.wk){m.opn=Math.max(0,(m.opn||0)-dt);if(!(m.opn>0)){/* round again: harder only once he has lost his third */if(m.wk){m.wk=0;m.ph=Math.min(2,m.ph+1);evBanner(['','HE CALLS FOR MORE CRATES!','ALL THE CRATES!'][m.ph],'And he shuffles faster.','#ffb46a');}fight(5);const l=Math.hypot(p.px-m.px,p.py-m.py);if(l<2.5)zPush(p,p.px-m.px,p.py-m.py,2);}}
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;}
+function s8Kegs(dt){const s=G.s8;for(const k of s.kg)k.t+=dt;for(const k of s.kg)if(k.t>=k.d)s8Boom(k.x,k.y,1,16);if(s.kg.some(k=>k.t>=k.d))s.kg=s.kg.filter(k=>k.t<k.d);}
+const s8Rat=(x,y)=>cMon('rat',x,y,{rtc:1,hp:60,max:60,bt:9,spd:2.5,nm:'Smuggler'});
 KLV[1008]={name:'Smugglers\' Hollow',wake:5,
-  intro:['8-SECRET: SMUGGLERS\' HOLLOW','A hollow full of crates, rats and stolen loot. The smugglers\' vault has a five-lever lock that only opens to the right SIX pulls, and a wrong pull snaps it all back. Nobody knows the whole order: collect the clues (talk to everyone, and search hard for the smugglers\' notes). <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','Crates everywhere. Stolen goods, stacked to the ceiling. I may cry.'],['sn0','Psst! Over here, by the water. Whisper. The last one who didn\'t is IN the water.']],
-  steps:[['THE HOLLOW','Talk to Old Fen by the pool.'],['THE CAPTAIN','Beat Captain Ratsnitch and take his key.'],['THE CAGE','Free Nib from the cage (walk up to it with the key).'],['THE LEVERS','Gather all six clues (some notes are hidden under things), then slap the levers in the right order. A wrong pull resets the lock.'],['THE VAULT','Open the vault chest.']],
-  adv:[(p,c)=>c.fen,(p,c)=>c.kkey,(p,c)=>c.freed,(p,c)=>c.vault],
-  b(){const M=kMap(37,21,'i');kRectK(M,1,1,35,19,0);
-    kOpen(M,2,9,7,11);kOpen(M,8,3,22,17);kOpen(M,23,5,23,5);kOpen(M,23,3,29,7);kOpen(M,23,12,31,12);kOpen(M,32,10,34,14);kOpen(M,21,19,21,19);
-    for(let y=4;y<=7;y++)for(let x=9;x<=12;x++)M.water[y][x]=1;
-    for(const[x,y]of[[13,8],[13,9],[16,13],[17,13],[19,7],[20,10]])cSet(M,x,y,2);cSet(M,21,18,2);
-    const levers=[1,2,3,4,5].map((n,i)=>({x:24+i,y:2,g:[],c:['A','B','C','L','V'][i],n:''+n}));for(const l of levers){cSet(M,l.x,l.y,3);M.k1[l.y][l.x]=0;}
-    const gates=[{x:25,y:12,g:'V',c:'X',bars:1},{x:28,y:12,g:'V',c:'X',bars:1},{x:31,y:12,g:'V',c:'X',bars:1}];
-    const p=cImp(3,10,1,0,SKIT);
-    const capt=cMon('rat',18,15,{sleep:1,hp:140,max:140,sc:1.7,boss:'CAPTAIN RATSNITCH'});
-    const mons=[capt,cMon('rat',11,14,{sleep:1}),cMon('rat',15,5,{sleep:1}),cMon('rat',20,4,{sleep:1}),cMon('rat',21,15,{sleep:1}),cMon('bat',16,10,{sleep:1})];
-    kStart(1008,M,p,{tr:[],bank:1,mons,dist:[]},{gates,levers});
-    kPushCrates([[10,13],[14,16],[19,12],[12,10]]);G.lseq=1;
-    G.snotes=[{x:26,y:4,txt:'Six pulls open the vault. Never the same lever twice in a row.'},
-      {x:14,y:16,under:'crate',txt:'The fifth pull: the lever farthest to the right.'},
-      {x:21,y:19,rk:[21,18],txt:'The last pull is the one lever not pulled before it.'}];
-    G.kdec.push({k:'cage',x:21,y:4,inside:0});G.kdec.push({k:'chest',x:33,y:12,on:()=>{G.cp.sdone=1;}});G.scapt=capt;CSPK.boss=['CAPTAIN RATSNITCH','#c084fc'];G.tw={cracks:[],nests:[],boss:capt};
-    sNpcSet([{x:7,y:9,ch:4,nm:'Old Fen',col:'#9fd8ff',stayLast:1,lines:['The Captain\'s gang took over my fishing hole. Smugglers! Rats! They even used my best bait. He had a NAME.','They grabbed young Nib too, and locked him in a cage by the north wall.','Their vault has a nasty lever lock. Get it wrong and it whistles for the rats.','All I ever heard was this: the FIRST pull is the MIDDLE lever. The smugglers scribbled the rest on notes and hid them.'],on:(q,c)=>{c.fen=1;}},
-      {x:21,y:4,ch:1,nm:'Nib',col:'#ffd27a',lines:['Help! HELP! Get me out of here! They\'re FATTENING me!','The Captain has the key to this cage. Beat him and bring it here!']},
-      {x:33,y:10,ch:7,nm:'Mossy',col:'#9be07a',lines:['You opened the vault! I\'ve been hiding in here for DAYS. I ate a candle. I ate the OTHER smuggler\'s candle.','The smugglers\' best loot is in that chest: a suit of Iron Hide armour. One careless owner.']}]);},
-  logic(p,c){sNpcTick(p,c);sNoteTick(p);const cg=G.kdec.find(d=>d.k=='cage'),nib=G.snpc[1];
-    if(G.scapt&&!c.capSeen&&G.scapt.alive&&Math.max(Math.abs(p.x-G.scapt.x),Math.abs(p.y-G.scapt.y))<=6){c.capSeen=1;G.scapt.sleep=0;cLive('boss','Who let THIS one in?! Get \'em, lads! Mind the merchandise!',2.8);}
-    if(G.scapt&&!G.scapt.alive&&!c.kdrop){c.kdrop=1;const x=G.scapt.x,y=G.scapt.y;G.kdec.push({k:'key',x,y,on:q=>{G.cp.kkey=1;note(q.x,q.y,'KEY!','#ffd23f');try{sfx('key',q.x,q.y,true);}catch(e){}G.snotes.push({x:q.x,y:q.y,txt:'Lever 1 gets pulled twice: on the 2nd pull and the 4th.'});}});evBanner('CAPTAIN RATSNITCH IS BEATEN!','He dropped a key, and a crumpled note.','#c084fc');}
-    if(!c.freed&&cg&&Math.max(Math.abs(p.x-cg.x),Math.abs(p.y-cg.y))<=1){if(c.kkey){c.freed=1;cg.free=1;nib.y=cg.y+1;nib.x=cg.x;nib.stayLast=1;sNpcSay(nib,['Free! FREE! They were going to start with my LEGS!','I heard the Captain counting while he pulled the levers...','He always muttered the same thing: the THIRD pull is one more than the first!']);note(cg.x,cg.y,'Nib is free!','#7dffa8');}}
+  intro:['8-SECRET: SMUGGLERS\' HOLLOW','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>. Four rooms, four stolen gems. Take them in any order and carry each one to an altar in the hall. The strongroom needs clues from everywhere else, so read every note you find.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Crates everywhere. Stolen goods, stacked to the ceiling. I may cry.'],['sn0','Psst! Over here. Whisper. The last one who didn\'t is in the pool. Most of him.']],
+  steps:[['FOUR GEMS','West: the pool. East: the night watch. North-west: the loot. North-east: the strongroom and its levers. Notes hold the clues.'],['CAPTAIN RATSNITCH','The north door is open. His buckler stops everything, so watch which crate he hides in, and strike that one.'],['THE CHEST','He is beaten. Open his chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1008,M=cMap(53,48,1),[lx,ly]=s.lair;cLair(M,lx,ly,0,[0,-1]);cSet(M,26,39,0);cRect(M,...s.hub,0);for(const[x,y]of[[20,30],[32,30],[20,38],[32,38]])cSet(M,x,y,1);
+    cRect(M,17,34,19,34,0);cRect(M,14,28,16,40,0);cRect(M,3,33,4,35,0);const[px,py,PR]=s.pool;PR.forEach((r,j)=>[...r].forEach((q,i)=>{cSet(M,px+i,py+j,0);M.water[py+j][px+i]=1;}));
+    cRect(M,33,34,35,34,0);const[ox,oy,WR]=s.watch;WR.forEach((r,j)=>[...r].forEach((q,i)=>cSet(M,ox+i,oy+j,q=='#'?1:0)));
+    cRect(M,...s.loot,0);cRect(M,22,25,22,29,0);for(const[x,y]of[[13,20],[20,20],[10,24],[10,14],[23,14]])cSet(M,x,y,1);
+    cRect(M,29,14,38,24,0);cRect(M,30,25,30,29,0);cRect(M,40,16,42,20,0);for(const[x,y]of[[33,20],[36,20],[38,24],[38,14]])cSet(M,x,y,1);
+    cRect(M,15,2,37,11,0);cRect(M,26,12,26,29,0);for(const[x,y]of[[15,2],[37,2],[15,11],[37,11],[18,9],[34,9]])cSet(M,x,y,1);for(const[x,y]of s.gates)cSet(M,x,y,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT),mons=[s8Rat(33,22),s8Rat(37,17),cMon('rat',35,23,{sleep:1})];s.beat.forEach((B,i)=>{const[a,b]=B[0];mons.push(cMon('rat',ox+a,oy+b,{rtc:1,fixed:1,gd:i+1,hp:1e6,max:1e6,wi:1,an:i==0?0:i==1?Math.PI:0,nm:'Night Watch'}));});
+    cStart(1008,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:24,y:43,k:'heal',o:p},{x:28,y:43,k:'supply',o:p}],mons});
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.kgate=[];G.karw=[];G.kfire=[];G.kdec=[{k:'cage',x:50,y:36,inside:0}];
+    G.klev=[1,2,3,4,5].map((n,i)=>({x:s.lev[0]+i,y:s.lev[1],g:[],c:['A','B','C','L','V'][i],n:''+n}));G.lseq=1;
+    lgInit('amethyst',s.altars,[[3,34,1],[50,31,1],[41,18,0],[16,19,0]]);G.s8={pt:0,ph:0,kg:[],sq:0,rule:'',sx:15,sy:34};
+    G.snotes=[{x:29,y:16,txt:'Six pulls open the vault. Never the same lever twice in a row.'},{x:4,y:35,txt:'The fifth pull: the lever farthest to the right.'},{x:18,y:19,lt:1,hide:1,txt:'The last pull is the one lever not pulled before it.'},{x:45,y:36,txt:'Lever 1 gets pulled twice: on the 2nd pull and the 4th.'}];
+    sNpcSet([{x:21,y:36,ch:4,nm:'Old Fen',col:'#9fd8ff',stayLast:1,lines:['The Captain\'s gang took over my fishing hole. Smugglers! Rats! They even used my best bait. He had a NAME.','They grabbed young Nib too, and caged him in the east, behind the lanterns.','Their strongroom has a nasty lever lock. Get it wrong and it whistles for the rats.','All I ever heard was this: the FIRST pull is the MIDDLE lever. The rest is scribbled on notes, one in every room.'],on:(q,c)=>{c.fen=1;}},
+      {x:22,y:22,ch:7,nm:'Mossy',col:'#9be07a',lines:['The loot is in one of the chests. The others are only pretending to be furniture.','Read the labels. Some lie. The rule tells you how many, and only one chest fits.','I guessed, once. That\'s why I count to five on this hand and stop at three.']},
+      {x:50,y:36,ch:1,nm:'Nib',col:'#ffd27a',lines:['Help! HELP! Get me out of here! They\'re FATTENING me!']},
+      {x:28,y:4,ch:7,nm:'Mossy',col:'#9be07a',hide:1,lines:['You boxed him! In his own boxes! I ate a candle to celebrate.','The best loot is in that chest: a suit of Iron Hide armour. One careless owner.']}]);},
+  logic(p,c){const dt=CDT;sNpcTick(p,c);if(!p.alive)return 0;sNoteTick(p);
+    lgTick(p,i=>{if(i==0)cLive('you','Mine. The pool looks upset. It should see a plumber.',2);if(i==1)cLive('you','Shiny! Now the same again, but backwards and rich.',2);},n=>{
+      const E=[[[21,34],[31,34]],[[21,32],[31,36]],[[21,34],[31,34],[26,31]]][n-1];if(E){for(const[x,y]of E){G.mons.push(s8Rat(x,y));smokePuff(x,y,.6);}evBanner('THE GANG STIRS',['Smugglers! They want it back.','The watch walks faster, and the pool rises sooner.','One gem left. The Captain is sharpening something.'][n-1],'#ffb46a');}
+      else{c.all=1;openGate('X');evBanner('THE LAST DOOR IS OPEN!','North. Mind the Captain. He bites, stabs and invoices.','#e08aff');}});
+    G.s8.ls=c.vault?6:c.lstep|0;s8Pool(p,c,dt);if(!p.alive)return 0;s8Loot(p,c,dt);s8Kegs(dt);
+    if(c.vault&&!c.vd){c.vd=1;openGate('V');lgShow(2);}
+    if(!c.freed&&p.x>=49&&Math.abs(p.y-36)<=1){c.freed=1;const cg=G.kdec.find(d=>d.k=='cage'),nib=G.snpc[2];if(cg)cg.free=1;note(50,36,'Nib is free!','#7dffa8');nib.stayLast=1;sNpcSay(nib,['It wasn\'t even LOCKED? I\'ve been in here a WEEK!','I heard the Captain counting while he pulled his levers...','He always muttered the same thing: the THIRD pull is one more than the first!']);}
+    if(c.all&&!c.met&&p.y<=10){c.met=1;c3Gate('X',0);G.mons=G.mons.filter(m=>!m.gd);const m=cMon('rat',26,4,{rtc:1,fixed:1,cap:1,big:1.6,hp:S1008.boss,max:S1008.boss,nm:'Captain Ratsnitch',boss:'CAPTAIN RATSNITCH',ph:0,tq:7,kt:2,flo:200,fy:1});G.mons.push(m);CSPK.boss=CSPK.cap8;c.tq=[['cap8','Four gems. MY gems. Do you know what I do to thieves?'],['you','Promote them?']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.cap);if(!m||!m.alive){c.bwon=1;G.s8.sq=0;G.s8.kg=[];G.mons=G.mons.filter(q=>!q.prp);for(const q of G.mons)if(q.alive&&q.rtc&&q!==m)monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:26,y:4,on:()=>{G.cp.sdone=1;}});evBanner('CAPTAIN RATSNITCH IS BEATEN!','His gang is out of business, and out of the window.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
 /* crate rooms: a layout of '#' fence, '$' crate, '.' plate; crates here cannot be broken or reset, so one bad push can trap a crate for good */
@@ -11113,7 +11169,7 @@ function freeIn(p){
   if(p.stn>0||p.spc>0||p.bdg||p.cta||p.stq>0){ix=0;iy=0;mag=0;}
   return[ix,iy,mag];}
 function freeGo(p,dt,ix,iy,mag){
-  const wet=G.water[p.y][p.x],cdm=p.sp*(p.hearts.length?2:1)*(wet&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(p.x,p.y)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.spd>0?.72:1)*(p.frn>0?.5:1)*(p.gs>0||p.chl>0?1.5:p.fsl>0?4/3:1)*(p.sbt>0?1/1.3:1)*tarK(p)/(1-purseSlow(p))*(p.stk>0?3:1)*(whirlOf(p)?1/.9:1)*impSlow(),sp=.8/cdm;
+  const wet=G.water[p.y][p.x],cdm=p.sp*(p.hearts.length?2:1)*(wet&&!s8Dry(p)&&!(gearLv(p,'water_walkers')>0)?1.667:1)*(qsAt(p.x,p.y)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.spd>0?.72:1)*(p.frn>0?.5:1)*(p.gs>0||p.chl>0?1.5:p.fsl>0?4/3:1)*(p.sbt>0?1/1.3:1)*tarK(p)/(1-purseSlow(p))*(p.stk>0?3:1)*(whirlOf(p)?1/.9:1)*impSlow(),sp=.8/cdm;
   const a=1-Math.exp(-dt*(mag>0?15:20));
   p.vx+=(ix*mag*sp-p.vx)*a;p.vy+=(iy*mag*sp-p.vy)*a;
   const ox=p.px,oy=p.py,n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.12)),sd=dt/n;
