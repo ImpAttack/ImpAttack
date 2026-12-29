@@ -12103,7 +12103,7 @@ function srvClose(){const w=SRV.ws;SRV.ws=null;SRV.room=null;SRV.lob=null;SRV.id
 function srvToLobby(){SRV.room=null;SRV.lob=null;SRV.id=null;SRV.started=0;SRV.solo=false;const p=ONL.peers[0];if(p)p.st='make';onlRender();srvProfSoon();}
 /* ask the server for the account again after leaving a room: a payout (gold, XP, level) that lands once you are out of the room
    is not pushed to you, so the menu kept the old numbers until a reload. Asked twice, as the match's payout can come a few seconds later */
-let srvProfT=[];function srvProfSoon(){srvProfT.forEach(clearTimeout);srvProfT=[1500,6000,15000].map(ms=>setTimeout(()=>{if(SRV.acct&&!SRV.room)srvSend({ctl:'prof'});},ms));}
+var IMPW=null;let srvProfT=[];function srvProfSoon(){srvProfT.forEach(clearTimeout);srvProfT=[1500,6000,15000].map(ms=>setTimeout(()=>{if(SRV.acct&&!SRV.room)srvSend({ctl:'prof'});},ms));}
 function srvConnect(first){
   srvClose();SRV.err='';SRV.busy=1;
   let ws;try{ws=new WebSocket(srvUrl());}catch(e){SRV.err='That server address does not work.';SRV.busy=0;onlRender();return;}
@@ -12125,7 +12125,7 @@ function srvMsg(m){
   if(m.ctl=='prof'){SRV.rx=(SRV.rx||0)+1;SRV.prof=m.prof;SRV.shopErr='';if(m.msg)try{srvToast(m.msg,true);uiSnd('buy');}catch(e){}onlRender();return;}
   if(m.ctl=='gw'){gwMsg(m);return;}
   if(m.ctl=='spin'){SRV.rx=(SRV.rx||0)+1;spinMsg(m);return;}
-  if(m.ctl=='shoperr'){SRV.rx=(SRV.rx||0)+1;try{window.srvToast&&srvToast(m.msg);}catch(e){}SRV.shopErr=m.msg;if(m.prof)SRV.prof=m.prof;onlRender();return;}
+  if(m.ctl=='shoperr'){SRV.rx=(SRV.rx||0)+1;if(IMPW&&!IMPW.lk)IMPW=null;try{window.srvToast&&srvToast(m.msg);}catch(e){}SRV.shopErr=m.msg;if(m.prof)SRV.prof=m.prof;onlRender();return;}
   if(m.ctl=='promo'){SRV.rx=(SRV.rx||0)+1;try{window.promoDone&&promoDone();}catch(e){}
     if(m.err){try{window.promoSay&&promoSay(m.err,'bad');}catch(e){}return;}
     if(m.prof)SRV.prof=m.prof;try{window.promoSay&&promoSay(m.msg,'ok');const i=document.getElementById('promoIn');if(i)i.value='';window.srvToast&&srvToast(m.msg);}catch(e){}onlRender();try{shop();}catch(e){}return;}
@@ -12724,12 +12724,18 @@ body:has(#menu.hide) #acctbar{display:none!important}
     SRV.busy=1;campLast(lv);setSend();srvSend({ctl:'camp',lv});lvWait();msgEl.textContent='Starting campaign level '+lv+' on the server... this can take about 10 seconds.';};}
   /* The imp card, loadout pickers and lair walls on the main screen now show and change the ACCOUNT: purchases go to the server. */
   let lastProf=null,bmA=null,bmO=null,chN=0;
+  /* the imp the arrows stand on (IMPW): the page shows it at once, and account news that is on its way or about something else must not turn the page back.
+     lk: a locked imp, only looked at, so the account keeps its own; otherwise until the server has confirmed it, 4 seconds at most */
+  function impAt(P){const w=IMPW;if(!w)return P.ch;const lk=!!(impSoon(w.c)||impLockLv(w.c));
+    if(w.id!==(SRV.acct&&SRV.acct.name)||(S.ch|0)!==w.c||w.lk&&!lk||!w.lk&&(P.ch===w.c||performance.now()-w.t>4000)){IMPW=null;return P.ch;}return w.c;}
+  function impGo(c){const lk=!!(impSoon(c)||impLockLv(c)),ask=!lk&&(c!==(SRV.prof.ch|0)||!!(IMPW&&IMPW.sent));
+    IMPW={c,lk,sent:ask||!!(lk&&IMPW&&IMPW.sent),t:performance.now(),id:SRV.acct&&SRV.acct.name};S.ch=c;assignChars(true);renderImp();renderMenu();if(ask)gsend({ctl:'look',ch:c});}
   /* a bomb that opened since the last look at this account */
   function bmNews(P){const id=SRV.acct&&SRV.acct.name,o=BOMBK.filter(bmOpen);if(bmA===id&&bmO){const n=o.filter(k=>!bmO.includes(k));const r=chReady(),s=[];if(n.length&&!P.all)s.push(n.map(k=>BOMBT[k].n).join(' and ')+' unlocked! Equip it on your Bomb Belt in Equipment.');if(r>chN)s.push((r-chN>1?r-chN+' challenge rewards are':'A challenge reward is')+' ready! Claim it in Challenges.');if(s.length)srvToast(s.join(' '),true);}bmA=id;bmO=o;chN=chReady();}
   function mirror(){const P=SRV.prof;if(!P||P===lastProf||ONM.active)return;lastProf=P;
-    try{const chg=(S.ch|0)!==P.ch||(S.colr|0)!==P.colr||JSON.stringify(S.skw||{})!==JSON.stringify(P.skw||{});S.skn=P.all?Object.fromEntries(LOOKS.map(s=>[s.k,1])):Object.assign({},P.skn);S.skw=Object.assign({},P.skw);
+    try{const ch=impAt(P),chg=(S.ch|0)!==ch||(S.colr|0)!==P.colr||JSON.stringify(S.skw||{})!==JSON.stringify(P.skw||{});S.skn=P.all?Object.fromEntries(LOOKS.map(s=>[s.k,1])):Object.assign({},P.skn);S.skw=Object.assign({},P.skw);
       S.w=S.w||[];S.inv=S.inv||[];S.sel=S.sel||[{},{}];S.lw=S.lw||[];S.flSel=S.flSel||[];
-      S.w[0]=P.w;campMirror();try{if(document.getElementById('camp').classList.contains('on'))campDecor();}catch(e){}S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.lo=S.lo||[];S.lc=S.lc||[];if(Array.isArray(P.lo)&&P.lo.length==3){S.lo[0]=JSON.parse(JSON.stringify(P.lo));S.lc[0]=P.lc|0;S.sel[0]=S.lo[0][S.lc[0]];}else S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.xp=S.xp||[];S.cap=S.cap||[];S.xp[0]=P.xp|0;S.cap[0]=JSON.parse(JSON.stringify(P.cap||{}));S.bp=S.bp||[];S.bp[0]=JSON.parse(JSON.stringify(P.bp||{}));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.ab=S.ab||[];S.ab[0]=Array.isArray(P.ab)?P.ab.slice(0,3):[0,0,0];if(P.abuy)abSay(P.abuy);S.lair=S.lair||[{},{}];S.og=S.og||[];S.og[0]=Math.min(3,P.og|0);S.bm=S.bm||[];S.bm[0]=P.bm||'fire';bmNews(P);S.sunl=P.sunl||{};S.lair[0]=JSON.parse(JSON.stringify(P.lair||{}));S.ch=P.ch;S.colr=P.colr;
+      S.w[0]=P.w;campMirror();try{if(document.getElementById('camp').classList.contains('on'))campDecor();}catch(e){}S.inv[0]=JSON.parse(JSON.stringify(P.inv));S.lo=S.lo||[];S.lc=S.lc||[];if(Array.isArray(P.lo)&&P.lo.length==3){S.lo[0]=JSON.parse(JSON.stringify(P.lo));S.lc[0]=P.lc|0;S.sel[0]=S.lo[0][S.lc[0]];}else S.sel[0]=JSON.parse(JSON.stringify(P.sel));S.xp=S.xp||[];S.cap=S.cap||[];S.xp[0]=P.xp|0;S.cap[0]=JSON.parse(JSON.stringify(P.cap||{}));S.bp=S.bp||[];S.bp[0]=JSON.parse(JSON.stringify(P.bp||{}));S.lw[0]=JSON.parse(JSON.stringify(P.lw));S.flSel[0]=P.fl;S.ab=S.ab||[];S.ab[0]=Array.isArray(P.ab)?P.ab.slice(0,3):[0,0,0];if(P.abuy)abSay(P.abuy);S.lair=S.lair||[{},{}];S.og=S.og||[];S.og[0]=Math.min(3,P.og|0);S.bm=S.bm||[];S.bm[0]=P.bm||'fire';bmNews(P);S.sunl=P.sunl||{};S.lair[0]=JSON.parse(JSON.stringify(P.lair||{}));S.ch=ch;S.colr=P.colr;
       if(chg)assignChars(true);
       try{renderImp();}catch(e){}try{shop();}catch(e){}try{renderLair();}catch(e){}try{renderMenu();}catch(e){}try{walletUpd();}catch(e){}
       if(pickEl.classList.contains('on')&&PK)try{renderPick();}catch(e){}
@@ -12753,7 +12759,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
       if(d.rm){stop(e);gsend({ctl:'lair',cell:PK.arg,put:'erase'});closePick();return;}return;}
     const ci=t.closest('#scrI,#colrow');
     if(ci){const b=t.closest('[data-ch],[data-col],[data-sk],[data-skb]');if(!b)return;stop(e);if(b.dataset.sk||b.dataset.skb){skTap(b.dataset);return;}
-      if(b.dataset.ch){const c=chStep(S.ch|0,+b.dataset.ch);/* a locked imp is only looked at here: the account keeps the one it had, and the arrows can go on past it */if(impSoon(c)||impLockLv(c)){S.ch=c;assignChars(true);renderImp();renderMenu();}else if(c===(SRV.prof.ch|0)){S.ch=c;assignChars(true);renderImp();renderMenu();}else gsend({ctl:'look',ch:c});}else gsend({ctl:'look',colr:+b.dataset.col});
+      if(b.dataset.ch)impGo(chStep(S.ch|0,+b.dataset.ch));/* a locked imp is only looked at here: the account keeps the one it had, and the arrows can go on past it */else gsend({ctl:'look',colr:+b.dataset.col});
       if(b.dataset.ch){I3.yaw=0;I3.rest=performance.now()/1000+1.5;}return;}
     const lr=t.closest('#lair');
     if(lr){const w=t.closest('[data-lw]');if(w){stop(e);gsend({ctl:'buylw',k:w.dataset.lw});return;}
