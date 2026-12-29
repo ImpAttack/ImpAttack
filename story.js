@@ -2,6 +2,26 @@
    They are filmed in the game itself: each shot builds a real level map, clears it, puts actors on it and moves the camera; no level logic runs.
    A scene plays once by itself (after the win card, on the way to the map or the next level; a boss level's plays before the card, see AT_ONCE) and again from the card's Story button. Any key, tap or controller button moves the talk on; Skip or Esc ends the scene.
    The 3D camera reads CINE.cam (third-person.js). ======== */
+/* the small cave of the opening scene: it was level 1 before that became one big tutorial, and the scene is filmed in it */
+function introCave(){
+  const lv=1;W=27;H=15;const grid=[],hp=[];
+  for(let y=0;y<H;y++){grid[y]=[];hp[y]=[];for(let x=0;x<W;x++){grid[y][x]=(x==0||y==0||x==W-1||y==H-1)?1:0;hp[y][x]=0;}}
+  const dirt=(x,y)=>{if(x>0&&y>0&&x<W-1&&y<H-1){grid[y][x]=2;hp[y][x]=120;}},open=(x,y)=>{grid[y][x]=0;hp[y][x]=0;};
+  for(let y=1;y<H-1;y++){dirt(9,y);dirt(17,y);for(let x=10;x<=16;x++)dirt(x,y);}
+  for(let y=5;y<=9;y++)for(let x=11;x<=15;x++)open(x,y);
+  [[6,3],[7,3],[6,4],[3,11],[4,11],[4,12],[7,11]].forEach(([x,y])=>dirt(x,y));
+  const tr=[],tv=[[4,5,25],[6,8,50],[12,3,75],[13,7,100],[22,5,50]];
+  tv.forEach(([x,y,v])=>{if(grid[y][x]!=0)open(x,y);tr.push({x,y,v});});
+  [[10,7],[11,7],[11,6],[11,8],[13,7],[13,6],[13,8],[15,7],[16,7]].forEach(([x,y])=>{}); // dig lanes are made by the player
+  const ex={x:W-1,y:7};grid[ex.y][ex.x]=0;
+  const p={x:2,y:7,i:0,human:true,base:'slap',alive:true,cd:0,max:2,r:3,bombs:0,sp:.14,sh:0,inv:0,cash:0,hp:100,w:0,fx:1,fy:0,rl:0,rt:0,hearts:[],ammo:{},load:{},carry:{}};
+  p.sel={main:eq(0,'main'),sec:eq(0,'sec'),buff:eq(0,'buff')};for(const c in p.sel){p.ammo[p.sel[c]]=0;p.load[p.sel[c]]=0;p.carry[p.sel[c]]=0;}
+  const z=()=>grid.map(r=>r.map(()=>0));
+  const wt=z();for(let y=5;y<=9;y++)for(let x=12;x<=14;x++)if(Math.hypot((x-13)/1.7,(y-7)/2.6)<=1)wt[y][x]=1;
+  G={grid,hp,ps:[p],bombs:[],fl:[],pu:[],tr,prj:[],mines:[],drops:[],bolts:[],spec:-1,holes:[],time:3600,tmax:3600,water:wt,notes:[],steals:[],lairs:[],own:z(),over:false,cam:{x:0,y:0},fog:1,fogOn:false,vis:z(),exp:z(),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),camp:lv,exit:ex,traps:[],dist:[],bosses:[],bossDone:1,evPlan:[]};
+  G.cp={coins:0,steps:0,lx:p.x,ly:p.y,step:0,d0:grid.flat().filter(c=>c==2).length,t0:performance.now()};G.lvlGold=tr.reduce((a,t)=>a+t.v,0);
+  evInit();G.evPlan=[];G.subPlan=[];lwApply([]);npcInit();G.mons=[];G.gobs=[];G.mimics=[];G.gobT=1e9;updateFog();follow(true);
+  G.tw={cracks:[],nests:[],vault:null,room:null};G.tch=[];cTwRoom(1,[9,1,17,13],false);G.tw.lever={x:11,y:9};}
 var CINE = null, CINESHADE = null;
 if (!DED) (function () {
   const KEY = 'ia_story', seen = k => { try { return JSON.parse(localStorage.getItem(KEY) || '[]').includes(k); } catch (e) { return false; } }, mark = k => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!l.includes(k)) l.push(k); localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) { } };
@@ -81,7 +101,7 @@ if (!DED) (function () {
 
   /* ---------- running a scene ---------- */
   function build(C) {
-    const s = C.shots[C.i]; if (cChrSwap) cRestoreChr(); if (typeof s.map == 'function') s.map(); else { newCampaign(s.map); } if (C.solo) cForceImp(C.solo); else if (typeof s.map == 'number') { const f = cLvImp(s.map); if (f) cForceImp(f); }
+    const s = C.shots[C.i]; if (cChrSwap) cRestoreChr(); if (typeof s.map == 'function') s.map(); else if (s.map === 1) introCave(); else { newCampaign(s.map); } if (C.solo) cForceImp(C.solo); else if (typeof s.map == 'number') { const f = cLvImp(s.map); if (f) cForceImp(f); }
     C.allyN = G.ps[1] && NAMES[1]; const p = G.ps[0]; G.ps.length = 1; Object.assign(p, { alive: !!0, hp: 100, inv: 0, hearts: [], human: true });
     Object.assign(G, { cine: C, fogOn: false, mons: [], bosses: [], gobs: [], mimics: [], gk: null, cGol: null, kboss: null, worm: null, hold: null, bub: null, lbub: [], exit: null, zcr: null, snpc: null, dist: [], traps: [], bombs: [], fl: [], notes: [], zsb: null, zteam: null, over: false, evb: null }); if (G.tw) G.tw.boss = G.tw.rival = null; if (G.cp) { G.cp.q = []; G.cp.tq = []; }
     C.act = {}; C.cam = { x: p.x, y: p.y, yaw: 0, hp: .8, hd: 9, z: .5 }; C.mv = null; C.wait = null; C.t = 0; C.st = 'load'; C.lt = 0; C.skipT = 0; C.ear = { x: p.x, y: p.y, rx: p.x, ry: p.y, i: 0, fx: 0, fy: 0, alive: true };
