@@ -69,7 +69,7 @@ const secGearOwn = (p, k) => !!(p.all || (p.sunl && p.sunl[k]) || (SEC_P[SEC_GEA
 const PRELOCK = new Set(['iron_hide', 'ember_plate', 'toxin_mail', 'storm_cloak', 'stone_shell']); /* armour that was free before it was locked (2026-12-19) */
 const secGearMsg = k => SEC_P[SEC_GEAR[k]] === k ? 'find and beat ' + SEC_GEAR[k] + '-Secret.' : 'a secret level coming soon unlocks it.';
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
-const CUNL_W = { pebble_toss: 4, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
+const CUNL_W = { pebble_toss: 1, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
 const CUNL_C = { Swoop: 15, Skrrt: 30, Sett: 70, Panzer: 90, Grudge: 110, Glutt: 120, Galvic: 125 };
 const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'spider_web', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic', 'Pinch', 'Switch', 'Wick', 'Latch', 'Morbid'];
@@ -475,7 +475,7 @@ function applyCamp(id, lv, r) {
   const first = c.done[lv] === undefined || !c.paid1[lv];
   c.got[lv] = Array.from(new Set((c.got[lv] || []).concat(Array.isArray(r.got) ? r.got : []))); c.paid1[lv] = 1; if (lv == 3) c.lair = 1;
   /* the first clear of level 4 puts Pebble Toss in Loadout 1's primary; level 15 puts Lava Trap in its secondary */
-  if (first && (lv == 4 || lv == 15) && Array.isArray(p.lo) && p.lo[0]) { p.lo[0] = Object.assign({}, p.lo[0], lv == 4 ? { main: 'pebble_toss' } : { sec: 'spider_web' }); if ((p.lc | 0) == 0) p.sel = p.lo[0]; }
+  if (first && (lv == 1 || lv == 15) && Array.isArray(p.lo) && p.lo[0]) { p.lo[0] = Object.assign({}, p.lo[0], lv == 1 ? { main: 'pebble_toss' } : { sec: 'spider_web' }); if ((p.lc | 0) == 0) p.sel = p.lo[0]; }
   const paid = int(r.paid, 0, MAX_EARN, 0); p.w = Math.min(MAX_CASH, p.w + paid); saveProfile(id, p); q.stat.run(paid, id); return profile(id);
 }
 /* ---- a weekly leaderboard prize (weekly.js): gold and/or XP added straight to the account ---- */
