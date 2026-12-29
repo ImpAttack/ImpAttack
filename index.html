@@ -3157,7 +3157,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -9272,52 +9272,97 @@ function sStuckCheck(c,sk,done){if(done||c.stuck)return;for(const d of G.kdec){i
 function sStuckTick(c){if(c.stuck){c.stuck-=1/60;if(c.stuck<=0&&!G.over){campFail();return 1;}}return 0;}
 function sDt(){const n=performance.now(),d=G._sdt?Math.min(.1,(n-G._sdt)/1000):0;G._sdt=n;return d;}
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-function drawSec18(){if(G.camp!=1018||!G.segg||G.segg.hatched)return;const c=G.cp;if(c.warm===undefined)return;const e=G.segg;if(!vs(e.x,e.y))return;const cx=e.x*T+20,cy=e.y*T-26,lo=c.warm<60;
-  g.save();g.font='bold 15px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';const s='EGG WARMTH '+mmss(c.warm);g.strokeText(s,cx,cy);g.fillStyle=lo?(Math.sin(performance.now()/120)>0?'#ff4a3a':'#ffd0c0'):'#ffb46a';g.fillText(s,cx,cy);
-  const w=70,f=Math.min(1,c.warm/300);g.fillStyle='#000';g.fillRect(cx-w/2-2,cy+5,w+4,8);g.fillStyle=lo?'#ff4a3a':'#ff9a2a';g.fillRect(cx-w/2,cy+7,w*f,4);g.restore();}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1018)drawSec18();}catch(e){}};}
-
+/* 18-Secret: the Dragon Nursery, the fourth lair level. West: the cold egg, carried from hearth to hearth. East: Old Smolder, who snores fire. North-west: the cook's griddle. North-east: three runaway hatchlings with hiccups.
+   Then Cook Gristle, who wants an omelette. G.s18 (travels online): eg the egg {x,y,w: warmth, s: 0 lies there, 1 carried, 2 hatched}, ht the hearths {x,y,u: used}, dg the dragon {q: 0 rest 1 breathes in 2 fire, t}, gr the griddle {q: 0 off 1 shows 2 dark 3 sizzles, t, c: the cool plates}, hb the hatchlings {x,y,a,s: 0 lost 1 follows 2 home, z}, sp Sparky, pd the grease {x,y,t,b: burning}, pn the flying pan */
+const S1018={hub:[18,33,30,41],lair:[24,46],altars:[[21,35],[27,35],[21,39],[27,39]],gates:[[24,29,'X']],
+  run:[2,29,['............','.##.####.##.','.#....#...#.','.#.##.#.#.#.','...#h...#...','.#.#.##.#.#.','.#.......h#.','########.###','.h..........','###.########','.#....#.....','.#.##.#.##.#','...#....#...','.#.#.##.#.#.','.#..h.#...#.','............']],
+  egg:[2,29],nest:[12,44],warm:4.6,
+  hall:[34,33,46,41],pil:[[36,37],[39,35],[39,39]],mouth:[42,37],drg:[44,37],
+  gril:[10,19,5,4],cool:[5,4,3,2,1],tub:[37,22],hb0:[[43,18],[43,26],[33,18]],home:[29,26],
+  kit:[12,2,36,14],stv:[[15,2],[20,2],[28,2],[33,2]],boss:480,cap:120,open:4.4};
+CSPK.cuk18=['COOK GRISTLE','#ffb07a'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='cuk18'){const m=G&&(G.mons||[]).find(m=>m.cuk);return m?{x:m.rx,y:m.ry}:{x:24,y:6};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(!m||!G||!G.s18||!m.cuk)return _mh.apply(this,arguments);if(!m.alive)return;
+  if(!(m.opn>0)){const n=performance.now();if(n-(m.bln||0)>800){m.bln=n;note(m.x,m.y-1,['CLANG! The tray.','Off the tray.','Forty years of grease. Nothing gets in.'][Math.floor(n/800)%3],'#c9ced6');}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+/* a word that belongs to a banner waits until the banner is gone */
+function s18Say(t,n){G.cp.lt={t,n,w:2.7};}
+/* every flame here is only a picture (nh): the damage is counted by the code beside it */
+/* the egg: it cools while you carry it, fast in the draught; every hearth warms it once */
+function s18Egg(p,c,dt){const S=G.s18,e=S.eg,[ox,oy]=S1018.run;if(e.s===2)return;if(e.s===0){if(Math.hypot(p.rx-e.x,p.ry-e.y)<.7){e.s=1;e.w=1;for(const h of S.ht)h.u=0;if(!c.sayE){c.sayE=1;evBanner('THE COLD EGG','Carry it to the nest. Every hearth warms it ONCE. The draught bites.','#ff9a3c');s18Say('It\'s knocking. From the inside. How polite.',2.2);}else note(p.x,p.y-1,'Again!','#ff9a3c');}return;}
+  const gust=S.wd>0&&p.y===oy+8;e.w-=dt/S1018.warm*(gust?2.4:1);if(p.hp<(c.ehp||0)-.5)e.w-=.25;c.ehp=p.hp;e.x=p.rx;e.y=p.ry;
+  for(const h of S.ht)if(!h.u&&Math.hypot(p.rx-h.x,p.ry-h.y)<1.1){h.u=1;e.w=1;note(h.x,h.y-1,'WARM!','#ffb46a');try{sfx('flame',h.x,h.y,true);}catch(q){}}
+  if(Math.hypot(p.rx-S1018.nest[0],p.ry-S1018.nest[1])<.8){e.s=2;[e.x,e.y]=S1018.nest;S.sp={dragon:1,i:99,x:e.x,y:e.y-1,r:0};evBanner('THE EGG HATCHES!','It is Sparky! SLAP his back: he burps fire the way you face.','#ff9a2a');try{sfx('boom',p.x,p.y,true);}catch(q){}smokePuff(e.x,e.y,1);lgShow(0,e.x-2,e.y);s18Say('It looked at me and burped. That\'s a bond for life.',2.4);return;}
+  if(e.w<=0||p.x>14){const cold=e.w<=0;c.eg0=(c.eg0|0)+1;e.s=0;[e.x,e.y]=S1018.egg;e.w=1;for(const h of S.ht)h.u=0;if(cold){kHit(p,10,'Frozen fingers');if(p.alive)cLive('you',['It went cold, bit my fingers and rolled home. Rude, for an egg.','Hearth to hearth. It isn\'t a stroll.','I\'m being outwitted by breakfast.'][(c.eg0-1)%3],2.2);}else cLive('you','It rolled back home. It wants the nest, not the lawn.',2);}}
+/* Old Smolder: rest, breathe in, fire. The fire runs from her mouth over every tile it can see */
+function s18Fire(){const[mx,my]=S1018.mouth,[a,b,x,y]=S1018.hall,L=[];for(let j=b;j<=y;j++)for(let i=a;i<=mx;i++)if(G.grid[j][i]===0&&sLos(mx,my,i,j))L.push([i,j,Math.hypot(i-mx,j-my)]);return L;}
+function s18Smo(p,c,dt){const S=G.s18,D=S.dg,inR=p.x>=33&&p.y>=32&&p.y<=42;if(!S.fr.length)S.fr=s18Fire();if(!inR&&D.q===0){D.t=Math.max(D.t,1);return;}
+  if(inR&&!c.sayD){c.sayD=1;evBanner('OLD SMOLDER','She snores fire. Hide behind a pillar when she breathes in.','#ff6b4a');s18Say('Asleep. With her eyes open. I know the type.',2.2);}
+  D.t-=dt;if(D.q===2){const f=D.f;D.f+=dt*16;for(const[x,y,d]of S.fr)if(d>=f&&d<D.f)G.fl.push({x,y,t:.55,o:null,nh:1,d:1,wt:'fire'});const me=S.fr.find(q=>q[0]==p.x&&q[1]==p.y);if(me&&me[2]<D.f&&p.alive&&!(p.inv>0)&&!p.tun){c.sm=(c.sm|0)+1;kHit(p,24,'Snored on');if(p.alive&&c.sm==1)cLive('you','I\'ve been SNORED on. By a volcano.',2);}}
+  if(D.t<=0){const n=G.gem.n+(c.nap?2:0);if(D.q===0){D.q=1;D.t=1.1;try{csfx('gust',44,37,{v:.9});}catch(e){}}else if(D.q===1){D.q=2;D.f=0;D.t=.95;G.shake=Math.max(G.shake||0,.25);try{sfx('flame',42,37,true);sfx('boom',42,37,true);}catch(e){}}else{D.q=0;D.t=1.9-.12*n;}}}
+/* the griddle: cool plates glow, the glow dies, then every other plate sizzles */
+function s18Plate(x,y){const[a,b,w,h]=S1018.gril,i=Math.floor((x-a)/2),j=Math.floor((y-b)/2);return i<0||j<0||i>=w||j>=h||x<a||y<b?-1:j*w+i;}
+function s18Gril(p,c,dt){const S=G.s18,g=S.gr,[,,w,h]=S1018.gril;if(c.grd)return;const on=s18Plate(p.x,p.y);
+  const next=()=>{const L=[...Array(w*h).keys()].filter(i=>!g.c.includes(i)||g.n<3);const at=Math.max(0,s18Plate(p.x,p.y)),far=i=>Math.abs(i%w-at%w)+Math.abs(Math.floor(i/w)-Math.floor(at/w)),N=L.filter(i=>far(i)>1&&far(i)<5)/* the first one can always be reached in time */;g.c=[];for(let i=0;i<S1018.cool[g.n];i++){const M=i?L:N.length?N:L,q=M[Math.floor(Math.random()*M.length)];g.c.push(q);L.splice(L.indexOf(q),1);}g.q=1;g.t=1.9-.17*g.n;};
+  if(g.q===0){if(on<0||p.tun)return;g.n=0;if(!c.sayG){c.sayG=1;evBanner('THE GRIDDLE','Remember the COOL plates. Stand on one when the glow dies. Five rounds.','#7dd3ff');}next();return;}
+  g.t-=dt;if(g.t>0)return;if(g.q===1){g.q=2;g.t=1.5-.05*g.n;}
+  else if(g.q===2){g.q=3;g.t=.7;try{csfx('hiss',15,23,{v:1});}catch(e){}if(on<0){g.q=0;note(p.x,p.y-1,'You left. It starts over.','#c9b79a');return;}
+    if(!g.c.includes(on)){c.sz=(c.sz|0)+1;kHit(p,20,'Seared');g.bad=1;if(p.alive)cLive('you',['That was my GOOD foot.','Medium rare. I can smell it. It\'s me.','I\'m browning nicely. Damn it.'][(c.sz-1)%3],2);}else{g.bad=0;note(p.x,p.y-1,'COOL! '+(g.n+1)+' of 5','#7dd3ff');}}
+  else{if(!g.bad)g.n++;if(g.n>=5){g.q=0;g.c=[];c.grd=1;lgShow(2,15,23);cLive('you','Not even crispy. Hand it over.',2);}else next();}}
+/* the hatchlings: touch one and it follows in your steps. It stops to hiccup, and the hiccup is a flame in front of its nose. A rat that reaches one scares it home to its corner */
+function s18Hb(p,c,dt){const S=G.s18,T=S.tr;if(c.hbd)return;const inR=p.x>=27&&p.y>=16&&p.y<=28;if(inR&&!c.sayH){c.sayH=1;evBanner('THREE RUNAWAYS','Lead them to the straw. Do not stand in front of a hiccup.','#ffd27a');}
+  const l=T[T.length-1];if(!l||Math.hypot(l[0]-p.rx,l[1]-p.ry)>.12){T.push([p.rx,p.ry]);if(T.length>90)T.shift();}const back=d=>{let q=[p.rx,p.ry];for(let i=T.length-1;i>=0;i--){d-=Math.hypot(T[i][0]-q[0],T[i][1]-q[1]);q=T[i];if(d<=0)break;}return q;};
+  let n=0;for(const[i,b]of S.hb.entries()){if(b.s===2)continue;if(b.s===0){if(Math.hypot(b.x-p.rx,b.y-p.ry)<.95&&!(b.no>0)){b.s=1;b.z=3+Math.random()*2;note(b.x,b.y-1,'It likes you!','#ffd27a');try{csfx('bird',b.x,b.y,{v:.6});}catch(e){}if(!c.sayI){c.sayI=1;cLive('you','Don\'t follow me. Don\'t FOL- oh, fine.',2);}}if(b.no>0)b.no-=dt;continue;}
+    n++;b.z-=dt;if(b.z>0&&b.z<=1){if(!b.w)note(b.x,b.y-1,'hic...','#ff9a3c');b.w=1;}else{const q=back(n*1.15),dx=q[0]-b.x,dy=q[1]-b.y,d=Math.hypot(dx,dy);if(d>.05){const v=Math.min(d,6.2*dt);b.x+=dx/d*v;b.y+=dy/d*v;b.a=Math.atan2(dx,dy);}}
+    if(b.z<=0){b.w=0;b.z=4+Math.random()*2;const fx=b.x+Math.sin(b.a)*1.05,fy=b.y+Math.cos(b.a)*1.05,X=Math.round(fx),Y=Math.round(fy);if(G.grid[Y][X]===0)G.fl.push({x:X,y:Y,t:.4,o:null,nh:1,d:1,wt:'fire'});try{csfx('flame',b.x,b.y,{v:.5});}catch(e){}if(p.alive&&Math.hypot(p.rx-fx,p.ry-fy)<.85&&!(p.inv>0)&&!p.tun)kHit(p,12,'Hiccup');for(const m of G.mons)if(m.alive&&Math.hypot(m.rx-fx,m.ry-fy)<.95)monHurt(m,40,p);}
+    if(Math.hypot(b.x-S1018.home[0],b.y-S1018.home[1])<1.5&&inR){b.s=2;b.w=0;b.x=S1018.home[0]+[-.5,.5,0][i];b.y=S1018.home[1]+[0,0,.5][i];b.a=0;const k=S.hb.filter(q=>q.s===2).length;note(p.x,p.y-1,'HOME! '+k+' of 3','#7dffa8');if(k===3){c.hbd=1;lgShow(3,S1018.home[0]+2,S1018.home[1]-1);cLive('you','All in. Nobody ate anybody. Lowest bar I\'ve ever cleared.',2.4);}else{const[x,y]=S1018.hb0[(i+1)%3];if(Math.hypot(x-p.x,y-p.y)>4){G.mons.push(cMon('rat',x-1,y));smokePuff(x-1,y,.5);}}continue;}
+    const r=G.mons.find(m=>m.alive&&m.k=='rat'&&Math.hypot(m.rx-b.x,m.ry-b.y)<.75);if(r||!inR){b.s=0;b.w=0;b.no=.6;smokePuff(b.x,b.y,.5);note(b.x,b.y-1,r?'EEEK!':'It ran home.','#ff6b4a');[b.x,b.y]=S1018.hb0[i];}}}
+/* Sparky keeps two steps behind you. A slap on his back is a burp of fire the way you face */
+function s18Sp(p,dt){const S=G.s18,q=S.sp;if(!q)return;const dx=p.rx-q.x,dy=p.ry-q.y,l=Math.hypot(dx,dy);if(l>9||l>1.3&&!sLos(Math.round(q.x),Math.round(q.y),p.x,p.y)&&l>3){q.x=p.rx-dx/l;q.y=p.ry-dy/l;if(G.grid[Math.round(q.y)][Math.round(q.x)]!==0){q.x=p.rx;q.y=p.ry;}}else if(l>1.05){const v=Math.min(l-1.05,7*dt);q.x+=dx/l*v;q.y+=dy/l*v;}if(q.r>0){q.r-=dt;if(q.r<=0){q.r=0;note(q.x,q.y-1,'hic!','#ff9a3c');}}}
+function s18Burp(p){const S=G&&G.s18,q=S&&S.sp;if(!q||q.r>0||!p||!p.alive||!(p.fx||p.fy)||Math.hypot(q.x-p.rx,q.y-p.ry)>2.2)return;q.r=2.6;note(q.x,q.y-1,'BUUURP!','#ff9a2a');try{sfx('flame',p.x,p.y,true);}catch(e){}
+  for(let k=1;k<=7;k++){const x=p.x+p.fx*k,y=p.y+p.fy*k;if(!G.grid[y]||G.grid[y][x]!==0)break;G.fl.push({x,y,t:.45,o:null,nh:1,d:1,wt:'fire'});for(const m of G.mons)if(m.alive&&!m.cuk&&Math.hypot(m.rx-x,m.ry-y)<.9)monHurt(m,35,p);}}
+{const _sh=slapHit;slapHit=function(p){if(G&&G.s18&&p&&p.human)s18Burp(p);return _sh.apply(this,arguments);};}
+/* the grease: it flies, it lies, it slows you, and any fire at all lights it */
+function s18Grease(p,dt){const S=G.s18;for(const q of S.pd){if(q.t<0){q.t+=dt;if(q.t>=0){q.t=0;try{csfx('websplat',q.x,q.y,{v:.8});}catch(e){}if(p.alive&&Math.hypot(p.rx-q.x,p.ry-q.y)<1.15&&!(p.inv>0)&&!p.tun)kHit(p,10,'Hot grease');}continue;}q.t+=dt;const on=p.alive&&!p.tun&&Math.hypot(p.rx-q.x,p.ry-q.y)<1.15;
+    if(!q.b){if(on)p.gs=Math.max(p.gs||0,.2);if(G.fl.some(f=>(f.wt=='fire'||f.o)&&Math.hypot(f.x-q.x,f.y-q.y)<1.3)){q.b=3.4;try{sfx('flame',q.x,q.y,true);}catch(e){}}}else{q.b-=dt;if(on&&!(p.inv>0))kHit(p,10,'Deep fried');}}
+  S.pd=S.pd.filter(q=>q.t<16&&!(q.b!==undefined&&q.b<=0));}
+/* Cook Gristle. Her tray stops everything, until her apron burns */
+function s18Cook(m,dt){const p=G.ps[0],c=G.cp,S=G.s18,[a,b,x1,y1]=S1018.kit;m.fm=0;if(m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=1.4;m.pt=5;m.at=0;}const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1,go=(ux,uy,v)=>{for(const[i,j]of[[ux,uy],[ux,0],[0,uy]]){const x=m.px+i*v*dt,y=m.py+j*v*dt;if(x>a&&x<x1&&y>b+.6&&y<y1&&G.grid[Math.round(y)][Math.round(x)]===0){m.px=x;m.py=y;return;}}};
+  if(m.wk||m.opn>0){if(m.wk){m.wk=0;m.opn=0;m.cd=3;for(const q of S.pd)if(q.b>0)q.b=Math.min(q.b,.4);m.ph=Math.min(3,m.ph+1);m.gt=1.2;evBanner(['','SECOND COURSE!','THIRD COURSE!','DESSERT!'][m.ph],['','Now the pan flies too.','She calls the kitchen rats, and the grease comes in pairs.','Dessert is you. She has stopped being patient.'][m.ph],'#ffb07a');if(m.ph==2)for(const[x,y]of[[14,12],[34,12]]){G.mons.push(cMon('rat',x,y));smokePuff(x,y,.6);}if(l<2.5)zPush(p,dx,dy,2);}
+    else{m.opn-=dt;m.fx=Math.cos(m.opn*9);m.fy=Math.sin(m.opn*9);if(m.opn<=0){m.opn=0;m.cd=1.5;note(m.x,m.y-1,'She pats herself out.','#c9ced6');}}}
+  else{if(m.cd>0)m.cd-=dt;m.fx=dx/l;m.fy=dy/l;const f=S.pd.find(q=>q.b>0&&Math.hypot(q.x-m.px,q.y-m.py)<1.35);
+    if(f&&!(m.cd>0)){f.b=Math.min(f.b,.5);m.opn=S1018.open;m.wu=0;m.flo=Math.max(0,m.max-S1018.cap*(m.ph+1));note(m.x,m.y-1,'MY APRON!','#7dffa8');G.shake=Math.max(G.shake||0,.3);if(!c.sayA){c.sayA=1;cLive('cuk18','MY APRON! My GOOD apron!',1.8);}}
+    else if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.3;try{csfx('swing',m.x,m.y,{v:.8});}catch(e){}if(l<1.75&&p.alive){kHit(p,18,'Roast to the face');if(p.alive)zPush(p,dx,dy,2);}}}
+    else if(l<1.35&&m.at<=0){m.wu=.5;note(m.x,m.y-1,'!!','#ff4d4d');}else if(l>1.1)go(dx/l,dy/l,2.05+.25*m.ph);
+    m.gt-=dt;if(m.gt<=0&&!(m.wu>0)){m.gt=3.9-.3*m.ph;m.at=1.3;const n=m.ph>1?2:1;for(let i=0;i<n;i++){const X=s3In(p.x+(i?Math.floor(Math.random()*7)-3:0),a+1,x1-1),Y=s3In(p.y+(i?Math.floor(Math.random()*5)-2:0),b+1,y1-1);if(G.grid[Y][X]===0){if(S.pd.length>6)S.pd.shift();S.pd.push({x:X,y:Y,t:-.95,fx:m.px,fy:m.py});}}}
+    if(m.ph>0&&!S.pn){m.pt-=dt;if(m.pt<=.7&&!m.pw){m.pw=1;note(m.x,m.y-1,'PAN!','#ff9a3c');}if(m.pt<=0){m.pt=5.4-.7*m.ph;m.pw=0;S.pn={x:m.px,y:m.py,vx:dx/l*7,vy:dy/l*7,n:0};try{csfx('swing',m.x,m.y,{v:1});}catch(e){}}}}
+  const q=S.pn;if(q){const X=q.x+q.vx*dt,Y=q.y+q.vy*dt;let h=0;if(X<a||X>x1||G.grid[Math.round(q.y)][Math.round(X)]!==0){q.vx*=-1;h=1;}if(Y<b+.5||Y>y1||G.grid[Math.round(Y)][Math.round(q.x)]!==0){q.vy*=-1;h=1;}if(h){q.n++;try{csfx('hamclank',q.x,q.y,{v:.7});}catch(e){}}else{q.x=X;q.y=Y;}if(p.alive&&!(p.inv>0)&&!p.tun&&Math.hypot(p.rx-q.x,p.ry-q.y)<.75){kHit(p,14,'Panned');q.n=9;}if(q.n>3)S.pn=null;}
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;}
 KLV[1018]={name:'The Dragon Nursery',wake:5,
-  intro:['18-SECRET: THE DRAGON NURSERY','Behind the fake wall: a hidden nursery where old Cinder guards the last dragon egg in the Dirt Caves. Goblins stole her three ember stones, and <b style="display:inline;color:#ff8a6b">the egg is going cold</b>. Bring each stone to the egg before its warmth runs out. A crate shed, a golem and a fire lock stand in your way. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','It\'s so warm in here. And is that... an EGG? That\'s a LOT of omelette.'],['sn0','It\'s a dragon, you little savage! And it\'s cooling as we speak! Quickly!']],
-  steps:[['THE KEEPER','Talk to Cinder at the entrance. The egg starts cooling now!'],['EMBER STONES','Bring all three ember stones to the egg: one from the crate shed, one from the golem, one from the fire vault. Each stone warms the egg.'],['THE HOARD','Open the chest in the hoard room.']],
-  adv:[(p,c)=>c.cin,(p,c)=>c.hatch],
-  b(){const M=kMap(40,26,'i');kRectK(M,1,1,38,24,0);
-    const L=SOKC,ox=12,oy=1,dc=sDoorCol(L,7,6),DX=ox+dc,DY=oy+7;const crates=[],plates=[];sokPlace(M,L,ox,oy,'S',crates,plates);
-    kOpen(M,2,11,7,15);kOpen(M,8,13,9,13);kOpen(M,10,10,25,17);kOpen(M,DX,9,DX,9);kOpen(M,17,18,17,19);kOpen(M,11,20,24,23);
-    kOpen(M,26,13,27,13);kOpen(M,28,10,33,16);kOpen(M,34,13,34,13);kOpen(M,35,11,37,15);
-    for(const[x,y]of[[14,12],[21,12],[14,15],[19,21],[15,22]])cSet(M,x,y,2);
-    for(let y=16;y<=17;y++)for(let x=20;x<=23;x++)M.water[y][x]=1;
-    const p=cImp(3,13,1,0,SKIT);
-    const gol=cMon('gol',17,22,{sleep:1,hp:420,max:420,sc:1.6,boss:'THE CINDER GOLEM'});
-    const mons=[gol,cMon('bat',12,11,{sleep:1}),cMon('bat',23,11,{sleep:1}),cMon('rat',15,16,{sleep:1}),cMon('rat',30,12,{sleep:1}),cMon('bat',31,15,{sleep:1}),cMon('spi',22,21,{sleep:1})];
-    const gates=[{x:DX,y:DY,g:'DS',c:'A'},{x:27,y:13,g:'V',c:'B',bars:1},{x:34,y:13,g:'D',c:'C',bars:1}];
-    kStart(1018,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates});kOpenGates('DS');kPushCrates(crates);G.kcrateHard=1;
-    G.sokS={box:[ox,oy,ox+L[0].length-1,oy+L.length-1],live:sokLive([ox,oy,ox+L[0].length-1,oy+L.length-1],plates,new Set([DX+','+DY]))};G.sDoor=[DX,DY];
-    sBraz([{x:11,y:10,c:'red',col:'#ff5a4a'},{x:25,y:10,c:'blue',col:'#4fc3f7'},{x:11,y:17,c:'gold',col:'#ffd23f'},{x:25,y:17,c:'green',col:'#7dffa8'}]);G.sbzOrder=['gold','blue','red','green'];
-    G.segg={x:17,y:13};G.sgol=gol;G.semb=[{x:DX,y:DY-1,hide:1},{x:17,y:22,hide:1},{x:32,y:13}];CSPK.boss=['THE CINDER GOLEM','#ff9a2a'];G.tw={cracks:[],nests:[],boss:gol};
-    G.kdec.push({k:'chest',x:36,y:13,on:()=>{G.cp.sdone=1;}});
-    sNpcSet([{x:5,y:11,ch:4,nm:'Cinder',col:'#ffb46a',stayLast:1,lines:['The goblins stole my three ember stones, and now the egg is going cold! Each stone you bring warms it again.','One\'s locked in the crate shed to the north. The door slams behind you, and one bad push traps a crate for good. And you with it.','One\'s inside the great golem in the south pit. He swallowed it. One sits in the fire vault to the east, behind four braziers.','The braziers must be lit in the right order. My memory\'s gone, but I do know the GREEN flame is always lit LAST. I lost a good friend learning that. I found most of him.'],on:(q,c)=>{c.cin=1;}},
-      {x:23,y:13,ch:1,nm:'Flint',col:'#ffd27a',stayLast:1,lines:['A wrong brazier puts them ALL out, wakes the bats, and costs the egg its warmth. And you some skin.','I watched Cinder light them once. The RED flame was never the first one. The first one was my hat.']},
-      {x:18,y:19,ch:0,nm:'Smudge',col:'#9fd8ff',stayLast:1,lines:['The golem down there is HUGE. Bring every bomb you have. And a dustpan, for you.','Cinder always said: the BLUE flame comes right after the GOLD one.']},
-      {x:36,y:11,ch:5,nm:'Old Scale',col:'#e9b0ff',hide:1,lines:['It hatched! I never thought I\'d live to see it. I still might not. She\'s looking at me.','Take the hoard\'s treasure, friend: Cinder\'s scroll of Dragon Breath. Point it AWAY from anybody you like. Or towards them. I\'m not your boss.']}]);},
-  logic(p,c){sNpcTick(p,c);sEmbTick(p,c);const sk=G.sokS,dt=sDt();
-    if(c.warm===undefined&&(c.cin||p.x>=10)){c.warm=240;cLive('sn0','The egg\'s cooling! Move those horrid little legs!',2.4);}
-    if(c.warm!==undefined&&!c.hatch){c.warm-=dt;if(c.warm<60&&!c.w60){c.w60=1;cLive('you','It\'s nearly cold! Don\'t you die on me, breakfast!',2.4);}
-      if(c.warm<=0&&!G.over){G.sFail=['THE EGG WENT COLD','The dragon egg cooled before all three ember stones reached it. Plan your route, and bring each stone back as soon as you have it: every stone warms the egg again.'];campFail();return 1;}}
-    if((G.cp.sbzMiss|0)>(c.miss0|0)){c.miss0=G.cp.sbzMiss|0;if(c.warm!==undefined){c.warm-=20;note(G.segg.x,G.segg.y-1,'-20s warmth!','#ff5a4a');}}
-    const inS=p.x>sk.box[0]&&p.x<sk.box[2]&&p.y>sk.box[1]&&p.y<sk.box[3];
-    if(inS&&!c.shut&&!c.gS){c.shut=1;const q=G.kgate.find(g=>g.g=='DS');if(q)kGateSet(q,false);cLive('you','The door slammed shut! Look at the whole shed before the first push...',2.8);}
-    if(!c.gS&&G.plates.every(plateOn)){c.gS=1;kOpenGates('DS');const e=G.semb[0];e.hide=0;evBanner('THE SHED IS OPEN!','An ember stone rolls out by the door.','#ff9a2a');}
-    sStuckCheck(c,sk,c.gS);if(sStuckTick(c))return 1;
-    if(G.sgol.alive&&!c.gw&&Math.max(Math.abs(p.x-G.sgol.x),Math.abs(p.y-G.sgol.y))<=5){c.gw=1;G.sgol.sleep=0;evBanner('THE CINDER GOLEM WAKES!','It is holding an ember stone.','#ff5a4a');}
-    if(G.sgol.alive&&c.gw){c.gbat=(c.gbat||8)-dt;if(c.gbat<=0){c.gbat=9;cTwSpawn('bat',G.sgol.x,G.sgol.y,2);}}
-    if(!G.sgol.alive&&!c.golD){c.golD=1;const e=G.semb[1];e.hide=0;e.x=Math.round(G.sgol.x);e.y=Math.round(G.sgol.y);note(e.x,e.y,'It dropped an ember stone!','#ff9a2a');}
-    if(!c.gV&&G.sbz.every(b=>b.lit)){c.gV=1;kOpenGates('V');evBanner('THE FIRE VAULT OPENS!','Gold, blue, red, green.','#ff9a2a');}
-    if((c.emb|0)>(c.embD|0)&&Math.max(Math.abs(p.x-G.segg.x),Math.abs(p.y-G.segg.y))<=1){const n=(c.emb|0)-(c.embD|0);c.embD=c.emb|0;c.warm=Math.min(300,(c.warm||0)+120*n);note(G.segg.x,G.segg.y-1,'+'+(120*n)+'s warmth!','#ffb46a');try{sfx('coin',p.x,p.y,true);}catch(e){}if(c.embD<3)cLive('sn0','Yes! I felt it kick! '+(3-c.embD)+' more!',2.2);}
-    if(!c.hatch&&(c.embD|0)>=3){c.hatch=1;G.segg.hatched=1;kOpenGates('D');
-      G.snpc.push({i:G.snpc.length,x:G.segg.x,y:G.segg.y,ch:0,dragon:1,nm:'Sparky',col:'#ff9a2a',t:0,li:0,near:0,lines:['Squeak! SQUEAK!','*a tiny puff of fire* ...hic!']});CSPK['sn'+(G.snpc.length-1)]=['SPARKY','#ff9a2a'];G.snpc[3].hide=0;
-      evBanner('THE EGG HATCHES!','Say hello to Sparky! The hoard room bars slide open.','#ff9a2a');try{sfx('boom',p.x,p.y,true);}catch(e){}sNpcSay(G.snpc[2],['IT HATCHED! SPARKY!']);return 0;}
+  intro:['18-SECRET: THE DRAGON NURSERY','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>. Four rooms, four ember stones. Take them in any order and carry each one to an altar in the hall. When all four stand there, the kitchen opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Warm. Dark. Smells of smoke and frying. I could die here.'],['sn0','Most do! Come closer, morsel, and mind the snoring!']],
+  steps:[['FOUR EMBER STONES','West: the cold egg. East: Old Smolder. North-west: the griddle. North-east: the runaways. Any order.'],['COOK GRISTLE','Lure her onto the grease, face it, and SLAP Sparky\'s back. Only a burning apron opens her guard.'],['THE CHEST','Dinner is cancelled. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1018,M=cMap(49,52,1),[lx,ly]=s.lair;cLair(M,lx,ly,0,[0,-1]);cSet(M,24,42,0);cRect(M,...s.hub,0);for(const[x,y]of[[18,33],[30,33],[18,41],[30,41]])cSet(M,x,y,1);
+    const[ox,oy,R]=s.run,ht=[];R.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!='#')cSet(M,ox+i,oy+j,0);if(q=='h')ht.push({x:ox+i,y:oy+j,u:0});}));cRect(M,14,37,17,37,0);
+    cRect(M,31,37,33,37,0);cRect(M,...s.hall,0);for(const[x,y]of s.pil)cSet(M,x,y,1);const sol=[];for(let y=36;y<=38;y++)for(let x=43;x<=45;x++){cSet(M,x,y,1);sol.push([x,y]);}
+    cRect(M,8,18,21,28,0);cRect(M,20,29,20,32,0);cRect(M,27,16,45,28,0);cRect(M,28,29,28,32,0);for(const[x,y]of[[27,16],[45,16],[27,28],[45,28],[32,21],[37,18],[37,25],[41,22],[33,25]])cSet(M,x,y,1);
+    cRect(M,...s.kit,0);cRect(M,24,15,24,32,0);for(const[x,y]of s.kit.length?[[12,2],[36,2],[12,14],[36,14],[18,9],[30,9]]:[])cSet(M,x,y,1);for(const[x,y]of s.stv){cSet(M,x,y,1);sol.push([x,y]);}cSet(M,24,29,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);cStart(1018,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:22,y:46,k:'heal',o:p},{x:26,y:46,k:'supply',o:p}],mons:[cMon('rat',39,18),cMon('rat',40,26),cMon('rat',35,23)]});
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.kgate=[];G.kdec=[];G.karw=[];G.kfire=[];G.klev=[];
+    lgInit('ember',s.altars,[[10,44,0],[45,34,1],[15,23,0],[31,25,0]]);
+    G.s18={sol,ht,wd:0,eg:{x:s.egg[0],y:s.egg[1],w:1,s:0},dg:{q:0,t:2,f:0},fr:[],gr:{q:0,t:0,n:0,c:[],bad:0},hb:s.hb0.map(([x,y],i)=>({x,y,a:i*2,s:0,z:3,w:0})),tr:[],sp:null,pd:[],pn:null};
+    sNpcSet([{x:22,y:41,ch:4,nm:'Cinder',col:'#ffb46a',lines:['Four ember stones kept this nursery warm. Then that COOK moved in, and now everything here is an ingredient.','One stone is by the egg run, one in Old Smolder\'s corner, one under the griddle and one with the runaways.','Bring all four and the kitchen opens. Then go and complain about the food.']},
+      {x:27,y:40,ch:1,nm:'Flint',col:'#ffd27a',lines:['Old Smolder is asleep. When she breathes IN, get behind a pillar. When she breathes out... well. Look at my hat.','You haven\'t seen my hat? Exactly.']},
+      {x:20,y:34,ch:0,nm:'Smudge',col:'#9fd8ff',lines:['Hatchlings hiccup FIRE, straight off the nose. They stop first and swell up. That\'s when you stop being in front.','Rats scare them. So do I. It\'s the smell.']},
+      {x:26,y:4,ch:5,nm:'Old Scale',col:'#e9b0ff',hide:1,lines:['The kitchen is closed! I was on the menu for Thursday. As a GARNISH.','Take what\'s in the chest: Cinder\'s scroll of Dragon Breath. Point it away from anybody you like.']}]);G.snotes=[{x:15,y:37,txt:'Egg run. A hearth warms it once. Count your hearths before you lift the egg.'},{x:20,y:30,txt:'GRIDDLE. Blue is cool. Everything else is lunch. - Cook'},{x:24,y:17,txt:'Grease burns. So do aprons. The little dragon knows.'}];},
+  logic(p,c){const dt=CDT,S=G.s18;sNpcTick(p,c);if(c.lt&&(c.lt.w-=dt)<=0){const q=c.lt;c.lt=0;cLive('you',q.t,q.n);}if(!p.alive)return 0;sNoteTick(p);c.wt=((c.wt||0)+dt)%3.4;S.wd=c.wt>2?1:0;
+    lgTick(p,i=>{if(i==1){c.nap=1;S.dg.q=1;S.dg.t=1.4;cLive('you','She twitched. Nobody breathe. Least of all HER.',2);}if(i==0)cLive('you','Still warm. Like a stolen pie.',2);},n=>{
+      const E=[[['rat',19,37],['rat',29,37]],[['bat',19,34],['bat',29,40],['bat',24,34]],[['rat',19,40],['spi',29,34],['spi',19,34]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(cMon(k,x,y));smokePuff(x,y,.6);}evBanner('THE NURSERY STIRS',['Something came to see what smells so warm.','Old Smolder sleeps worse. Her fire comes sooner.','One stone left. Pots are banging in the north.'][n-1],'#ff9a3c');}
+      else{c.all=1;openGate('X');evBanner('THE KITCHEN IS OPEN!','North. Tonight: imp.','#ffb07a');}});
+    s18Egg(p,c,dt);if(!p.alive)return 0;s18Smo(p,c,dt);if(!p.alive)return 0;s18Gril(p,c,dt);if(!p.alive)return 0;s18Hb(p,c,dt);if(!p.alive)return 0;s18Sp(p,dt);s18Grease(p,dt);if(!p.alive)return 0;
+    if(c.all&&!c.met&&p.y<=12){c.met=1;c3Gate('X',0);const m=cMon('rat',24,5,{gkb:1,fixed:1,cuk:1,big:1.55,hp:S1018.boss,max:S1018.boss,nm:'Cook Gristle',boss:'COOK GRISTLE',ph:0,flo:S1018.boss-S1018.cap,fy:1});G.mons.push(m);CSPK.boss=CSPK.cuk18;c.tq=[['cuk18','There\'s my egg! And it brought a little sausage with ears!'],['you','I\'m stringy, I\'m sour and I bite back.']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.cuk);if(!m||!m.alive){c.bwon=1;S.pn=null;S.pd=[];for(const q of G.mons)if(q.alive&&q.k=='rat'&&!q.cuk)monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:24,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE COOK IS DONE!','Well done, even.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
 /* 23-Secret: a 4-crate shed, a hall of timed flame jets, and a foundry where rusty golems rebuild themselves while their Foreman lives.

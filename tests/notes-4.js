@@ -12,7 +12,7 @@ const T = {
       const r = await p.evaluate(boxes => { const q = G.ps[0]; q.inv = 1e9; G.fog = 1; /* signed in, every level has fog */ const o = []; for (const [x, y] of [[q.x, q.y], [W - 4, H - 4]]) { Object.assign(q, { x, y, px: x, py: y, rx: x, ry: y }); updateFog(); let hid = 0; for (const b of boxes) for (let j = b[1] + 1; j < b[3]; j++) for (let i = b[0] + 1; i < b[2]; i++) if (G.vis[j][i] !== 1 || !G.exp[j][i]) hid++; o.push(hid); } return { hid: o, fog: G.fogOn }; }, boxes);
       res(ph + lv + ': no fog inside the push puzzles, from anywhere', r.fog && r.hid.every(v => v == 0), r);
     }
-    await D.startLevel(p, 1018); /* 13-Secret has the wooden crate model since 2026-12-29 */
+    await D.startLevel(p, 1023); /* 13-Secret has the wooden crate model since 2026-12-29, 18-Secret has no crates */
     const c = await p.evaluate(async () => { const d = G.kdec.find(d => d.k == 'crate'), x = d.x, y = d.y, w = t => new Promise(r => setTimeout(r, t)), at = () => TP.solid().list.filter(a => a[0] == 'crk').length; Object.assign(G.ps[0], { x: x, y: y + 3, px: x, py: y + 3, rx: x, ry: y + 3 }); await w(500); return at(); });
     res(ph + 'crates: drawn as solid pieces', c > 0, c);
   },
