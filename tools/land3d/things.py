@@ -29,6 +29,8 @@ EXTRA = dict(padb=['glb', 260, 130, .43, 0, 0, 1.55, .85, 0], padc=['glb', 620, 
 NURS = dict(egg=['glb', 700, 320, .40, 0, 0, 1.5, .85, 0], hatch=['glb', 1500, 560, .45, 0, 0, 1.35, .9, 0], stove=['glb', 1100, 460, .55, 0, 0, 1.7, .85, 0], dragon=['glb', 5200, 1900, 1.5, 0, 0, 1.3, .92, 0], pan=['glb', 420, 200, .42, 0, 0, 2.2, .8, 0])
 # 23-Secret, the Rusty Forge: a piece of pipe (lies down), the boiler, the trip hammer (head down), cogs, the crane's magnet and its anvil
 RUST = dict(pipe2=['glb', 420, 180, .53, 0, 1.5708, 1.5, .85, 0], boil2=['glb', 1400, 560, .85, 0, 0, 1.05, .9, 0], ham=['glb', 420, 200, .62, 0, 3.1416, 1.5, .85, 0], cog=['glb', 620, 260, .52, 0, 0, 1.3, .85, 0], cogf=['glb', 420, 180, .52, 0, 1.5708, 1.2, .85, 0], mag=['glb', 420, 200, .42, 0, 3.1416, 1.3, .85, 0], anvil2=['glb', 420, 200, 1.2, 0, 0, .95, 1, 0])
+# 28-Secret, the Bramble Orchard: the straw hive, the scarecrow, a bee, the bramble, an apple, the cider barrel
+ORCH = dict(hive=['glb', 700, 320, .62, 0, 0, 1.25, .92, 0], scare=['glb', 1100, 460, .98, 0, 0, 1.3, .92, 0], bee=['glb', 420, 220, .36, 0, 0, 1.3, .92, 0], bram=['glb', 760, 340, .52, 0, 0, 1.35, .92, 0], apple=['glb', 420, 200, .42, 0, 0, 1.15, .95, 0], barrel=['glb', 420, 220, .48, 0, 0, 1.25, .95, 0], garnet=['glb', 900, 400, .33, 0, 0, 1.7, .9, 0])
 FROM = dict(cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
 LEAF = lambda c: (abs(c[:, 0]) < .349) & (abs(c[:, 2]) < .085) & (c[:, 1] < .45 + .205 * np.sqrt(np.clip(1 - (c[:, 0] / .35) ** 2, 0, 1)))
 CLOTH = lambda c: (c[:, 0] < .195) & (c[:, 1] > -.5)
@@ -43,7 +45,7 @@ if len(sys.argv) > 2 and sys.argv[2] == 'forge': THINGS, SET = FORGE, 'forge'; K
 if len(sys.argv) > 2 and sys.argv[2] == 'scene': THINGS, SET = SCENE, 'scene'; K.SPECK = dict(crates=16, table=16, cage=16, cageo=16); K.TINT['totem0'] = K.TINT['totem1'] = [.95, .82, .62]
 if len(sys.argv) > 2 and sys.argv[2] == 'gems': THINGS, SET = GEMS, 'gems'
 if len(sys.argv) > 2 and sys.argv[2] == 'extra': THINGS, SET = EXTRA, 'extra'; K.TINT['zhand0'] = K.TINT['zhand1'] = [.72, 1.0, .62]  # the dead gardener's hand is as green as he is
-if len(sys.argv) > 2 and sys.argv[2] in ('nurs', 'rust'): SET = sys.argv[2]; THINGS = dict(nurs=NURS, rust=RUST)[SET]
+if len(sys.argv) > 2 and sys.argv[2] in ('nurs', 'rust', 'orch'): SET = sys.argv[2]; THINGS = dict(nurs=NURS, rust=RUST, orch=ORCH)[SET]
 if len(sys.argv) > 2 and sys.argv[2].startswith('deco'): THINGS, SET = {'deco1': DECO1, 'deco2': DECO2, 'deco3': DECO3}[sys.argv[2]], sys.argv[2]
 STRIPS = ['#b8c4d0 #ffffff', '#5a3a1e #a87844', '#3c6a24 #8cc04a']  # crystal (tinted in the game), wood, leaf
 K.TINT['mpool0'] = K.TINT['mpool1'] = [.8, .62, .86]  # a quieter blue

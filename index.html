@@ -3157,7 +3157,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}if(G.o28&&m.thq8){o28Quee(m,dt);continue;}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -6066,7 +6066,7 @@ function kAllyNew(x,y){const al=cImp(x,y,0,-1,{});Object.assign(al,{i:1,human:fa
 function kAllySet(nm){if(!nm)return cAllySet();const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n;const an=cMateOf(nm==me?me=='Swoop'?'Diggler':'Swoop':nm);const gi=CHARS.findIndex(q=>q.n==an);if(gi<0)return cAllySet();
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),{Swoop:'#3d7a1c',Diggler:'#8a5a2b',Skrrt:'#4f7a36'}[an]||(WIMP.includes(an)?CHARS[gi].body:'#555')];}
 /* K: night (fog + dark), amb (darkness 0-1), gates, levers, plates */
-function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![30,35,40,45,50,55,60,65,70,75,80,85,90,92,95,100].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
+function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![1028,30,35,40,45,50,55,60,65,70,75,80,85,90,92,95,100].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
   Object.assign(G,{kz:M.z,k1:M.k1,kroad:M.road,kdec:M.dec,kfire:M.fire,kber:M.ber,fog:(K.night||M.z=='i')?1:0,amb:K.amb!==undefined?K.amb:(K.night?.8:.06),night:!!K.night,torches:[],karw:[],kgate:K.gates||[],klev:K.levers||[]});
   if(K.plates){G.plates=K.plates;G.gates=[];G.pillars=[];}
   for(const q of G.kgate)if(!q.open){G.grid[q.y][q.x]=1;G.hp[q.y][q.x]=0;G.mc[q.y][q.x]=1;}
@@ -7084,7 +7084,7 @@ function kBoarNpcs(c,p){const b=G.kboss;if(!b||!b.alive)return;
    (not on the levels that teach you a new weapon). Stand on it and press the switch key: the level's own kit, then your 3 menu loadouts.
    Only weapons you own or have unlocked; in the campaign nothing is used up, and the Workshop refills them like the kit ======== */
 /* the levels that hand you a weapon of their own (they teach it, or cannot be solved without it): m = the primary is the level's, s = the secondary is. Every other slot on every other level is what you have equipped on the main screen */
-const CFEAT={12:'m',13:'m',15:'m',16:'m',20:'ms',21:'m',22:'m',28:'m',33:'m',34:'m',36:'ms',46:'m',1028:'m',1033:'m'};
+const CFEAT={12:'m',13:'m',15:'m',16:'m',20:'ms',21:'m',22:'m',28:'m',33:'m',34:'m',36:'ms',46:'m',1033:'m'};
 function cArmOk(k){if(!k)return false;const w=WEAPONS.find(x=>x.k==k);if(!w||(w.t!='main'&&w.t!='sec'))return false;
   const inv=(S.inv&&S.inv[0])||{},cap=((S.cap||[])[0])||{};if((cap[k]|0)<0)return false;return (inv[k]|0)>0||k=='lightning_strike'||(CUNL.w[k]!==undefined&&campCleared(CUNL.w[k]));}
 function cArmGive(p){if(!p||!p.human||p.i!==0||p.lo&&p.cArm)return;/* the level's kit: only weapons it actually hands out (a slot it leaves empty shows your menu pick with no charges) */const kit={main:p.load[p.sel.main]>0?p.sel.main:null,sec:p.load[p.sel.sec]>0?p.sel.sec:null};p.kitA=Object.assign({},p.load);
@@ -9845,92 +9845,91 @@ function drawS28(){const s=G.s28;if(!s)return;const t=performance.now()/1000,sc=
   if(s.has){const p=G.ps[0];if(p){const d=Math.abs(p.x-so.x)+Math.abs(p.y-so.y),h=Math.max(0,1-d/22),sp=2+h*14;sSeed(p.rx*T+20,p.ry*T-4,t,8+h*20+3*Math.sin(t*sp));}}}
 {const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==28)drawS28();}catch(e){}};}
 
-/* ======== 28-SECRET: THE BRAMBLE ORCHARD ========
-   The cider shed (4 crates, the door locks behind you, a stuck crate fails the level), the Scarecrow Watch (lantern sentries sweep the
-   field: seen = dragged back to the gate), and the Bramble Heart, where the bramble grows from four thorn roots until it swallows the
-   orchard. Only the imp's bombs break a root, and the Thorn Queen cannot be hurt while any root lives. */
-const SOKE=['###########','#        .#','#  #    $##','## $  # . #','##$ $ # . #','#     ##. #','##    #   #','###########'];
-const S1028={hall:[22,4,33,19],arena:[35,2,44,21],ent:[22,12],
-  /* hay walls split the field into four lanes (a zig-zag); each lane has a lantern at its end that sweeps along it */
-  sen:[{x:22,y:4,a:Math.PI/2,amp:.55,sp:.9,ph:0,r:16},{x:26,y:19,a:-Math.PI/2,amp:.55,sp:1,ph:1.2,r:16},{x:28,y:4,a:Math.PI/2,amp:.55,sp:.8,ph:2.4,r:16},{x:33,y:19,a:-Math.PI/2,amp:.5,sp:1.1,ph:.5,r:16},{x:33,y:4,a:Math.PI/2,amp:.5,sp:.95,ph:2,r:16}],
-  bales:[[23,9],[22,15],[25,14],[26,9],[29,10],[28,15],[32,15],[31,7]],
-  roots:[[37,6],[43,6],[37,18],[43,18]],keep:[[39,3],[40,3],[41,3],[40,4]]};
-const sSenAng=(q,t)=>q.a+q.amp*Math.sin(t*q.sp+q.ph);
+/* ======== 28-SECRET: THE BRAMBLE ORCHARD, the sixth lair level ========
+   West: the bee yard, four hives to smoke while a swarm hunts you. East: the cider apples, a slap rolls one until something stops it. North-west: the bramble maze, root plates swap the red and the blue brambles.
+   North-east: the scarecrows, move only while they look away. Then the Thorn Queen: only bees get through her bark, and only her own thorns can break a hive.
+   G.o28 (travels online): hv the hives of the yard {x,y,t: 0..1 smoked,ok}, sw the swarm {x,y,w}, ap the apples {x,y,rx,ry,in}, ba the barrels {x,y,f}, ro/bo red and blue brambles open?, sc the scarecrows {q: 0 away 1 turning 2 watching,t}, bh the hives of the arena {x,y,t: empty for}, th the thorns {x,y,t}, ln the lines she is about to grow {x,y,a,t} */
+const S1028={hub:[18,33,30,41],lair:[24,46],altars:[[21,35],[27,35],[21,39],[27,39]],gates:[[24,29,'X']],
+  yard:[2,33,13,41],hives:[[3,34],[12,34],[3,40],[12,40]],shed:[34,33,46,41],maze:[8,18],field:[27,16,45,28],crows:[[30,17],[36,17],[42,17],[33,22],[41,23]],crat:[[31,20],[35,19],[39,20],[36,25],[30,25],[43,26]],
+  kit:[12,2,36,14],bh:[[16,5],[32,5],[16,11],[32,11]],boss:480,cap:120,open:4.6,
+  ap:[[[[4,5],[3,7],[9,3],[6,7],[1,1],[7,8],[2,8],[0,8],[8,0]],[[11,1],[8,3],[5,6]],[[7,2],[2,5],[5,5]]],[[[11,7],[2,1],[0,5],[3,8],[9,3],[12,6],[12,5],[8,3],[8,4],[1,3]],[[2,6],[5,3],[3,2]],[[10,7],[3,1],[11,6]]],[[[1,5],[7,2],[2,5],[11,6],[0,1],[10,4],[9,3],[7,7],[9,5]],[[2,1],[5,4],[7,1]],[[9,4],[6,3],[8,6]]]],
+  mz:[['.r...b...b.r.','r#b###b###b##','....Rb...b.#.','.###.#b#.#b##','.b.#R#Br.....','r###r#.#.###.','.#RbBb....B..','r#b#b#.#####.','.#.rG#.b.#...','##b#.#####r#.','.#.#.#.r.....'],['.b.b.r.r...r.','.###b#.#.#.##','G..#...r.....','.###r#b#.###b','...#.b.r...r.','.###.#.###b#.','Rr...bR.BrRrB','##.#b#r#####b','.....#.r.#..B','.#b#b#r#r#.#.','...#.#.r.#...'],['G....#.......','r#.#.#r#.#r#.','Rb.#R#.......','b#r#.###b###r','R#...#.#.r.r.','.#r#b#b#r###.','.....r.r..B..','.#.###b#b#b#.','.bBb.#..Br...','##.#.###.#b##','.#.b.....#...']]};
+CSPK.thq28=['THE THORN QUEEN','#c58aff'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='thq28'){const m=G&&(G.mons||[]).find(m=>m.thq8);return m?{x:m.rx,y:m.ry}:{x:24,y:6};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(!m||!G||!G.o28||!m.thq8)return _mh.apply(this,arguments);if(!m.alive)return;
+  if(!(m.opn>0)){const n=performance.now();if(n-(m.bln||0)>800){m.bln=n;note(m.x,m.y-1,['Bark. A foot thick.','She has termites that hit harder.','Only bees get under that bark.'][Math.floor(n/800)%3],'#c9b0d6');}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+{const _sh=slapHit;slapHit=function(p){const r=_sh.apply(this,arguments);try{if(G&&G.o28&&p&&!p.cbot)o28Slap(p);}catch(e){}return r;};}
+function o28Say(t,n){G.cp.lt={t,n,w:2.7};}
+function o28Set(x,y,v){G.grid[y][x]=v;G.hp[y][x]=0;if(G.mc&&G.mc[y])G.mc[y][x]=v;}
+/* the bee yard: stand beside a hive to smoke it. The swarm flies straight at you, and faster with every hive that sleeps */
+function o28Bee(p,c,dt){const S=G.o28,W=S.sw,[a,b,x1,y1]=S1028.yard,inR=p.x>=a&&p.x<=x1&&p.y>=b&&p.y<=y1;if(c.bed)return;if(!inR){W.x=7.5;W.y=37;W.w=1.4;return;}
+  if(!c.sayB){c.sayB=1;evBanner('THE BEE YARD','Stand beside a hive to smoke it. The swarm wants you elsewhere. Or dead.','#ffd23f');o28Say('They\'re only bees. Four thousand tiny, only bees.',2.2);}
+  const n=S.hv.filter(q=>q.ok).length;if(W.w>0)W.w-=dt;else{const dx=p.rx-W.x,dy=p.ry-W.y,l=Math.hypot(dx,dy)||1,v=(2.6+.28*n)*dt;if(l>.05){W.x+=dx/l*Math.min(l,v);W.y+=dy/l*Math.min(l,v);}
+    if(l<.85&&p.alive&&!(p.inv>0)&&!p.tun){c.stN=(c.stN|0)+1;kHit(p,9,'Stung');W.w=.45;if(p.alive&&c.stN==1)cLive('you','OW! What do they even WANT with my bottom?',2);}}
+  for(const q of S.hv){if(q.ok)continue;const by=Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y))<=1;q.t=Math.max(0,Math.min(1,q.t+(by?dt/1.6:-dt/22)));q.by=by?1:0;if(q.t>=1){q.ok=1;const k=S.hv.filter(q=>q.ok).length;note(q.x,q.y-1,'ASLEEP! '+k+' of 4','#7dffa8');try{csfx('gust',q.x,q.y,{v:.8});}catch(e){}smokePuff(q.x,q.y,1);W.w=1.5;
+    if(k>=4){c.bed=1;lgShow(0,8,37);cLive('you','Sleep tight. Don\'t let the ME bite.',2.2);}}}}
+/* the cider apples: one slap, and it rolls until something stops it */
+function o28Reset(){const S=G.o28,[a,b]=S1028.shed,L=S1028.ap[S.ai];for(const q of S.ap)if(!q.in)o28Set(q.x,q.y,0);for(const q of S.ba){q.f=0;o28Set(q.x,q.y,0);}S.ap=L[1].map(([x,y])=>({x:a+x,y:b+y,rx:a+x,ry:b+y,d:0}));for(const q of S.ap)o28Set(q.x,q.y,1);}
+function o28Slap(p){const S=G.o28,c=G.cp,[a,b,x1,y1]=S1028.shed;if(c.apd||p.x<a-1)return;const X=p.x+Math.sign(p.fx),Y=p.y+Math.sign(p.fy),q=S.ap.find(q=>!q.in&&!q.d&&q.x==X&&q.y==Y);if(!q||p.fx&&p.fy)return;const i=Math.sign(p.fx),j=Math.sign(p.fy);let x=q.x,y=q.y,ba=null;
+  for(;;){const u=x+i,v=y+j;if(u<a||v<b||u>x1||v>y1||v==b+4&&u<a+2||G.grid[v][u]!==0||G.mons.some(m=>m.alive&&m.x==u&&m.y==v))break;x=u;y=v;ba=S.ba.find(z=>!z.f&&z.x==x&&z.y==y);if(ba)break;}
+  if(x==q.x&&y==q.y){note(q.x,q.y-1,'Stuck.','#c9ced6');return;}o28Set(q.x,q.y,0);q.x=x;q.y=y;q.d=1;if(ba){q.in=1;ba.f=1;}o28Set(x,y,1);c.apN=(c.apN|0)+1;try{csfx('thwump',p.x,p.y,{v:.6});}catch(e){}}
+function o28App(p,c,dt){const S=G.o28,[a,b]=S1028.shed;if(c.apd)return;if(p.x<=31){if(c.apN){c.apN=0;o28Reset();}return;}if(p.x<a)return;
+  if(!c.sayA){c.sayA=1;evBanner('THE CIDER APPLES','Slap an apple and it rolls until something stops it. Three apples, three barrels.','#ff7a6a');o28Say('Fruit that does what it\'s told. Finally, some respect.',2.2);}
+  for(const q of S.ap)if(q.d){const dx=q.x-q.rx,dy=q.y-q.ry,l=Math.hypot(dx,dy),v=11*dt;if(l<=v){q.rx=q.x;q.ry=q.y;q.d=0;try{csfx('thud',q.x,q.y,{v:.6});}catch(e){}if(q.in){const n=S.ap.filter(q=>q.in).length;note(q.x,q.y-1,'SPLOSH! '+n+' of 3','#7dffa8');if(n>=3&&!S.ap.some(q=>q.d)){c.apd=1;lgShow(1,40,37);cLive('you','Three apples, one drink, no regrets.',2.2);}}}else{q.rx+=dx/l*v;q.ry+=dy/l*v;}}}
+/* the bramble maze: a root plate swaps its colour each time you step on it */
+function o28Maze(p,c){const S=G.o28,T=S1028.mz[S.mi],[a,b]=S1028.maze,ch=(x,y)=>(T[y-b]||'')[x-a];const k=p.x+p.y*99;if(p.x<a||p.x>a+12||p.y<b||p.y>b+10){c.mzk=0;return;}
+  if(!c.sayM){c.sayM=1;evBanner('THE BRAMBLE MAZE','A root plate swaps the brambles of its colour: shut ones open, open ones shut.','#c58aff');o28Say('A maze that cheats. I feel at home.',2);}
+  if(k===c.mzk||c.mzd)return;c.mzk=k;const t=ch(p.x,p.y);if(t!='R'&&t!='B')return;if(t=='R')S.ro=S.ro?0:1;else S.bo=S.bo?0:1;o28Bram();c.mzN=(c.mzN|0)+1;try{csfx('treeswing',p.x,p.y,{v:.6});}catch(e){}}
+function o28Bram(){const S=G.o28,T=S1028.mz[S.mi],[a,b]=S1028.maze;T.forEach((r,y)=>[...r].forEach((t,x)=>{if(t=='r')o28Set(a+x,b+y,S.ro?0:1);if(t=='b')o28Set(a+x,b+y,S.bo?0:1);}));}
+/* the scarecrows: they turn together. Whoever moves in front of them goes back to the gate */
+function o28Crow(p,c,dt){const S=G.o28,q=S.sc,[a,b,x1,y1]=S1028.field,inR=p.x>=a&&p.x<=x1&&p.y>=b&&p.y<=y1&&!(p.y>=27&&p.x<=29);if(!inR){q.q=0;q.t=Math.max(q.t,1.2);return;}
+  if(!c.sayC){c.sayC=1;evBanner('THE SCARECROWS','Move while they look away. When they look at you, do not so much as itch.','#ffb46a');o28Say('I\'ve been stared at by worse. My reflection, for one.',2.2);}
+  q.t-=dt;if(q.q===0){if(q.t<=0){q.q=1;q.t=c.scd?.42:.55;try{csfx('caw',36,20,{v:.9});}catch(e){}}}
+  else if(q.q===1){if(q.t<=0){q.q=2;q.t=1.5;q.g=.24;}}
+  else{if(q.g>0){q.g-=dt;q.x=p.rx;q.y=p.ry;}else if(p.alive&&!p.tun&&Math.hypot(p.rx-q.x,p.ry-q.y)>.3&&S1028.crows.some(([x,y])=>sLos(x,y,p.x,p.y))){c.spN=(c.spN|0)+1;note(p.x,p.y-1,'SEEN!','#ff4d4d');kHit(p,12,'Stared at');if(p.alive){p.x=p.px=p.rx=28;p.y=p.py=p.ry=28;p.tr&&(p.tr.length=0);try{csfx('treeswing',28,28,{v:.8});}catch(e){}cLive('you',['Dragged off by STRAW. Tell nobody.','Again?! It was my TAIL. My tail moved.','Fine. I shall be a turnip. Turnips never move.'][(c.spN-1)%3],2.2);}q.q=0;q.t=1.6;return;}
+    if(q.t<=0){q.q=0;q.t=(c.scd?1.1:1.5)+Math.random()*1.3;}}}
+/* the Thorn Queen. A line of thorns grows from her through you; it is set when the ground cracks */
+function o28Quee(m,dt){const p=G.ps[0],c=G.cp,S=G.o28,[a,b,x1,y1]=S1028.kit;m.fm=0;if(m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=2.4;m.at=0;m.wu=0;}const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1,go=(ux,uy,v)=>{for(const[i,j]of[[ux,uy],[ux,0],[0,uy]]){const x=m.px+i*v*dt,y=m.py+j*v*dt;if(x>a+.3&&x<x1-.3&&y>b+.6&&y<y1&&G.grid[Math.round(y)][Math.round(x)]===0){m.px=x;m.py=y;return;}}};
+  if(m.wk||m.opn>0){if(m.wk){m.wk=0;m.opn=0;m.ph=Math.min(3,m.ph+1);m.gt=1.5;m.wu=0;S.ln=[];evBanner(['','SPRING!','SUMMER!','AUTUMN!'][m.ph],['','Her thorns grow in threes.','She calls her spiders out of the hedge.','Everything dies in autumn. She means you.'][m.ph],'#c58aff');if(m.ph==2)for(const X of[13,35]){G.mons.push(cMon('spi',X,13));smokePuff(X,13,1);}if(l<2.6)zPush(p,dx,dy,2);}
+    else{m.opn-=dt;if(m.opn<=0){m.opn=0;note(m.x,m.y-1,'The bees go home.','#c9ced6');}}}
+  else{if(!(m.wu>0)){m.fx=dx/l;m.fy=dy/l;}if(m.at>0)m.at-=dt;
+    if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.3;if(m.rg){m.rg=0;for(let k=0;k<16;k++)S.th.push({x:m.px+Math.cos(k*.3927)*(k%2?1.2:1.9),y:m.py+Math.sin(k*.3927)*(k%2?1.2:1.9),t:.6});if(l<2.35&&p.alive&&!(p.inv>0)&&!p.tun){kHit(p,18,'Thorned');if(p.alive)zPush(p,dx,dy,2);}try{csfx('spikes',m.x,m.y,{v:.9});}catch(e){}}}}
+    else if(l<1.6&&!(m.at>0)){m.wu=.78;m.rg=1;note(m.x,m.y-1,'!!','#ff4d4d');}else if(l>1.3)go(dx/l,dy/l,1.55+.2*m.ph);
+    m.gt-=dt;if(m.gt<=0&&l>2&&!(m.wu>0)){m.gt=3.3-.35*m.ph;m.wu=.8;m.rg=0;const A=Math.atan2(dy,dx);for(const e of m.ph>0?[0,-.42,.42]:[0])S.ln.push({x:m.px,y:m.py,a:A+e,t:.8,d:1});note(m.x,m.y-1,'!','#c58aff');try{csfx('treewake',m.x,m.y,{v:.6});}catch(e){}}}
+  for(const q of S.ln){q.t-=dt;if(q.t>0)continue;/* it grows at 13 tiles a second until it meets something */const e=q.d+13*dt;for(;q.d<e&&!q.g;q.d+=.5){const X=q.x+Math.cos(q.a)*q.d,Y=q.y+Math.sin(q.a)*q.d,i=Math.round(X),j=Math.round(Y),h=S.bh.find(h=>h.x==i&&h.y==j);
+      if(h){q.g=1;if(!(h.t>0)&&!(m.opn>0)&&!m.wk){h.t=11;m.opn=S1028.open;m.wu=0;m.flo=Math.max(0,m.max-S1028.cap*(m.ph+1));note(h.x,h.y-1,'THE HIVE BURSTS!','#ffd23f');G.shake=Math.max(G.shake||0,.2);try{csfx('boxopen',h.x,h.y,{v:1});csfx('beasthurt',m.x,m.y,{v:.9});}catch(e){}smokePuff(h.x,h.y,1);S.fly={x:h.x,y:h.y,t:.6};if(!c.sayQ){c.sayQ=1;cLive('thq28','BEES?! I gave you FLOWERS!',1.8);}}break;}
+      if(!G.grid[j]||G.grid[j][i]!==0||X<a||X>x1||Y<b||Y>y1){q.g=1;break;}S.th.push({x:X,y:Y,t:.75});if(p.alive&&!(p.inv>0)&&!p.tun&&Math.hypot(p.rx-X,p.ry-Y)<.62){kHit(p,16,'Thorned');if(p.alive&&!c.sayT){c.sayT=1;cLive('you','Ow! Who waters you, SPITE?',1.8);}}}if(q.d<1.6)try{csfx('spikes',m.x,m.y,{v:.7});}catch(e){}}
+  S.ln=S.ln.filter(q=>!q.g);for(const q of S.th)q.t-=dt;S.th=S.th.filter(q=>q.t>0);for(const h of S.bh)if(h.t>0)h.t=Math.max(0,h.t-dt);if(S.fly&&(S.fly.t-=dt)<=0)S.fly=0;
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;}
 function sLos(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*4);for(let i=1;i<n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);if((x==x0&&y==y0)||(x==x1&&y==y1))continue;if(!G.grid[y]||G.grid[y][x]>=1)return false;}return true;}
-function sSees(q,t,x,y){const dx=x-q.x,dy=y-q.y,d=Math.hypot(dx,dy);if(d>q.r||d<.5)return false;let da=Math.atan2(dy,dx)-sSenAng(q,t);da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<=.42&&sLos(q.x,q.y,x,y);}
-/* the lanterns draw on a smooth local clock that follows the game's (online, G.sT28 arrives a snapshot at a time) */
-const SL28={t:0,at:0};
-function drawSec28(){const tw=performance.now()/1000,A=S1028.arena,gt=G.sT28||0;{const d=SL28.at?Math.min(.1,tw-SL28.at):0;SL28.at=tw;SL28.t+=d;const e=gt-SL28.t;if(Math.abs(e)>.5)SL28.t=gt;else SL28.t+=e*.08;}const t=SL28.t;
-  for(const q of S1028.sen){if(!vs(q.x,q.y))continue;const an=sSenAng(q,t);g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,210,110,.16)';g.beginPath();g.moveTo(q.x*T+20,q.y*T+20);
-    for(let k=0;k<=40;k++){const a=an-.42+.84*k/40,ca=Math.cos(a),sa=Math.sin(a);let r=0;for(;r<q.r;r+=.06){const x=Math.round(q.x+ca*r),y=Math.round(q.y+sa*r);if((x!=q.x||y!=q.y)&&(!G.grid[y]||G.grid[y][x]>=1))break;}r=Math.min(r,q.r);g.lineTo((q.x+ca*r)*T+20,(q.y+sa*r)*T+20);}
-    g.closePath();g.fill();g.restore();sScare(q.x*T+20,q.y*T+18,tw,0,1);}
-  const R=G.sroot||[];for(const r of R){if(r.dead||!vs(r.x,r.y))continue;const X=r.x*T+20,Y=r.y*T+22;g.save();g.strokeStyle=r.iv>0?'#ffb0b0':'#8a1a2a';g.lineWidth=5;
-    for(let k=0;k<5;k++){const a=k*1.26+Math.sin(tw+k)*.2;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+Math.cos(a)*10,Y+Math.sin(a)*10-6,X+Math.cos(a)*18,Y+Math.sin(a)*14);g.stroke();}
-    g.fillStyle='#5a0a1a';g.beginPath();g.arc(X,Y,9,0,7);g.fill();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,60,90,'+(.3+.25*Math.sin(tw*3+r.x)).toFixed(2)+')';g.beginPath();g.arc(X,Y,7,0,7);g.fill();
-    g.globalCompositeOperation='source-over';g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='#ff8a9a';g.fillText(r.hp>1?'\u2665\u2665':'\u2665',X,Y-16);g.restore();}
-  /* thorns over the bramble */
-  if(G.s1028&&G.s1028.ar&&!G.s1028.bl){g.save();g.strokeStyle='rgba(60,20,30,.75)';g.lineWidth=1.6;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++){if(G.grid[y][x]!==2||!vs(x,y))continue;const X=x*T,Y=y*T,h=(x*7+y*13)%5;
-      g.beginPath();g.moveTo(X+6+h,Y+30);g.lineTo(X+20,Y+8+h);g.lineTo(X+34-h,Y+28);g.moveTo(X+12,Y+18);g.lineTo(X+8,Y+14);g.moveTo(X+28,Y+17);g.lineTo(X+33,Y+13);g.stroke();}g.restore();}
-  {const x=40,y=2;if(vs(x,y+1)){const X=x*T+20,Y=y*T+30,bl=G.s1028&&G.s1028.bl;g.save();g.fillStyle='#5a3a22';g.fillRect(X-6,Y-6,12,30);g.fillStyle=bl?'#3f9a3a':'#4a4a32';
-      for(const[dx,dy,r]of[[-18,-14,16],[18,-14,16],[0,-26,18],[-8,-8,14],[8,-8,14]]){g.beginPath();g.arc(X+dx,Y+dy,r,0,7);g.fill();}
-      if(bl){g.fillStyle='#ff9ac8';for(let k=0;k<12;k++){const a=k*2.4;g.beginPath();g.arc(X+Math.cos(a)*22,Y-16+Math.sin(a)*14,3,0,7);g.fill();}}g.restore();}}
-  if(G.s1028&&G.s1028.ar&&!G.s1028.bl){const pc=Math.round((G.s1028.pc||0)*100);g.save();g.setTransform(1,0,0,1,0,0);const w=g.canvas.width;g.font='bold 18px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';
-    const s='BRAMBLE '+pc+'% / 70%';g.strokeText(s,w/2,84);g.fillStyle=pc>=55?'#ff5a4a':pc>=35?'#ffb03a':'#9be07a';g.fillText(s,w/2,84);g.restore();}}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1028)drawSec28();}catch(e){}};}
-
 KLV[1028]={name:'The Bramble Orchard',wake:5,
-  intro:['28-SECRET: THE BRAMBLE ORCHARD','The bramble arch led to a hidden orchard. Since the crow stole its seed, the old Mending Tree has been dying, and a thorny bramble is swallowing everything around it. Get through the cider shed and past the scarecrow watch, then save the tree. <b style="display:inline;color:#ff8a6b">The bramble keeps growing until its roots are gone</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','Thorns everywhere, and it smells of rotten apples. Somebody loved this place to death.'],['sn0','Is that... the SEED? Come here, dearie! Let old Thistle see!']],
-  steps:[['THE KEEPER','Talk to Old Thistle.'],['THE CIDER SHED','Push all four crates onto the four plates. A crate in a corner is stuck for good.'],['THE SCARECROW WATCH','Cross the field without a lantern seeing you.'],['THE BRAMBLE HEART','Bomb the four thorn roots, then beat the Thorn Queen before the bramble covers the orchard.'],['THE MENDING TREE','Open the chest under the Mending Tree.']],
-  adv:[(p,c)=>c.th,(p,c)=>c.gS,(p,c)=>c.ar,(p,c)=>c.gB],
-  b(){const M=kMap(46,24,'o');kRectK(M,1,1,44,22,0);
-    const L=SOKE,ox=10,oy=8,r1=sDoorRow(L,0,1),r2=sDoorRow(L,9,L[0].length-2),EX=ox+L[0].length-1;const crates=[],plates=[];sokPlace(M,L,ox,oy,'S',crates,plates);
-    kOpen(M,2,8,8,15);kOpen(M,9,oy+r1,9,oy+r1);kOpen(M,EX+1,oy+r2,EX+1,oy+r2);const Hh=S1028.hall,A=S1028.arena;kOpen(M,Hh[0],Hh[1],Hh[2],Hh[3]);kOpen(M,34,11,34,11);kOpen(M,A[0],A[1],A[2],A[3]);
-    for(const q of S1028.sen)k1Set(M,q.x,q.y,1);
-    const hay=S1028.bales.slice();for(let y=4;y<=16;y++)hay.push([24,y],[30,y]);for(let y=7;y<=19;y++)hay.push([27,y]);for(const[x,y]of hay)cSet(M,x,y,2);
-    for(const x of[39,40,41])k1Set(M,x,2,0);
-    const p=cImp(3,12,1,0,KK('boulder',8));
-    const tm=cMon('spi',40,12,{sleep:1,hp:380,max:380,sc:1.8,boss:'THE THORN QUEEN'});
-    const mons=[tm,cMon('spi',38,15,{sleep:1}),cMon('spi',42,9,{sleep:1}),cMon('bat',4,9,{sleep:1})];
-    const gates=[{x:ox,y:oy+r1,g:'DS',c:'A'},{x:EX,y:oy+r2,g:'XS',c:'A',bars:1},{x:34,y:11,g:'H',c:'B',bars:1}];
-    kStart(1028,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates});kOpenGates('DS');kPushCrates(crates);G.kcrateHard=1;
-    G.sokS={box:[ox,oy,EX,oy+L.length-1],live:sokLive([ox,oy,EX,oy+L.length-1],plates,new Set([ox+','+(oy+r1),EX+','+(oy+r2)]))};
-    G.sroot=S1028.roots.map(([x,y])=>({x,y,hp:2,iv:0}));for(const r of G.sroot)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy)cTwSet(r.x+dx,r.y+dy,2);
-    G.stm=tm;G.sT28=0;G.s1028={ar:0,bl:0,pc:0};CSPK.boss=['THE THORN QUEEN','#ff6a8a'];G.tw={cracks:[],nests:[],boss:tm};
-    sNpcSet([{x:5,y:10,ch:2,nm:'Old Thistle',col:'#9be07a',stayLast:1,lines:['The Seed of Mending! You brought it home! Bless your pointy, thieving ears.','That wicked crow stole it from our Mending Tree, and the bramble crept in while it was gone. The Thorn Queen nests in it now. She\'s had the beekeeper. And the bees.','The way to the tree goes through my cider shed. Four crates, four plates, and the door locks behind you. A crate in a corner never moves again.','Past the shed the old scarecrows keep watch with lanterns. If a lantern sees you, they drag you back to the gate. And the bramble roots... only bombs break those, dearie.'],on:(q,c)=>{c.th=1;}},
-      {x:6,y:14,ch:5,nm:'Burr',col:'#ffd27a',lines:['Thistle says plan the shed backwards. The last crate in has the least room.','I hid in the hay once. The lanterns can\'t see through hay! Something else was hiding in there too. We don\'t talk about it.']},
-      {x:24,y:18,ch:3,nm:'Mossy',col:'#9fd8ff',lines:['Psst! Every lantern watches its own lane, up and down. Lanterns can\'t see behind themselves.','Duck behind a bale while the light swings past, then run for the next one. Greedy ones end up on a pole. In a hat.']},
-      {x:38,y:3,ch:2,nm:'Old Thistle',col:'#9be07a',hide:1,lines:['The tree\'s blooming! Oh, just look at it! All that lovely... what WAS it growing on?','Take what\'s in the chest, dearie: the Ring of Mending, grown from the tree\'s own bark. It knits your wounds, slow and steady.']}]);},
-  logic(p,c){sNpcTick(p,c);const sk=G.sokS,dt=sDt(),S=G.s1028,Hh=S1028.hall,A=S1028.arena;G.sT28=(G.sT28||0)+dt;
-    const inS=p.x>sk.box[0]&&p.x<sk.box[2]&&p.y>sk.box[1]&&p.y<sk.box[3];
-    if(inS&&!c.shut){c.shut=1;const q=G.kgate.find(g=>g.g=='DS');if(q)kGateSet(q,false);cLive('you','The door\'s locked behind me. Every push counts now...',2.6);}
-    if(!c.gS&&G.plates.every(plateOn)){c.gS=1;kOpenGates('XS');note(sk.box[2],sk.box[1]+4,'The shed door opens!','#4fc3f7');cLive('you','Out! Now... those scarecrows. Are they WATCHING me?',2.6);}
-    sStuckCheck(c,sk,c.gS);if(sStuckTick(c))return 1;
-    /* the scarecrow watch */
-    c.spCD=(c.spCD||0)-dt;const inH=p.x>=Hh[0]&&p.x<=Hh[2]&&p.y>=Hh[1]&&p.y<=Hh[3];
-    if(inH&&!c.ar&&c.spCD<=0&&S1028.sen.some(q=>sSees(q,G.sT28,p.x,p.y))){c.spCD=2.5;c.spot=(c.spot|0)+1;const[ex,ey]=S1028.ent;note(p.x,p.y-1,'SPOTTED!','#ffd23f');try{sfx('rage',p.x,p.y,true);}catch(e){}
-      p.hp=Math.max(1,p.hp-10);p.x=p.px=p.rx=ex;p.y=p.py=p.ry=ey;if(G.mons.filter(m=>m.alive&&m.k=='bat').length<4)cTwSpawn('bat',29,17,1);
-      cLive('you',['Caught! Dragged back to the gate. By STRAW. I\'ll never live this down.','Again?! Watch the lanterns, watch the lanterns...','Stay in the hay. Count the sweeps.'][(c.spot-1)%3],2.4);}
-    if(!c.gH0&&Math.abs(p.x-34)+Math.abs(p.y-11)<=1){c.gH0=1;kOpenGates('H');note(34,11,'The gate creaks open...','#ff8a9a');}
-    /* the bramble heart */
-    if(!c.ar&&p.x>=36){const q=G.kgate.find(g=>g.g=='H');if(q&&kGateSet(q,false)){c.ar=1;S.ar=1;G.stm.sleep=0;for(const m of G.mons)if(m.k=='spi')m.sleep=0;c.gw=1.5;c.sp=9;
-      evBanner('THE BRAMBLE HEART','Bomb the four thorn roots! The Thorn Queen cannot be hurt while one lives.','#ff6a8a');cLive('boss','My garden... my thorns... you\'ll feed them nicely, little imp.',2.8);try{sfx('rage',40,12,true);}catch(e){}}}
-    if(c.ar&&!c.gB){const R=G.sroot,live=R.filter(r=>!r.dead);
-      for(const r of live){r.iv-=dt;if(r.iv<=0&&G.fl.some(f=>flTile(f,r.x,r.y)&&f.t>0&&f.o&&f.o.human)){r.hp--;r.iv=.8;try{sfx('stone',r.x,r.y,true);}catch(e){}
-        if(r.hp<=0){r.dead=1;try{smokePuff(r.x,r.y,1);}catch(e){}const n=R.filter(q=>!q.dead).length;note(r.x,r.y-1,n?'ROOT DESTROYED! '+n+' left':'LAST ROOT!','#9be07a');
-          if(!n){evBanner('THE ROOTS ARE GONE!','The Thorn Queen is no longer shielded. Get her!','#9be07a');cLive('boss','NO! My roots! You\'ll PAY for that!',2.4);}else if(n==2)cLive('boss','Stop that! Leave my roots alone!',2.2);}else note(r.x,r.y-1,'Crack! One more!','#ff8a9a');}}
-      c.gw-=dt;if(c.gw<=0&&live.length){c.gw=2;const kp=new Set(S1028.keep.map(a=>a+'')),rt=new Set(R.map(r=>r.x+','+r.y)),occ=(x,y)=>G.ps.some(q=>q.alive&&q.x==x&&q.y==y)||G.mons.some(m=>m.alive&&Math.round(m.x)==x&&Math.round(m.y)==y)||bombAt(x,y);
-        for(const r of live){let best=null;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++){if(G.grid[y][x]!==0||kp.has(x+','+y)||rt.has(x+','+y)||occ(x,y))continue;
-            const nb=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>G.grid[y+dy]&&G.grid[y+dy][x+dx]===2||(r.x==x+dx&&r.y==y+dy));if(!nb)continue;const v=Math.abs(x-r.x)+Math.abs(y-r.y)+Math.random()*2.5;if(!best||v<best[2])best=[x,y,v];}
-          if(best)cTwSet(best[0],best[1],2);}}
-      let tot=0,br=0;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++){if(G.grid[y][x]===1)continue;tot++;if(G.grid[y][x]===2)br++;}S.pc=br/Math.max(1,tot);
-      if(S.pc>=.7&&!G.over){G.sFail=['THE BRAMBLE TOOK THE ORCHARD','The bramble covered seven tenths of the orchard. Break the roots early: every living root keeps it growing, and your bombs clear the thorns too.'];campFail();return 1;}
-      const tm=G.stm;if(tm.alive&&live.length&&tm.hp<tm.max){tm.hp=tm.max;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(Math.round(tm.x),Math.round(tm.y)-1,'ROOTED!','#ff8a9a');}}
-      c.sp-=dt;if(tm.alive&&c.sp<=0){c.sp=11;if(G.mons.filter(m=>m.alive&&m.k=='spi').length<6)cTwSpawn('spi',Math.round(tm.x),Math.round(tm.y),2);}
-      if(!tm.alive){c.gB=1;S.bl=1;for(const m of G.mons)if(m.alive&&m.k=='spi'){m.alive=false;try{smokePuff(Math.round(m.x),Math.round(m.y),.6);}catch(e){}}
-        let k=0;for(let y=A[1];y<=A[3];y++)for(let x=A[0];x<=A[2];x++)if(G.grid[y][x]===2){cTwSet(x,y,0);if(k++%4==0)try{smokePuff(x,y,.4);}catch(e){}}
-        G.kdec.push({k:'chest',x:40,y:3,on:()=>{G.cp.sdone=1;}});const gr=G.snpc[3];gr.hide=0;sNpcSay(gr,gr.lines);
-        evBanner('THE THORN QUEEN IS GONE!','The bramble withers away, and the Mending Tree blooms again!','#9be07a');try{sfx('warp',40,4,true);}catch(e){}return 0;}}
+  intro:['28-SECRET: THE BRAMBLE ORCHARD','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>. Four gardens, four garnets. Take them in any order and carry each one to an altar in the middle. When all four stand there, the hedge to the Mending Tree opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Thorns everywhere, and it smells of rotten apples. Somebody loved this place to death.'],['sn0','She did, dearie! And then she started on the VISITORS!']],
+  steps:[['FOUR GARNETS','West: the bee yard. East: the cider apples. North-west: the bramble maze. North-east: the scarecrows. Any order.'],['THE THORN QUEEN','Only bees get through her bark. Stand in front of a full hive, and step away when the ground cracks: let HER thorns break it.'],['THE CHEST','She is firewood. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1028,M=kMap(49,52,'o'),[lx,ly]=s.lair,sol=[],put=(x,y)=>{cSet(M,x,y,1);sol.push([x,y]);};kRectK(M,0,0,48,51,0);cLair(M,lx,ly,0,[0,-1]);const op=(...q)=>kOpen(M,...q);
+    op(24,42,24,42);op(...s.hub,1);for(const[x,y]of[[18,33],[30,33],[18,41],[30,41]])k1Set(M,x,y,0);
+    op(...s.yard);op(14,37,17,37,1);for(const[x,y]of s.hives)put(x,y);
+    op(31,37,33,37,1);op(...s.shed);const ai=Math.floor(Math.random()*3),mi=Math.floor(Math.random()*3),[st,A,B]=s.ap[ai],[ax,ay]=s.shed;for(let y=ay;y<=s.shed[3];y++)for(let x=ax;x<=s.shed[2];x++)sol.push([x,y]);const stu=st.map(([x,y])=>[ax+x,ay+y]);for(const[x,y]of stu)cSet(M,x,y,1);for(const[x,y]of A)cSet(M,ax+x,ay+y,1);
+    const[mx,my]=s.maze,T=s.mz[mi];let gm=null;T.forEach((r,y)=>[...r].forEach((t,x)=>{if(t=='#')return;op(mx+x,my+y,mx+x,my+y);if(t=='G')gm=[mx+x,my+y,0];if(t=='r'||t=='b'){sol.push([mx+x,my+y]);if(t=='r')cSet(M,mx+x,my+y,1);}}));gm[2]=1;op(20,29,20,32,1);
+    op(...s.field);op(28,29,28,32,1);for(const[x,y]of s.crows.concat(s.crat))put(x,y);
+    op(...s.kit);op(24,15,24,32,1);for(const[x,y]of[[12,2],[36,2],[12,14],[36,14]])k1Set(M,x,y,0);for(const[x,y]of s.bh)put(x,y);cSet(M,24,29,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);kStart(1028,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:22,y:46,k:'heal',o:p},{x:26,y:46,k:'supply',o:p}],mons:[]},{night:1,amb:.72});
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.karw=[];G.kfire=[];G.klev=[];
+    lgInit('garnet',s.altars,[[8,37,0],[40,37,0],gm,[44,18,1]]);
+    G.o28={sol,ai,mi,stu,hv:s.hives.map(([x,y])=>({x,y,t:0,ok:0})),sw:{x:7.5,y:37,w:1.4},ap:[],ba:B.map(([x,y])=>({x:ax+x,y:ay+y,f:0})),ro:0,bo:1,sc:{q:0,t:2,g:0,x:0,y:0},bh:s.bh.map(([x,y])=>({x,y,t:0})),th:[],ln:[],fly:0};o28Reset();o28Bram();
+    sNpcSet([{x:22,y:41,ch:2,nm:'Old Thistle',col:'#9be07a',lines:['I planted her myself, dearie. Such a sweet little seedling. Then she ate the gardener.','Four garnets woke her: the bees guard one, my cider barrels one, the maze one, and the scarecrows one.','Bring all four and the hedge opens. Her bark is a foot thick. But she never could abide bees.']},
+      {x:27,y:40,ch:5,nm:'Burr',col:'#ffd27a',lines:['An apple never stops halfway. Think where it will END, not where it goes.','If you get stuck, walk out and come back. Thistle puts them all back. Thistle has nothing else.']},
+      {x:20,y:34,ch:3,nm:'Mossy',col:'#9fd8ff',lines:['The scarecrows caw before they turn. When you hear it: STOP.','I scratched my nose once. ONCE. I lived on a pole for a year.']},
+      {x:26,y:4,ch:2,nm:'Old Thistle',col:'#9be07a',hide:1,lines:['Look, the Mending Tree is in bloom! All that lovely... well. Best not ask what it\'s growing on.','Take what\'s in the chest: the Ring of Mending, grown from the tree\'s own bark.']}]);G.snotes=[{x:15,y:37,txt:'BEES. Smoke calms them. So does somebody slower than you.'},{x:20,y:30,txt:'RED PLATE, RED THORNS. BLUE PLATE, BLUE THORNS. No plate for the crying.'},{x:24,y:17,txt:'WANTED: beekeeper. The last one is part of the hedge now.'}];},
+  logic(p,c){const dt=CDT,S=G.o28;sNpcTick(p,c);if(c.lt&&(c.lt.w-=dt)<=0){const q=c.lt;c.lt=0;cLive('you',q.t,q.n);}if(!p.alive)return 0;sNoteTick(p);
+    lgTick(p,i=>{if(i==3){c.scd=1;cLive('you','Got it. Now all of them, look at something ELSE.',2);}if(i==2){c.mzd=1;S.ro=S.bo=1;o28Bram();evBanner('THE BRAMBLES WITHER','The maze gives up. You may walk out like a gentleman.','#7dffa8');}},n=>{
+      const E=[[['spi',19,37],['spi',29,37]],[['bat',19,34],['bat',29,40],['bat',24,34]],[['spi',19,40],['spi',29,34],['bat',19,34]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(cMon(k,x,y));smokePuff(x,y,.6);}evBanner('THE HEDGE RUSTLES',['Something with eight legs comes to look.','The bats have noticed you.','One stone left. In the north, something stretches.'][n-1],'#ff9a3c');}
+      else{c.all=1;openGate('X');evBanner('THE HEDGE IS OPEN!','North. Mind the roses. They are minding you.','#c58aff');}});
+    if(!c.met){o28Bee(p,c,dt);if(!p.alive)return 0;o28App(p,c,dt);o28Maze(p,c);o28Crow(p,c,dt);if(!p.alive)return 0;}
+    if(c.all&&!c.met&&p.y<=12){c.met=1;c3Gate('X',0);const m=cMon('rat',24,5,{thq8:1,fixed:1,big:1.7,hp:S1028.boss,max:S1028.boss,nm:'The Thorn Queen',boss:'THE THORN QUEEN',ph:0,flo:S1028.boss-S1028.cap,fy:1,opn:0});G.mons.push(m);CSPK.boss=CSPK.thq28;c.tq=[['thq28','Fresh feet in my flower bed. How sweet. How... nourishing.'],['you','I\'m mostly gristle.'],['thq28','So was the beekeeper, darling. You are standing on him.']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.thq8);if(!m||!m.alive){c.bwon=1;S.ln=[];S.th=[];for(const q of G.mons)if(q.alive&&q.k=='spi')monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:24,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE THORN QUEEN IS FIREWOOD!','The Mending Tree blooms again.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 /* ======== 33's hidden way into 33-Secret ========
    Put out all ten braziers in the armory with Stalactite Rain (a rock patch on a brazier smothers it). A guard relights each one
