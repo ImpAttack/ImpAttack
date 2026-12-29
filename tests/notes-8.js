@@ -92,7 +92,7 @@ const T = {
   },
   async replay(p, ph) {
     const r = await p.evaluate(async () => { clearInterval(window.IV); G = null; S.camp = S.camp || {}; S.camp.done = {}; S.camp.st = {}; for (let i = 1; i <= 12; i++) { S.camp.done[i] = 60; S.camp.st[i] = 3; } showMenu(''); document.getElementById('campb').click(); await wait(1500); const l = [...document.querySelectorAll('#campscroll .cnb')], n = l.length; if (n) l[n - 1].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); await wait(1200); return { n, plays: !!CINE }; });
-    res(ph + 'the map has a play button beside a beaten boss level (and the intro), none beside the others', r.n == 2 && r.plays, r);
+    res(ph + 'the map has a play button beside a beaten boss level (and the intro), none beside the others', r.n == 3 && r.plays, r);
   },
 };
 (async () => {

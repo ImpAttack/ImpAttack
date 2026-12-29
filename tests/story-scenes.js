@@ -5,7 +5,7 @@
 require('./gpu.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto'), R = path.join(__dirname, '..'), { chromium } = require('../server/node_modules/playwright'), D = require('./driver.js');
 let bad = 0; const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : '  ' + JSON.stringify(x))); if (!c) bad++; }, sleep = ms => new Promise(r => setTimeout(r, ms));
-const KEYS = ['intro', ...Array.from({ length: 19 }, (_, i) => String(10 + i * 5))], ARGS = { executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] };
+const KEYS = ['intro', ...Array.from({ length: 20 }, (_, i) => String(5 + i * 5))], ARGS = { executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] };
 const runs = p => p.waitForFunction(() => CINE && CINE.st == 'run', null, { timeout: 9000 }), ended = p => p.waitForFunction(() => !CINE, null, { timeout: 6000 }), playing = p => p.evaluate(() => CINE ? String(CINE.k) : '');
 async function offline() {
   const b = await chromium.launch(ARGS), p = await (await b.newContext({ viewport: { width: 1000, height: 650 } })).newPage(), er = []; p.on('pageerror', e => er.push(e.message));
