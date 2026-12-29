@@ -22,7 +22,7 @@ const st = page => page.evaluate(() => { const p = G && G.ps[0]; return p ? { x:
 async function settle(page, max = 40) {
   for (let i = 0; i < max; i++) {
     const s = await st(page); if (!s || s.over) return s;
-    const blocked = await page.evaluate(() => !!(G.hold && G.hold.tap) || !!document.querySelector('#cw.on') || (typeof paused !== 'undefined' && paused) || !!(G.cp && G.cp.q && G.cp.q.length) || !!(G.cp && G.cp.say));
+    const blocked = await page.evaluate(() => !!(G.hold && G.hold.tap) || !!document.querySelector('#cw.on') || (typeof paused !== 'undefined' && paused) || !!(G.cp && G.cp.q && G.cp.q.length) || !!(G.cp && typeof G.cp.say == 'string'));
     if (!blocked) return s;
     /* a tutorial step waiting for a control ("Press 2 to switch to bombs"): press that control's key */
     const need = await page.evaluate(() => { const h = G.hold; if (!h || h.tap) return null; const a = { base: 'b', drop: 'b', kick: 'b', cycle: 'w', buff: 'z', main: 'c', sec: 'f' }[h.cat]; return a ? KEYS[0][a] : null; });
