@@ -21,6 +21,7 @@ module.exports = async (run, only) => {
         const r = await page.evaluate(allow => {
           /* doors that open as you play: kingdom gates, puzzle gates (level 16), a vault door opened by its plate */
           const p = G.ps[0], gate = new Set((G.kgate || []).concat(G.gates || []).flatMap(g => (g.cells || [[g.x, g.y]]).map(([x, y]) => x + ',' + y)));
+          for (const q of (G.tw && G.tw.cracks || []).concat((G.crw || []).map(([x, y]) => ({ x, y })))) gate.add(q.x + ',' + q.y); /* cracked walls: a beetle, a keg or a cart opens them */
           if (G.tw && G.tw.vault) gate.add(G.tw.vault.x + ',' + G.tw.vault.y);
           const dig = (x, y) => { const c = G.grid[y][x]; return c >= 2 && c != 4 && !(G.k1 && G.k1[y] && G.k1[y][x]) && !((G.hp[y] || [])[x] >= 9999); };
           const pass = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (G.grid[y][x] === 0 || gate.has(x + ',' + y) || dig(x, y));
