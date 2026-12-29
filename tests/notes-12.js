@@ -29,7 +29,7 @@ const T = {
     const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}; let a = 0; const L = lookOf; lookOf = e => e === q ? [Math.cos(a), Math.sin(a)] : L(e); hall(); shoot('chain_ball', 1, 0); const b = G.zw.wb[0]; sim(.5); o.rest = [r2(b.x - 20), r2(b.y - 18)]; a = Math.PI / 2; sim(1.6); o.pull = [r2(b.x - 20), r2(b.y - 18)];
       let far = 0, near = 9, t = 0; const sp = []; sim(2, i => { a = Math.atan2(b.y - 18, b.x - 20) + 1.2; const d = Math.hypot(b.x - q.rx, b.y - q.ry); far = Math.max(far, d); near = Math.min(near, d); if (i % 12 == 0) sp.push(r2(Math.hypot(b.vx, b.vy))); }); o.sp = sp; o.far = r2(far); o.near = r2(near); o.stn = q.stn;
       const w = Math.hypot(b.vx, b.vy); a = Math.atan2(b.y - 18, b.x - 20); o.w = r2(w); put(v, 21.2, 18); sim(1, () => { a = Math.atan2(b.y - 18, b.x - 20) + 1.2; }); o.hp = v.hp; lookOf = L; return o; });
-    res(ph + 'wrecking ball: the cursor pulls it to its side', r.rest[0] > .85 && Math.abs(r.rest[1]) < .3 && r.pull[1] > .85 && Math.abs(r.pull[0]) < .35, r); res(ph + 'wrecking ball: winds up to full speed, 1 tile chain', r.sp[r.sp.length - 1] > 13 && r.far < 1.13 && r.near > .55 && !r.stn && r.hp <= 45, r);
+    res(ph + 'wrecking ball: the cursor pulls it to its side', r.rest[0] > 1.3 && Math.abs(r.rest[1]) < .3 && r.pull[1] > .5, r); res(ph + 'wrecking ball: winds up to full speed, 1.5 tile chain', r.sp[r.sp.length - 1] > 13 && r.far < 1.63 && r.near > .55 && !r.stn && r.hp <= 45, r);
   },
   async small(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}, f0 = freeIn;

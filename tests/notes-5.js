@@ -55,7 +55,7 @@ const T = {
     res(ph + 'Bomb Magnet: pulls a lying bomb to it', r.still.end < 1.2 && r.still.min < .9, r.still); res(ph + 'Bomb Magnet: a kicked bomb keeps its speed and swings round, in and out', r.by.v > 7 && Math.abs(r.by.turns) > .8 && r.by.inout >= 2, r.by); res(ph + 'Bomb Magnet: a bomb far away stays put', r.far.min > 11, r.far);
   },
   async sight(p, ph) {
-    const r = await p.evaluate(() => { wipe(); const q = G.ps[0]; q.gl = 7; arm('sight_of_evil', 1, 0); q.cd = 0; fire(q); const a = q.gl, b = q.soe; q.gl = 7; sim(.1); return [a, b, q.gl]; }); res(ph + 'Sight of Evil: clears blindness', r[0] == 0 && r[1] > 5 && r[2] == 0, r);
+    const r = await p.evaluate(() => { wipe(); const q = G.ps[0]; q.gl = 7; arm('sight_of_evil', 1, 0); q.cd = 0; fire(q); const a = q.gl, b = q.soe; q.gl = 7; sim(.5); const h = q.gl; sim(2.5); return [h, b, q.gl]; }); res(ph + 'Sight of Evil: clears blindness bit by bit', r[0] > .3 && r[0] < 1 && r[1] > 5 && r[2] == 0, r);
   },
   async ice(p, ph) {
     const r = await p.evaluate(() => { wipe(); const q = G.ps[0]; put(q, 28, 25); for (let y = 16; y < 21; y++) for (let x = 20; x < 26; x++) G.water[y][x] = 1; G.bombs.push({ x: 19, y: 18, t: .01, r: 3, o: q, bk: 'frost', free: 1 }); sim(1); const o = [G.bice.length]; let t = 0; while (t < 60) { update(1 / 20); t += 1 / 20; } o.push(G.bice.length); const c = G.bice[0]; G.fl.push({ x: c.x, y: c.y, t: .3, o: q, d: 0, wt: 'frost' }); sim(.1); o.push(G.bice.length); flame(c.x, c.y); sim(.2); o.push(G.bice.length, G.water[c.y][c.x]); return o; });
