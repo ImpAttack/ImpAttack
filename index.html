@@ -3157,7 +3157,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -9586,37 +9586,95 @@ function sokLive(box,plates,walls){const live=new Set(),st=[];for(const q of pla
 {const _h=hit;hit=function(a,b,dmg,p,own){if(G&&(G.kcrateHard||G.camp==4)&&own!==1&&kCrateAt(a,b))return;return _h.apply(this,arguments);};}
 {const _cf=campFail;campFail=function(){const st=G&&G.sStuck;const r=_cf.apply(this,arguments);if(st){const c=cwEl.querySelector('.card');if(c){c.querySelector('h2').textContent='STUCK!';c.querySelector('p').textContent='That crate can never reach a plate now. Crates can only be pushed, never pulled. Think a few moves ahead and try again!';}}return r;};}
 
+/* 13-Secret: the Silk Garden, the third lair level. West: pansy beds (a step turns a bed and its neighbours). East: Old Silky, who feels every thread. North-west: the crate shed. North-east: runaway silkworms, and hands in the soil.
+   Then the Gardener, who wants his boots back. G.s13 (travels online): bd the beds {x,y,o}, th the threads, hn the hands {x,y,t}, wm the worms {x,y,a}, bb the beds in the last yard {x,y,o: seconds awake, w: seconds withered} */
+const S1013={hub:[20,30,32,38],lair:[26,43],altars:[[23,32],[29,32],[23,36],[29,36]],gates:[[21,17,'V'],[26,28,'X']],shed:[12,14],
+  web:[36,27,['...............','.######t######.','.#...........#.','.#.####t####.#.','.#.#.......#.#.','.#.#.#####.#.#.','.#.#.#...#.#.#.','.t.t.t.......t.','.#.#.#...#.#.#.','.#.#.#####.#.#.','.#.#.......#.#.','.#.####t####.#.','.#...........#.','.######.######.','...............']],
+  see:2.6,yard:[29,14,42,24],bb:[[19,4],[33,4],[19,9],[33,9]],boss:390,cap:130,open:4.4};
+CSPK.gar13=['THE GARDENER','#9be07a'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='gar13'){const m=G&&(G.mons||[]).find(m=>m.gar);return m?{x:m.rx,y:m.ry}:{x:26,y:6};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(!m||!G||!G.s13||!(m.aun||m.gar))return _mh.apply(this,arguments);if(!m.alive||m.hd)return;
+  if(m.aun||!(m.opn>0)){const n=performance.now();if(n-(m.bln||0)>800){m.bln=n;note(m.x,m.y-1,m.aun?'She only finds that rude.':'All root, no feeling.','#c9ced6');}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+/* the beds: all awake, then k steps back from there, so there is always a way */
+function s13Beds(n,k){const a=n==3?[7,9,11]:[6,8,10,12],b=n==3?[32,34,36]:[31,33,35,37],bd=[];for(const y of b)for(const x of a)bd.push({x,y,o:1});const S=G.s13;S.bd=bd;const pick=bd.map((q,i)=>i);for(let i=0;i<k;i++){const j=pick.splice(Math.floor(Math.random()*pick.length),1)[0];s13Tread(bd[j]);}if(bd.every(q=>q.o))return s13Beds(n,k);S.lf=k*2+4;S.key=k;}
+function s13Tread(q){for(const b of G.s13.bd)if(Math.abs(b.x-q.x)+Math.abs(b.y-q.y)==0||Math.abs(b.x-q.x)+Math.abs(b.y-q.y)==2&&(b.x==q.x||b.y==q.y))b.o=b.o?0:1;}
+function s13Pansy(p,c,dt){const S=G.s13;if(c.bdn>=2)return;const inR=p.x<=15&&p.y>=28&&p.y<=40;if(c.bdn===undefined){if(!inR)return;c.bdn=0;s13Beds(3,4);evBanner('THE PANSIES','A step turns a bed AND the beds next to it. Wake them all.','#e9b0ff');return;}
+  if(c.bdT>0){c.bdT-=dt;if(c.bdT<=0)s13Beds(4,5);return;}const k=p.x+','+p.y;if(k===c.bdk)return;c.bdk=k;const q=inR&&S.bd.find(b=>b.x==p.x&&b.y==p.y);if(!q||p.tun)return;s13Tread(q);S.lf--;try{csfx('bush',q.x,q.y,{v:.8});}catch(e){}
+  if(S.bd.every(b=>b.o)){c.bdn++;try{sfx('chime',q.x,q.y,true);}catch(e){}if(c.bdn>=2){lgShow(0,14,30);cLive('you','All awake, all glaring at me. Lovely.',2.2);}else{c.bdT=1.4;note(q.x,q.y-1,'ALL AWAKE!','#7dffa8');cLive('you','They grew MORE of them. Of course they did.',2.2);}}
+  else if(S.lf<=0){c.pb=(c.pb|0)+1;kHit(p,15,'Pansy bite');s13Beds(c.bdn?4:3,c.bdn?5:4);if(p.alive)cLive('you',['It BIT me. The flower BIT me.','They bite if you dither. Same as me.','Bitten by a bouquet. Again.'][(c.pb-1)%3],2.2);}
+  else note(q.x,q.y-1,S.lf+(S.lf==1?' step left':' steps left'),S.lf<4?'#ff8a6b':'#e9b0ff');}
+/* the web: Old Silky sits on the ruby. Whatever touches a thread, you or a blast, brings her running to that spot */
+function s13Way(x,y,X,Y){const[ox,oy]=S1013.web,K=(a,b)=>a+b*100,D=new Map([[K(X,Y),0]]),q=[[X,Y]];while(q.length){const[a,b]=q.shift(),d=D.get(K(a,b));if(a==x&&b==y)break;for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=a+i,v=b+j;if(u<ox||u>ox+14||v<oy||v>oy+14||G.grid[v][u]!==0||D.has(K(u,v)))continue;D.set(K(u,v),d+1);q.push([u,v]);}}
+  let o=null;for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const d=D.get(K(x+i,y+j));if(d!==undefined&&(!o||d<o[2]))o=[x+i,y+j,d];}return x==X&&y==Y||!o?[X,Y]:o;}
+function s13Silky(m,dt){const p=G.ps[0],c=G.cp,S=G.s13,[ox,oy]=S1013.web,hx=ox+7,hy=oy+7;m.fm=0;if(m.aq===undefined){m.px=m.x;m.py=m.y;m.aq=0;m.tx=m.x;m.ty=m.y;}
+  const inR=p.alive&&p.x>=ox,d=Math.hypot(p.rx-m.px,p.ry-m.py),call=(x,y)=>{m.aq=1;m.ax=x;m.ay=y;note(x,y-1,'TWANG!','#f4f4ff');try{csfx('websplat',x,y,{v:.9});}catch(e){}};
+  if(S.tw>0)S.tw-=dt;const k=p.x+','+p.y;if(inR&&k!==c.twk){c.twk=k;if(S.th.some(t=>t[0]==p.x&&t[1]==p.y)&&!p.tun){call(p.x,p.y);if(!c.sayT){c.sayT=1;cLive('you','It hummed. Something fat just stood up.',2.2);}}}
+  if(!(S.tw>0)){const f=G.fl.find(f=>S.th.some(t=>t[0]==f.x&&t[1]==f.y));if(f){S.tw=2;call(f.x,f.y);}}
+  if(inR&&d<S1013.see&&m.aq!==4&&sLos(Math.round(m.px),Math.round(m.py),p.x,p.y)){m.aq=4;note(m.x,m.y-1,'!!','#ff4d4d');}
+  if(m.aq===4){if(!inR||d>6)m.aq=3;else{m.ax=p.x;m.ay=p.y;}}
+  if(m.aq===2){m.wt-=dt;m.fx=Math.cos(m.wt*2);m.fy=Math.sin(m.wt*2);if(m.wt<=0)m.aq=3;}
+  if(m.aq===3){m.ax=hx;m.ay=hy;}
+  if(m.aq===1||m.aq>=3){let v=(m.aq===3?2.2:4.4+.15*G.gem.n)*dt;for(let z=0;z<4&&v>0;z++){const a=m.tx-m.px,b=m.ty-m.py,l=Math.hypot(a,b);if(l<=v){m.px=m.tx;m.py=m.ty;v-=l;const X=Math.round(m.px),Y=Math.round(m.py);if(X==m.ax&&Y==m.ay){if(m.aq===1){m.aq=2;m.wt=4.5;}else if(m.aq===3)m.aq=0;break;}const w=s13Way(X,Y,m.ax,m.ay);m.tx=w[0];m.ty=w[1];}else{m.px+=a/l*v;m.py+=b/l*v;m.fx=a/l;m.fy=b/l;v=0;}}}
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;
+  if(inR&&d<.95&&!(p.inv>0)){m.at=1;c.sb=(c.sb|0)+1;kHit(p,20,'Old Silky');if(!p.alive)return;s8Put(p,34,34);m.aq=3;cLive('you',['She wrapped me, sniffed me and threw me out. I\'ve been RETURNED.','Eight legs and not one of them polite.','I still have the bow on. Give me a minute.'][(c.sb-1)%3],2.4);}}
+/* the crate shed: a crate that can never reach a plate again brings two spiders, and then they all go home. The lever does it without the spiders */
+function s13Home(){const p=G.ps[0],[X,Y]=S1013.shed;if(p.x>X&&p.x<X+9&&p.y>Y&&p.y<Y+7)s8Put(p,X-1,Y+3);const L=G.kdec.filter(d=>d.k=='crate');for(const d of L){G.grid[d.y][d.x]=0;G.hp[d.y][d.x]=0;if(G.mc)G.mc[d.y][d.x]=0;}for(const d of L){d.x=d.hx;d.y=d.hy;kCrateSet(d,d.x,d.y);}}
+function s13Shed(p,c,dt){const l=G.klev[0];if(c.shd)return;if(!!l.on!==!!l.was){l.was=l.on;s13Home();note(l.x,l.y-1,'The crates slide home.','#c9b79a');try{sfx('stone',l.x,l.y,true);}catch(e){}return;}
+  if(G.plates.every(plateOn)){c.shd=1;openGate('V');cLive('you','Four crates, four plates. I should charge for this.',2.2);return;}
+  if(!(c.stk>0)){for(const d of G.kdec)if(d.k=='crate'&&!d.gone&&!G.sokB.live.has(d.x+','+d.y)){c.stk=1.5;note(d.x,d.y,'STUCK!','#ff5a4a');cLive('you','That one is staying there until the wood rots. Or until I do.',2);break;}}
+  else{c.stk-=dt;if(c.stk<=0){c.stk=0;s13Home();const[X,Y]=S1013.shed;for(const y of[Y+1,Y+6]){G.mons.push(cMon('spi',X-2,y));smokePuff(X-2,y,.6);}note(X-1,Y+3,'The spiders put them back.','#c9b79a');}}}
+/* hands in the soil: a mound for .8 s, then the hand. Whoever stands there is grabbed */
+function s13Hand(x,y){if(G.grid[y]&&G.grid[y][x]===0&&!G.s13.hn.some(h=>h.x==x&&h.y==y))G.s13.hn.push({x,y,t:0,h:0});}
+function s13Hands(p,dt,on){const S=G.s13;for(const h of S.hn){h.t+=dt;if(h.t>=.8&&!h.h){h.h=1;smokePuff(h.x,h.y,.4);try{csfx('fangup',h.x,h.y,{v:.6});}catch(e){}if(p.alive&&Math.hypot(p.rx-h.x,p.ry-h.y)<.75&&!(p.inv>0)&&!p.tun){kHit(p,12,'Grabbed');p.inv=Math.max(p.inv||0,.8);if(on)on();}}}if(S.hn.some(h=>h.t>2))S.hn=S.hn.filter(h=>h.t<=2);}
+const s13Grub=()=>{const[a,b,x,y]=S1013.yard;for(let z=0;z<99;z++){const X=a+1+Math.floor(Math.random()*(x-a-1)),Y=b+1+Math.floor(Math.random()*(y-b-4));if(G.grid[Y][X]===0)return{x:X,y:Y,a:Math.random()*6};}return{x:a+3,y:b+3,a:0};};
+function s13Yard(p,c,dt){const S=G.s13,[a,b,x,y]=S1013.yard,inR=p.x>=a&&p.x<=x&&p.y>=b&&p.y<=y;if(c.wmd)return;if(!c.wmo){if(!inR)return;c.wmo=1;evBanner('WORM ROUND-UP','Catch all five. Keep moving: the soil has hands.','#ffd27a');}
+  if(!inR)return;c.ht=(c.ht===undefined?1.6:c.ht)-dt;if(c.ht<=0){c.ht=1.35-.1*(5-S.wm.length)-.05*G.gem.n;s13Hand(p.x,p.y);if(S.wm.length<4){const f=[p.fx||0,p.fy||0];s13Hand(p.x+f[0]*2,p.y+f[1]*2);}}
+  for(const w of S.wm){const dx=w.x-p.rx,dy=w.y-p.ry,l=Math.hypot(dx,dy)||1;let v=.7;if(l<3.4){w.a=Math.atan2(dy,dx)+Math.sin((w.z=(w.z||0)+dt)*5)*.5;/* a worm tires: two seconds of running, then a rest */w.f=(w.f||0)+dt;if(w.f>3.4)w.f=0;v=w.f<2?3.1:.9;}else{w.f=Math.max(0,(w.f||0)-dt);if(Math.random()<dt*.8)w.a=Math.random()*6.28;}
+    const go=(A,k)=>{const X=w.x+Math.cos(A)*k,Y=w.y+Math.sin(A)*k;if(X<a||X>x||Y<b||Y>y||G.grid[Math.round(Y)][Math.round(X)]!==0)return false;w.x=X;w.y=Y;return true;};for(const t of[0,.9,-.9,1.8,-1.8])if(go(w.a+t,v*dt)){w.a+=t*.2;break;}
+    if(l<.7){w.got=1;note(p.x,p.y-1,'GOT ONE! '+(6-S.wm.filter(q=>!q.got).length-1)+' of 5','#ffd27a');try{csfx('splat',p.x,p.y,{v:.4});}catch(e){}if(!c.sayW){c.sayW=1;cLive('you','Soft, warm, and it has teeth. I\'ve kissed worse.',2.2);}}}
+  if(S.wm.some(w=>w.got))S.wm=S.wm.filter(w=>!w.got);if(!S.wm.length){c.wmd=1;S.hn=[];lgShow(2,36,19);cLive('you','Five worms in one pocket. Nobody move. Especially them.',2.4);}}
+/* the Gardener. gq 0: under the soil, on his way to you. 1: right below, the soil bulges. 2: up and clawing. When he comes up by a bed that is awake, the pansies have his bare toes: that is when he can be hurt */
+function s13Gar(m,dt){const p=G.ps[0],c=G.cp,S=G.s13;m.fm=0;if(m.gq===undefined){m.px=m.x;m.py=m.y;m.gq=2;m.mt=2.4;m.kt=1;}const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1,dive=()=>{m.gq=0;m.hd=1;m.mt=6;m.wu=0;smokePuff(m.x,m.y,1);try{csfx('dirt',m.x,m.y,{v:1});}catch(e){}};
+  const k=p.x+','+p.y;if(k!==c.bbk){c.bbk=k;const b=S.bb.find(b=>b.x==p.x&&b.y==p.y&&!(b.w>0)&&!(b.o>0));if(b&&!p.tun){b.o=9;note(b.x,b.y-1,'AWAKE!','#e9b0ff');try{csfx('bush',b.x,b.y,{v:.8});}catch(e){}}}for(const b of S.bb){if(b.o>0)b.o-=dt;if(b.w>0)b.w-=dt;}
+  if(m.opn>0||m.wk){m.opn=Math.max(0,(m.opn||0)-dt);if(!(m.opn>0)){if(m.wk){m.wk=0;m.ph=Math.min(2,m.ph+1);evBanner(['','HE DIGS DEEPER!','HE IS ALL HANDS!'][m.ph],['','More hands, and he is quicker.','Watch every bulge.'][m.ph],'#9be07a');}if(l<2.5)zPush(p,dx,dy,2);dive();}}
+  else if(m.gq===0){m.mt-=dt;const v=Math.min(l,(3.5+.5*m.ph)*dt);m.px+=dx/l*v;m.py+=dy/l*v;m.fx=dx/l;m.fy=dy/l;if(l<.35||m.mt<=0){m.gq=1;m.mt=.78-.1*m.ph;m.px=p.x;m.py=p.y;note(p.x,p.y-1,'!!','#ff4d4d');}}
+  else if(m.gq===1){m.mt-=dt;if(m.mt<=0){m.hd=0;m.gq=2;m.mt=3.2;m.kt=.7;m.at=1.3;smokePuff(m.x,m.y,1.2);G.shake=Math.max(G.shake||0,.3);try{csfx('bldroll',m.x,m.y,{v:.8});}catch(e){}if(l<1.15&&p.alive){kHit(p,18,'From below');if(p.alive)zPush(p,dx||1,dy,2);}
+      const b=S.bb.find(b=>b.o>0&&Math.hypot(b.x-m.px,b.y-m.py)<1.5);if(b){b.o=0;b.w=12;m.opn=S1013.open;m.flo=Math.max(0,m.max-S1013.cap*(m.ph+1));note(m.x,m.y-1,'MY TOES!','#7dffa8');if(!c.sayG){c.sayG=1;cLive('gar13','MY TOES! They have my TOES!',1.8);}}}}
+  else{m.mt-=dt;m.fx=dx/l;m.fy=dy/l;if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.3;try{csfx('swing',m.x,m.y,{v:.7});}catch(e){}if(l<1.7&&p.alive){kHit(p,15,'Garden claws');if(p.alive)zPush(p,dx,dy,1);}}}else if(l<1.3&&m.at<=0)m.wu=.45;
+    else if(l>1.1){const v=2.2*dt,x=m.px+dx/l*v,y=m.py+dy/l*v;if(G.grid[Math.round(y)][Math.round(x)]===0){m.px=x;m.py=y;}}
+    m.kt-=dt;if(m.kt<=0){m.kt=1.2-.15*m.ph;s13Hand(p.x,p.y);for(let i=0;i<m.ph;i++)s13Hand(s3In(p.x+Math.floor(Math.random()*5)-2,15,37),s3In(p.y+Math.floor(Math.random()*5)-2,2,11));}if(m.mt<=0)dive();}
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;}
 KLV[1013]={name:'The Silk Garden',wake:5,
-  intro:['13-SECRET: THE SILK GARDEN','The hidden passage leads up into a walled garden where an imp farms silkworms. Spiders have shut her silk sheds with crate locks! These are real puzzles: crates can only be pushed, never pulled, and one careless push can trap a crate for good. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','Sunlight. Vegetables. SILK. Somebody\'s been happy down here. Disgusting.'],['sn0','Yoo-hoo! You there! Could you lend an old farmer a hand? I\'ll give it back!']],
-  steps:[['TANSY\'S FARM','Talk to Tansy.'],['THE FIRST SHED','Push all 3 crates onto the 3 plates. A crate pushed into a corner is stuck for good!'],['THE BIG SHED','Push all 4 crates onto the 4 plates.'],['THE SILK GARDEN','Open the chest in the garden.']],
-  adv:[(p,c)=>c.tansy,(p,c)=>c.gA,(p,c)=>c.gB],
-  b(){const M=kMap(40,21,'o');kRectK(M,1,1,38,1,0);kRectK(M,1,19,38,19,0);kRectK(M,1,1,1,19,0);kRectK(M,38,1,38,19,0);
-    const crates=[],plates=[];sokPlace(M,SOKA,10,6,'A',crates,plates);sokPlace(M,SOKB,22,6,'B',crates,plates);
-    kRectK(M,33,2,33,18,1);
-    for(const[x,y]of[[5,4],[7,15],[14,3],[16,16],[27,3],[28,16],[20,4],[20,16]])cSet(M,x,y,2);
-    const p=cImp(3,10,1,0,SKIT);
-    const gates=[{x:10,y:10,g:'DA',c:'A'},{x:18,y:10,g:'XA',c:'A',bars:1},{x:22,y:9,g:'DB',c:'B'},{x:31,y:9,g:'XB',c:'B',bars:1},{x:33,y:10,g:'G',c:'C',bars:1}];
-    const mons=[cMon('spi',6,16,{sleep:1}),cMon('spi',15,17,{sleep:1}),cMon('spi',20,3,{sleep:1}),cMon('spi',27,17,{sleep:1}),cMon('bee',36,5,{sleep:1})];
-    kStart(1013,M,p,{tr:[],bank:1,mons,dist:[{x:2,y:12,k:'heal',o:p}]},{gates,plates});
-    kOpenGates('DA');kOpenGates('DB');kPushCrates(crates);G.kcrateHard=1;
-    const dw=new Set(['10,10','22,9']);G.sokA={box:[10,6,18,13],live:sokLive([10,6,18,13],plates.filter(q=>q.g=='A'),dw)};G.sokB={box:[22,6,31,13],live:sokLive([22,6,31,13],plates.filter(q=>q.g=='B'),dw)};
-    G.kdec.push({k:'chest',x:36,y:10,on:()=>{G.cp.sdone=1;}});G.kdec.push({k:'hut',x:34,y:3,w:3,h:2});
-    G.sglow=[];for(let k=0;k<10;k++)G.sglow.push({x:34.5+Math.random()*3,y:12+Math.random()*5,p:Math.random()*6});
-    sNpcSet([{x:4,y:8,ch:2,nm:'Tansy',col:'#ffb0e0',lines:['Spiders! Nasty, greedy spiders have locked my silk sheds with their crate puzzles! They got the idea from my gardener. They got my gardener, too.','Every crate in a shed must sit on a plate. Then the back door opens.','But careful, dearie: you can only PUSH a crate. Shove one into a corner, or flat against a wall with no plate, and it\'s stuck for good.','Get my silkworms back and I\'ll give you his Mole Boots. He dug like a champion in those. I buried him in his socks.'],on:(q,c)=>{c.tansy=1;}},
-      {x:8,y:12,ch:0,nm:'Dob',col:'#ffd27a',lines:['I tried the first shed. I pushed one crate. ONE. We held a little service for it.','The door shuts behind you once you\'re in. Look at the whole shed before your first push!']},
-      {x:20,y:11,ch:3,nm:'Bramble',col:'#9fd8ff',lines:['You beat the first shed? Nobody beats the first shed! We\'d already shared out your things!','The big shed has four crates. Plan the last crate first: it has the least room to move.']},
-      {x:36,y:14,ch:7,nm:'Silkworm Sid',col:'#e9b0ff',lines:['Munch munch... oh! You saved us! From the spiders AND from the knitting!','Tansy left the boots in that chest for you. Do shake the toes out. Munch.']}]);},
-  logic(p,c){sNpcTick(p,c);
-    const inA=p.x>10&&p.x<18&&p.y>6&&p.y<13,inB=p.x>22&&p.x<31&&p.y>6&&p.y<13;
-    if(inA&&!c.shutA){c.shutA=1;const q=G.kgate.find(g=>g.g=='DA');if(q)kGateSet(q,false);cLive('you','The door slammed behind me! Better think this through...',2.8);}
-    if(inB&&!c.shutB){c.shutB=1;const q=G.kgate.find(g=>g.g=='DB');if(q)kGateSet(q,false);}
-    const pa=G.plates.filter(q=>q.g=='A'),pb=G.plates.filter(q=>q.g=='B');
-    if(!c.gA&&pa.every(plateOn)){c.gA=1;kOpenGates('XA');note(18,10,'The shed door opens!','#4fc3f7');cLive('you','Three for three! On to the next shed.',2.2);}
-    if(!c.gB&&pb.every(plateOn)){c.gB=1;kOpenGates('XB');kOpenGates('G');evBanner('THE SHEDS ARE OPEN!','The silkworms are free, and so is the way to the garden.','#ffd23f');}
-    /* a crate on a square it can never be pushed back from (and not on a plate) traps you: the level is lost */
-    if(!c.stuck){for(const d of G.kdec){if(d.k!='crate'||d.gone)continue;const sk=d.x>=22?G.sokB:G.sokA;if((sk==G.sokA&&c.gA)||(sk==G.sokB&&c.gB))continue;if(!sk.live.has(d.x+','+d.y)){c.stuck=1.4;G.sStuck=1;note(d.x,d.y,'STUCK!','#ff5a4a');cLive('you','That crate\'s stuck for good. It\'ll be here longer than I will.',2.6);break;}}}
-    else{c.stuck-=1/60;if(c.stuck<=0&&!G.over){campFail();return 1;}}
+  intro:['13-SECRET: THE SILK GARDEN','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>. Four rooms, four rubies. Take them in any order and carry each one to an altar on the lawn. When all four stand there, the last gate opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Sunlight. Vegetables. SILK. Somebody\'s been happy down here. Disgusting.'],['sn0','Yoo-hoo! You there! Could you lend an old farmer a hand? I have too many. They\'re in the soil.']],
+  steps:[['FOUR RUBIES','West: the pansies. East: Old Silky\'s web. North-west: the crate shed. North-east: the worms. Any order.'],['THE GARDENER','He only feels his bare toes. Wake a pansy bed, stand by it, and jump away when he comes up.'],['THE BOOTS','He is back in his hole. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1013,M=kMap(53,48,'o'),[lx,ly]=s.lair;kRectK(M,0,0,52,47,0);cLair(M,lx,ly,0,[0,-1]);cSet(M,26,39,0);cRect(M,...s.hub,0);for(const[x,y]of[[20,30],[32,30],[20,38],[32,38]])k1Set(M,x,y,0);
+    cRect(M,4,28,15,40,0);cRect(M,16,34,19,34,0);for(const[x,y]of[[4,28],[15,28],[4,40],[15,40]])k1Set(M,x,y,0);
+    cRect(M,33,34,35,34,0);const[ox,oy,W_]=s.web,th=[];W_.forEach((r,j)=>[...r].forEach((q,i)=>{if(q=='#')k1Set(M,ox+i,oy+j,0);else cSet(M,ox+i,oy+j,0);if(q=='t')th.push([ox+i,oy+j]);}));
+    const crates=[],plates=[];cRect(M,10,14,11,24,0);cRect(M,10,24,22,24,0);cRect(M,22,25,22,29,0);cRect(M,22,16,23,18,0);sokPlace(M,SOKB,...s.shed,'V',crates,plates);cSet(M,12,17,0);k1Set(M,21,17,1);
+    cRect(M,...s.yard,0);cRect(M,30,25,30,29,0);for(const[x,y]of[[29,14],[42,14],[42,24],[33,18],[38,21]])k1Set(M,x,y,0);
+    cRect(M,15,2,37,11,0);cRect(M,26,12,26,29,0);for(const[x,y]of[[15,2],[37,2],[15,11],[37,11],[23,6],[29,6]])k1Set(M,x,y,0);k1Set(M,26,28,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT),mons=[cMon('spi',10,22,{sleep:1}),cMon('spi',ox+7,oy+7,{aun:1,fixed:1,big:1.9,hp:1e6,max:1e6,nm:'Old Silky'})];
+    kStart(1013,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],mons},{gates:[],plates});G.dist=[{x:24,y:43,k:'heal',o:p},{x:28,y:43,k:'supply',o:p}];
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));kPushCrates(crates);G.kcrateHard=1;G.kno=[[12,17]];G.klev=[c3Lev(10,13,'r','A')];
+    {const[X,Y]=s.shed;G.sokB={box:[X,Y,X+9,Y+7],live:sokLive([X,Y,X+9,Y+7],plates,new Set(['12,17']))};}
+    lgInit('ruby',s.altars,[[14,30,0],[ox+7,oy+7,1],[36,19,0],[23,17,1]]);G.s13={bd:[],lf:0,th,hn:[],wm:[],bb:[]};G.s13.wm=[0,1,2,3,4].map(s13Grub);
+    G.sglow=[];for(let k=0;k<16;k++)G.sglow.push({x:21+Math.random()*10,y:31+Math.random()*6,p:Math.random()*6});
+    sNpcSet([{x:21,y:36,ch:2,nm:'Tansy',col:'#ffb0e0',stayLast:1,lines:['Spiders took my silk garden, dearie. They hid my rubies in it, and they let the pansies grow TEETH.','My gardener would have sorted them out. But he\'s dead. Mostly.','I buried him barefoot. Good boots, you see. Waste not. He\'s been grumbling under the lawn ever since.','Bring me all four rubies and I\'ll open the back yard. You can have the boots. Do be quick about it. He wants them too.']},
+      {x:14,y:38,ch:0,nm:'Dob',col:'#ffd27a',lines:['Step on a pansy and it turns: asleep, awake. Its neighbours turn too. Up, down, left, right.','They all have to be awake at once. And they count your steps. See this hand? I miscounted.']},
+      {x:20,y:23,ch:3,nm:'Bramble',col:'#9fd8ff',lines:['Four crates, four plates, one ruby behind the bars. Plan the last crate first: it has the least room.','If one gets stuck, the spiders come and tidy up. They tidied up my knees.']},
+      {x:28,y:4,ch:7,nm:'Silkworm Sid',col:'#e9b0ff',hide:1,lines:['Munch munch... oh! He\'s back in his hole! Quick, stamp on it.','The boots are in that chest. Do shake the toes out first. They come loose. Munch.']}]);
+    G.snotes=[{x:19,y:33,txt:'Beware of the pansies. They have noticed you too.'},{x:33,y:33,txt:'She sits on the ruby. She feels every thread. Touch one FAR from where you want to be. A bomb will do.'},{x:11,y:23,txt:'Crates push, they never pull. Made a mess? The lever on the back wall sends them home.'}];},
+  logic(p,c){const dt=CDT;sNpcTick(p,c);if(!p.alive)return 0;sNoteTick(p);
+    lgTick(p,i=>{if(i==1){const m=G.mons.find(m=>m.aun);if(m){m.aq=1;m.ax=p.x;m.ay=p.y;note(p.x,p.y-1,'TWANG!','#f4f4ff');}cLive('you','The ruby was ON a thread. Naturally. RUN.',2);}if(i==3)cLive('you','Mine. Honest work, that. I feel dirty.',2);},n=>{
+      const E=[[[21,34],[31,34]],[[21,32],[31,36]],[[21,34],[31,34],[26,31]]][n-1];if(E){for(const[x,y]of E){G.mons.push(cMon('spi',x,y));smokePuff(x,y,.6);}evBanner('THE GARDEN STIRS',['Something with too many legs is on the lawn.','Old Silky is quicker, and the soil is grabbier.','One ruby left. The lawn is mumbling about boots.'][n-1],'#ff6b8a');}
+      else{c.all=1;openGate('X');evBanner('THE BACK YARD IS OPEN!','North. Tansy buried him there. He did not stay.','#9be07a');}});
+    s13Pansy(p,c,dt);if(!p.alive)return 0;s13Shed(p,c,dt);s13Yard(p,c,dt);if(!p.alive)return 0;
+    s13Hands(p,dt,()=>{if(c.wmo&&!c.wmd&&G.s13.wm.length<5&&p.alive){G.s13.wm.push(s13Grub());note(p.x,p.y-1,'You dropped a worm!','#ff8a6b');}});if(!p.alive)return 0;
+    if(c.all&&!c.met&&p.y<=10){c.met=1;c3Gate('X',0);G.s13.hn=[];G.s13.bb=S1013.bb.map(([x,y])=>({x,y,o:0,w:0}));const m=cMon('rat',26,4,{gdb:1,fixed:1,gar:1,big:1.7,hp:S1013.boss,max:S1013.boss,nm:'The Gardener',boss:'THE GARDENER',ph:0,flo:260,fy:1});G.mons.push(m);CSPK.boss=CSPK.gar13;c.tq=[['gar13','COLD. My feet are COLD. Who has my BOOTS?'],['you','Nobody yet. Give me five minutes.']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.gar);if(!m||!m.alive){c.bwon=1;G.s13.hn=[];for(const b of G.s13.bb){b.o=1e6;b.w=0;}G.snpc[3].hide=0;G.kdec.push({k:'chest',x:26,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE GARDENER IS PLANTED!','Deeper this time. With a rock on top.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 /* ======== 28's hidden way into 28-Secret ========
    A scarecrow is tied to the bottom post of the first fence. A slap only finds "something hard"; a ROLLING BOULDER knocks it down and the
@@ -14770,7 +14828,7 @@ function losClear(x0,y0,x1,y1,grid){let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx
       if(!ok){vr[x]=2;any=1;}}}
   G.losAny=any;}catch(e){}};}
 /* the fog never hides a push puzzle: every tile inside its walls, and the walls themselves, are always in sight */
-{const _uf=updateFog;updateFog=function(){_uf.apply(this,arguments);try{if(!G||!G.fogOn||!G.kcrateHard||!G.plates)return;if(!G._sokV){const S=new Set(),done=new Set();for(const pl of G.plates){if(done.has(pl.x+','+pl.y))continue;/* one shed: its floor, then the whole block it stands in */let x0=pl.x,y0=pl.y,x1=x0,y1=y0,n=0;const q=[[x0,y0]];done.add(x0+','+y0);while(q.length&&n++<400){const[x,y]=q.pop();x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(X<1||Y<1||X>=W-1||Y>=H-1||done.has(k)||G.grid[Y][X]===1||G.kgate.some(g=>g.x==X&&g.y==Y))continue;done.add(k);q.push([X,Y]);}}
+{const _uf=updateFog;updateFog=function(){_uf.apply(this,arguments);try{if(!G||!G.fogOn||!G.kcrateHard||!G.plates)return;if(!G._sokV){const S=new Set(),done=new Set();for(const pl of G.plates){if(done.has(pl.x+','+pl.y))continue;/* one shed: its floor, then the whole block it stands in */let x0=pl.x,y0=pl.y,x1=x0,y1=y0,n=0;const q=[[x0,y0]];done.add(x0+','+y0);while(q.length&&n++<400){const[x,y]=q.pop();x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(X<1||Y<1||X>=W-1||Y>=H-1||done.has(k)||G.grid[Y][X]===1||G.kgate.some(g=>g.x==X&&g.y==Y)||G.s13&&G.kno.some(g=>g[0]==X&&g[1]==Y))continue;done.add(k);q.push([X,Y]);}}
     if(n<400)for(let y=y0-1;y<=y1+1;y++)for(let x=x0-1;x<=x1+1;x++)S.add(x+','+y);}Object.defineProperty(G,'_sokV',{value:[...S].map(k=>k.split(',').map(Number)),enumerable:false});}
   for(const[x,y]of G._sokV){G.vis[y][x]=1;G.exp[y][x]=1;G.mc[y][x]=G.grid[y][x];G.mh[y][x]=G.hp[y][x];}}catch(e){}};}
 /* ---- the machines of the Lava Forge: scenery that stands in the rock and the walls beside the way (land2d/forge, tools/land2d/forge.py; the turning camera: land3d/forge). They only stand on tiles that are solid

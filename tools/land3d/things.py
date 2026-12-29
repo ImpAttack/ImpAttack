@@ -21,10 +21,10 @@ DECO1 = dict(lamp=['glb', 420, 220, 1, 0, 0, 1.25, 0.92, 0], well=['glb', 1100, 
 DECO2 = dict(stal=['glb', 500, 220, 1, 0, 0, 1.4, 0.92, 0], cryp=['glb', 560, 260, 1, 0, 0, 1.2, 0.92, 0], cryt=['glb', 560, 260, 1, 0, 0, 1.2, 0.92, 0], gmush=['glb', 700, 320, 1, 0, 0, 1.3, 0.92, 0], bonep=['glb', 900, 380, 1, 0, 0, 1.3, 0.92, 0], bpil=['glb', 500, 220, 1, 0, 0, 1.3, 0.92, 0], coff=['glb', 500, 240, 1, 0, 0, 1.35, 0.92, 0], knst=['glb', 1000, 420, 1, 0, 0, 1.2, 0.92, 0], garg=['glb', 1000, 420, 1, 0, 0, 1.35, 0.92, 0], colm=['glb', 600, 260, 1, 0, 0, 1.15, 0.92, 0], book=['glb', 600, 280, 1, 0, 0, 1.4, 0.92, 0], cande=['glb', 700, 340, 1, 0, 0, 1.5, 0.92, 0])
 DECO3 = dict(spire=['glb', 460, 200, 1, 0, 0, 1.2, 0.92, 0], obel=['glb', 360, 160, 1, 0, 0, 1.15, 0.92, 0], sphx=['glb', 900, 380, 1, 0, 0, 1.15, 0.92, 0], dskul=['glb', 800, 340, 1, 0, 0, 1.25, 0.92, 0], pots=['glb', 700, 320, 1, 0, 0, 1.2, 0.92, 0], icec=['glb', 560, 260, 1, 0, 0, 1.15, 0.92, 0], ispk=['glb', 560, 260, 1, 0, 0, 1.15, 0.92, 0], shead=['glb', 700, 320, 1, 0, 0, 1.2, 0.92, 0], ltow=['glb', 900, 380, 1, 0, 0, 1.4, 0.92, 0], lobe=['glb', 900, 380, 1, 0, 0, 1.4, 0.92, 0], stal=['glb', 500, 220, 1, 0, 0, 1.3, 0.92, 0], bonep=['glb', 900, 380, 1, 0, 0, 1.3, 0.92, 0], gmush=['glb', 700, 320, 1, 0, 0, 1.3, 0.92, 0], mpil=['glb', 500, 220, 1, 0, 0, 1.3, 0.92, 0], mlog=['glb', 500, 220, 1, 0, 0, 1.3, 0.92, 0])
 # the gems of the lair levels and the altar they stand on (folder 'Gemstones')
-GEMS = dict(altar=['glb', 900, 400, .62, 0, 0, 1.7, .85, 0], amethyst=['glb', 700, 320, .30, 0, 0, 1.25, .95, 0], ice=['glb', 700, 320, .30, 0, 0, 1.15, .95, 0], emerald=['glb', 700, 320, .30, 0, 0, 1.3, .92, 0], fire=['glb', 700, 320, .30, 0, 0, 1.6, .85, 0])
+GEMS = dict(altar=['glb', 900, 400, .62, 0, 0, 1.7, .85, 0], amethyst=['glb', 700, 320, .30, 0, 0, 1.25, .95, 0], ice=['glb', 700, 320, .30, 0, 0, 1.15, .95, 0], emerald=['glb', 700, 320, .30, 0, 0, 1.3, .92, 0], fire=['glb', 700, 320, .30, 0, 0, 1.6, .85, 0], ruby=['glb', 900, 400, .33, 0, 0, 1.35, .92, 0])
 # the spring pad in three pieces (base, coil, top), so the coil can stretch; the crates of level 4, the boulders, slabs and fire mouths of 3-Secret, the powder kegs of the mine carts
 EXTRA = dict(padb=['glb', 260, 130, .43, 0, 0, 1.55, .85, 0], padc=['glb', 620, 300, .43, 0, 0, 1.7, .85, 0], padt=['glb', 320, 150, .43, 0, 0, 1.55, .85, 0], crate=['glb', 700, 320, .43, 0, 0, .78, 1, 0], boulder=['glb', 620, 280, .46, 0, 0, .5, 1, 0], slab=['glb', 420, 200, .52, 0, 0, .42, 1, 0],
-    medal=['glb', 1100, 460, .36, 0, 0, 1.2, .92, 0], keg=['glb', 620, 260, .39, 0, 0, .85, 1, 0])
+    medal=['glb', 1100, 460, .36, 0, 0, 1.2, .92, 0], keg=['glb', 620, 260, .39, 0, 0, .85, 1, 0], grub=['glb', 520, 240, .40, 0, 0, 1.15, .95, 0], zhand=['glb', 760, 340, .50, 0, 0, 2.0, .85, 0], pansy=['glb', 1000, 420, .52, 0, 0, 2.1, .85, 0])
 FROM = dict(padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
 LEAF = lambda c: (abs(c[:, 0]) < .349) & (abs(c[:, 2]) < .085) & (c[:, 1] < .45 + .205 * np.sqrt(np.clip(1 - (c[:, 0] / .35) ** 2, 0, 1)))
 CLOTH = lambda c: (c[:, 0] < .195) & (c[:, 1] > -.5)
@@ -38,7 +38,7 @@ SET = 'things'
 if len(sys.argv) > 2 and sys.argv[2] == 'forge': THINGS, SET = FORGE, 'forge'; K.TINT['furn0'] = K.TINT['furn1'] = [1.15, .82, .66]
 if len(sys.argv) > 2 and sys.argv[2] == 'scene': THINGS, SET = SCENE, 'scene'; K.SPECK = dict(crates=16, table=16, cage=16, cageo=16); K.TINT['totem0'] = K.TINT['totem1'] = [.95, .82, .62]
 if len(sys.argv) > 2 and sys.argv[2] == 'gems': THINGS, SET = GEMS, 'gems'
-if len(sys.argv) > 2 and sys.argv[2] == 'extra': THINGS, SET = EXTRA, 'extra'
+if len(sys.argv) > 2 and sys.argv[2] == 'extra': THINGS, SET = EXTRA, 'extra'; K.TINT['zhand0'] = K.TINT['zhand1'] = [.72, 1.0, .62]  # the dead gardener's hand is as green as he is
 if len(sys.argv) > 2 and sys.argv[2].startswith('deco'): THINGS, SET = {'deco1': DECO1, 'deco2': DECO2, 'deco3': DECO3}[sys.argv[2]], sys.argv[2]
 STRIPS = ['#b8c4d0 #ffffff', '#5a3a1e #a87844', '#3c6a24 #8cc04a']  # crystal (tinted in the game), wood, leaf
 K.TINT['mpool0'] = K.TINT['mpool1'] = [.8, .62, .86]  # a quieter blue
