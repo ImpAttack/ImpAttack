@@ -3157,7 +3157,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -5824,7 +5824,7 @@ const SECL={3:{n:'The Glow-Worm Grotto',r:'fp',rn:'+1 level point (spend it on a
   8:{n:'Smugglers\' Hollow',r:'iron_hide',rn:'Iron Hide armour (equip it in Equipment)',win:'The smugglers are scattered, Nib is free, and the stolen loot is back where it belongs.'},
   13:{n:'The Silk Garden',r:'mole_boots',rn:'Mole Boots (equip them in Equipment)',win:'Tansy\'s silkworms are safe, and the garden hums with happy munching.'},
   18:{n:'The Dragon Nursery',r:'dragon_breath',rn:'Dragon Breath (a new weapon, now in the shop)',win:'Sparky the baby dragon is hatched and happy, and Cinder has taught you the old dragon roar.'},
-  23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The forge golems are scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'},
+  23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The Foreman is scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'},
   28:{n:'The Bramble Orchard',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The bramble is gone, the Mending Tree is in bloom, and Old Thistle has given you a Ring of Mending.'},
   33:{n:'The Deep Quarry',r:'stone_shell',rn:'Stone Shell armour (equip it in Equipment)',win:'The Stone Warden is rubble, the quarry is quiet again, and old Flint has given you a Stone Shell.'},
   38:{n:'The Thunder Tor',r:'storm_cloak',rn:'Storm Cloak armour (equip it in Equipment)',win:'The storm over the tor has broken at last, and old Gale has given you the Storm Caller\'s Storm Cloak.'},
@@ -7084,7 +7084,7 @@ function kBoarNpcs(c,p){const b=G.kboss;if(!b||!b.alive)return;
    (not on the levels that teach you a new weapon). Stand on it and press the switch key: the level's own kit, then your 3 menu loadouts.
    Only weapons you own or have unlocked; in the campaign nothing is used up, and the Workshop refills them like the kit ======== */
 /* the levels that hand you a weapon of their own (they teach it, or cannot be solved without it): m = the primary is the level's, s = the secondary is. Every other slot on every other level is what you have equipped on the main screen */
-const CFEAT={12:'m',13:'m',15:'m',16:'m',20:'ms',21:'m',22:'m',28:'m',33:'m',34:'m',36:'ms',46:'m',1023:'m',1028:'m',1033:'m'};
+const CFEAT={12:'m',13:'m',15:'m',16:'m',20:'ms',21:'m',22:'m',28:'m',33:'m',34:'m',36:'ms',46:'m',1028:'m',1033:'m'};
 function cArmOk(k){if(!k)return false;const w=WEAPONS.find(x=>x.k==k);if(!w||(w.t!='main'&&w.t!='sec'))return false;
   const inv=(S.inv&&S.inv[0])||{},cap=((S.cap||[])[0])||{};if((cap[k]|0)<0)return false;return (inv[k]|0)>0||k=='lightning_strike'||(CUNL.w[k]!==undefined&&campCleared(CUNL.w[k]));}
 function cArmGive(p){if(!p||!p.human||p.i!==0||p.lo&&p.cArm)return;/* the level's kit: only weapons it actually hands out (a slot it leaves empty shows your menu pick with no charges) */const kit={main:p.load[p.sel.main]>0?p.sel.main:null,sec:p.load[p.sel.sec]>0?p.sel.sec:null};p.kitA=Object.assign({},p.load);
@@ -9365,52 +9365,92 @@ KLV[1018]={name:'The Dragon Nursery',wake:5,
     if(c.met&&!c.bwon){const m=G.mons.find(q=>q.cuk);if(!m||!m.alive){c.bwon=1;S.pn=null;S.pd=[];for(const q of G.mons)if(q.alive&&q.k=='rat'&&!q.cuk)monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:24,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE COOK IS DONE!','Well done, even.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 
-/* 23-Secret: a 4-crate shed, a hall of timed flame jets, and a foundry where rusty golems rebuild themselves while their Foreman lives.
-   The Foreman is shielded while any golem stands, so all three must be scrap at once, then the Foreman, before the first one rebuilds */
-function drawSec23(){if(G.camp!=1023)return;{const cg=G.kdec.find(d=>d.k=='cage');if(cg&&vs(cg.x,cg.y))sCage(cg.x,cg.y,!!cg.free,0);}for(const j of G.sjets||[]){for(let y=j.y0;y<=j.y1;y++){if(!vs(j.x,y))continue;const ph=((G.sjT||0)+j.ph)%j.per,warn=ph>j.per-.6&&ph<j.per;
-    if(warn){g.save();g.fillStyle='rgba(255,140,40,'+(.15+.25*Math.sin(performance.now()/60)).toFixed(2)+')';g.fillRect(j.x*T+6,y*T+6,T-12,T-12);g.restore();}}
-    if(vs(j.x,j.y0-1)){const X=j.x*T,Y=(j.y0-1)*T;g.save();g.fillStyle='#3a3f47';g.fillRect(X+8,Y+22,T-16,18);g.fillStyle='#ff7a2a';g.fillRect(X+14,Y+34,T-28,6);g.restore();}}
-  for(const r of G.srb||[])if(r.t>0&&vs(r.x,r.y)){g.save();g.font='bold 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000';const s='rebuilding '+Math.ceil(r.t);g.strokeText(s,r.x*T+20,r.y*T+10);g.fillStyle='#c9b08a';g.fillText(s,r.x*T+20,r.y*T+10);g.restore();}
-  const fm=G.sfm;if(fm&&fm.alive&&G.sgl.some(m=>m.alive)&&vs(Math.round(fm.x),Math.round(fm.y))){const t=performance.now()/1000;g.save();g.globalCompositeOperation='lighter';g.strokeStyle='rgba(120,200,255,'+(.45+.25*Math.sin(t*4)).toFixed(2)+')';g.lineWidth=3;g.beginPath();g.arc(fm.x*T+20,fm.y*T+18,30,0,7);g.stroke();g.restore();}}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1023)drawSec23();}catch(e){}};}
-
+/* 23-Secret: the Rusty Forge, the fifth lair level. West: the steam pipes, turned by stepping on them. East: the trip hammers, two steps on every beat. North-west: the belts, cogs to catch and slag to dodge. North-east: the crane, whose anvil follows you and cracks what stands under it.
+   Then the Foreman, and the same crane. G.s23 (travels online): pp the pipes {x,y,k: 0 straight 1 bend,r: turns}, st the steam {q: 0 waits 1 runs,t,n: pieces reached,L: the way}, hm the hammers {n: beat,t}, bl what rides the belts {x,y,d,k: 0 cog 1 slag}, mg the crane {x,y,q: 0 follows 1 falls 2 lies 3 rises,t,h}, sb the strongboxes, bo the bolts */
+const S1023={hub:[18,33,30,41],lair:[24,46],altars:[[21,35],[27,35],[21,39],[27,39]],gates:[[24,29,'X']],
+  pipe:[3,34,5,4],way:[[[0,0],[1,0],[1,1],[2,1],[2,0],[3,0],[4,0],[4,1],[3,1],[3,2],[4,2],[4,3]],[[0,0],[0,1],[0,2],[1,2],[1,1],[2,1],[3,1],[3,2],[2,2],[2,3],[3,3],[4,3]],[[0,0],[1,0],[2,0],[2,1],[1,1],[0,1],[0,2],[1,2],[2,2],[3,2],[3,3],[4,3]]],
+  hall:[34,35,46,39],belts:[20,22,24,26],bx:[9,20],cogs:8,
+  crane:[27,16,45,28],box:[[43,18],[43,26],[33,19],[36,24]],
+  kit:[12,2,36,14],boss:480,cap:120,open:4.6};
+CSPK.frm23=['THE FOREMAN','#c9b08a'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='frm23'){const m=G&&(G.mons||[]).find(m=>m.frb);return m?{x:m.rx,y:m.ry}:{x:24,y:6};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,kb){if(!m||!G||!G.s23||!m.frb)return _mh.apply(this,arguments);if(!m.alive)return;
+  if(!(m.opn>0)){const n=performance.now();if(n-(m.bln||0)>800){m.bln=n;note(m.x,m.y-1,['CLONK. Boiler plate.','It did not even look down.','DENIED. In triplicate.'][Math.floor(n/800)%3],'#c9ced6');}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+/* a word that belongs to a banner waits until the banner is gone */
+function s23Say(t,n){G.cp.lt={t,n,w:2.7};}
+/* the pipes. Sides: 1 up, 2 right, 4 down, 8 left */
+function s23Mask(q){let m=q.k?3:10;for(let i=0;i<q.r%4;i++)m=(m<<1&15)|(m>>3);return m;}
+function s23Way(){const S=G.s23,[,,w,h]=S1023.pipe,D={1:[0,-1],2:[1,0],4:[0,1],8:[-1,0]},O={1:4,2:8,4:1,8:2},L=[];let i=0,j=0,from=8;for(let n=0;n<40;n++){if(i==w&&j==h-1)return{L,ok:1};const q=i<0||j<0||i>=w||j>=h?null:S.pp[j*w+i];if(!q)return{L,at:[i,j],ok:0};const m=s23Mask(q);if(!(m&from)||L.includes(j*w+i))return{L,at:[i,j],ok:0};L.push(j*w+i);const o=m&~from;i+=D[o][0];j+=D[o][1];from=O[o];}return{L,ok:0,at:[i,j]};}
+function s23Pipe(p,c,dt){const S=G.s23,[ox,oy,w,h]=S1023.pipe,st=S.st;if(c.stm)return;const inR=p.x>=2&&p.x<=13&&p.y>=33&&p.y<=42;if(!inR&&st.q===0){st.t=Math.max(st.t,3);c.pat=0;return;}
+  if(inR&&!c.sayP){c.sayP=1;evBanner('THE STEAM PIPES','Step on a pipe to turn it. Lead the steam from the boiler to the red cog.','#ffb46a');s23Say('Whoever laid these pipes was drunk. Or married to the boiler.',2.2);}
+  const at=p.x+p.y*99;if(at!==c.pat){c.pat=at;const q=S.pp.find(q=>q.x==p.x&&q.y==p.y);if(q&&st.q===0){q.r=(q.r+1)%4;q.tw=1;try{csfx('hamclank',q.x,q.y,{v:.35});}catch(e){}}}for(const q of S.pp)if(q.tw>0)q.tw=Math.max(0,q.tw-dt*6);
+  st.t-=dt;if(st.q===0){if(st.t<=0){const W=s23Way();st.q=1;st.n=0;st.L=W.L;st.ok=W.ok;st.at=W.at?[ox+W.at[0]*2,oy+W.at[1]*2]:null;st.t=.13;st.lk=0;try{csfx('hiss',ox,oy,{v:.7});}catch(e){}}return;}
+  if(st.t>0)return;if(st.n<st.L.length){st.n++;st.t=.13;return;}
+  if(st.ok){c.stm=1;lgShow(0,8,37);G.shake=Math.max(G.shake||0,.2);try{csfx('geyser',12,40,{v:1});}catch(e){}cLive('you','It holds! Quick, before it remembers who built it.',2.2);return;}
+  if(!st.lk){st.lk=1;st.t=1.3;const l=st.L[st.L.length-1],q=l===undefined?{x:ox-1,y:oy}:S.pp[l];st.at=[(q.x+st.at[0])/2,(q.y+st.at[1])/2];st.hit=0;try{csfx('geyser',st.at[0],st.at[1],{v:1});}catch(e){}}
+  if(st.lk===1&&st.t<=0){st.lk=0;st.q=0;st.t=11;}}
+function s23Leak(p,c){const st=G.s23.st;if(st.q!==1||!st.lk||st.hit||!p.alive||p.inv>0||p.tun)return;if(Math.hypot(p.rx-st.at[0],p.ry-st.at[1])<1.35){st.hit=1;c.lkN=(c.lkN|0)+1;kHit(p,15,'Steamed');if(p.alive&&c.lkN==1)cLive('you','I\'ve been steamed. Like a DUMPLING.',2);}}
+/* the hammers: on every beat they fall on two tiles in three. The clear one moves on, so two steps east (or one west) on each beat */
+function s23Safe(x,y,n){const[a,b]=S1023.hall,i=x-a,j=y-b;return i<1||((i+j+n)%3+3)%3===0;}
+function s23Ham(p,c,dt){const S=G.s23,H=S.hm,[a,b,x1,y1]=S1023.hall,inR=p.x>=33&&p.y>=b&&p.y<=y1;if(!inR){H.t=Math.max(H.t,.6);return;}
+  if(!c.sayH){c.sayH=1;evBanner('THE TRIP HAMMERS','Red tiles are next. TWO steps east on every beat.','#ff6b4a');s23Say('One, two, SPLAT. One, two, SPLAT. I hate dancing.',2.2);}
+  H.t-=dt;if(H.t<=0){H.t=S.bt=(c.hmd?.84:.98)-.03*G.gem.n;H.n++;H.f=.22;try{csfx('thud',p.x+2,p.y,{v:.55});csfx('hamclank',p.x+2,p.y,{v:.35});}catch(e){}G.shake=Math.max(G.shake||0,.06);
+    /* the beat that falls is the one that was shown */ if(p.x>=a&&!s23Safe(p.x,p.y,H.n-1)&&p.alive&&!(p.inv>0)&&!p.tun){c.hmN=(c.hmN|0)+1;kHit(p,20,'Hammered');if(p.alive&&c.hmN==1)cLive('you','I used to be TALLER.',2);}}if(H.f>0)H.f-=dt;}
+/* the belts carry you as well. Eight cogs into the pocket; hot slag burns and knocks one out again */
+function s23Belt(p,c,dt){const S=G.s23,B=S.bl,[a,b]=S1023.bx,R=S1023.belts,inR=p.x>=8&&p.x<=21&&p.y>=18&&p.y<=28;if(c.cgd){S.bl=[];return;}if(!inR){return;}
+  if(!c.sayB){c.sayB=1;evBanner('THE BELTS','Catch EIGHT cogs. Hot slag knocks one out of your pocket. The belts carry you too.','#ffb46a');s23Say('Shopping, but the shelves run and half of it is on fire.',2.2);}
+  S.sw=(S.sw||0)-dt;if(S.sw<=0){S.sw=.95-.04*(c.cg|0);const r=Math.floor(Math.random()*4),d=r%2?-1:1;if(!B.some(q=>q.y==R[r]&&(d>0?q.x<a+1.6:q.x>b-1.6)))B.push({x:d>0?a-.4:b+.4,y:R[r],d,k:Math.random()<.46?1:0});}
+  const v=2.3+.12*(c.cg|0);for(const q of B){q.x+=q.d*v*dt;if(Math.hypot(q.x-p.rx,q.y-p.ry)<.62&&p.alive&&!p.tun){if(!q.k){q.g=1;c.cg=(c.cg|0)+1;note(p.x,p.y-1,c.cg+' of 8','#ffd23f');try{csfx('magland',p.x,p.y,{v:.5});}catch(e){}}else if(!(p.inv>0)){q.g=1;kHit(p,12,'Hot slag');if((c.cg|0)>0){c.cg--;note(p.x,p.y-1,'One cog lost!','#ff6b4a');}}}}
+  S.bl=B.filter(q=>!q.g&&q.x>a-.6&&q.x<b+.6);if(c.cg>=8){c.cgd=1;S.bl=[];lgShow(2,15,23);cLive('you','Eight. The machine wanted eight. I want a sit-down.',2.2);return;}
+  const r=R.indexOf(p.y);if(r>=0&&p.x>=a&&p.x<=b){S.pu=(S.pu||0)+dt;if(S.pu>.5){S.pu=0;const x=p.x+(r%2?-1:1);if(x>=a&&x<=b&&G.grid[p.y][x]===0)zPush(p,r%2?-1:1,0,1);}}else S.pu=0;}
+/* the crane: its shadow follows you, stops, and lets go. on(x,y): what it lands on */
+function s23Crane(p,dt,v,wait,on){const M=G.s23.mg;M.t-=dt;if(M.q===0){const dx=p.rx-M.x,dy=p.ry-M.y,l=Math.hypot(dx,dy);if(l>.02){const s=Math.min(l,v*dt);M.x+=dx/l*s;M.y+=dy/l*s;}M.h=3.4;if(M.t<=0&&l<2.2){M.q=1;M.t=.62;note(Math.round(M.x),Math.round(M.y)-1,'!!','#ff4d4d');}}
+  else if(M.q===1){M.h=3.4*Math.min(1,M.t/.3);if(M.t<=0){M.q=2;M.t=.55;M.h=0;G.shake=Math.max(G.shake||0,.28);try{sfx('boom',M.x,M.y,true);csfx('hamclank',M.x,M.y,{v:1});}catch(e){}smokePuff(Math.round(M.x),Math.round(M.y),.7);if(p.alive&&!(p.inv>0)&&!p.tun&&Math.hypot(p.rx-M.x,p.ry-M.y)<1.05)kHit(p,28,'Anvil');for(const m of G.mons)if(m.alive&&!m.frb&&Math.hypot(m.rx-M.x,m.ry-M.y)<1.2)monHurt(m,90,p);on(M.x,M.y);}}
+  else if(M.q===2){if(M.t<=0){M.q=3;M.t=.7;}}else{M.h=3.4*(1-Math.max(0,M.t)/.7);if(M.t<=0){M.q=0;M.t=wait;}}}
+function s23Box(p,c,dt){const S=G.s23,[a,b,x1,y1]=S1023.crane,inR=p.x>=a&&p.x<=x1&&p.y>=b&&p.y<=y1;if(c.bxd)return;if(!inR){S.mg.q=0;S.mg.t=2;S.mg.x=36;S.mg.y=21;return;}
+  if(!c.sayC){c.sayC=1;evBanner('THE CRANE','Its anvil follows YOU. Stand beside a strongbox, then get out of the way.','#ff6b4a');s23Say('It\'s fond of me. It wants to be ON me.',2);}
+  s23Crane(p,dt,4.1,1.5-.12*(c.bx|0),(x,y)=>{const q=S.sb.find(q=>!q.g&&Math.hypot(q.x-x,q.y-y)<1.45);if(!q)return;q.g=1;G.grid[q.y][q.x]=0;G.hp[q.y][q.x]=0;c.bx=(c.bx|0)+1;note(q.x,q.y-1,'CRACKED! '+c.bx+' of 4','#7dffa8');smokePuff(q.x,q.y,1);if(c.bx<4){for(const[k,X]of(c.bx==2?[['spi',q.x]]:[['rat',q.x]]))G.mons.push(cMon(k,X,q.y));}else{c.bxd=1;S.mg.q=0;S.mg.t=9;lgShow(3,36,21);cLive('you','Four boxes, one stone, and I still have a head. Good day.',2.4);}});}
+/* the Foreman: boiler plate all over, until the anvil lands on him */
+function s23Fore(m,dt){const p=G.ps[0],c=G.cp,S=G.s23,[a,b,x1,y1]=S1023.kit;m.fm=0;if(m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=2.6;m.at=0;m.gn=0;}const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1,go=(ux,uy,v)=>{for(const[i,j]of[[ux,uy],[ux,0],[0,uy]]){const x=m.px+i*v*dt,y=m.py+j*v*dt;if(x>a+.3&&x<x1-.3&&y>b+.6&&y<y1&&G.grid[Math.round(y)][Math.round(x)]===0){m.px=x;m.py=y;return;}}};
+  if(m.wk||m.opn>0){if(m.wk){m.wk=0;m.opn=0;m.ph=Math.min(3,m.ph+1);m.gt=1.6;m.gn=0;evBanner(['','SECOND SHIFT!','NIGHT SHIFT!','OVERTIME!'][m.ph],['','The cannon turns while it fires.','He calls a golem off the scrap heap.','No breaks. The crane is in a hurry too.'][m.ph],'#c9b08a');if(m.ph==2){const X=p.x>24?14:34;G.mons.push(cMon('gol',X,12));smokePuff(X,12,1);}if(l<2.5)zPush(p,dx,dy,2);}
+    else{m.opn-=dt;if(m.opn<=0){m.opn=0;note(m.x,m.y-1,'He knocks the dent out.','#c9ced6');}}}
+  else if(m.gn>0){/* the cannon: it spins up along a line, then pours */ m.gn-=dt;if(m.ph>0){const w=Math.atan2(dy,dx);let d=w-m.ga;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;m.ga+=Math.max(-.55*dt,Math.min(.55*dt,d));}m.fx=Math.cos(m.ga);m.fy=Math.sin(m.ga);if(m.gn<1.15){m.sh=(m.sh||0)-dt;if(m.sh<=0){m.sh=.13;S.bo.push({x:m.px+m.fx*.9-m.fy*.3,y:m.py+m.fy*.9+m.fx*.3,vx:m.fx*9.5,vy:m.fy*9.5});try{csfx('spikehit',m.x,m.y,{v:.4});}catch(e){}}}}
+  else{m.fx=dx/l;m.fy=dy/l;if(m.at>0)m.at-=dt;if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.4;try{csfx('swing',m.x,m.y,{v:.9});}catch(e){}if(l<1.95&&p.alive){kHit(p,20,'Clawed');if(p.alive)zPush(p,dx,dy,2);}}}
+    else if(l<1.5&&!(m.at>0)){m.wu=.55;note(m.x,m.y-1,'!!','#ff4d4d');}else if(l>1.2)go(dx/l,dy/l,1.9+.2*m.ph);
+    m.gt-=dt;if(m.gt<=0&&l>2.6&&!(m.wu>0)&&sLos(m.x,m.y,p.x,p.y)){m.gt=4.6-.4*m.ph;m.gn=1.95;m.ga=Math.atan2(dy,dx);m.sh=0;note(m.x,m.y-1,'WHIRR...','#ff9a3c');}}
+  s23Crane(p,dt,4.3+.25*m.ph,2.1-.25*m.ph,(x,y)=>{if(m.opn>0||m.wk||Math.hypot(m.px-x,m.py-y)>1.5)return;m.opn=S1023.open;m.gn=0;m.wu=0;m.flo=Math.max(0,m.max-S1023.cap*(m.ph+1));note(m.x,m.y-1,'DENTED!','#7dffa8');if(!c.sayF){c.sayF=1;cLive('frm23','WORKPLACE. ACCIDENT.',1.8);}});
+  for(const q of S.bo){q.x+=q.vx*dt;q.y+=q.vy*dt;const X=Math.round(q.x),Y=Math.round(q.y);if(!G.grid[Y]||G.grid[Y][X]!==0||q.x<a-.4||q.x>x1+.4||q.y<b-.4||q.y>y1+.4){q.g=1;continue;}if(p.alive&&!(p.inv>0)&&!p.tun&&Math.hypot(p.rx-q.x,p.ry-q.y)<.5){q.g=1;kHit(p,11,'Riveted');}}S.bo=S.bo.filter(q=>!q.g);
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;}
 KLV[1023]={name:'The Rusty Forge',wake:5,
-  intro:['23-SECRET: THE RUSTY FORGE','The runes opened a way into an old imp forge, deep under the lava. The smith\'s golems have gone haywire and locked up his apprentice. Get through the crate shed and the flame hall, then wreck the foundry. <b style="display:inline;color:#ff8a6b">The golems rebuild themselves while their Foreman lives</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','Clang... clang... Who\'s banging on metal down here?'],['sn0','Me! I\'m bored, and I\'m locked in! Mind the sparks!']],
-  steps:[['THE SMITH','Talk to Anvil.'],['THE CRATE SHED','Push all four crates onto the four plates. One bad push and a crate is stuck for good.'],['THE FLAME HALL','Cross the hall of flame jets.'],['THE FOUNDRY','Smash the three golems, then the Foreman before any golem rebuilds.'],['THE ANVIL','Open the chest by the anvil.']],
-  adv:[(p,c)=>c.anv,(p,c)=>c.gS,(p,c)=>p.x>=32,(p,c)=>c.gG],
-  b(){const M=kMap(42,22,'i');kRectK(M,1,1,40,20,0);
-    const L=SOKD,ox=9,oy=7,r1=sDoorRow(L,0,1),r2=sDoorRow(L,9,L[0].length-2),EX=ox+L[0].length-1;const crates=[],plates=[];sokPlace(M,L,ox,oy,'S',crates,plates);
-    kOpen(M,2,9,7,13);kOpen(M,8,oy+r1,8,oy+r1);kOpen(M,2,oy+r1,7,oy+r1);kOpen(M,EX+1,oy+r2,EX+1,oy+r2);kOpen(M,20,8,31,13);kOpen(M,32,10,32,11);kOpen(M,33,5,39,15);kOpen(M,36,16,36,16);kOpen(M,34,17,38,19);
-    const p=cImp(3,11,1,0,KK('cave_in',10));
-    const gl=[cMon('gol',35,7,{sleep:1}),cMon('gol',38,10,{sleep:1}),cMon('gol',35,13,{sleep:1})];
-    const fm=cMon('gol',37,7,{sleep:1,hp:320,max:320,sc:1.7,boss:'THE FOREMAN'});
-    const mons=gl.concat([fm,cMon('rat',4,12,{sleep:1}),cMon('bat',34,10,{sleep:1})]);
-    const gates=[{x:ox,y:oy+r1,g:'DS',c:'A'},{x:EX,y:oy+r2,g:'XS',c:'A',bars:1},{x:36,y:16,g:'G',c:'B',bars:1}];
-    kStart(1023,M,p,{tr:[],bank:1,mons,dist:[]},{gates,plates});kOpenGates('DS');kPushCrates(crates);G.kcrateHard=1;
-    G.sokS={box:[ox,oy,EX,oy+L.length-1],live:sokLive([ox,oy,EX,oy+L.length-1],plates,new Set([ox+','+(oy+r1),EX+','+(oy+r2)]))};
-    G.sjets=[21,23,25,27,29,31].map((x,i)=>({x,y0:8,y1:13,per:2.6,on:.9,ph:i*.45}));G.sjT=0;
-    G.sgl=gl;G.sglHome=gl.map(m=>[m.x,m.y]);G.sfm=fm;G.srb=[];CSPK.boss=['THE FOREMAN','#c9b08a'];G.tw={cracks:[],nests:[],boss:fm};
-    G.kdec.push({k:'cage',x:39,y:5,inside:0});G.kdec.push({k:'chest',x:36,y:18,on:()=>{G.cp.sdone=1;}});
-    sNpcSet([{x:5,y:9,ch:6,nm:'Anvil',col:'#ffb46a',stayLast:1,lines:['My golems! I built them to work the bellows, and now they\'ve gone rusty and mad. They\'ve locked my apprentice Rivet in a cage. He was thin to start with.','First the crate shed: four crates, four plates, and the door locks behind you. A crate in a corner is stuck forever. So was the last apprentice.','Then the flame hall. The jets fire in a rolling wave. Watch for the orange glow before each burst, or be the orange glow.','In the foundry, the Foreman keeps rebuilding the golems, and they shield him. Smash all three FAST, then the Foreman, before they get back up!'],on:(q,c)=>{c.anv=1;}},
-      {x:6,y:13,ch:3,nm:'Soot',col:'#9fd8ff',lines:['I went in the shed once. Pushed one crate against the wall. I had to leave by the chimney. It was lit.','Plan the last crate first. It has the least room.']},
-      {x:39,y:5,ch:7,nm:'Rivet',col:'#ffd27a',lines:['Help! The golems locked me in here! They\'ve started calling me "spare parts"!','Smash the Foreman and this cage falls open!']},
-      {x:34,y:18,ch:2,nm:'Ingot',col:'#e9b0ff',lines:['Hot off the anvil! Spiked Knuckles. For when a slap doesn\'t say enough.']}]);},
-  logic(p,c){sNpcTick(p,c);const sk=G.sokS,cg=G.kdec.find(d=>d.k=='cage'),dt=sDt();
-    const inS=p.x>sk.box[0]&&p.x<sk.box[2]&&p.y>sk.box[1]&&p.y<sk.box[3];
-    if(inS&&!c.shut){c.shut=1;const q=G.kgate.find(g=>g.g=='DS');if(q)kGateSet(q,false);cLive('you','Locked in. Lovely. Think before every push...',2.6);}
-    if(!c.gS&&G.plates.every(plateOn)){c.gS=1;kOpenGates('XS');note(sk.box[2],sk.box[1]+2,'The shed door opens!','#4fc3f7');}
-    sStuckCheck(c,sk,c.gS);if(sStuckTick(c))return 1;
-    G.sjT=(G.sjT||0)+dt;for(const j of G.sjets){const ph=(G.sjT+j.ph)%j.per;if(ph<j.on){j.f=j.f||[];for(let y=j.y0;y<=j.y1;y++){let f=j.f[y-j.y0];if(!f||f.t<=0||!G.fl.includes(f)){f=j.f[y-j.y0]={x:j.x,y,t:.12,o:null,d:25,c:'#ff6a1f'};G.fl.push(f);}else f.t=.12;}}}
-    if(!c.wake&&p.x>=33){c.wake=1;for(const m of G.sgl.concat([G.sfm]))m.sleep=0;evBanner('THE FOUNDRY WAKES!','Smash all three golems, then the Foreman, before they rebuild!','#ff5a4a');}
-    if(c.wake&&G.sfm.alive){for(let i=0;i<G.sgl.length;i++){const m=G.sgl[i];if(m.alive)continue;let r=G.srb[i];if(!r){r=G.srb[i]={t:18,x:G.sglHome[i][0],y:G.sglHome[i][1]};if(!c.rbTold){c.rbTold=1;cLive('sn0','They\'re REBUILDING! Get them all, then the Foreman!',2.6);}}
-        r.t-=dt;if(r.t<=0){const n=cMon('gol',r.x,r.y,{});G.mons.push(n);G.sgl[i]=n;G.srb[i]=null;note(r.x,r.y,'REBUILT!','#c9b08a');try{smokePuff(r.x,r.y,.8);}catch(e){}}}
-      /* while a golem stands the Foreman is shielded: hits do nothing (see the monHurt wrapper below), but he no longer heals, so damage done in each gap is kept */
-      G.sfmSh=G.sgl.some(m=>m.alive);}
-    if(!c.gG&&c.wake&&!G.sfm.alive){c.gG=1;for(const m of G.sgl)if(m.alive){m.alive=false;try{smokePuff(Math.round(m.x),Math.round(m.y),.8);}catch(e){}}G.srb=[];kOpenGates('G');if(cg)cg.free=1;const rv=G.snpc[2];rv.y=6;sNpcSay(rv,['You did it! The Foreman\'s scrap! I\'m going to have him made into a chamber pot!','Master Anvil left your prize on the anvil. Go on, open the chest!']);evBanner('THE FOREMAN IS SCRAP!','The golems fall apart. The anvil room is open.','#ffd23f');return 0;}
+  intro:['23-SECRET: THE RUSTY FORGE','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>. Four rooms, four sapphires. Take them in any order and carry each one to an altar in the hall. When all four stand there, the foundry opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Clang... clang... Who\'s banging on metal down here?'],['sn0','Not me! I\'m the smith! I\'ve been FIRED! By my own GOLEM!']],
+  steps:[['FOUR SAPPHIRES','West: the steam pipes. East: the trip hammers. North-west: the belts. North-east: the crane. Any order.'],['THE FOREMAN','Nothing dents him but the crane. Its anvil follows YOU: let him come close, then step away.'],['THE CHEST','He is scrap. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1023,M=cMap(49,52,1),[lx,ly]=s.lair;cLair(M,lx,ly,0,[0,-1]);cSet(M,24,42,0);cRect(M,...s.hub,0);for(const[x,y]of[[18,33],[30,33],[18,41],[30,41]])cSet(M,x,y,1);
+    const sol=[],[ox,oy,w,h]=s.pipe;cRect(M,2,33,13,41,0);cRect(M,14,37,17,37,0);for(const[x,y]of[[2,34],[13,40]]){cSet(M,x,y,1);sol.push([x,y]);}
+    cRect(M,31,37,33,37,0);cRect(M,...s.hall,0);
+    cRect(M,8,18,21,28,0);cRect(M,20,29,20,32,0);
+    cRect(M,...s.crane,0);cRect(M,28,29,28,32,0);for(const[x,y]of[[27,16],[45,16],[27,28],[45,28],[39,20],[31,25]])cSet(M,x,y,1);for(const[x,y]of s.box){cSet(M,x,y,1);sol.push([x,y]);}
+    cRect(M,...s.kit,0);cRect(M,24,15,24,32,0);for(const[x,y]of[[12,2],[36,2],[12,14],[36,14],[18,8],[30,8]])cSet(M,x,y,1);for(const[x,y]of[[16,2],[32,2]]){cSet(M,x,y,1);sol.push([x,y]);}cSet(M,24,29,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);cStart(1023,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:22,y:46,k:'heal',o:p},{x:26,y:46,k:'supply',o:p}],mons:[cMon('rat',35,18),cMon('spi',41,26)]});
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.kgate=[];G.kdec=[];G.karw=[];G.kfire=[];G.klev=[];
+    lgInit('sapphire',s.altars,[[8,37,0],[46,37,1],[15,23,0],[36,21,0]]);
+    /* one of three ways through the pipes; the pieces off the way are there to mislead */
+    const W=s.way[Math.floor(Math.random()*3)],pp=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++){const n=W.findIndex(q=>q[0]==i&&q[1]==j);let k=Math.random()<.55?1:0;if(n>=0){const A=n?W[n-1]:[-1,0],B=n<W.length-1?W[n+1]:[w,h-1];k=A[0]==B[0]||A[1]==B[1]?0:1;}pp.push({x:ox+i*2,y:oy+j*2,k,r:Math.floor(Math.random()*4),tw:0});}
+    G.s23={sol,pp,st:{q:0,t:14,n:0,L:[],ok:0,at:null,lk:0},hm:{n:0,t:1,f:0},bt:.98,bl:[],mg:{x:36,y:21,q:0,t:2,h:3.4},sb:s.box.map(([x,y])=>({x,y})),bo:[]};if(s23Way().ok)G.s23.pp[0].r++;
+    sNpcSet([{x:22,y:41,ch:6,nm:'Anvil',col:'#ffb46a',lines:['I BUILT that Foreman. First day, he read me the rules. Second day, he read me my notice.','Four sapphires run this forge: one behind the steam pipes, one past the hammers, one on the belts and one in the strongboxes.','Bring all four and the foundry opens. Then make him redundant.']},
+      {x:27,y:40,ch:3,nm:'Soot',col:'#9fd8ff',lines:['The hammers keep time. Two steps east, wait, two steps east. My cousin took three.','He makes a lovely doormat.']},
+      {x:20,y:34,ch:2,nm:'Ingot',col:'#e9b0ff',lines:['The crane drops its anvil where you WERE standing. So be somewhere you were not.','That is also how I pay my debts.']},
+      {x:26,y:4,ch:7,nm:'Rivet',col:'#ffd27a',hide:1,lines:['You flattened him! He was going to use me as SPARE PARTS!','Master Anvil left Spiked Knuckles in the chest. For when a slap doesn\'t say enough.']}]);G.snotes=[{x:15,y:37,txt:'PIPES. A piece turns when you step ON it. Walk round the ones that are right.'},{x:20,y:30,txt:'BELTS. Cogs are cold. Slag is not. Learn the difference with your eyes. - The Foreman'},{x:24,y:17,txt:'ACCIDENTS THIS WEEK: crane 6, hammers 4, asking for a raise 1.'}];},
+  logic(p,c){const dt=CDT,S=G.s23;sNpcTick(p,c);if(c.lt&&(c.lt.w-=dt)<=0){const q=c.lt;c.lt=0;cLive('you',q.t,q.n);}if(!p.alive)return 0;sNoteTick(p);
+    lgTick(p,i=>{if(i==1){c.hmd=1;cLive('you','It got FASTER. Of course it did.',2);}if(i==0)cLive('you','Warm, blue, and nobody owns it. Now I do.',2);},n=>{
+      const E=[[['rat',19,37],['rat',29,37]],[['bat',19,34],['bat',29,40],['bat',24,34]],[['rat',19,40],['spi',29,34],['spi',19,34]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(cMon(k,x,y));smokePuff(x,y,.6);}evBanner('THE FORGE WAKES',['Something crawls out of the scrap.','The hammers beat faster.','One stone left. A whistle blows in the north.'][n-1],'#ff9a3c');}
+      else{c.all=1;openGate('X');evBanner('THE FOUNDRY IS OPEN!','North. Your shift starts now.','#c9b08a');}});
+    s23Pipe(p,c,dt);s23Leak(p,c);if(!p.alive)return 0;s23Ham(p,c,dt);if(!p.alive)return 0;s23Belt(p,c,dt);if(!p.alive)return 0;if(!c.met)s23Box(p,c,dt);if(!p.alive)return 0;
+    if(c.all&&!c.met&&p.y<=12){c.met=1;c3Gate('X',0);const m=cMon('rat',24,5,{frb:1,fixed:1,big:1.7,hp:S1023.boss,max:S1023.boss,nm:'The Foreman',boss:'THE FOREMAN',ph:0,flo:S1023.boss-S1023.cap,fy:1,opn:0});G.mons.push(m);S.mg={x:24,y:8,q:0,t:4,h:3.4};CSPK.boss=CSPK.frm23;c.tq=[['frm23','YOU ARE LATE. NINETY YEARS LATE.'],['you','I don\'t work here.'],['frm23','THAT IS WHAT THE LAST ONE SAID. HE IS A LAMP NOW.']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.frb);if(!m||!m.alive){c.bwon=1;S.bo=[];S.mg.q=9;for(const q of G.mons)if(q.alive&&q.k=='gol')monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:24,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE FOREMAN IS SCRAP!','Everybody may go home.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
-/* 23-Secret: hits on the shielded Foreman bounce off (he used to heal to full whenever any golem was standing, which made him nearly unbeatable) */
-{const _mh=monHurt;monHurt=function(m){if(G&&m&&m===G.sfm&&G.sfmSh&&m.alive){const now=performance.now();if(now-(G._shT||0)>900){G._shT=now;note(Math.round(m.x),Math.round(m.y)-1,'SHIELDED!','#7ac8ff');}return;}return _mh.apply(this,arguments);};}
 const SKIT=KK('pebble_toss',10);
 
 /* ======== LAIR LEVELS: your lair in the middle, rooms around it, a gem in each. Carry every gem to an altar and the last door opens. One life.
