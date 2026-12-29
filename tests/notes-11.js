@@ -41,21 +41,21 @@ const T = {
     res(ph + 'boomerang: 10 tiles, both ways; at a wall it falls', Math.abs(r.out[0] - 20) < .3 && r.out[1] == 50 && r.wall[0] === 0 && r.wall[1] > 29, r);
   },
   async mirror(p, ph) {
-    const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}; hall(); put(v, 25, 18); v.mir = 10; shoot('ice_lance', 1, 0); sim(1.2); o.hit = [v.hp, q.hp]; hall(); put(v, 26, 18); v.mir = 10; shoot('ice_lance', 1, 0); sim(1.2, () => { if ((G.zw.mrs || []).length && q.ry < 19) put(q, 20, 20); }); o.dodge = [v.hp, q.hp]; return o; });
+    const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}; hall(); put(v, 25, 18); v.mir = 10; shoot('ice_lance', 1, 0); sim(1.2); o.hit = [v.hp, q.hp]; hall(); put(v, 26, 18); v.mir = 10; shoot('ice_lance', 1, 0); sim(1.2, () => { if (v.mir <= 0 && q.ry < 19) put(q, 20, 20); }); o.dodge = [v.hp, q.hp]; return o; });
     res(ph + 'mirror: the shot flies back, and can be dodged', r.hit.join() == '100,75' && r.dodge.join() == '100,100', r);
   },
   async wreck(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}; hall(); let a = 0, d = 0, sp = 0; TP.aimOf = p => p === q ? [Math.cos(a), Math.sin(a)] : null; shoot('chain_ball', 1, 0); const b = G.zw.wb[0]; sim(3, () => { a += 7 / 60; d = Math.max(d, Math.hypot(b.x - q.rx, b.y - q.ry)); sp = Math.max(sp, Math.hypot(b.vx, b.vy)); }); o.d = r2(d); o.sp = r2(sp); put(v, 21.4, 18); v.inv = 0; sim(1, () => { a += 7 / 60; }); o.hit = v.hp; sim(6.3); o.left = G.zw.wb.length;
-      hall(); shoot('chain_ball', 1, 0); const c = G.zw.wb[0]; sim(.2); c.x = 21.6; c.y = 18; wreckBlast(23, 18, 2); let s = 0; sim(.6, () => { s = Math.max(s, q.stn); }); o.own = [q.hp, r2(s)]; hall(); shoot('chain_ball', 1, 0); sim(.1); G.zw.mag.push({ o: q, kind: 'bomb', x: 25, y: 18, sx: 20, sy: 18, fl: 0, f0: 1, stick: null, t: 8, s: 1 }); sim(2); o.mag = r2(q.rx);
+      hall(); shoot('chain_ball', 1, 0); const c = G.zw.wb[0]; sim(.2); c.x = 21.6; c.y = 18; c.vx = c.vy = 0; wreckBlast(22.6, 18, 2); let s = 0; sim(.6, () => { s = Math.max(s, q.stn); }); o.own = [q.hp, r2(s)]; hall(); shoot('chain_ball', 1, 0); sim(.1); G.zw.mag.push({ o: q, kind: 'bomb', x: 25, y: 18, sx: 20, sy: 18, fl: 0, f0: 1, stick: null, t: 8, s: 1 }); sim(2); o.mag = r2(q.rx);
       hall(); put(v, 22, 18); shoot('wrecking_ball', 1, 0); let n = 0; sim(3, () => { if (whirlOf(q)) n++; }); o.whirl = [v.hp, r2(n / 60)]; o.nm = [WEAPONS.find(w => w.k == 'wrecking_ball').n, WEAPONS.find(w => w.k == 'chain_ball').n]; return o; });
-    res(ph + 'wrecking ball: 1 tile of chain, swings fast, hits, gone after 10 s', r.d <= 1.05 && r.sp > 6 && r.hit < 90 && !r.left, r); res(ph + 'wrecking ball: your own only stuns you', r.own[0] == 100 && r.own[1] >= .5 && r.own[1] <= 2, r); res(ph + 'wrecking ball: a magnet drags its owner along', r.mag > 21, r); res(ph + 'whirlwind: 25 a hit, 2.5 s, new names', r.whirl[0] <= 75 && r.whirl[0] % 25 == 0 && Math.abs(r.whirl[1] - 2.5) < .1 && r.nm.join() == 'Whirlwind,Wrecking Ball', r);
+    res(ph + 'wrecking ball: 1.5 tiles of chain, swings fast, hits, gone after 10 s', r.d > 1.3 && r.d <= 1.55 && r.sp > 6 && r.hit < 90 && !r.left, r); res(ph + 'wrecking ball: your own only stuns you', r.own[0] == 100 && r.own[1] >= .5 && r.own[1] <= 2, r); res(ph + 'wrecking ball: a magnet drags its owner along', r.mag > 21, r); res(ph + 'whirlwind: 25 a hit, 2.5 s, new names', r.whirl[0] <= 75 && r.whirl[0] % 25 == 0 && Math.abs(r.whirl[1] - 2.5) < .1 && r.nm.join() == 'Whirlwind,Wrecking Ball', r);
   },
   async latch(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}, on = () => { hall(); put(v, 21, 18); q.niC = { i: v.i, m: 0, t: 8, x: 21, y: 18, sh: 0, lt: .6 }; }; on(); for (let i = 0; i < 60; i++) { v.px = v.rx = 21 + i * .05; v.x = Math.round(v.rx); update(1 / 60); } o.walk = r2(q.niC.t); o.hb = hbSeg(q, 20, 18, 28, 18, .3); on(); for (let i = 0; i < 60; i++) { const a = i / 60 * 7; v.px = v.rx = 21 + Math.cos(a) * .25; v.py = v.ry = 18 + Math.sin(a) * .25; update(1 / 60); } o.circle = r2(q.niC.t); q.niC = null; return o; });
     res(ph + 'latch: no hitbox while riding; 2 tiles or a full circle cost .75 s', r.hb == -1 && r.walk == 6.25 && r.circle == 6.25, r);
   },
   async swap(p, ph) {
-    const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}; hall(); put(v, 14, 14); shoot('mirror_image', 1, 0, v); sim(.4); const d = G.zw.decoy[0]; put(v, 30, 26); put(q, d.x + 2, d.y + 1); const a = [d.x, d.y]; shoot('swap', 1, 0); sim(.05); o.img = Math.hypot(q.rx - a[0], q.ry - a[1]) < .8; hall(); put(v, 12, 12); shoot('minion', 1, 0, v); sim(.6); put(v, 30, 26); const m = G.minions[0], b = [m.x, m.y]; put(q, m.x + 3, m.y); shoot('swap', 1, 0); sim(.05); o.min = Math.hypot(q.rx - b[0], q.ry - b[1]) < .8; return o; });
+    const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}; hall(); put(v, 14, 14); shoot('mirror_image', 1, 0, v); sim(.4); const d = G.zw.decoy[0]; put(v, 30, 26); put(q, d.x + 2, d.y + 1); const a = G.zw.decoy.map(e => [e.x, e.y]); shoot('swap', 1, 0); sim(.6); o.img = a.some(e => Math.hypot(q.rx - e[0], q.ry - e[1]) < .8); hall(); put(v, 12, 12); shoot('minion', 1, 0, v); sim(.6); put(v, 30, 26); const m = G.minions[0], b = [m.x, m.y]; put(q, m.x + 3, m.y); shoot('swap', 1, 0); sim(.6); o.min = Math.hypot(q.rx - b[0], q.ry - b[1]) < .8; return o; });
     res(ph + 'switch: works on a mirror image and a minion', r.img && r.min, r);
   },
   async bottle(p, ph) {
@@ -68,7 +68,7 @@ const T = {
     res(ph + 'models: chicken, flat chicken, boomerang and magnet are the real ones', (r.chicken || []).includes('chk') && ['bmr', 'hmg'].every(k => r.things.includes(k)) && r.flat.includes('chk') && !r.err, r);
   },
   async won(p, ph) {
-    const r = await p.evaluate(() => { const names = WEAPONS.map(w => w.n), long = WEAPONS.filter(w => w.d.length < 40).map(w => w.k); return { names: ['Bomb Bag', 'Monster Decoy', 'Whirlwind', 'Wrecking Ball'].filter(n => !names.includes(n)), dup: names.filter((n, i) => names.indexOf(n) != i), long, lock: wSoon('chain_ball') }; });
+    const r = await p.evaluate(() => { const names = WEAPONS.map(w => w.n), long = WEAPONS.filter(w => w.d.length < 40).map(w => w.k); return { names: ['Bomb Bag', 'Decoy', 'Whirlwind', 'Wrecking Ball'].filter(n => !names.includes(n)), dup: names.filter((n, i) => names.indexOf(n) != i), long, lock: wSoon('chain_ball') }; });
     res(ph + 'new names are in the shop, and the new weapon waits for a later unlock', !r.names.length && !r.dup.length && !r.long.length && r.lock, r);
   },
 };
