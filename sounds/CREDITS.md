@@ -1,6 +1,8 @@
 # Sound credits
 
-Every sound in this folder comes from [OpenGameArt.org](https://opengameart.org) and is released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain): free to use, no licence fee, no credit required. We say thank you anyway.
+`voices.pak` and `voices-mp3.pak` are the voices of the imps, recorded for Imp Attack. They are **not** CC0 and not free to reuse; `tools/sounds/voices.py` builds them from the recordings.
+
+Every other sound in this folder comes from [OpenGameArt.org](https://opengameart.org) and is released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain): free to use, no licence fee, no credit required. We say thank you anyway.
 
 `effects.pak` and the loops are built from these files by `tools/sounds/make.py` (cut, made mono and set to the same loudness; the `mp3` copies are for browsers without Opus).
 
