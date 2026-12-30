@@ -25,8 +25,8 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     await sleep(2500); b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] });
     /* ---- desktop: the whole run ---- */
     const D = await player(false), s0 = await D.st();
-    ok('the button is in the settings', await D.A.evaluate(() => !!document.querySelector('details.setup #gwbtn')));
-    await D.A.evaluate(() => document.getElementById('gwbtn').click()); await D.A.waitForFunction(() => document.querySelector('#gwp .gwz')); await D.shot('panel');
+    ok('it is no longer in the settings: the way in is its gate in the Imp Camp', await D.A.evaluate(() => !document.getElementById('gwbtn') && CMPS.some(q => q[0] == 'cm_gnt')));
+    await D.A.evaluate(() => gwOpen()); await D.A.waitForFunction(() => document.querySelector('#gwp .gwz')); await D.shot('panel');
     const pn = await D.A.evaluate(() => ({ n: document.querySelectorAll('#gwp li').length, k: SRV.gw.k, left: SRV.gw.end - performance.now(), h: document.querySelectorAll('#gwp .gwh .on').length, own: SRV.gw.own })); ok('the panel shows 10 levels, 5 lives, a prize and the time left', pn.n == 10 && pn.h == 5 && pn.k && !pn.own && pn.left > 0 && pn.left <= 7 * 864e5 + 36e5, pn);
     let s = await D.play('#gwgo2', 901); ok('starting level 1 takes a life', s.h == 4 && s.l == 1, s);
     await eng(() => { if (G.hold) clrHold(); }); await sleep(1200); await D.shot('901');
@@ -46,7 +46,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     /* ---- next week ---- */
     await post('/clock', String(7 * 864e5)); await D.A.evaluate(() => gwOpen()); await sleep(700); const w2 = await D.A.evaluate(() => ({ s: gwState(), k: SRV.gw.k })); ok('a week later it starts again, with another prize', w2.s.l == 1 && w2.s.h == 5 && !w2.s.t && w2.k != pn.k, w2);
     /* ---- phone: another account, on the new week ---- */
-    const F = await player(true); await F.A.evaluate(() => { const d = document.querySelector('details.setup'); d.open = true; document.getElementById('gwbtn').scrollIntoView(); }); await F.A.evaluate(() => { const t = [...document.querySelectorAll('button')].find(b => b.textContent.trim() == 'Settings'); if (t) t.click(); }); await sleep(1500); await F.A.evaluate(() => document.getElementById('gwbtn').scrollIntoView({ block: 'center' })); await sleep(300); await F.shot('button'); await F.A.evaluate(() => document.getElementById('gwbtn').click()); await F.A.waitForFunction(() => document.querySelector('#gwp .gwz')); await F.shot('panel');
+    const F = await player(true); await F.A.evaluate(() => gwOpen()); await F.A.waitForFunction(() => document.querySelector('#gwp .gwz')); await F.shot('panel');
     const ft = await F.A.evaluate(() => { const r = document.querySelector('#gwp .gwb').getBoundingClientRect(), g = document.getElementById('gwgo2').getBoundingClientRect(); return { l: r.left, r: r.right, h: g.height, over: document.querySelector('#gwp .gwb').scrollWidth - document.querySelector('#gwp .gwb').clientWidth }; }); ok('the panel fits a phone', ft.l >= 0 && ft.r <= 812 && ft.h >= 44 && ft.over <= 1, ft);
     s = await F.play('#gwgo2', 901); await eng(() => { if (G.hold) clrHold(); }); await sleep(900); await F.shot('901'); s = await F.end(false); await F.shot('died'); ok('phone: dying costs a life', s.h == 4, s);
     s = await F.play('#gwgo', 901); ok('phone: the second life is taken', s.h == 3, s); await post('/stop', ''); await sleep(2000); s = await F.st(); ok('the engine stops: the life comes back', s.h == 4 && s.l == 1, s); await F.A.close(); await sleep(1500);

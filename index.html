@@ -257,7 +257,7 @@ body:has(#menu.hide) #bgfx{display:none}
 #promo button{font:bold .95rem Trebuchet MS,sans-serif;padding:6px 14px;border-radius:6px;border:2px solid #050303;background:linear-gradient(#a3302a,#5e1612);color:#fff1d6;box-shadow:inset 0 0 0 1px #e0705a}
 #promo button:disabled{opacity:.5}#promo small{width:100%;text-align:center;font-size:.8rem;min-height:1em;color:#cdb99f}#promo small.ok{color:#9fe870}#promo small.bad{color:#ff8a6b}
 #menu.ph #mstat{order:98;min-height:0;margin:0;text-align:center;font-size:.78rem;color:#e8c58a}#menu.ph #mstat:has(#msg:empty){display:none}
-#menu.ph #phbar{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#menu.ph #phbar{grid-template-columns:repeat(2,minmax(0,1fr))}#menu.ph #phbar>button{height:50px;min-height:50px!important}}#menu.ph #phbar>button{width:auto!important}#menu.ph #phbar #bigrow{display:none}
+#menu.ph #phbar{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media(max-width:620px){#menu.ph #phbar{grid-template-columns:repeat(2,minmax(0,1fr))}#menu.ph #phbar>button{height:50px;min-height:50px!important}}/* gone from the Settings (2026-12-30): matches start from the camp's gates and the menu buttons; the crosshair switch stays in the pause menu */#menu #go,#menu #onb,#menu #roster,#menu .optrow:has(#pxhw),#menu label:has(#n),#menu label:has(#gmode),#menu label:has(#gmode)~#gmsm,#menu label:has(#tmap){display:none!important}@media(min-width:621px){#menu.ph #phbar.five{grid-template-columns:repeat(5,minmax(0,1fr))}}#menu.ph #phbar>button{width:auto!important}#menu.ph #phbar #bigrow{display:none}
 #menu.ph #phbar>button{flex:1 1 0;width:0;box-sizing:border-box;min-width:0;height:62px;min-height:62px;max-height:62px;padding:4px 6px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;font:bold .98rem Trebuchet MS,sans-serif;border-radius:10px;border:2px solid #050303;box-shadow:inset 0 0 0 2px #a8572b;background:linear-gradient(#3a2416,#1c110a);color:#ffd27a;cursor:var(--cur,pointer)}
 #menu.ph #phbar>#cgb,#menu.ph #phbar>#tgb,#menu.ph #phbar>#jgb{flex:1;padding:6px 10px;font-size:1.05rem;min-height:44px} #menu.ph #phbar>#cgb{background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0;font-weight:bold} #menu.ph #phbar>#cgb small{display:block;font-size:.66rem;font-weight:normal;opacity:.85} #menu.ph #phmore #go{position:static;padding:6px 14px;font-size:1rem;min-height:0} #menu #evbox{margin:8px 0;width:100%} #menu #evbox>summary{display:inline-block;cursor:var(--cur,pointer);padding:6px 14px;border-radius:6px;background:linear-gradient(#5a2a1a,#3a160e);border:1px solid #b3342c;color:#ffd27a;font-weight:bold;list-style:none} #menu #evbox>summary::-webkit-details-marker{display:none} #menu #evbox[open]>summary{margin-bottom:6px} #menu.ph #phbar>#go{background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;box-shadow:inset 0 0 0 2px #ffd9a0}
 #menu.ph #phbar>button:disabled{opacity:.55}
@@ -1318,7 +1318,7 @@ function drawDists(L,t){const p=.5+.5*Math.sin(t*3),by=new Map(),im=[];for(const
   for(const[c,l]of by){g.fillStyle='rgba('+c+','+(.1+.08*p).toFixed(3)+')';g.beginPath();for(const d of l)g.rect(d.x*T+2,d.y*T+2,T-4,T-4);g.fill();g.strokeStyle='rgba('+c+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.beginPath();for(const d of l)g.rect(d.x*T+3,d.y*T+3,T-6,T-6);g.stroke();}
   if(by.size){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();for(const[d,I]of im)if(I){const x=d.x*T+20,y=d.y*T+T-7;g.moveTo(x+15,y);g.ellipse(x,y,15,5,0,0,7);}g.fill();}
   for(const[d,I]of im)if(I){const w=I.width/3,h=I.height/3;g.drawImage(I,d.x*T+20-w/2,d.y*T+T-3-h,w,h);}else drawDist(d,t);}
-function drawDist(d,t){if(d.k.slice(0,3)=='sb_'){drawSbx(d,t);return;}if(MERCD[d.k]){drawMercPost(d,t);return;}const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);const DI=typeof prI=='function'&&prI('d_'+d.k);if(DI){g.fillStyle='rgba('+col+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);ell(x+20,y+T-7,15,5,'rgba(0,0,0,.28)');const w=DI.width/3,h=DI.height/3;g.drawImage(DI,x+20-w/2,y+T-3-h,w,h);}else{g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);}
+function drawDist(d,t){if(d.k.slice(0,3)=='cm_')return;if(d.k.slice(0,3)=='sb_'){drawSbx(d,t);return;}if(MERCD[d.k]){drawMercPost(d,t);return;}const x=d.x*T,y=d.y*T,col=d.k=='heal'?'80,230,140':d.k=='wgas'?'225,210,60':d.k=='wwat'?'90,170,255':d.k=='wlav'?'255,120,50':d.k=='armoury'?'255,90,80':d.k=='organ'?'150,120,255':'255,200,70',p=.5+.5*Math.sin(t*3);const DI=typeof prI=='function'&&prI('d_'+d.k);if(DI){g.fillStyle='rgba('+col+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);ell(x+20,y+T-7,15,5,'rgba(0,0,0,.28)');const w=DI.width/3,h=DI.height/3;g.drawImage(DI,x+20-w/2,y+T-3-h,w,h);}else{g.fillStyle='rgba('+col+','+(.18+.12*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+col+','+(.6+.3*p).toFixed(3)+')';g.lineWidth=2;g.strokeRect(x+3,y+3,T-6,T-6);if(ICI[d.k]&&ICI[d.k].complete)g.drawImage(ICI[d.k],x+4,y+4,32,32);}
   if(d.k=='heal'){const c=d.ch===undefined?3:d.ch;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+T-9,T-10,5);for(let i=0;i<3;i++){g.fillStyle=i<c?'#7dffa8':'rgba(125,255,168,.2)';g.fillRect(x+6+i*((T-12)/3),y+T-8,(T-12)/3-2,3);}if(d.pr>0){g.fillStyle='rgba(0,0,0,.65)';g.fillRect(x+5,y+3,T-10,5);g.fillStyle='#ffd23f';g.fillRect(x+6,y+4,(T-12)*d.pr,3);}}}
 const TRPC={};TRAPS.forEach(t=>{const[cc,cx]=mk(48,48);ICD[t.k](cx);TRPC[t.k]=cc;});
 const WAYI=COL.map(col=>{const[cc,cx]=mk(48,48);drawWay(cx,24,26,col,0);return cc.toDataURL();});
@@ -2992,7 +2992,7 @@ function drawFx(x0,x1,y0,y1){const on=(q,m)=>q.x>=x0-m&&q.x<=x1+m&&q.y>=y0-m&&q.
   /* electrified water: the sparks go over the water (the old tile water drew them; lqWater does not) */
   if(!TPV&&G.elec&&G.elecAny){const t=performance.now()/1000;for(let y=Math.max(0,y0);y<=Math.min(H-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++)if(G.elec[y][x]>0&&(!G.fogOn||G.vis[y][x]))drawElec(g,x,y,t);}
   drawEvents(x0,x1,y0,y1);
-  for(const l of G.lairs)if(vs(l.x,l.y)&&on(l,2)){const out=!inGame(G.ps[l.i]);drawWay3(l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
+  for(const l of G.lairs)if(!G.cmp&&vs(l.x,l.y)&&on(l,2)){const out=!inGame(G.ps[l.i]);drawWay3(l.x*T+20,l.y*T+20,out?'#050505':COL[l.i],performance.now()/1000);if(out){g.strokeStyle='#7b8494';g.lineWidth=1.5;g.beginPath();g.arc(l.x*T+20,l.y*T+20,19,0,7);g.stroke();}}
   try{drawPxh();}catch(e){}
   const drawHole=(x,y,glow)=>{const cx=x*T+20,cy=y*T+24,t=performance.now()/1000;ell(cx,cy+2,17,12,'#4a3320');ell(cx,cy+3,14,9,'#0a0705');ell(cx,cy+4,10,6,'#000');if(glow){g.strokeStyle='rgba(170,120,255,'+(.45+.25*Math.sin(t*4))+')';g.lineWidth=2;g.beginPath();g.ellipse(cx,cy+3,12+Math.sin(t*4)*1.5,7.5,0,0,7);g.stroke();}};
   if(!TPV)for(const h of G.holes){if(vs(h.a.x,h.a.y))drawHole(h.a.x,h.a.y,true);if(vs(h.b.x,h.b.y))drawHole(h.b.x,h.b.y,true);}
@@ -3701,7 +3701,7 @@ const I3={yaw:.6,drag:0,rest:0,last:0};/* the turntable of the menu imp (dgMenu 
   const subHd=mkE('small','',"<b>Sub Events</b>: 2 random ones from those switched On strike each match, at 50% and at 75% of the way through. Not used in the campaign.");subHd.style.cssText='display:block;margin-top:8px';
   const evHd=mkE('small','',"<b>Events</b>: each match picks 1 at random from the ones switched On (2 if the match is over 4 minutes). They strike between 25% and 75% of the way through.");evHd.style.cssText='display:block;margin-top:8px';
   const mapLab=mkE('label','','Team map <select id="tmap"><option value="">Random</option>'+Object.keys(TDMAPS).map(k=>'<option value="'+k+'">'+TDMAPS[k].n+' ('+TDMAPS[k].w+')</option>').join('')+'</select>');
-  const gmLab=mkE('label','','Mode <select id="gmode"><option value="ffa">Free for all</option><option value="tdm">Team Deathmatch</option><option value="sbx">Sandbox</option></select>'),gmSm=mkE('small','',"<b>Team Deathmatch</b> (this switch is for private rooms, set by the room leader; the Team Deathmatch button in the main menu opens the public lobby): 4 vs 4, 5 lives each, unlimited weapons, no treasure. When your bombs run out they are all back after 8 seconds. Last team standing wins. Three maps: <b>Twin Lairs</b> (The Caves), <b>Four Corners</b> (The Desert) and <b>Scattered</b> (The Lava Forge). In public matches everyone may wager up to $5000: win and you get 2x. No wagers in private rooms.<br><b>Sandbox</b> (private rooms only, 1 to 8 players): try out your arsenal in a small arena with training dummies and creatures to call. Unlimited weapons, bombs, lives and time. No gold or XP is won or lost.");
+  const gmLab=mkE('label','','Mode <select id="gmode"><option value="ffa">Free for all</option><option value="tdm">Team Deathmatch</option><option value="sbx">Sandbox</option></select>'),gmSm=mkE('small','gmsm',"<b>Team Deathmatch</b> (this switch is for private rooms, set by the room leader; the Team Deathmatch button in the main menu opens the public lobby): 4 vs 4, 5 lives each, unlimited weapons, no treasure. When your bombs run out they are all back after 8 seconds. Last team standing wins. Three maps: <b>Twin Lairs</b> (The Caves), <b>Four Corners</b> (The Desert) and <b>Scattered</b> (The Lava Forge). In public matches everyone may wager up to $5000: win and you get 2x. No wagers in private rooms.<br><b>Sandbox</b> (1 to 8 players; this switch is for private rooms): try out your arsenal in a small arena with training dummies and creatures to call. Unlimited weapons, bombs, lives and time. No gold or XP is won or lost.");
     {const gs=gmLab.querySelector('select');gs.value=S.gm=='tdm'||S.gm=='sbx'?S.gm:'ffa';const ms=mapLab.querySelector('select'),sh=()=>{mapLab.style.display=S.gm=='tdm'?'':'none';};ms.value=tdmKey(S.tm);ms.onchange=()=>{S.tm=tdmKey(ms.value);try{save();}catch(e){}};sh();gs.onchange=()=>{S.gm=gs.value=='tdm'||gs.value=='sbx'?gs.value:'';sh();try{save();}catch(e){}};}
   const bioLab=mkE('label','','Biome <select id="bio"><option value="c">The Caves</option><option value="k">The Kingdom</option><option value="d">The Desert</option></select>');
     const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
@@ -3970,7 +3970,7 @@ function torchInit(){G.torches=[];G.tscan=0;G.tsnap=G.grid.map(r=>r.map(c=>c>=2?
   for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];}
   const n=Math.ceil(c.length*.02);for(const q of c){if(G.torches.length>=n)break;torchAdd(q[0],q[1],q[2],q[3],5,true);}}
 function torchAdd(wx,wy,ox,oy,gap,quiet){if(G.torches.some(t=>Math.max(Math.abs(t.wx-wx),Math.abs(t.wy-wy))<gap))return false;G.torches.push({wx,wy,ox,oy,ph:Math.random()*6.28,born:quiet?-9:performance.now()/1000});return true;}
-function torchUpdate(dt){if(!G||G.over)return;if(G.kz){G.torches=G.torches||[];return;}if(!G.torches)torchInit();
+function torchUpdate(dt){if(!G||G.over)return;if(G.kz||G.cmp){G.torches=G.torches||[];return;}if(!G.torches)torchInit();
   G.tscan-=dt;if(G.tscan>0)return;G.tscan=.25;
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const now=G.grid[y][x]>=2?1:0,was=G.tsnap[y][x];
     if(was&&!now&&G.grid[y][x]===0&&Math.random()<.07&&!G.lairs.some(l=>Math.abs(x-l.x)<=3&&Math.abs(y-l.y)<=3)){
@@ -4142,7 +4142,7 @@ const SKTIP={r:[],mx:-1,my:-1,k:'',t:0,el:null};
 /* the buttons at the bottom: painted icons in bronze frames, in two groups in the middle of the screen: bomb and slap, then primary, secondary and buff. The key stands on a small plate on top of each */
 const SKB={w:58,g:8,s:22,p:9};function skBarW(){return SKB.w*5+SKB.g*3+SKB.s;}
 function drawSkillBar(p){
-  if(document.body.classList.contains('touch'))return;
+  if(document.body.classList.contains('touch')||G.cmp)return;
   const HS=hudScale(),VWs=VW/HS,VHs=VH/HS,SW=SKB.w,GP=SKB.g,SG=SKB.s,tot=skBarW(),px=(VWs-tot)/2,sy0=VHs-SW-16;
   const pu=hudPulse(),wd=a=>{const s=keyName(KEYS[0][a]);return s.length>1?s.toUpperCase():s;};
   g.save();g.scale(HS,HS);hudPlate(px-SKB.p,sy0-SKB.p,tot+2*SKB.p,SW+2*SKB.p,COL[p.i]);
@@ -4181,7 +4181,7 @@ function drawTouchHud(p,tmo){/* tmo: the timer only (a ghost who joined mid-matc
     const tt=G.sbx?'\u221E':Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0');
     hudTx(tt,tx+tw/2,27,'bold 21px "Trebuchet MS",sans-serif',low?'rgb(255,'+Math.round(110+flash*90)+','+Math.round(100+flash*60)+')':'#f3ece2','center');
     hudTx(G.sbx?sbxLine():'TREASURE '+G.tr.length+'   ALIVE '+G.ps.filter(inGame).length,tx+tw/2,39,'bold 8px "Trebuchet MS",sans-serif','#cdbfae','center');}
-  if(tmo){g.restore();return;}
+  if(tmo||G.cmp/* nothing to lose and nothing to carry there */){g.restore();return;}
   /* portrait medallion with health / speed ring */
   const cx=42,cy=42,R=25,lw=8,A=Math.PI/2;
   artStamp('medal',cx,cy,0,0,54,()=>{g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=9;g.fillStyle='#150c07';g.beginPath();g.arc(0,0,R+lw/2+5,0,7);g.fill();g.restore();g.lineWidth=3.5;g.strokeStyle='#050303';g.stroke();{const b=g.createLinearGradient(-R,-R,R*.6,R);b.addColorStop(0,'#e0a868');b.addColorStop(.4,'#8a5630');b.addColorStop(1,'#4a2a16');g.lineWidth=2.4;g.strokeStyle=b;g.beginPath();g.arc(0,0,R+lw/2+4,0,7);g.stroke();}
@@ -4410,7 +4410,7 @@ function pauseClose(){padBind=null;if(pzSoft){pzSoft=false;pzEl.classList.remove
 function pauseOpen(){if(!G||G.over||paused||pzSoft)return;pzEl.textContent='';/* the button list starts at its top again */if(pzMulti()){pzSoft=true;pzStill();}else{paused=true;try{if(AC&&AC.suspend)AC.suspend();if(MUS)MUS.pause();}catch(e){}}
   const tl=Math.max(0,Math.ceil(G.time)),left=G.tr.reduce((a,t)=>a+t.v,0)+G.grid.flat().filter(c=>c==6).length*60,veins=G.grid.flat().filter(c=>c==6).length;
   const row=(a,b)=>'<div style="display:flex;justify-content:space-between;gap:24px;padding:6px 0;border-bottom:1px solid #2a2422"><span style="color:#a39a93">'+a+'</span><b>'+b+'</b></div>';
-  pzInfo=G.sbx?row('Mode','Sandbox')+row('Time left','No limit')+row('Players',G.ps.filter(p=>p.human&&!p.off).length+' of 8')+row('Gold and XP','None won or lost'):row('Time left in match',Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'))+row('Treasures left in match',G.tr.length+(veins?' + '+veins+' gold veins':''))+row('Players alive',G.ps.filter(inGame).length+' of '+G.ps.length)+row('Treasury total for match','$'+Math.round(left)+' left of $'+Math.round(G.lvlGold||0))+extractHtml();
+  pzInfo=G.sbx?row('Mode',G.cmp?'Imp Camp':'Sandbox')+row('Time left','No limit')+row('Players',G.cmp?G.ps.filter(p=>!p.off).length:G.ps.filter(p=>p.human&&!p.off).length+' of 8')+row('Gold and XP','None won or lost'):row('Time left in match',Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'))+row('Treasures left in match',G.tr.length+(veins?' + '+veins+' gold veins':''))+row('Players alive',G.ps.filter(inGame).length+' of '+G.ps.length)+row('Treasury total for match','$'+Math.round(left)+' left of $'+Math.round(G.lvlGold||0))+extractHtml();
   /* a private room: its code, so friends can still join */if(ONM.active&&ONL.role=='srv'&&SRV.room&&!SRV.pub&&!SRV.solo)pzInfo='<div class="pzcode"><span>Room code</span><b>'+srvEsc(SRV.room)+'</b></div>'+pzInfo;
   pzTab='match';binding=null;pzRender();pzEl.classList.add('on');}
 /* the pause menu has two tabs: Match (the match info) and Controls (rebind your keys, the same keys as Options) */
@@ -4448,7 +4448,7 @@ function loop(t){requestAnimationFrame(loop);let ft=Math.min(.25,Math.max(0,(t-l
   if(!paused){try{const n=Math.max(1,Math.ceil(ft/.05-1e-9)),dt=ft/n;for(let i=0;i<n;i++){update(dt);if(paused)break;}}catch(e){errBanner(e);
     try{if(G&&G.over&&!G.resShown&&!(document.getElementById('res')||{classList:{contains:()=>false}}).classList.contains('on')){G.resShown=1;setTimeout(()=>{try{showResults(buildResults(G.ps.find(inGame)||null),'Match over.');}catch(x){errBanner(x);}},900);}}catch(x){}}}
   try{if((hdN=(hdN+1)%30)==0)hiDpi();}catch(e){errBanner(e);}
-  try{draw();}catch(e){errBanner(e);}}
+  try{if(!cmpHold())draw();}catch(e){errBanner(e);}}
 /* LOADING popup: when the game is sent back to the menu by something automatic (the server, a lost connection) it shows this for a moment first,
    so a match that restarts straight away does not flash the menu. */
 var SOFT=null;
@@ -11434,7 +11434,7 @@ const gwEl=document.createElement('div');gwEl.id='gwp';document.body.appendChild
   '#gwp ol{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#gwp li{position:relative;background:#120b08;border:2px solid #4a3020;border-radius:8px;padding:8px 3px;font-size:.72rem;line-height:1.2;color:#a99a86;min-height:58px;box-sizing:border-box}'+
   '#gwp li b{display:block;font-size:1.15rem;color:#e9dcc8}#gwp li.dn{border-color:#5a9a4a;color:#a8e090}#gwp li.dn b{color:#7dffa8}#gwp li.nx{border-color:#ffd23f;background:#3a2410;color:#ffe6a0;box-shadow:0 0 12px #ffd23f44}#gwp li i{display:block;font-style:normal;color:#ffd23f;font-weight:bold;margin-top:3px}'+
   '.gwh{font-size:1.7rem;letter-spacing:5px;color:#4a2a24;margin:6px 0}.gwh .on{color:#ff4a4a}#gwp .gwz{display:flex;align-items:center;justify-content:center;gap:10px;background:#120b08;border:1px solid #8a6a2a;border-radius:10px;padding:8px;color:#ffd23f;font-weight:bold}#gwp .gwz img{width:40px;height:40px}'+
-  '#gwp button,.gwcard button{min-height:44px;min-width:110px}#gwgo2{background:#a8541c;border-color:#ffb060}.gwcard p b{display:inline;color:#ffd23f}#gwbtn{width:100%;min-height:46px;margin:2px 0 4px;background:#5a2414;border:2px solid #ff8a4a;color:#ffe0c0;font-weight:bold;border-radius:8px;cursor:var(--cur,pointer)}@media(max-width:480px){#gwp ol{gap:5px}#gwp li{font-size:.62rem;padding:6px 2px}#gwp .gwb{padding:12px 10px}}';document.head.appendChild(st);}
+  '#gwp button,.gwcard button{min-height:44px;min-width:110px}#gwgo2{background:#a8541c;border-color:#ffb060}.gwcard p b{display:inline;color:#ffd23f}@media(max-width:480px){#gwp ol{gap:5px}#gwp li{font-size:.62rem;padding:6px 2px}#gwp .gwb{padding:12px 10px}}';document.head.appendChild(st);}
 function gwShut(){gwEl.classList.remove('on');}
 function gwOpen(){gwEl.classList.add('on');if(acctOn())srvSend({ctl:'gw'});gwDraw();}
 function gwDraw(){if(!gwEl.classList.contains('on'))return;const on=acctOn(),W0=SRV.gw,s=gwState(),dn=s.l>GWN,h=s.h>0?s.h:GWB,l=s.h>0||dn?s.l:s.l>GWL5?GWL5+1:1;let z='';
@@ -11448,7 +11448,7 @@ gwEl.addEventListener('click',e=>{if(e.target===gwEl)gwShut();});
 /* messages from the server: the week and its prize, and any new account state redraws what is up */
 function gwMsg(m){SRV.gw={w:m.w,k:m.k,own:m.own,end:performance.now()+(+m.left||0)};if(m.prof)SRV.prof=m.prof;gwDraw();}
 setInterval(()=>{const s=JSON.stringify((SRV.prof&&SRV.prof.gw)||0)+!!SRV.gw+acctOn();if(s===gwDraw.k)return;gwDraw.k=s;gwDraw();if(GWC&&cwEl.classList.contains('on'))gwCardDraw();},300);
-{const add=()=>{const d=document.querySelector('details.setup');if(!d){setTimeout(add,300);return;}const b=document.createElement('button');b.id='gwbtn';b.type='button';b.textContent='Weekly Challenge: The Gauntlet';b.onclick=e=>{e.preventDefault();gwOpen();};const sm=d.querySelector('summary');sm.insertAdjacentElement('afterend',b);};setTimeout(()=>{if(!DED)add();},0);}
+/* the way in is the Gauntlet's own gate in the Imp Camp (camp.js) */
 
 /* ======== § CAMPAIGN XP (2026-12-15): creature kills in a campaign level count as XP when you clear it, until the level has 3 stars.
    The clear that first earns the third star still pays; replays of a 3-star level give no XP. Offline it goes on the browser's imp,
@@ -11648,7 +11648,7 @@ function mWander(m,dt,spd){m.wt=(m.wt||0)-dt;const stuck=m.mvd!==undefined&&m.wa
 var ACC=null,ACCST='local',ACCLAST='';
 var PERMK=['bomb','range','shield','fat_leg','backspin','cooked_bombs','bomb_leash','lava_boots','iron_hide','ember_plate','toxin_mail','frost_guard','storm_cloak','stone_shell','ring_mending','mole_boots','spiked_knuckles','ring_blast','ring_vampire','ring_echoes','ring_miser','ring_lair','miners_mitts','bombers_gloves','stone_fists','fire_gauntlets','water_walkers','sand_striders','spring_boots','spike_treads','sprint_boots','pitcher_gloves','bowling_boots'];
 function permObj(){const v=S.inv[0]||{},o={};for(const k of PERMK)o[k]=v[k]||0;return o;}
-function accText(){return ACCST=='bound'?'✔ Saved to your Claude account. Your upgrades follow you on any device.':ACCST=='syncing'?'Connecting to your Claude account...':'Saved on this device only. Open the game signed in to Claude to bind upgrades to your account.';}
+function accText(){try{if(SRV.acct)return '';}catch(e){/* still loading */}return ACCST=='bound'?'✔ Saved to your Claude account. Your upgrades follow you on any device.':ACCST=='syncing'?'Connecting to your Claude account...':'Saved on this device only. Open the game signed in to Claude to bind upgrades to your account.';}
 function accShow(){const el=document.getElementById('accnote');if(el)el.textContent=accText();}
 async function accInit(){try{if(!window.claude||!claude.use)return;ACCST='syncing';accShow();
   const db=await claude.use('db'),user=await claude.use('user');if(!db||!user){ACCST='local';accShow();return;}
@@ -13034,7 +13034,7 @@ function srvMsg(m){
     if(m.err){try{window.promoSay&&promoSay(m.err,'bad');}catch(e){}return;}
     if(m.prof)SRV.prof=m.prof;try{window.promoSay&&promoSay(m.msg,'ok');const i=document.getElementById('promoIn');if(i)i.value='';window.srvToast&&srvToast(m.msg);}catch(e){}onlRender();try{shop();}catch(e){}return;}
   if(m.ctl=='pub'){SRV.pub=m.v;onlRender();return;}
-  if(m.ctl=='room'){SRV.room=m.code;SRV.id=m.id;SRV.busy=0;SRV.pub=!!m.pub;SRV.gm=m.gm=='tdm'?'tdm':'';SRV.solo=!!m.solo;SRV.started=0;SRV.err='';const p=ONL.peers[0];if(p){p.st='open';try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}onlRender();return;}
+  if(m.ctl=='room'){SRV.room=m.code;SRV.id=m.id;SRV.busy=0;SRV.pub=!!m.pub;SRV.gm=m.gm=='tdm'||m.gm=='sbx'?m.gm:'';SRV.solo=!!m.solo;SRV.started=0;SRV.err='';const p=ONL.peers[0];if(p){p.st='open';try{oSend(p,{t:'hello',prof:onmProf()},true);}catch(e){}}onlRender();return;}
   if(m.ctl=='left'){if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')&&!cwEl.classList.contains('on'))showMenuSoft('');srvToLobby();return;}
   if(m.ctl=='err'){SRV.err=m.msg||'Server error.';SRV.busy=0;
     if(/signed in somewhere else/.test(SRV.err)){const inM=ONM.active&&ONM.guest&&!resEl.classList.contains('on');SRV.away=1;srvClose();ONL.role=null;ONL.peers=[];if(inM)showMenuSoft('Your account signed in from another window or device, so this match closed here.');SRV.err='You signed in somewhere else.';}
@@ -13061,7 +13061,7 @@ function srvHomeHtml(){
     let o='';for(let n=2;n<=8;n++)o+='<option value="'+n+'"'+(n==SRV.soloN?' selected':'')+'>'+n+'</option>';
     h+=srvBox('<b>Play</b><div style="margin:8px 0"><button data-o="srvquick" style="'+SRVB+'">Quick play (public)</button> <button data-o="srvqtdm" style="'+SRVB+'">Team Deathmatch (public)</button> <button data-o="srvsolo" style="'+SRVB+'">Solo vs bots</button> <select id="onsn" data-oc="srvsn" title="Imps in a solo match">'+o+'</select><div style="font-size:12px;color:#c8b49a">Solo runs on the server so your earnings count. Imps = you plus bots.</div></div><div><button data-o="srvnewpub" style="'+SRVB+'">Create public room</button> <button data-o="srvnew" style="'+SRVB+'">Create private room</button></div>');
     const L=SRV.list||[];
-    h+=srvBox('<b>Public lobbies</b> <small style="color:#c8b49a">('+L.length+') &middot; join or leave any time, no code needed</small>'+(L.length?'<div style="margin-top:6px">'+L.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1d3a28"><span style="flex:1;min-width:0"><b>'+srvEsc(r.by)+'\'s lobby</b> &nbsp;<small style="color:'+(r.gm=='tdm'?'#5ab0ff">Team Deathmatch':'#c8b49a">Free for all')+'</small> &middot; <small style="color:#c8b49a">'+r.n+'/8'+(r.busy?' &middot; <span style="color:#ffd23f">match running</span>':'')+'</small><br><small style="color:#c8b49a">'+(r.pl||[]).map((q,i)=>(i?'':'&#9733; ')+srvEsc(q.n)+(q.lv?' (Lv '+q.lv+')':'')).join(', ')+'</small></span><button data-o="srvjoinr" data-c="'+r.code+'"'+(r.n>=8?' disabled':'')+'>'+(r.n>=8?'Full':'Join')+'</button></div>').join('')+'</div>':'<div style="margin:6px 0;color:#c8b49a">No public rooms right now. Press Quick play to start one.</div>'));
+    h+=srvBox('<b>Public lobbies</b> <small style="color:#c8b49a">('+L.length+') &middot; join or leave any time, no code needed</small>'+(L.length?'<div style="margin-top:6px">'+L.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1d3a28"><span style="flex:1;min-width:0"><b>'+srvEsc(r.by)+'\'s lobby</b> &nbsp;<small style="color:'+(r.gm=='tdm'?'#5ab0ff">Team Deathmatch':r.gm=='sbx'?'#9fe870">Sandbox':'#c8b49a">Free for all')+'</small> &middot; <small style="color:#c8b49a">'+r.n+'/8'+(r.busy?' &middot; <span style="color:#ffd23f">match running</span>':'')+'</small><br><small style="color:#c8b49a">'+(r.pl||[]).map((q,i)=>(i?'':'&#9733; ')+srvEsc(q.n)+(q.lv?' (Lv '+q.lv+')':'')).join(', ')+'</small></span><button data-o="srvjoinr" data-c="'+r.code+'"'+(r.n>=8?' disabled':'')+'>'+(r.n>=8?'Full':'Join')+'</button></div>').join('')+'</div>':'<div style="margin:6px 0;color:#c8b49a">No public rooms right now. Press Quick play to start one.</div>'));
   }
   h+=srvBox('Private room code: <input id="onroom" maxlength="4" size="5" style="text-transform:uppercase;font:bold 15px monospace"> <button data-o="srvjoin">Join</button>'+(SRV.acct?'':' <button data-o="srvnew">Create room (no account)</button>')+'<details style="margin-top:6px"><summary style="cursor:var(--cur,pointer);color:#c8b49a">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"><small style="color:#c8b49a">Leave this as it is unless you run your own server.</small></details>');
   return h;}
@@ -13200,7 +13200,7 @@ function dedBot(q){if(q.slot==0)return;const pr=q.prof,ch=chIx(pr.ch);let ci=Mat
 function dedStart(p,m){
   if(ONM.active||p!==dedLeader())return;
   if(p.camp){dedCamp(p);return;}try{if(m.o&&typeof m.o=='object')for(const k of['tremOff','knOff','fisOff','lavOff','wspOff','gasOff','wormOff','bhOff','gkOff','ssOff','qsdOff','avaOff'])S[k]=m.o[k]?1:0;S.bio=bioK(m.o&&m.o.bio);}catch(e){}
-  const tdm=!!(m.o&&m.o.gm=='tdm'),sbx=!!(m.o&&m.o.gm=='sbx'&&!DLB.pub);if(tdm||sbx)S.bio='c';/* Sandbox: private rooms only *//* Team Deathmatch: always 8 imps; its maps bring their own biome */TDMAP=tdm?tdmKey(m.o.tm):'';
+  const tdm=!!(m.o&&m.o.gm=='tdm'),sbx=!!(m.o&&m.o.gm=='sbx'&&(!DLB.pub||DLB.gm=='sbx'));if(tdm||sbx)S.bio='c';/* Sandbox: a private room, or a public sandbox lobby *//* Team Deathmatch: always 8 imps; its maps bring their own biome */TDMAP=tdm?tdmKey(m.o.tm):'';
   const live=ONL.peers.filter(q=>q.st=='open'&&q.prof);if(!live.length)return;
   const h=live.length,n=tdm||sbx?8:Math.max(h,Math.min(8,(m.n|0)||4));TDMON=tdm?1:0;SBXON=sbx?1:0;ONM.n=n;ONM.bak=JSON.stringify({w:[]});ONM.kbak=KEYS[1];
   ONM.active=ONM.host=true;ONM.guest=false;ONM.sent={};ONM.q=0;ONM.kf=0;ONM.acc=0;ONM.fx=[];ONM.bad={};ONM.endSent=0;ONV=[];ONM.kq={};
@@ -13251,7 +13251,7 @@ if(DED){(function(){
   dedSend=(cid,d,kind)=>{if(ws.readyState!=1)return;const body=typeof d=='string'?enc.encode(d):new Uint8Array(d);const f=new Uint8Array(3+body.length);f[0]=cid>>8;f[1]=cid&255;f[2]=kind!==undefined?kind:(typeof d=='string'?0:1);f.set(body,3);ws.send(f);};
   const mkPeer=(cid,acct,camp)=>{const ch={readyState:'open',send:d=>dedSend(cid,d)};return{n:cid,st:'open',slot:null,u:ch,r:ch,prof:acct&&acct.prof?Object.assign({},acct.prof,{b:ONBUILD,name:acct.name}):null,trusted:!!(acct&&acct.prof),camp:acct&&acct.prof?camp|0:0,cprof:acct&&acct.prof?acct.prof:null,rtt:null};};
   ws.onmessage=e=>{const b=new Uint8Array(e.data),cid=(b[0]<<8)|b[1],kind=b[2],txt=dec.decode(b.subarray(3));let m;try{m=JSON.parse(txt);}catch(x){return;}
-    if(kind==2){if(m.diag){try{dedCtl({diag:{clock:G?+(+G.time||0).toFixed(1):null,over:G?!!G.over:null,paused:typeof paused!='undefined'?!!paused:null,match:!!ONM.active,q:ONM.q,peers:ONL.peers.map(q=>q.n+':'+q.st+':'+q.slot).join(' '),errors:typeof ERRN!='undefined'?ERRN:0,hidden:document.hidden}});}catch(x){}return;}if(m.pub!==undefined)DLB.pub=!!m.pub;if(m.gm!==undefined)DLB.gm=m.gm=='tdm'?'tdm':'';if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct,m.camp));dedLob();}
+    if(kind==2){if(m.diag){try{dedCtl({diag:{clock:G?+(+G.time||0).toFixed(1):null,over:G?!!G.over:null,paused:typeof paused!='undefined'?!!paused:null,match:!!ONM.active,q:ONM.q,peers:ONL.peers.map(q=>q.n+':'+q.st+':'+q.slot).join(' '),errors:typeof ERRN!='undefined'?ERRN:0,hidden:document.hidden}});}catch(x){}return;}if(m.pub!==undefined)DLB.pub=!!m.pub;if(m.gm!==undefined)DLB.gm=m.gm=='tdm'||m.gm=='sbx'?m.gm:'';if(m.join!==undefined){ONL.peers.push(mkPeer(m.join,m.acct,m.camp));dedLob();}
       else if(m.prof!==undefined){const p=ONL.peers.find(q=>q.n==m.prof&&q.trusted);if(p&&m.p&&typeof m.p=='object'){p.prof=Object.assign({},m.p,{b:ONBUILD,name:p.prof&&p.prof.name});p.cprof=m.p;}dedLob();}
       else if(m.wheld!==undefined){const p=ONL.peers.find(q=>q.n==m.wheld);if(p)p.wh=Math.max(0,Math.min(5000,m.a|0));}
       else if(m.wager!==undefined){const p=ONL.peers.find(q=>q.n==m.wager);if(p)p.wg=Math.max(0,Math.min(5000,m.v|0));dedLob();}
@@ -13355,12 +13355,13 @@ function bioWin(v){const m=Math.max(v.c,v.k,v.d),c=['c','k','d'].filter(b=>v[b]=
   if(DED&&m&&m.t=='lopt'){if(p===dedLeader())DLB.lo={n:Math.max(2,Math.min(8,(m.n|0)||8)),o:m.o&&typeof m.o=='object'?m.o:{}};return true;}
   return _fg.apply(this,arguments);};}
 {const _ds=dedStart;dedStart=function(p,m){m=m||{};
-  if(DED&&DLB.pub&&p&&!p.camp){const v=dedVotes();m=Object.assign({},m,{o:Object.assign({},m.o||{})});m.o.bio=bioWin(v);m.n=dedSize();m.o.gm='';if(DLB.gm=='tdm')m.o.tm=tdmWin();}
+  if(DED&&DLB.pub&&p&&!p.camp){const v=dedVotes();m=Object.assign({},m,{o:Object.assign({},m.o||{})});m.o.bio=bioWin(v);m.n=dedSize();m.o.gm='';if(DLB.gm=='tdm')m.o.tm=tdmWin();if(DLB.gm=='sbx')m.o.gm='sbx';}
   if(DED&&DLB.gm=='tdm'&&p&&!p.camp)m=Object.assign({},m,{o:Object.assign({},m.o||{},{gm:'tdm'})});/* a Team Deathmatch lobby plays nothing else; the Mode in Settings is for private rooms */
   const was=ONM.active,r=_ds.call(this,p,m);
   if(!was&&ONM.active){DLB.until=DLB.base=DLB.fastAt=0;for(const q of ONL.peers){q.vote='';q.size=0;}}
   return r;};}
 if(DED)setInterval(()=>{if(ONM.active){DLB.until=DLB.base=DLB.fastAt=0;return;}
+  /* a public sandbox has nothing to wait for: it opens as soon as somebody is there, and others walk in while it runs */if(DLB.pub&&DLB.gm=='sbx'){const L=dedLeader();if(L&&L.prof)try{dedStart(L,{t:'sstart',n:8,o:{gm:'sbx'}});}catch(e){}return;}
   if(DLB.until&&Date.now()>=DLB.until){DLB.until=DLB.base=DLB.fastAt=0;const L=dedLeader();if(L){const lo=DLB.lo||{};try{dedStart(L,{t:'sstart',n:lo.n||8,o:lo.o||{}});}catch(e){}}if(!ONM.active)dedLob();}},1000);
 /* player side: the leader keeps the engine up to date with their imp count and Settings (used if the timer starts the match) */
 var SRVLO='';
@@ -14770,11 +14771,11 @@ function mpfSay(tx,err){const el=mpfEl();el.querySelector('.st').textContent=tx;
 function mpfStop(){if(MPF){clearInterval(MPF.iv);MPF=null;}const el=document.getElementById('mpf');if(el)el.classList.remove('on');}
 /* the Start Game and Team Deathmatch buttons say whether a public lobby is open right now: asked of the server every 5 seconds while the menu is on the screen (works signed out too) */
 let LOBQ=0;
-function lobSay(r){for(const[id,k]of[['cgb','ffa'],['tgb','tdm']]){const b=document.getElementById(id);if(!b)continue;const l=r&&r[k],o=l&&l.open,s=!r?'':o?'open':l&&l.busy?'busy':'none',t=!r?'':o?'Lobby open: '+o+' of 8':l&&l.busy?'Match running: '+l.busy+' of 8':'No lobby open';if((b.dataset.lob||'')!==t){b.dataset.lob=t;b.dataset.ls=s;}}}
-function lobAsk(){const mn=document.getElementById('menu');if(LOBQ||document.hidden||!mn||mn.classList.contains('hide'))return;let u;try{u=new URL(srvUrl());}catch(e){return;}const lo=/^(127\.0\.0\.1|localhost)$/;if(lo.test(location.hostname)&&!lo.test(u.hostname))return;/* a test page on this computer leaves the real server alone */
+function lobSay(r){for(const[id,k]of[['cgb','ffa'],['tgb','tdm'],['xgb','sbx']]){const b=document.getElementById(id);if(!b)continue;const l=r&&r[k],o=l&&l.open,s=!r?'':o?'open':l&&l.busy?'busy':'none',t=!r?'':o?'Lobby open: '+o+' of 8':l&&l.busy?'Match running: '+l.busy+' of 8':'No lobby open';if((b.dataset.lob||'')!==t){b.dataset.lob=t;b.dataset.ls=s;}}}
+function lobAsk(){const mn=document.getElementById('menu');if(LOBQ||document.hidden||!mn||mn.classList.contains('hide')&&!(G&&G.cmp))return;let u;try{u=new URL(srvUrl());}catch(e){return;}const lo=/^(127\.0\.0\.1|localhost)$/;if(lo.test(location.hostname)&&!lo.test(u.hostname))return;/* a test page on this computer leaves the real server alone */
   LOBQ=1;const c=new AbortController(),t=setTimeout(()=>c.abort(),4500);fetch((u.protocol=='wss:'?'https://':'http://')+u.host+'/lobbies',{signal:c.signal,cache:'no-store'}).then(r=>r.ok?r.json():null).then(lobSay,()=>lobSay(null)).finally(()=>{clearTimeout(t);LOBQ=0;});}
 /* gm 'tdm': the public Team Deathmatch lobbies, which are rooms of their own; without it the Free for all ones */
-function mpFind(gm){gm=gm=='tdm'?'tdm':'';try{audio();}catch(e){}
+function mpFind(gm){gm=gm=='tdm'||gm=='sbx'?gm:'';try{audio();}catch(e){}
   const onl=document.getElementById('onl'),show=()=>{try{onlRender();}catch(e){}if(onl)onl.classList.add('on');};
   if(SRV.room&&(!SRV.pub||(SRV.gm||'')==gm||ONM.active)){show();return;}
   if(SRV.room){srvSend({ctl:'leave'});srvToLobby();}/* waiting in a public lobby of the other mode: change over */
@@ -14785,16 +14786,16 @@ function mpFind(gm){gm=gm=='tdm'?'tdm':'';try{audio();}catch(e){}
     if(M.st=='conn'){
       if(SRV.ws&&SRV.ws.readyState==1&&!SRV.busy&&!SRV.acct){mpfStop();show();return;}/* not signed in: the window shows the sign-in form */
       if(!(SRV.ws&&SRV.ws.readyState==1&&SRV.acct&&!SRV.busy)){if(M.n>60||!SRV.ws){clearInterval(M.iv);mpfSay('Could not reach the server. Try again in a moment.',1);}return;}
-      SRV.err='';M.st='look';M.t1=Date.now();mpfSay(gm?'Looking for a Team Deathmatch lobby...':'Looking for a public lobby...');SRV.list=null;srvSend({ctl:'list'});return;}
+      SRV.err='';M.st='look';M.t1=Date.now();mpfSay(gm=='sbx'?'Looking for a public sandbox...':gm?'Looking for a Team Deathmatch lobby...':'Looking for a public lobby...');SRV.list=null;srvSend({ctl:'list'});return;}
     if(M.st=='look'){if(!SRV.list&&Date.now()-M.t1<5000)return;if(Date.now()-M.t1<1400)return;/* long enough to read */
       /* the room with the most players that still has space, even if its match is running (you play as a ghost until the next round): more players together */
       const r=(SRV.list||[]).filter(q=>(q.n|0)<8&&(q.gm||'')==gm).sort((a,b)=>(b.n|0)-(a.n|0))[0];M.st='wait';M.t2=Date.now();M.busy=!!(r&&r.busy);
-      if(r){mpfSay(r.busy?'Found '+(r.by||'a')+'\'s game, match running. Joining as a ghost until the next round...':'Found '+(r.by||'a')+'\'s lobby. Joining...');SRV.busy=1;srvSend({ctl:'join',room:r.code});}
-      else{mpfSay('No open lobby right now. Creating a '+(gm?'Team Deathmatch lobby':'public room')+' for you...');SRV.busy=1;srvSend({ctl:'create',pub:true,gm});}return;}
+      if(r){mpfSay(gm=='sbx'?'Joining '+(r.by||'a')+'\'s sandbox...':r.busy?'Found '+(r.by||'a')+'\'s game, match running. Joining as a ghost until the next round...':'Found '+(r.by||'a')+'\'s lobby. Joining...');SRV.busy=1;srvSend({ctl:'join',room:r.code});}
+      else{mpfSay(gm=='sbx'?'Opening a public sandbox for you...':'No open lobby right now. Creating a '+(gm?'Team Deathmatch lobby':'public room')+' for you...');SRV.busy=1;srvSend({ctl:'create',pub:true,gm});}return;}
     if(M.st=='wait'){
       /* a running match: you go straight in as a ghost, so the room window is not opened over it */
       if(SRV.room&&ONM.active){mpfStop();try{document.getElementById('onl').classList.remove('on');}catch(e){}return;}
-      if(SRV.room){if(Date.now()-M.t2<(M.busy?6000:900))return;mpfStop();show();return;}
+      if(SRV.room){if(Date.now()-M.t2<(gm=='sbx'?20000:M.busy?6000:900))return;if(gm=='sbx'){clearInterval(M.iv);srvSend({ctl:'leave'});srvToLobby();mpfSay('The sandbox did not open. Try again in a moment.',1);return;}mpfStop();show();return;}
       if(SRV.err&&!SRV.busy){clearInterval(M.iv);mpfSay(SRV.err,1);return;}
       if(Date.now()-M.t2>12000){clearInterval(M.iv);mpfSay('The server did not answer. Try again in a moment.',1);}}},100);}
 
@@ -15073,9 +15074,9 @@ function sbxMap(){
     /* a castle training yard: this also lets the Kingdom guards fight and draw as they do in the campaign */kz:'i',kbio:1,k1:z(0),kroad:z(0),kdec:[],kfire:[],kber:new Set(),amb:.06,night:false,torches:[],karw:[],kgate:[],klev:[]});G.kber.toJSON=function(){return[...this];};
   SBB={g:grid.map(r=>r.slice()),h:hp.map(r=>r.slice()),w:WT.map(r=>r.slice()),t:{},n:0,lv:PV,ice:PI,tl:{},ti:{}};
   evInit();zInit();/* poison and ice work from the first second */G.psw=PP;G.bice=[];for(const[x,y]of PV)setLava(x,y);for(const q of PI)sbxIce(q);G.evPlan=[];G.subPlan=[];G.npcOn=0;if(!DED)SBA[0]=sbxArs(null,0);updateFog();follow(true);}
-{const _ng=newGame;newGame=function(n,h){if(!SBXON)return _ng.apply(this,arguments);SBXON=0;const b=S.bio;S.bio='c';let r;try{r=_ng.call(this,8,h);}finally{S.bio=b;}try{sbxMap();}catch(e){errBanner(e);}return r;};}
+{const _ng=newGame;newGame=function(n,h){if(!SBXON)return _ng.apply(this,arguments);SBXON=0;const b=S.bio;S.bio='c';let r;try{r=_ng.call(this,8,h);}finally{S.bio=b;}try{const c=CMPON;CMPON=0;if(c){setFloor(0);cmpMap();}else sbxMap();}catch(e){errBanner(e);}return r;};}
 /* no wild creatures, goblins or chests: only the dummies */
-{const _ni=npcInit;npcInit=function(){const r=_ni.apply(this,arguments);if(G&&G.sbx){G.tch=[];G.mimics=[];G.gobs=[];G.gobN=9;G.mim=new Set();G.mons=[];sbxDummies();}return r;};}
+{const _ni=npcInit;npcInit=function(){const r=_ni.apply(this,arguments);if(G&&G.sbx){G.tch=[];G.mimics=[];G.gobs=[];G.gobN=9;G.mim=new Set();G.mons=[];if(!G.cmp)sbxDummies();}return r;};}
 function sbxDummies(){SBX_DUM.forEach(([x,y],i)=>{if(!G.mons.some(m=>m.k=='dum'&&m.dn0===i))G.mons.push({k:'dum',dn0:i,x,y,rx:x,ry:y,hp:MON.dum.hp,max:MON.dum.hp,alive:true,dead:0,t:0,mv:0,at:0,inv:0,fl:0,fx:0,fy:1,tr:[],last:null,fixed:1});});}
 /* the weapons a player may take from the rack or the table: every primary or secondary their account has unlocked, owned or not */
 function sbxArs(pr,i){const all=!!(pr&&pr.all),c0=S.camp,d0=CUNL_DED,l0=S.lt15,o={};
@@ -15083,7 +15084,7 @@ function sbxArs(pr,i){const all=!!(pr&&pr.all),c0=S.camp,d0=CUNL_DED,l0=S.lt15,o
 function sbxSwap(p,t){const s=p.sel,l=(SBA[p.i]&&SBA[p.i][t])||[];if(!s)return;if(!l.length){note(p.x,p.y,'No weapons unlocked for this slot','#ffb070');return;}
   const k=l[(l.indexOf(s[t])+(CYCD<0&&l.indexOf(s[t])<0?0:CYCD)+l.length)%l.length],w=WEAPONS.find(q=>q.k==k);s[t]=k;if(G.sbx)sbxFill(p);else wpFill(p);note(p.x,p.y,(t=='main'?'Primary: ':'Secondary: ')+(w?w.n:k)+'  ('+(l.indexOf(k)+1)+'/'+l.length+')',t=='main'?'#ffd27a':'#a8dcff');try{armSfx(p.x,p.y);}catch(e){}}
 /* the switch key on a rack, a table or a lever. Returns true when it did something, so the key does not also change bomb / slap */
-function sbxUse(p){if(!p.alive||p.ug||!p.human)return false;const d=G.dist.find(q=>SBXD[q.k]&&q.x==p.x&&q.y==p.y);if(!d)return false;
+function sbxUse(p){if(!p.alive||p.ug||!p.human)return false;const d=G.dist.find(q=>SBXD[q.k]&&q.x==p.x&&q.y==p.y);if(!d)return false;if(d.k.slice(0,3)=='cm_'){if(!DED)cmpOpen(d.k);return true;}
   if(d.k=='sb_rack'){sbxSwap(p,'main');return true;}if(d.k=='sb_table'){sbxSwap(p,'sec');return true;}
   if(d.on>0)return true;d.on=.8;try{sfx('stone',d.x,d.y,true);}catch(e){}
   if(d.k=='sb_imp'){sbxImp();return true;}
@@ -15094,7 +15095,7 @@ function sbxUse(p){if(!p.alive||p.ug||!p.human)return false;const d=G.dist.find(
 function sbxMon(k){for(let t=0;t<300;t++){const x=24+Math.floor(Math.random()*22),y=20+Math.floor(Math.random()*11);if(G.grid[y][x]!==0||G.water[y][x]||(G.lava&&G.lava[y][x])||iceAt(x,y)||bombAt(x,y)||G.ps.some(q=>q.alive&&Math.max(Math.abs(q.x-x),Math.abs(q.y-y))<4)||G.mons.some(m=>m.alive&&m.x==x&&m.y==y))continue;
     G.mons.push({k,x,y,rx:x,ry:y,hp:MON[k].hp,max:MON[k].hp,alive:true,dead:0,t:Math.random()*9,mv:Math.random()*1.2,at:.5,inv:0,fl:0,fx:-1,fy:0,st:k=='mol'?'dig':'',st2:0,fz:0,wb:Math.random()*6,tr:[],last:null});try{smokePuff(x,y,1);}catch(e){}return true;}return false;}
 /* an imp place nobody plays */
-function sbxOff(i){const p=G.ps[i],l=G.lairs[i];p.alive=false;p.human=false;p.rl=p.rt=0;p.off=1;p.dmi=0;p.dt=0;p.cash=p.bag=0;p.ug=p.dash=null;p.dis=null;if(l){l.x=SBX_HOME[i][0];l.y=SBX_HOME[i][1];p.x=l.x;p.y=l.y;p.rx=p.x;p.ry=p.y;}}
+function sbxOff(i){const p=G.ps[i],l=G.lairs[i];p.alive=false;p.human=false;p.rl=p.rt=0;p.off=1;p.dmi=0;p.dt=0;p.cash=p.bag=0;p.ug=p.dash=null;p.dis=null;if(l){const h=(G.cmp?CMP_HOME:SBX_HOME)[i];l.x=h[0];l.y=h[1];p.x=l.x;p.y=l.y;p.rx=p.x;p.ry=p.y;}}
 function sbxImp(){const i0=G.ps.findIndex(p=>p.dmi);if(i0>=0){const p=G.ps[i0];try{smokePuff(p.x,p.y,1);}catch(e){}sbxOff(i0);note(p.x,p.y,'Imp dummy removed','#cfc6be');return;}
   let i=-1;G.ps.forEach((p,k)=>{if(p.off)i=k;});if(i<0){note(SBXD.sb_imp?35:0,17,'All 8 places are taken by players','#ffb070');return;}
   const p=G.ps[i],[x,y]=SBX_PAD;p.off=0;p.dmi=1;p.human=false;/* its waypoint stays in the hall: many weapons never land within 3 tiles of a waypoint */respawn(p);sbxPut(p,x,y);p._up=0;p.fx=0;p.fy=1;p.cn=0;p._dh=100;if(BOT&&BOT[i])BOT[i]=Object.assign({},BOT[i],{name:'Imp Dummy'});NAMES[i]='Imp Dummy';try{smokePuff(x,y,1);}catch(e){}}
@@ -15104,7 +15105,7 @@ function sbxFill(p){p.ammo=p.ammo||{};p.load=p.load||{};p.carry=p.carry||{};for(
 /* one hit on a dummy: the last hit, the total and the damage a second of the run of hits (3 seconds without one starts a new run) */
 function sbxHit(q,d,lab){if(!(q.ds>0)){q.dt=0;q.dn=0;q.d0=0;}q.dl=d;q.dt=(q.dt||0)+d;q.dn=(q.dn||0)+1;q.ds=3;q.dp=Math.round(q.dt/Math.max(1,q.d0||0));q.dk=lab||'';}
 function sbxCount(q,d,dt){if(q.ds>0){q.ds-=dt;q.d0=(q.d0||0)+dt;}if(d>0){q.da=(q.da||0)+d;if(q.da>=.95){const v=Math.round(q.da);q.da=0;sbxHit(q,v);}}}
-function sbxTick(dt){if(!G||!G.sbx||G.over||!G.npcOn||(ONM.active&&ONM.guest))return;
+function sbxTick(dt){if(!G||!G.sbx||G.over||!G.npcOn||(ONM.active&&ONM.guest))return;if(G.cmp){cmpTick();return;}
   G.tr=[];G.pu=[];G.chests=[];G.ghosts=[];G.steals=[];
   for(const p of G.ps){if(p.off)continue;p.cash=p.bag=p.xpe=0;p.hearts=[];p.rl=2;if(p.rt>SBX_WAIT)p.rt=SBX_WAIT;if(p.human){sbxFill(p);if(sbxNoCd()){p.cdw={};p.chg={};p.rc={};p.sc=0;}}
     if(p.dmi){const h=p._dh===undefined?100:p._dh;let d=h-p.hp;if(!p.alive){if(p._up){p._up=0;if(d>0)sbxCount(p,d,dt);else sbxHit(p,Math.max(1,Math.round(h)),'K.O.');}else sbxCount(p,0,dt);p._dh=100;continue;}
@@ -15177,12 +15178,41 @@ function sbxHud(hy){const p=(ONM.active&&ONM.guest)?G.ps[ONM.me]:G.ps.find(q=>q.
   g.fillRect=function(x,y,w,h){if(w<460&&h<40&&y<240){const b=G.hudBar,r=[x*s,y*s,w*s,h*s];if(b){const X=Math.min(b[0],r[0]),Y=Math.min(b[1],r[1]);G.hudBar=[X,Y,Math.max(b[0]+b[2],r[0]+r[2])-X,Math.max(b[1]+b[3],r[1]+r[3])-Y];}else G.hudBar=r;}return CanvasRenderingContext2D.prototype.fillRect.call(this,x,y,w,h);};
   try{return f.apply(this,arguments);}finally{delete g.fillRect;}};
  const bh=see(drawBossHud),eh=see(drawEvHud);drawBossHud=function(){if(G)G.hudBar=null;return bh.apply(this,arguments);};drawEvHud=eh;}
-function sbxLine(){return 'SANDBOX   PLAYERS '+G.ps.filter(p=>p.human&&!p.off).length;}
+function sbxLine(){if(G.cmp)return 'IMP CAMP '+(G.cmpN||'')+'   PLAYERS '+G.ps.filter(p=>!p.off).length;return 'SANDBOX   PLAYERS '+G.ps.filter(p=>p.human&&!p.off).length;}
 /* room window */
 {const _sl=srvLobbyHtml;srvLobbyHtml=function(){let h=_sl.apply(this,arguments);try{const l=SRV.lob;if(l&&l.gm==='sbx'&&SRV.room){const run=l.sb&&!ONM.active,
-    t='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #9fe870"><div style="font-weight:bold;color:#9fe870">SANDBOX</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub?'Sandbox is for private rooms only. This room is public, so it plays Free for all.':'Try out your arsenal: unlimited weapons, bombs and lives, no clock, training dummies and creatures to fight. No gold or XP is won or lost.')+'</div>'+(run?'<button data-o="sbjoin" style="margin-top:4px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;font-weight:bold">Join the sandbox</button>':'')+'</div>';
+    t='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #9fe870"><div style="font-weight:bold;color:#9fe870">SANDBOX</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&SRV.gm!='sbx'?'Sandbox is for private rooms only. This room is public, so it plays Free for all.':'Try out your arsenal: unlimited weapons, bombs and lives, no clock, training dummies and creatures to fight. No gold or XP is won or lost.')+'</div>'+(run?'<button data-o="sbjoin" style="margin-top:4px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;font-weight:bold">Join the sandbox</button>':'')+'</div>';
     if(run)h=h.replace(' You will play in the next one.','');if(!SRV.pub)h=h.replace(/Imps in the match \(the rest are bots\): <select id="onn">.*?<\/select> /,'').replace('Start match','Start sandbox');const i=SRV.pub?h.indexOf('<div class="pl-ft">'):h.lastIndexOf('</div>');h=i>=0?h.slice(0,i)+t+h.slice(i):h+t;}}catch(e){}return h;};}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-o="sbjoin"]');if(b){b.disabled=true;const p=ONL.peers[0];if(p)oSend(p,{t:'sbjoin'},true);}});
+
+/* ======== § IMP CAMP (2026-12-30): the public caves players walk about in instead of the menu screen. The server runs them by itself (server/camps.js: who is where); every page builds this same cave,
+   walks its own imp in it and shows the others (camp.js). Nobody gets hurt, no bombs and no weapons. It is a sandbox (G.sbx) with its own cave (G.cmp). Each stall opens the window of the menu it stands for,
+   over the camp; the gates lead to the campaign and to matches, and you come back when you are done. ======== */
+var CMPON=0,CMPW=null;/* CMPW: the open window of a stall (camp.js); the world behind it is not drawn then */
+function cmpHold(){return !!CMPW&&!!(G&&G.cmp);}
+const CMP_HOME=[[19,15],[25,15],[18,17],[26,17],[19,19],[25,19],[21,20],[23,20]];
+/* the stalls and gates: the tile to stand on. The gates stand in the north wall */
+const CMPS=[['cm_camp',11,6],['cm_ffa',18,5],['cm_tdm',26,5],['cm_sbx',33,6],['cm_smith',5,15],['cm_gear',10,15],['cm_imp',34,15],['cm_gnt',39,15],['cm_lair',13,27],['cm_whl',31,27]];
+Object.assign(SBXD,{cm_camp:{n:'CAMPAIGN',h:'choose a level',c:'255,170,70'},cm_ffa:{n:'FREE FOR ALL',h:'play',c:'255,110,90'},cm_tdm:{n:'TEAM DEATHMATCH',h:'play',c:'110,170,255'},cm_sbx:{n:'SANDBOX',h:'play',c:'140,230,140'},
+  cm_smith:{n:'WEAPONSMITH',h:'weapons and loadouts',c:'255,190,80'},cm_gear:{n:'ARMOURER',h:'equipment, bombs and level points',c:'200,200,215'},cm_gnt:{n:'THE GAUNTLET',h:'weekly challenge',c:'255,80,50'},cm_imp:{n:'MIRROR',h:'imps and skins',c:'200,140,255'},cm_lair:{n:'YOUR LAIR',h:'build your lair',c:'120,220,255'},cm_whl:{n:'FORTUNE WHEEL',h:'spin, challenges and daily gift',c:'255,226,122'}});
+function cmpMap(){G.cmp=1;
+  W=45;H=35;const z=v=>Array.from({length:H},()=>new Array(W).fill(v)),grid=z(1),hp=z(0),WT=z(0);
+  /* round caves with a rough edge, joined by short passages */
+  const C=(cx,cy,rx,ry)=>{for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const a=Math.atan2(y-cy,x-cx),w=1+.05*Math.sin(a*5+cx)+.04*Math.sin(a*9+cy);if(((x-cx)/rx)**2+((y-cy)/ry)**2<=w*w)grid[y][x]=0;}},R=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)grid[y][x]=0;};
+  C(22,17,8.5,5.5);C(22,7,14.6,3.7);R(17,9,20,13);R(24,9,27,13);C(8,17,5.6,4.7);R(12,16,15,18);C(36,17,5.6,4.7);R(29,16,32,18);C(13,28,6.5,3.6);R(15,21,18,25);C(31,28,6.5,3.6);R(26,21,29,25);
+  for(const[,x,y]of CMPS)R(x-1,y,x+1,y+1);
+  G.lairs=G.ps.map((p,i)=>({x:CMP_HOME[i][0],y:CMP_HOME[i][1],i}));
+  G.ps.forEach((p,i)=>{p.x=CMP_HOME[i][0];p.y=CMP_HOME[i][1];if(p.rx!==undefined){p.rx=p.x;p.ry=p.y;}if(!p.human)sbxOff(i);});
+  Object.assign(G,{grid,hp,own:z(-1),water:WT,dist:CMPS.map(([k,x,y])=>({x,y,k,o:null})),traps:[],tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,sbx:1,cmp:1,hsd:0,fog:0,time:1e6,tmax:1e6,vis:z(0),exp:z(0),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),torches:[]});
+  SBB=null;evInit();zInit();G.evPlan=[];G.subPlan=[];G.npcOn=0;G.kfire=[{x:22,y:17,k:'camp',r:7}];
+  for(let y=2;y<H-1;y++)for(let x=1;x<W-1;x++)if(grid[y][x]===0&&grid[y-1][x]===1&&!CMPS.some(q=>Math.abs(q[1]-x)<4&&Math.abs(q[2]-y)<3))torchAdd(x,y-1,x,y,7,true);
+  updateFog();follow(true);}
+function cmpTick(){G.tr=[];G.pu=[];G.chests=[];G.ghosts=[];G.steals=[];G.bombs=[];
+  for(const p of G.ps){if(p.off)continue;p.cash=p.bag=p.xpe=0;p.hearts=[];p.rl=2;if(p.rt>.2)p.rt=.2;if(p.alive)p.hp=100;}}
+/* no weapons and no bombs in the camp, and nobody can be hurt or knocked out: health is full at every step (cmpTick) */
+{const _k=kill;kill=function(p){if(G&&G.cmp&&p)return void(p.hp=100);return _k.apply(this,arguments);};}
+{const _f=fire;fire=function(p){if(G&&G.cmp)return;return _f.apply(this,arguments);};}
+{const _p=place;place=function(p){if(G&&G.cmp)return false;return _p.apply(this,arguments);};}
 
 /* ======== § LINE OF SIGHT FOG : the second tier of the fog of war (Settings: Line of sight, off by default) ========
    The normal fog shows the whole cave or tunnel you stand in. With line of sight on, a tile of it that your imp cannot see in a
@@ -15835,5 +15865,6 @@ function dgPhase(DG,i,x,y,mv,stridePx){const s=DG.trk[i]||(DG.trk[i]={x:x,y:y,ph
 <script src="podium.js"></script>
 <script src="sticks.js"></script>
 <script src="cursor.js"></script>
+<script src="camp.js"></script>
 <script>/* the 3D camera; ?tp=1 also gives the test buttons */if(/[?&]tp=1/.test(location.search)&&/^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(location.hostname)){cam3Load.on=1;document.write('<script src="third-person.js"><\/script>');}else cam3Load();</script>
 </body></html>
