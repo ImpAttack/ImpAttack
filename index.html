@@ -3157,7 +3157,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}if(G.o28&&m.thq8){o28Quee(m,dt);continue;}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}if(G.o28&&m.thq8){o28Quee(m,dt);continue;}if(G.o33&&m.cb3){o33Beast(m,dt);continue;}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -5826,7 +5826,7 @@ const SECL={3:{n:'The Glow-Worm Grotto',r:'fp',rn:'+1 level point (spend it on a
   18:{n:'The Dragon Nursery',r:'dragon_breath',rn:'Dragon Breath (a new weapon, now in the shop)',win:'Sparky the baby dragon is hatched and happy, and Cinder has taught you the old dragon roar.'},
   23:{n:'The Rusty Forge',r:'spiked_knuckles',rn:'Spiked Knuckles (equip them in Equipment)',win:'The Foreman is scrap, Rivet is free, and Anvil has forged you a pair of Spiked Knuckles.'},
   28:{n:'The Bramble Orchard',r:'ring_mending',rn:'Ring of Mending (equip it in Equipment)',win:'The bramble is gone, the Mending Tree is in bloom, and Old Thistle has given you a Ring of Mending.'},
-  33:{n:'The Deep Quarry',r:'stone_shell',rn:'Stone Shell armour (equip it in Equipment)',win:'The Stone Warden is rubble, the quarry is quiet again, and old Flint has given you a Stone Shell.'},
+  33:{n:'The Deep Quarry',r:'stone_shell',rn:'Stone Shell armour (equip it in Equipment)',win:'Old Shardback is gravel, the quarry is quiet again, and old Flint has given you a Stone Shell.'},
   38:{n:'The Thunder Tor',r:'storm_cloak',rn:'Storm Cloak armour (equip it in Equipment)',win:'The storm over the tor has broken at last, and old Gale has given you the Storm Caller\'s Storm Cloak.'},
   43:{n:'The Plague Bog',r:'toxin_mail',rn:'Toxin Mail armour (equip it in Equipment)',win:'The Plague Queen is gone, the bog air is clearing, and Old Nettle has given you a suit of Toxin Mail.'},
   48:{n:'The Ember Forge',r:'ember_plate',rn:'Ember Plate armour (equip it in Equipment)',win:'The Forge Tyrant is scrap, the old forge burns bright again, and Brann has given you an Ember Plate.'}};
@@ -6066,7 +6066,7 @@ function kAllyNew(x,y){const al=cImp(x,y,0,-1,{});Object.assign(al,{i:1,human:fa
 function kAllySet(nm){if(!nm)return cAllySet();const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n;const an=cMateOf(nm==me?me=='Swoop'?'Diggler':'Swoop':nm);const gi=CHARS.findIndex(q=>q.n==an);if(gi<0)return cAllySet();
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),{Swoop:'#3d7a1c',Diggler:'#8a5a2b',Skrrt:'#4f7a36'}[an]||(WIMP.includes(an)?CHARS[gi].body:'#555')];}
 /* K: night (fog + dark), amb (darkness 0-1), gates, levers, plates */
-function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![1028,30,35,40,45,50,55,60,65,70,75,80,85,90,92,95,100].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
+function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![1028,1033,30,35,40,45,50,55,60,65,70,75,80,85,90,92,95,100].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
   Object.assign(G,{kz:M.z,k1:M.k1,kroad:M.road,kdec:M.dec,kfire:M.fire,kber:M.ber,fog:(K.night||M.z=='i')?1:0,amb:K.amb!==undefined?K.amb:(K.night?.8:.06),night:!!K.night,torches:[],karw:[],kgate:K.gates||[],klev:K.levers||[]});
   if(K.plates){G.plates=K.plates;G.gates=[];G.pillars=[];}
   for(const q of G.kgate)if(!q.open){G.grid[q.y][q.x]=1;G.hp[q.y][q.x]=0;G.mc[q.y][q.x]=1;}
@@ -7084,7 +7084,7 @@ function kBoarNpcs(c,p){const b=G.kboss;if(!b||!b.alive)return;
    (not on the levels that teach you a new weapon). Stand on it and press the switch key: the level's own kit, then your 3 menu loadouts.
    Only weapons you own or have unlocked; in the campaign nothing is used up, and the Workshop refills them like the kit ======== */
 /* the levels that hand you a weapon of their own (they teach it, or cannot be solved without it): m = the primary is the level's, s = the secondary is. Every other slot on every other level is what you have equipped on the main screen */
-const CFEAT={12:'m',13:'m',15:'m',16:'m',20:'ms',21:'m',22:'m',28:'m',33:'m',34:'m',36:'ms',46:'m',1033:'m'};
+const CFEAT={12:'m',13:'m',15:'m',16:'m',20:'ms',21:'m',22:'m',28:'m',33:'m',34:'m',36:'ms',46:'m'};
 function cArmOk(k){if(!k)return false;const w=WEAPONS.find(x=>x.k==k);if(!w||(w.t!='main'&&w.t!='sec'))return false;
   const inv=(S.inv&&S.inv[0])||{},cap=((S.cap||[])[0])||{};if((cap[k]|0)<0)return false;return (inv[k]|0)>0||k=='lightning_strike'||(CUNL.w[k]!==undefined&&campCleared(CUNL.w[k]));}
 function cArmGive(p){if(!p||!p.human||p.i!==0||p.lo&&p.cArm)return;/* the level's kit: only weapons it actually hands out (a slot it leaves empty shows your menu pick with no charges) */const kit={main:p.load[p.sel.main]>0?p.sel.main:null,sec:p.load[p.sel.sec]>0?p.sel.sec:null};p.kitA=Object.assign({},p.load);
@@ -9956,83 +9956,103 @@ function drawS33(){const s=G.s33;if(!s)return;const t=performance.now()/1000;
   if(s.st==2){const d=S33.door;if(vs(d.x,d.y)){const X=d.x*T,Y=d.y*T;g.save();g.fillStyle='#08040c';g.fillRect(X+4,Y,T-8,T);g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(X+20,Y+20,2,X+20,Y+20,30);gg.addColorStop(0,'rgba(192,132,252,'+(.55+.25*Math.sin(t*3)).toFixed(2)+')');gg.addColorStop(1,'rgba(192,132,252,0)');g.fillStyle=gg;g.fillRect(X-10,Y-10,T+20,T+20);g.restore();}}}
 {const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==33)drawS33();}catch(e){}};}
 
-/* ======== 33-SECRET: THE DEEP QUARRY ========
-   The Sun Vault: two sunbeams, two crystals, thirteen mirrors (a slap turns one); only one way of the beams lights both crystals.
-   The Shaking Gallery: once you are in, the tunnels collapse behind you, and a dead end is a death trap.
-   The Stone Warden: his skin is stone and nothing hurts him, until a sunbeam hits him (SUNSTRUCK): then the beam burns him and
-   everything else hurts too, for a few seconds. Turn the two hall mirrors to swing the beam onto him. */
-const S1033={E:[{x:10,y:7,dx:1,dy:0},{x:18,y:3,dx:0,dy:1}],C:[[24,13],[20,3]],
-  mir:[[13,7,1],[13,9,0],[11,9,0],[11,13,1],[18,6,0],[16,6,0],[16,11,1],[20,11,0],[13,11,1],[22,19,1],[15,10,1],[14,17,1],[14,11,1]],
-  start:[0,1,0,1,1,0,1,0,0,0,0,1,1],pil:[[12,5],[13,6],[22,17],[21,10],[14,6]],
-  hallE:{x:26,y:6,dx:1,dy:0},hallM:[[31,6],[37,6]],gal:[26,13,42,23],arena:[27,2,42,11]};
-/* a beam from an emitter: mirrors turn it ('/' o=0, '\' o=1, o=2 lets it straight through); it stops at a wall, pillar or crystal */
-function sBeam(e){let x=e.x,y=e.y,dx=e.dx,dy=e.dy;const tiles=[],pts=[[x,y]];const seen=new Set();
-  for(let k=0;k<300;k++){x+=dx;y+=dy;const key=x+','+y+','+dx+','+dy;if(seen.has(key))break;seen.add(key);const m=(G.smir||[]).find(q=>q.x==x&&q.y==y);
-    if(m){if(m.o!==2){pts.push([x,y]);if(m.o===0)[dx,dy]=[-dy,-dx];else[dx,dy]=[dy,dx];}tiles.push(x+','+y);continue;}
-    if(!G.grid[y]||G.grid[y][x]!==0&&G.grid[y][x]!==2&&G.grid[y][x]!==3){pts.push([x,y]);return{tiles,pts,end:[x,y]};}
-    if(G.grid[y][x]!==0){pts.push([x,y]);return{tiles,pts,end:[x,y]};}tiles.push(x+','+y);}
-  pts.push([x,y]);return{tiles,pts,end:null};}
-{const _sh=slapHit;slapHit=function(p){try{if(G&&G.camp==1033&&G.smir&&p&&p.human&&(p.fx||p.fy)){const tx=p.x+p.fx,ty=p.y+p.fy,m=G.smir.find(q=>q.x==tx&&q.y==ty);
-    if(m){const n=performance.now();if(n-(m.lt||0)>250){m.lt=n;m.o=m.three?(m.o+1)%3:1-m.o;try{sfx('stone',tx,ty,true);}catch(e){}note(tx,ty-1,['/ turned','\\ turned','straight'][m.o],'#ffe08a');}return true;}}}catch(e){}
-  return _sh.apply(this,arguments);};}
-function drawSec33(){const t=performance.now()/1000;
-  for(const e of S1033.E.concat([S1033.hallE]))if(vs(e.x,e.y)){const X=e.x*T+20,Y=e.y*T+20;g.save();g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(X,Y,2,X,Y,24);gg.addColorStop(0,'rgba(255,240,170,.95)');gg.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=gg;g.beginPath();g.arc(X,Y,24,0,7);g.fill();g.restore();}
-  for(const[x,y]of S1033.C)if(vs(x,y)){const X=x*T+20,Y=y*T+20,lit=G.s1033&&G.s1033.lit&&G.s1033.lit[x+','+y];g.save();g.fillStyle=lit?'#9ff6ff':'#3a6a7a';g.beginPath();g.moveTo(X,Y-16);g.lineTo(X+10,Y);g.lineTo(X,Y+16);g.lineTo(X-10,Y);g.closePath();g.fill();
-    if(lit){g.globalCompositeOperation='lighter';g.fillStyle='rgba(160,250,255,'+(.4+.2*Math.sin(t*6)).toFixed(2)+')';g.beginPath();g.arc(X,Y,22,0,7);g.fill();}g.restore();}
-  for(const q of S1033.pil)if(vs(q[0],q[1])){const X=q[0]*T,Y=q[1]*T;g.save();g.fillStyle='#4a4440';g.fillRect(X+4,Y+2,T-8,T-4);g.fillStyle='#5e5750';g.fillRect(X+4,Y+2,T-8,6);g.restore();}
-  for(const m of G.smir||[]){if(!vs(m.x,m.y))continue;const X=m.x*T,Y=m.y*T;g.save();g.fillStyle='#3a3632';g.fillRect(X,Y,T,T);g.fillStyle='#4e4842';g.fillRect(X+3,Y+3,T-6,T-6);
-    g.strokeStyle='#e8f4ff';g.lineWidth=5;g.lineCap='round';g.beginPath();if(m.o===0){g.moveTo(X+8,Y+32);g.lineTo(X+32,Y+8);}else if(m.o===1){g.moveTo(X+8,Y+8);g.lineTo(X+32,Y+32);}else{g.moveTo(X+20,Y+7);g.lineTo(X+20,Y+33);}g.stroke();
-    g.strokeStyle='#7a90a8';g.lineWidth=1.5;g.stroke();if(m.three){g.fillStyle='#ffd23f';g.beginPath();g.arc(X+6,Y+6,2.5,0,7);g.fill();}g.restore();}
-  for(const b of (G.s1033&&G.s1033.beams)||[]){g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';for(const[w,a]of[[11,.18],[5,.45],[2,.9]]){g.strokeStyle='rgba(255,236,150,'+(a*(.85+.15*Math.sin(t*12))).toFixed(2)+')';g.lineWidth=w;g.beginPath();b.forEach(([x,y],i)=>{const X=x*T+20,Y=y*T+20;i?g.lineTo(X,Y):g.moveTo(X,Y);});g.stroke();}g.restore();}
-  const w=G.swar;if(w&&w.alive&&vs(Math.round(w.x),Math.round(w.y))){const X=w.x*T+20,Y=w.y*T+18;g.save();if(G.s1033.sun>0){g.globalCompositeOperation='lighter';g.strokeStyle='rgba(255,220,120,'+(.5+.3*Math.sin(t*10)).toFixed(2)+')';g.lineWidth=4;g.beginPath();g.arc(X,Y,32,0,7);g.stroke();}
-    else{g.strokeStyle='rgba(150,140,130,.7)';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc(X,Y,32,0,7);g.stroke();}g.restore();}}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1033)drawSec33();}catch(e){}};}
-
+/* ======== 33-SECRET: THE DEEP QUARRY, the seventh lair level ========
+   West: the sun vault, two shafts of sunlight, two orbs, nine mirrors (a slap turns one). East: the shaking gallery, a maze that caves in behind you once you lift the topaz. North-west: the sinking slabs, each one holds you once and all of them must sink.
+   North-east: the thief in the rocks, a knock on a rock shows how far away he hides. Then Old Shardback: only sunlight cracks him, he will not step into it, so a mirror has to throw it on him.
+   G.o33 (travels online): mr the mirrors {x,y,o: 0 '/' 1 '\' 2 straight,an}, be the beams as lists of corners, lt the lit tiles, ob the orbs {x,y,l}, sl the slabs {x,y,s: 0 stands 1 sunk,t}, gd the tiles of the gallery [x,y,steps from the gem], rb the rubble, rk falling rocks {x,y,t,z}, kn the last knocks {x,y,r,t}, sh the shards of Shardback, dk seconds the sun stays away */
+const S1033={hub:[18,33,30,41],lair:[24,46],altars:[[21,35],[27,35],[21,39],[27,39]],gates:[[24,29,'X']],
+  vault:[2,33,13,41],gal:[33,30,47,44],door:[33,37],slab:[10,20],pit:[8,18,20,28],isl:[[18,25,20,28],[8,18,9,20]],field:[27,16,45,28],px:[29,32,35,38,41,44],py:[18,21,24,27],
+  kit:[12,2,36,14],sun:[11,8,1,0],rub:[[13,4],[14,2],[35,2],[35,5],[13,13],[15,14],[34,14],[35,12],[22,2],[27,2]],mir:[[18,8,2],[18,4,0],[18,12,1],[30,4,1],[30,12,0]],boss:480,cap:120,open:4.6,run:4.2,
+  va:[[[[-1,3,1,0],[9,-1,0,1]],[[8,5],[3,2]],[[6,8],[8,6],[5,6],[4,1]],[[8,1],[4,4],[7,7],[4,2],[8,4],[7,3],[7,5],[7,1],[9,3]],[0,0,0,0,1,0,0,1,1]],[[[-1,1,1,0],[1,-1,0,1]],[[3,7],[6,8]],[[7,2],[7,3],[5,6],[2,5]],[[4,3],[11,5],[4,2],[2,4],[0,3],[9,1],[0,7],[1,2],[9,8]],[1,0,0,0,1,0,0,0,1]],[[[-1,1,1,0],[7,-1,0,1]],[[5,5],[2,6]],[[4,4],[4,2],[9,6],[5,0]],[[10,1],[9,0],[3,1],[2,8],[3,8],[6,1],[7,1],[5,2],[6,2]],[0,0,0,0,1,1,1,1,1]]],
+  sl:[['ooo.oooo','oooooooo','o..ooo.o','oooooo.o','.oo.oo.o','.oo.oo.o'],['ooo.ooo.','ooooo.oo','..oooooo','oo.oo.oo','oooo.oo.','oooooooo'],['oooooooo','oo...ooo','ooooo.oo','oo..oooo','.ooooo.o','.oooo..o']]};
+CSPK.cbs33=['OLD SHARDBACK','#9fd8ff'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='cbs33'){const m=G&&(G.mons||[]).find(m=>m.cb3);return m?{x:m.rx,y:m.ry}:{x:24,y:6};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,k){if(!m||!m.cb3||!G||!G.o33)return _mh.apply(this,arguments);if(!m.alive)return;if(!(m.opn>0)){const n=performance.now();if(n-(m.clk||0)>700){m.clk=n;note(m.x,m.y-1,'CRYSTAL SKIN! Throw the sun on him.','#c9ced6');try{sfx('stone',m.x,m.y,true);}catch(e){}}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+{const _sh=slapHit;slapHit=function(p){const r=_sh.apply(this,arguments);try{if(G&&G.o33&&p&&!p.cbot)o33Slap(p);}catch(e){}return r;};}
+function o33Say(t,n){G.cp.lt={t,n,w:2.7};}
+function o33Set(x,y,v){G.grid[y][x]=v;G.hp[y][x]=0;if(G.mc&&G.mc[y])G.mc[y][x]=v;}
+/* sunlight: from a window until something stops it. '/' and '\' turn it, a mirror on edge lets it by */
+function o33Beam(e){let[x,y,dx,dy]=e;const S=G.o33,T=[],P=[[x+dx*.5,y+dy*.5]],seen=new Set();for(let k=0;k<200;k++){x+=dx;y+=dy;const q=[x,y,dx,dy].join();if(seen.has(q))break;seen.add(q);const m=S.mr.find(m=>m.x==x&&m.y==y);if(m){if(m.o!==2){P.push([x,y]);[dx,dy]=m.o===0?[-dy,-dx]:[dy,dx];}continue;}
+    if(!G.grid[y]||G.grid[y][x]!==0){const o=S.ob.find(o=>o.x==x&&o.y==y);P.push([x-dx*.4,y-dy*.4]);if(o)o.l=1;S.be.push(P);return T;}T.push([x,y]);}P.push([x,y]);S.be.push(P);return T;}
+function o33Light(p,c,dt){const S=G.o33,[a,b]=S1033.vault;S.be=[];S.lt=[];S.ck+=dt;for(const o of S.ob)o.l=0;for(const m of S.mr){const w=[.7854,2.3562,1.5708][m.o];m.an+=(w-m.an)*Math.min(1,dt*14);}
+  if(c.met){if(S.dk>0)S.dk=Math.max(0,S.dk-dt);if(!c.bwon&&!(S.dk>1)){/* a cloud every eleven seconds, so the light can never fence the two of them apart; the last second shows where it will fall */const L=o33Beam(S1033.sun);if(!(S.dk>0)){S.lt=L;const m=G.mons.find(m=>m.cb3);if(m&&!(m.opn>0)&&(S.cl-=dt)<=0){S.cl=11;S.dk=3;if(!c.sayC){c.sayC=1;cLive('you','A cloud?! We are UNDERGROUND!',2);}}}}}
+  else if(!c.vd||p.x<=17&&p.y>=32)for(const[x,y,i,j]of S.em)S.lt=S.lt.concat(o33Beam([a+x,b+y,i,j]));
+  if(p.alive&&!p.tun&&S.lt.some(([x,y])=>x==p.x&&y==p.y)){c.brn=(c.brn||0)+dt;if(c.brn>.42){c.brn=0;kHit(p,7,'Sunburnt');if(p.alive&&!c.sayB){c.sayB=1;cLive('you','Hot! HOT! I\'m a cave imp, not a RAISIN!',2);}}}else c.brn=Math.max(0,(c.brn||0)-dt);}
+function o33Slap(p){const S=G.o33,c=G.cp,X=p.x+Math.sign(p.fx),Y=p.y+Math.sign(p.fy),n=S.ck;if(n<S.lk)return;const m=S.mr.find(m=>m.x==X&&m.y==Y);
+  if(m){if(!m.k&&c.vd)return;S.lk=n+.22;m.o=m.k===3?(m.o+1)%3:1-m.o;c.mrN=(c.mrN|0)+1;try{csfx('hamclank',X,Y,{v:.35});}catch(e){}return;}
+  if(!c.thd&&S.pl.some(q=>q[0]==X&&q[1]==Y)){S.lk=n+.22;o33Knock(p,c,X,Y);}}
+/* the sun vault: both orbs lit at once */
+function o33Vault(p,c){const S=G.o33,[a,b,x1,y1]=S1033.vault;if(c.vd||p.x<a||p.x>x1||p.y<b||p.y>y1)return;if(!c.sayV){c.sayV=1;evBanner('THE SUN VAULT','Slap a mirror to turn it. Light BOTH orbs at once. Do not stand in the sun.','#ffd23f');o33Say('Sunshine. Underground. Somebody\'s getting FIRED for this.',2.2);}
+  const n=S.ob.filter(o=>o.l).length;if(n>(c.vn|0))try{sfx('chime',p.x,p.y,true);}catch(e){}c.vn=n;if(n>=2){c.vd=1;lgShow(0,8,37);cLive('you','Two orbs, nine mirrors, and I only saw my own face eight times.',2.4);}}
+/* loose rocks: a shadow, then the rock */
+function o33Rock(x,y,t){if(G.grid[y]&&G.grid[y][x]===0)G.o33.rk.push({x,y,t,z:t});}
+function o33Rocks(p,dt){const S=G.o33;if(!S.rk.length)return;for(const q of S.rk){q.t-=dt;if(q.t>0)continue;smokePuff(q.x,q.y,.5);try{csfx('stalhit',q.x,q.y,{v:.6});}catch(e){}if(p.alive&&!p.tun&&!(p.inv>0)&&Math.hypot(p.rx-q.x,p.ry-q.y)<.8)kHit(p,14,'Rockfall');}S.rk=S.rk.filter(q=>q.t>0);}
+/* the shaking gallery: lift the topaz and it caves in, from the far end to the door */
+function o33Gal(p,c,dt){const S=G.o33,[a,b,x1,y1]=S1033.gal,inR=p.x>=a&&p.x<=x1&&p.y>=b&&p.y<=y1;if(c.gd)return;
+  if(c.run){if(!inR){c.run=0;c.gd=1;for(const[x,y]of S.gd)if(G.grid[y][x]===0&&x>a){o33Set(x,y,1);S.rb.push([x,y]);}G.shake=Math.max(G.shake||0,.3);try{csfx('thud',33,37,{v:1});}catch(e){}cLive('you','Ha! Missed me! ...Is that my tail in there? No. Good.',2.3);return;}
+    c.gt+=dt;const L=(c.gt-1.2)*S1033.run;G.shake=Math.max(G.shake||0,.08);for(const[x,y,d]of S.gd){if(d>=L)break;if(G.grid[y][x]===0){o33Set(x,y,1);S.rb.push([x,y]);if(d%3==0)smokePuff(x,y,.6);if(d%4==0)try{csfx('thud',x,y,{v:.6});}catch(e){}}}
+    if(S.rb.some(q=>q[0]==p.x&&q[1]==p.y)){c.gt=0;c.run=0;c.cvN=(c.cvN|0)+1;kHit(p,30,'Buried');for(const[x,y]of S.rb)o33Set(x,y,0);S.rb=[];const g=G.gem.l[1];g.s=1;if(p.alive){p.x=p.px=p.rx=32;p.y=p.py=p.ry=37;p.tr&&(p.tr.length=0);cLive('you',['Buried ALIVE. The best kind of buried.','Again?! The way out was LEFT. It\'s always left. Except then.'][(c.cvN-1)%2],2.4);}}return;}
+  if(!inR)return;if(!c.sayG){c.sayG=1;evBanner('THE SHAKING GALLERY','Learn the way in. Once you lift the topaz it caves in behind you.','#ffb46a');o33Say('It held for a hundred years. It can hold for five more minutes.',2.2);}
+  c.rkt=(c.rkt===undefined?1.6:c.rkt)-dt;if(c.rkt<=0){c.rkt=1.9;o33Rock(p.x,p.y,.8);}}
+/* the sinking slabs */
+function o33Slabs(p,c,dt){const S=G.o33,[A,B]=S1033.isl,on=q=>p.x>=q[0]&&p.x<=q[2]&&p.y>=q[1]&&p.y<=q[3],[a,b,x1,y1]=S1033.pit;for(const q of S.sl)if(q.s&&q.t<1)q.t=Math.min(1,q.t+dt*2.2);if(c.sld)return;if(p.x<a||p.x>x1||p.y<b||p.y>y1)return;
+  if(!c.sayS&&p.y<=27){c.sayS=1;evBanner('THE SINKING SLABS','Each slab holds you once. The topaz only comes up when EVERY slab has gone down.','#9fd8ff');o33Say('Every single one? Whoever built this was never hugged.',2.2);}
+  const cur=S.sl.find(q=>!q.s&&q.x==p.x&&q.y==p.y),up=()=>{for(const q of S.sl){q.s=0;q.t=0;o33Set(q.x,q.y,0);}S.at=null;c.stk=0;},sink=q=>{q.s=1;q.t=0;o33Set(q.x,q.y,1);try{csfx('thud',q.x,q.y,{v:.35});}catch(e){}},old=S.at&&S.sl.find(q=>q.x==S.at[0]&&q.y==S.at[1]);
+  if(cur&&(!old||old!==cur)){if(old&&!old.s)sink(old);S.at=[cur.x,cur.y];c.stk=0;}
+  else if(!cur&&old&&(on(A)||on(B))){if(!old.s)sink(old);S.at=null;if(on(B)){const n=S.sl.filter(q=>!q.s).length;if(!n){up();c.sld=1;lgShow(2,8,18);cLive('you','Down they went, one by one. Like my crew. Moving on!',2.3);}else{c.slN=(c.slN|0)+1;up();note(p.x,p.y-1,n+(n>1?' slabs':' slab')+' still standing','#ff9a3c');cLive('you',['They all come up again?! ...Fine. FINE.','So close. So very, very wet.'][(c.slN-1)%2],2);}}else up();}
+  if(cur){const go=[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>{const x=cur.x+i,y=cur.y+j;return S.sl.some(q=>!q.s&&q.x==x&&q.y==y)||x==18&&y==25||x==9&&y==20;});if(!go){c.stk=(c.stk||0)+dt;if(c.stk>.8){c.fallN=(c.fallN|0)+1;up();kHit(p,12,'Splash');smokePuff(cur.x,cur.y,.8);if(p.alive){p.x=p.px=p.rx=20;p.y=p.py=p.ry=28;p.tr&&(p.tr.length=0);cLive('you',['Nowhere left to step. Story of my life.','Cold! Dark! Something down there LICKED me!'][(c.fallN-1)%2],2.2);}}}else c.stk=0;}}
+/* the thief in the rocks: a knock on his rock and he runs, any other knock shows how far off he is. Every second knock he slips to the rock next to his */
+function o33Knock(p,c,X,Y){const S=G.o33,L=S.pl,t=L[S.th];if(!c.kn0)c.kn0=1;c.knN=(c.knN|0)+1;try{csfx('thwump',X,Y,{v:.7});}catch(e){}
+  if(t[0]==X&&t[1]==Y){c.thN=(c.thN|0)+1;S.kn=[];smokePuff(X,Y,1);try{csfx('beasthurt',X,Y,{v:.45});}catch(e){}if(c.thN>=3){c.thd=1;note(X,Y-1,'He dropped it!','#7dffa8');lgShow(3,X,Y+1);cLive('you','And STAY in there! ...Who WAS that?',2.2);return;}
+    note(X,Y-1,'CAUGHT! '+c.thN+' of 3','#7dffa8');const F=L.map((q,i)=>[i,Math.hypot(q[0]-X,q[1]-Y)]).filter(q=>q[1]>6);S.th=F[Math.floor(Math.random()*F.length)][0];}
+  else{S.kn.push({x:X,y:Y,r:+Math.hypot(t[0]-X,t[1]-Y).toFixed(2),t:9});if(S.kn.length>3)S.kn.shift();c.miss=(c.miss|0)+1;if(c.miss%2==0){const F=L.map((q,i)=>[i,Math.hypot(q[0]-t[0],q[1]-t[1])]).filter(q=>q[1]>0&&q[1]<3.2);S.th=F[Math.floor(Math.random()*F.length)][0];note(X,Y-1,'He moved on!','#ffb46a');}}
+  o33Rock(p.x,p.y,.85);for(let k=0;k<(c.thN|0);k++)o33Rock(p.x+Math.floor(Math.random()*3)-1,p.y+Math.floor(Math.random()*3)-1,1+k*.3);}
+function o33Thief(p,c,dt){const S=G.o33,[a,b,x1,y1]=S1033.field;for(const q of S.kn)q.t-=dt;S.kn=S.kn.filter(q=>q.t>0);if(!c.sayT&&!c.thd&&p.x>=a&&p.x<=x1&&p.y>=b&&p.y<=y1){c.sayT=1;evBanner('THE THIEF IN THE ROCKS','Slap a rock: the ring runs through the rock he hides in. Find him three times.','#ffd23f');o33Say('Come out, come out! I only want to hurt you a LITTLE.',2.2);}}
+/* Old Shardback */
+function o33Beast(m,dt){const p=G.ps[0],c=G.cp,S=G.o33,[a,b,x1,y1]=S1033.kit;m.fm=0;if(m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=2.6;m.at=0;m.wu=0;}const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1,ld=(x,y)=>{let d=9;for(const[i,j]of S.lt)d=Math.min(d,Math.hypot(i-x,j-y));return d;},
+  can=(x,y)=>{if(!(x>a+.4&&x<x1-.4&&y>b+.7&&y<y1-.1)||G.grid[Math.round(y)][Math.round(x)]!==0)return 0;const n=ld(x,y);return n>1||n>=ld(m.px,m.py);},go=(ux,uy,v)=>{for(const[i,j]of[[ux,uy],[ux,0],[0,uy],[uy*.8,-ux*.8],[-uy*.8,ux*.8]]){const x=m.px+i*v*dt,y=m.py+j*v*dt;if(can(x,y)){m.px=x;m.py=y;return 1;}}return 0;};
+  if(m.wk||m.opn>0){if(m.wk){m.wk=0;m.opn=0;m.ph=Math.min(3,m.ph+1);m.gt=1.6;m.wu=0;m.ch=0;S.dk=4.5;S.cl=11;for(const q of S.mr)if(q.k)q.o=q.k===3?Math.floor(Math.random()*3):Math.floor(Math.random()*2);evBanner(['','CRACK!','DEEP CRACK!','ONE MORE CRACK!'][m.ph],['','He roars, and every mirror spins.','He shakes the roof down.','He is more gravel than beast now.'][m.ph],'#9fd8ff');try{csfx('beasthurt',m.x,m.y,{v:1});}catch(e){}if(m.ph==2)for(const X of[13,35]){G.mons.push(cMon('bat',X,12));smokePuff(X,12,1);}if(l<2.6)zPush(p,dx,dy,2);}
+    else{m.opn-=dt;if(m.opn<=0){m.opn=0;S.dk=4;note(m.x,m.y-1,'His crystals cool down.','#c9ced6');}}}
+  else{const hot=S.lt.some(([x,y])=>Math.hypot(x-m.px,y-m.py)<.8);if(hot){m.opn=S1033.open;m.wu=0;m.ch=0;m.flo=Math.max(0,m.max-S1033.cap*(m.ph+1));note(m.x,m.y-1,'SUNSTRUCK!','#ffd23f');G.shake=Math.max(G.shake||0,.2);try{csfx('beasthurt',m.x,m.y,{v:.9});}catch(e){}smokePuff(m.x,m.y,1);if(!c.sayQ){c.sayQ=1;cLive('cbs33','MY EYES! MY BACK! MY EVERYTHING!',1.8);}m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;return;}
+    if(!(m.wu>0)&&!m.ch){m.fx=dx/l;m.fy=dy/l;}if(m.at>0)m.at-=dt;
+    if(m.ch){/* a charge ends at a wall, a mirror or the edge of the light */const q=m.ch,v=8.5*dt,x=m.px+q.x*v,y=m.py+q.y*v;q.t-=dt;if(p.alive&&!(p.inv>0)&&!p.tun&&Math.hypot(p.rx-m.px,p.ry-m.py)<1.05&&!q.h){q.h=1;kHit(p,20,'Rammed');if(p.alive)zPush(p,q.x,q.y,2);}if(q.t<=0||!can(x,y)){m.ch=0;m.at=1;G.shake=Math.max(G.shake||0,.15);const k=S.mr.find(k=>k.k&&Math.hypot(k.x-x,k.y-y)<1.1);if(k){k.o=k.k===3?(k.o+1)%3:1-k.o;try{csfx('hamclank',k.x,k.y,{v:.6});}catch(e){}}else try{csfx('thud',m.x,m.y,{v:.8});}catch(e){}}else{m.px=x;m.py=y;}}
+    else if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.1;if(m.rg===1){if(l<2.4&&p.alive&&!(p.inv>0)&&!p.tun){kHit(p,18,'Clawed');if(p.alive)zPush(p,dx,dy,2);}G.shake=Math.max(G.shake||0,.15);try{csfx('thud',m.x,m.y,{v:.9});}catch(e){}}
+        else if(m.rg===2)m.ch={x:m.fx,y:m.fy,t:1.5,h:0};else{const n=1+m.ph,A=Math.atan2(m.fy,m.fx);for(let k=0;k<n;k++){const e=A+(k-(n-1)/2)*.3;S.sh.push({x:m.px+Math.cos(e)*.9,y:m.py+Math.sin(e)*.9,vx:Math.cos(e)*7.5,vy:Math.sin(e)*7.5,t:3});}try{csfx('spikes',m.x,m.y,{v:.6});}catch(e){}}m.rg=0;}}
+    else if(l<1.7&&!(m.at>0)){m.wu=.78;m.rg=1;note(m.x,m.y-1,'!!','#ff4d4d');}
+    else{if(l>1.4)go(dx/l,dy/l,1.7+.2*m.ph);m.gt-=dt;if(m.gt<=0&&l>2.4){m.nx=(m.nx|0)+1;m.gt=2.9-.3*m.ph;m.wu=.75;m.rg=m.nx%2?3:2;note(m.x,m.y-1,'!',m.rg===2?'#ff9a3c':'#9fd8ff');if(m.ph>=2)for(let k=0;k<2;k++)o33Rock(p.x+Math.floor(Math.random()*5)-2,p.y+Math.floor(Math.random()*5)-2,1+k*.25);}}}
+  for(const q of S.sh){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;const i=Math.round(q.x),j=Math.round(q.y);if(!G.grid[j]||G.grid[j][i]!==0){q.t=0;continue;}if(p.alive&&!(p.inv>0)&&!p.tun&&Math.hypot(p.rx-q.x,p.ry-q.y)<.5){q.t=0;kHit(p,12,'Shard');}}S.sh=S.sh.filter(q=>q.t>0);
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;}
 KLV[1033]={name:'The Deep Quarry',wake:5,
-  intro:['33-SECRET: THE DEEP QUARRY','The dark doorway led down into an old quarry, far below the castle. The quarry folk carved a vault that only sunlight opens, and the Stone Warden still guards their best stone. <b style="display:inline;color:#ff8a6b">Nothing hurts the Warden unless sunlight is on him</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','Down, down, down... is that sunlight? Underground? Who\'s PAYING for that?'],['sn0','Shafts, little one. Old ones. Men died digging them. The view\'s lovely.']],
-  steps:[['THE QUARRYMAN','Talk to old Flint.'],['THE SUN VAULT','Light BOTH crystals with the two sunbeams. Slap a mirror to turn it.'],['THE SHAKING GALLERY','Get through the gallery before it caves in on you.'],['THE STONE WARDEN','Swing the sunbeam onto the Warden, then hit him while he is SUNSTRUCK.'],['THE QUARRY STONE','Open the chest in the Warden\'s hall.']],
-  adv:[(p,c)=>c.fl,(p,c)=>c.gV,(p,c)=>c.ar,(p,c)=>c.gB],
-  b(){const M=kMap(46,26,'i');kRectK(M,1,1,44,24,0);const Gl=S1033.gal,A=S1033.arena;
-    kOpen(M,2,12,8,17);kOpen(M,9,15,10,15);/* the doorway to the vault: two tiles (only the first was carved, leaving it blocked) */kOpen(M,11,4,23,21);kOpen(M,25,18,26,18);
-    /* the gallery: a maze of 8x5 cells, carved with a seeded backtracker */
-    {const r=cRng(1033*7919+3),CW=8,CH=5,vis=new Set(),cx0=27,cy0=14,cell=(i,j)=>[cx0+2*i,cy0+2*j];const st=[[0,2]];vis.add('0,2');{const[x,y]=cell(0,2);cSet(M,x,y,0);M.k1[y][x]=0;}
-      while(st.length){const[i,j]=st[st.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[i+a,j+b,a,b]).filter(([a,b])=>a>=0&&b>=0&&a<CW&&b<CH&&!vis.has(a+','+b));
-        if(!nb.length){st.pop();continue;}const[a,b,da,db]=nb[Math.floor(r()*nb.length)];vis.add(a+','+b);const[x,y]=cell(i,j);for(const[X,Y]of[[x+da,y+db],[x+2*da,y+2*db]]){cSet(M,X,Y,0);M.k1[Y][X]=0;}st.push([a,b]);}}
-    kOpen(M,41,12,41,13);kOpen(M,A[0],A[1],A[2],A[3]);
-    for(const[x,y]of S1033.pil)k1Set(M,x,y,1);
-    const p=cImp(4,14,1,0,KK('stalactite_rain',8));
-    const war=cMon('gol',34,5,{sleep:1,hp:650,max:650,sc:1.9,boss:'THE STONE WARDEN'});
-    const mons=[war,cMon('bat',17,15,{sleep:1}),cMon('bat',20,8,{sleep:1}),cMon('rat',29,9,{sleep:1}),cMon('rat',40,4,{sleep:1})];
-    const gates=[{x:24,y:18,g:'V',c:'A',bars:1},{x:41,y:12,g:'H',c:'B',bars:1}];
-    kStart(1033,M,p,{tr:[],bank:1,mons,dist:[{x:40,y:10,k:'supply',o:p}]},{gates});kOpenGates('H');
-    G.smir=S1033.mir.map(([x,y],i)=>({x,y,o:S1033.start[i]})).concat(S1033.hallM.map(([x,y])=>({x,y,o:2,three:1})));for(const m of G.smir){G.grid[m.y][m.x]=1;G.hp[m.y][m.x]=0;if(G.mc)G.mc[m.y][m.x]=1;}
-    for(const[x,y]of S1033.C){G.grid[y][x]=1;}
-    /* the collapse order: distance through the gallery from its mouth */
-    {const D={},q=[[25,18]];D['25,18']=0;while(q.length){const[x,y]=q.shift();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(D[k]!==undefined||X<25||X>Gl[2]||Y<Gl[1]||Y>Gl[3]||G.grid[Y][X]!==0)continue;D[k]=D[x+','+y]+1;q.push([X,Y]);}}G.sgalD=D;}
-    G.swar=war;G.s1033={lit:{},beams:[],sun:0,col:-1};CSPK.boss=['THE STONE WARDEN','#c9b9a0'];G.tw={cracks:[],nests:[],boss:war};
-    sNpcSet([{x:5,y:13,ch:6,nm:'Flint',col:'#d8c8a0',stayLast:1,lines:['A visitor from the castle! Nobody comes down to the Deep Quarry any more. Not since the Warden woke. He\'s not a morning person. He\'s not a person.','First the Sun Vault. Two shafts of sunlight, two crystals. Light both and the far door opens. Slap a mirror and it turns.','Then the gallery. Once you\'re in, the tunnels cave in behind you. Don\'t take a wrong turn. My whole crew\'s in the wrong turns.','The Warden\'s stone through and through. Nothing hurts him in the dark... but sunlight cracks stone. Swing the sunbeam onto him with the two hall mirrors.'],on:(q,c)=>{c.fl=1;}},
-      {x:6,y:16,ch:5,nm:'Pebble',col:'#ffd27a',lines:['I tried the vault once. Every mirror I turned made it worse! I used to have hair!','Old Flint says: follow each beam with your finger before you slap anything. From a distance.']},
-      {x:36,y:3,ch:6,nm:'Flint',col:'#d8c8a0',hide:1,lines:['The Warden\'s rubble! After all these years! We\'re having him made into stairs!','In the chest: Stone Shell, cut from the quarry\'s heart. Rocks will bounce right off you.']}]);},
-  logic(p,c){sNpcTick(p,c);const dt=sDt(),S=G.s1033,Gl=S1033.gal;
-    /* beams and crystals */
-    const B=S1033.E.map(sBeam).concat(c.ar?[sBeam(S1033.hallE)]:[]);S.beams=B.map(b=>b.pts);S.lit={};for(const b of B)if(b.end)S.lit[b.end+'']=1;
-    const bt=new Set();for(const b of B)for(const k of b.tiles)bt.add(k);
-    c.burn=(c.burn||0)-dt;if(bt.has(p.x+','+p.y)&&c.burn<=0){c.burn=.5;p.hp-=6;note(p.x,p.y-1,'Hot! -6','#ffd23f');if(p.hp<=0&&!G.over){G.sFail=['BURNED UP','You stood in the sunbeams too long. They burn: step across them, don\'t stand in them.'];campFail();return 1;}}
-    if(!c.gV&&S1033.C.every(q=>S.lit[q+''])){c.gV=1;kOpenGates('V');evBanner('THE VAULT DOOR OPENS!','Both crystals blaze with sunlight.','#9ff6ff');try{sfx('warp',24,18,true);}catch(e){}}
-    else if(!c.gV&&!c.one&&S1033.C.some(q=>S.lit[q+''])){c.one=1;cLive('you','One crystal lit! Now the other one... without breaking this one.',2.6);}
-    /* the shaking gallery */
-    if(c.gV&&!c.gIn&&p.x>=26&&p.y>=Gl[1]){c.gIn=1;c.gt=0;const q=G.kgate.find(g=>g.g=='V');if(q)kGateSet(q,false);evBanner('THE GALLERY SHAKES!','RUN! It is caving in behind you!','#c9b9a0');try{sfx('boom',p.x,p.y,true);}catch(e){}}
-    if(c.gIn&&!c.ar){c.gt+=dt;const L=Math.floor((c.gt-1.5)/.2);if(L>S.col){for(const k in G.sgalD){const d=G.sgalD[k];if(d>S.col&&d<=L){const[x,y]=k.split(',').map(Number);if(G.grid[y][x]===0){cTwSet(x,y,3);if(d%3==0)try{smokePuff(x,y,.5);}catch(e){}}
-            if(p.x==x&&p.y==y&&!G.over){G.sFail=['CAVED IN','The gallery came down on you. Learn the way through: a wrong turn into a dead end is a death trap.'];campFail();return 1;}}}S.col=L;G.shake=Math.max(G.shake||0,.12);}}
-    /* the warden's hall */
-    if(!c.ar&&p.y<=11&&p.x>=27){const q=G.kgate.find(g=>g.g=='H');if(q&&kGateSet(q,false)){c.ar=1;G.swar.sleep=0;c.hp0=G.swar.hp;c.rk=6;evBanner('THE STONE WARDEN','Nothing hurts him in the dark. Turn the hall mirrors to swing the sunbeam onto him!','#c9b9a0');cLive('boss','...Who... disturbs... the stone?',2.6);try{sfx('stoneroar',34,5,true);}catch(e){}}}
-    if(c.ar&&!c.gB){const w=G.swar;const inB=bt.has(Math.round(w.x)+','+Math.round(w.y));if(inB){if(S.sun<=0){note(Math.round(w.x),Math.round(w.y)-1,'SUNSTRUCK!','#ffd23f');cLive('boss','AARGH! The LIGHT!',1.6);}S.sun=3;c.sb=(c.sb||0)-dt;if(c.sb<=0){c.sb=.25;monHurt(w,7,p,0);}}
-      else S.sun=Math.max(0,S.sun-dt);
-      if(S.sun<=0&&w.alive&&w.hp<c.hp0){w.hp=c.hp0;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(Math.round(w.x),Math.round(w.y)-1,'STONE SKIN!','#c9b9a0');}}c.hp0=w.hp;
-      /* tremors: rocks fall near you */
-      c.rk-=dt;if(w.alive&&c.rk<=0){c.rk=6.5;const X=xInit();for(let k=0;k<4;k++){const x=p.x+Math.floor(Math.random()*5)-2,y=p.y+Math.floor(Math.random()*5)-2;if(G.grid[y]&&G.grid[y][x]===0){const tt=1+Math.random()*.4;X.stal.push({x,y,t:tt,t0:tt,o:w});}}cLive('boss',['STOMP!','The stone... obeys... ME.','Be... still... like the others...'][Math.floor(Math.random()*3)],1.8);}
-      if(!w.alive){c.gB=1;S.sun=0;G.kdec.push({k:'chest',x:34,y:3,on:()=>{G.cp.sdone=1;}});const fl=G.snpc[2];fl.hide=0;sNpcSay(fl,fl.lines);evBanner('THE WARDEN CRUMBLES!','The Stone Warden is a heap of rubble.','#ffd23f');try{sfx('boom',Math.round(w.x),Math.round(w.y),true);}catch(e){}return 0;}}
+  intro:['33-SECRET: THE DEEP QUARRY','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>. Four diggings, four topazes. Take them in any order and carry each one to an altar in the middle. When all four stand there, the way down to the oldest pit opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Down, down, down... is that SUNLIGHT? Underground? Who\'s paying for that?'],['sn0','We all did, little one. In miners.']],
+  steps:[['FOUR TOPAZES','West: the sun vault. East: the shaking gallery. North-west: the sinking slabs. North-east: the thief in the rocks. Any order.'],['OLD SHARDBACK','Nothing scratches him but sunlight, and he will not step into it. Slap a mirror when he stands where the light WILL be.'],['THE CHEST','He is gravel. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1033,M=kMap(49,52,'i'),[lx,ly]=s.lair,sol=[],put=(x,y)=>{cSet(M,x,y,1);sol.push([x,y]);};kRectK(M,0,0,48,51,0);cLair(M,lx,ly,0,[0,-1]);const op=(...q)=>kOpen(M,...q),R=n=>Math.floor(Math.random()*n);
+    op(24,42,24,42);op(...s.hub);for(const[x,y]of[[18,33],[30,33],[18,41],[30,41]])k1Set(M,x,y,0);
+    const vi=R(3),[EM,OB,ST,MR,MO]=s.va[vi],[ax,ay]=s.vault;op(...s.vault);op(14,37,17,37);for(const[x,y]of OB.concat(ST,MR))put(ax+x,ay+y);
+    /* the gallery: 7 x 7 cells with four short cuts, the topaz lies as far from the door as it gets */
+    const cell=(i,j)=>[34+2*i,31+2*j],vis=new Set(['0,3']),st=[[0,3]];op(31,37,33,37);op(34,37,34,37);while(st.length){const[i,j]=st[st.length-1],nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[i+a,j+b,a,b]).filter(([a,b])=>a>=0&&b>=0&&a<7&&b<7&&!vis.has(a+','+b));if(!nb.length){st.pop();continue;}const[a,b,da,db]=nb[R(nb.length)],[x,y]=cell(i,j);vis.add(a+','+b);op(x+da,y+db,x+da,y+db);op(x+2*da,y+2*db,x+2*da,y+2*db);st.push([a,b]);}
+    for(let k=0;k<4;k++){const i=1+R(5),j=R(7),[x,y]=cell(i,j);op(x+1,y,x+1,y);}
+    const far=(x0,y0)=>{const D=new Map([[x0+y0*99,0]]),Q=[[x0,y0,0]];for(const[x,y,d]of Q)for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=x+i,v=y+j;if(u<33||u>47||v<30||v>44||M.grid[v][u]!==0||D.has(u+v*99))continue;D.set(u+v*99,d+1);Q.push([u,v,d+1]);}return Q;},F=far(...s.door).filter(q=>q[0]%2==0&&q[1]%2==1),gm=F[F.length-1],gd=far(gm[0],gm[1]);for(const[x,y]of gd)sol.push([x,y]);
+    const[sx,sy]=s.slab,T=s.sl[R(3)],sl=[];op(...s.pit);op(20,29,20,32);{const inI=(x,y)=>s.isl.some(q=>x>=q[0]&&x<=q[2]&&y>=q[1]&&y<=q[3]);for(let y=s.pit[1];y<=s.pit[3];y++)for(let x=s.pit[0];x<=s.pit[2];x++){if(inI(x,y))continue;sol.push([x,y]);if((T[y-sy]||'')[x-sx]=='o'&&x>=sx)sl.push({x,y,s:0,t:0});else cSet(M,x,y,1);}}
+    op(...s.field);op(28,29,28,32);const pl=[];for(const y of s.py)for(const x of s.px){put(x,y);pl.push([x,y]);}
+    op(...s.kit);op(24,15,24,32);for(const[x,y]of[[12,2],[36,2],[12,14],[36,14]])k1Set(M,x,y,0);for(const[x,y]of s.mir.concat(s.rub))put(x,y);cSet(M,24,29,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);kStart(1033,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:22,y:46,k:'heal',o:p},{x:26,y:46,k:'supply',o:p}],mons:[]},{});
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.karw=[];G.kfire=[];G.klev=[];
+    lgInit('topaz',s.altars,[[8,37,0],[gm[0],gm[1],1],[8,18,0],[36,22,0]]);const an=o=>[.7854,2.3562,1.5708][o];
+    G.o33={sol,vi,em:EM,st:ST.map(([x,y])=>[ax+x,ay+y]).concat(s.rub),ob:OB.map(([x,y])=>({x:ax+x,y:ay+y,l:0})),mr:MR.map(([x,y],i)=>({x:ax+x,y:ay+y,o:MO[i],an:an(MO[i]),k:0})).concat(s.mir.map(([x,y,o],i)=>({x,y,o,an:an(o),k:i?2:3}))),be:[],lt:[],sl,at:null,gd,rb:[],rk:[],pl,th:R(pl.length),kn:[],sh:[],dk:0,cl:11,ck:0,lk:0};
+    sNpcSet([{x:22,y:41,ch:6,nm:'Flint',col:'#d8c8a0',lines:['Nobody comes down here any more. Not since Shardback woke. He\'s not a morning person. He\'s not a person.','Four topazes hold the pit shut: one in the sun vault, one in the gallery, one under the slabs, and one... well. Somebody STOLE one.','Bring all four and the pit opens. Bring a hat, too. He hates the sun, and you\'ll need plenty of it.']},
+      {x:27,y:40,ch:5,nm:'Pebble',col:'#ffd27a',lines:['In the gallery: walk it twice before you take anything. My crew walked it once.','They\'re still in there. Good listeners now.']},
+      {x:20,y:34,ch:3,nm:'Chip',col:'#9fd8ff',lines:['Knock on a rock and you hear how far off the thief is. Two knocks, two rings, and where they cross... SLAP.','Hurry, though. Every second knock he crawls next door. He does that at my house too.']},
+      {x:26,y:4,ch:6,nm:'Flint',col:'#d8c8a0',hide:1,lines:['Shardback\'s in pieces! After all these years! We\'ll make him into stairs. He\'d hate that.','In the chest: Stone Shell, cut from the heart of the quarry. Rocks bounce right off you.']}]);G.snotes=[{x:15,y:37,txt:'THE BEAM GOES WHERE THE MIRROR LEANS. Follow it with your eyes first. Then slap.'},{x:20,y:30,txt:'SLABS. Do not leave one behind. They get lonely, and then you get wet.'},{x:24,y:17,txt:'DAYS SINCE THE LAST ACCIDENT: we stopped counting days.'}];},
+  logic(p,c){const dt=CDT,S=G.o33;sNpcTick(p,c);if(c.lt&&(c.lt.w-=dt)<=0){const q=c.lt;c.lt=0;cLive('you',q.t,q.n);}if(!p.alive)return 0;sNoteTick(p);o33Light(p,c,dt);o33Rocks(p,dt);if(!p.alive)return 0;
+    lgTick(p,i=>{if(i==1&&!c.gd){c.run=1;c.gt=0;S.rk=[];evBanner('RUN!','The gallery is coming down behind you!','#ff4d4d');try{csfx('thud',p.x,p.y,{v:1});}catch(e){}}},n=>{
+      const E=[[['spi',19,37],['spi',29,37]],[['bat',19,34],['bat',29,40],['bat',24,34]],[['spi',19,40],['spi',29,34],['bat',19,34]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(cMon(k,x,y));smokePuff(x,y,.6);}evBanner('SOMETHING CRAWLS OUT',['The rock has eight legs. No, the rock has guests.','You woke the ceiling. It has wings.','One stone left. Deep below, something grinds its teeth.'][n-1],'#ff9a3c');}
+      else{c.all=1;openGate('X');evBanner('THE OLD PIT IS OPEN!','North. Something down there has not seen the sun for a hundred years.','#9fd8ff');}});
+    if(!c.met){o33Vault(p,c);o33Gal(p,c,dt);if(!p.alive)return 0;o33Slabs(p,c,dt);if(!p.alive)return 0;o33Thief(p,c,dt);}
+    if(c.all&&!c.met&&p.y<=13){c.met=1;c3Gate('X',0);S.rk=[];S.dk=2;const m=cMon('rat',24,5,{cb3:1,fixed:1,big:1.7,hp:S1033.boss,max:S1033.boss,nm:'Old Shardback',boss:'OLD SHARDBACK',ph:0,flo:S1033.boss-S1033.cap,fy:1,opn:0});G.mons.push(m);CSPK.boss=CSPK.cbs33;c.tq=[['cbs33','Who... opened... the CURTAINS?'],['you','Rise and shine, gravel guts!'],['cbs33','I... do not... SHINE. I... BITE.']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.cb3);if(!m||!m.alive){c.bwon=1;S.sh=[];S.rk=[];for(const q of G.mons)if(q.alive&&q.k=='bat')monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:24,y:4,on:()=>{G.cp.sdone=1;}});evBanner('OLD SHARDBACK IS GRAVEL!','The quarry is quiet. For once, not because everyone is dead.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 /* ======== 38's hidden way into 38-Secret ========
    The hunters' bear traps catch wolves too. A wolf caught in a trap is held there whimpering; a slap opens the trap instead of
