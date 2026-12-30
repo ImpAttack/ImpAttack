@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id), menu = $('menu'), onl = $('onl'), map = $('camp'), HOLD = 32/* as in server/camps.js */;
   const css = document.createElement('style'); css.textContent = `
 body.cmpw #menu.ph{position:fixed;inset:0;z-index:53;box-sizing:border-box;height:100vh!important;height:100dvh!important;max-width:none;margin:0;padding:58px max(12px,calc(50vw - 460px)) 10px;background:rgba(10,6,5,.93)}
-body.cmpw #menu.ph #phbar{display:none!important}body.cmpw:not(.mapset) #phtabs [data-t=match]{display:none}body.cmpw:not(.mapset) #acctbar{display:none!important}
+body.cmpw #menu.ph #phbar{display:none!important}body.cmpw:not(.mapset) #phtabs{display:none!important}/* a stall opens one window: no way over to the other */body.tocmp #menu{display:none!important}body.tocmpl #loadp{display:block!important}body.cmpw:not(.mapset) #acctbar{display:none!important}
 body.incmp #tbtns [data-a=b],body.incmp #tbtns [data-a=c],body.incmp #tbtns [data-a=f],body.incmp #tbtns [data-a=z]{display:none!important}
 #cmpx{display:none;position:fixed;left:14px;top:10px;z-index:54;padding:10px 16px;font:bold 14px "Trebuchet MS",sans-serif;color:#1a0d02;background:linear-gradient(#f0a04a,#c8672a);border:2px solid #050303;border-radius:9px;box-shadow:inset 0 0 0 1px #ffd9a0;cursor:var(--cur,pointer)}body.cmpw #cmpx{display:block}
 #cmpg{position:fixed;inset:0;z-index:56;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:"Trebuchet MS",sans-serif}#cmpg.on{display:flex}
@@ -29,22 +29,24 @@ body.incmp #tbtns [data-a=b],body.incmp #tbtns [data-a=c],body.incmp #tbtns [dat
   let mk = ''; const mine = () => { const me = chIx(S.ch), sk = skWorn(CHARS[me].n), k = [me, S.colr, sk, SRV.acct && SRV.acct.name].join(); wear(0, me, S.colr, sk); NAMES[0] = SRV.acct ? SRV.acct.name : CHARS[me].n; if (k !== mk) { mk = k; try { IMP[0] = mkImpIcon(0); } catch (e) { } } };
   { const f = assignChars; assignChars = function () { if (inCamp()) { mine(); return; } mk = ''; return f.apply(this, arguments); }; }/* the menu's buttons call this: it would deal out bots over the other players */
   { const f = newGame; newGame = function () { if (!CMPON) for (const a of [CHR, COL, BODY, NAMES, VAR]) if (a.length > 8) a.length = 8; return f.apply(this, arguments); }; }
-  const blank = i => { const p = G.ps[i]; p.alive = false; p.human = false; p.off = 1; p.tw = null; p.x = p.y = p.rx = p.ry = p.px = p.py = 1; };
+  const blank = i => { const p = G.ps[i]; p.alive = false; p.human = false; p.off = 1; p.exd = 1/* gone, not dead: nothing falls over */; p.exT = 0; p.tw = null; p.x = p.y = p.rx = p.ry = p.px = p.py = 1; };
   function build() {
     for (let i = 8; i < HOLD; i++) wear(i, 0, 0, 0), NAMES[i] = '';
     SBXON = 1; CMPON = 1; newGame(8, 1); for (let i = 8; i < HOLD; i++) { const p = JSON.parse(JSON.stringify(G.ps[7])); p.i = i; G.ps.push(p); G.lairs.push({ x: G.lairs[7].x, y: G.lairs[7].y, i }); }
     for (let i = 1; i < HOLD; i++) blank(i); mine();
   }
   function sit(w) {
-    let i = seat.get(w.id); if (!i) { i = G.ps.findIndex((p, k) => k && p.off); if (i < 1) return; seat.set(w.id, i); const p = G.ps[i]; Object.assign(p, { alive: true, off: 0, hp: 100, x: Math.round(w.x), y: Math.round(w.y), rx: w.x, ry: w.y, px: w.x, py: w.y, fx: w.f, fy: w.g, tw: null, lg: null }); }
+    let i = seat.get(w.id); if (!i) { i = G.ps.findIndex((p, k) => k && p.off); if (i < 1) return; seat.set(w.id, i); const p = G.ps[i]; Object.assign(p, { alive: true, off: 0, exd: 0, exT: 0, hp: 100, x: Math.round(w.x), y: Math.round(w.y), rx: w.x, ry: w.y, px: w.x, py: w.y, fx: w.f, fy: w.g, tw: null, lg: null }); }
     wear(i, w.ch, w.colr, skOf(w)); NAMES[i] = String(w.n).slice(0, 16);
   }
   /* the others walk from where they are seen to where they were last told to be */
   function walk(dt) {
+    /* one that goes through a gate flexes and shrinks into its light */
+    G.ps.forEach((p, i) => { if (i && p.exT > 0 && (p.exT -= dt) <= 0) blank(i); });
     for (const p of G.ps) { const q = p.tw; if (!q) continue; q.t += dt; const k = Math.min(1, q.t / .13); p.rx = p.px = q.x0 + (q.x - q.x0) * k; p.ry = p.py = q.y0 + (q.y - q.y0) * k; p.x = Math.round(p.rx); p.y = Math.round(p.ry); if (k == 1) p.tw = null; }
     if ((acc += dt) < .1) return; acc = 0; const p = G.ps[0], n = v => Math.round(v * 100) / 100, m = { ctl: 'cp', x: n(p.rx === undefined ? p.x : p.rx), y: n(p.ry === undefined ? p.y : p.ry), f: n(p.fx), g: n(p.fy) }, k = JSON.stringify(m); if (k !== last && cid && SRV.ws === sock) { last = k; srvSend(m); }
   }
-  { const f = update; update = function () { if (!inCamp()) return f.apply(this, arguments); const g0 = G, a = G.ps; G.ps = [a[0]]; try { return f.apply(this, arguments); } finally { g0.ps = a; if (G === g0) { walk(arguments[0] || 0); if (a[0].lg && a[0].lg !== slp && cid) { slp = a[0].lg; srvSend({ ctl: 'ca' }); } } } }; }/* the game only moves this page's own imp */
+  { const f = update; update = function () { if (!inCamp()) return f.apply(this, arguments); const g0 = G, a = G.ps; G.ps = [a[0]]; try { if (fxt) return; return f.apply(this, arguments); } finally { g0.ps = a; if (G === g0) { walk(arguments[0] || 0); if (a[0].lg && a[0].lg !== slp && cid) { slp = a[0].lg; srvSend({ ctl: 'ca' }); } } } }; }/* the game only moves this page's own imp */
   function camp(m) {
     heard = Date.now();
     if (m.ctl == 'cfull') { want = 0; stay = 1; loadShow(0); srvToast('Both camps are full right now. Try again in a minute.'); return; }
@@ -57,31 +59,34 @@ body.incmp #tbtns [data-a=b],body.incmp #tbtns [data-a=c],body.incmp #tbtns [dat
     if (m.ctl == 'cnew') { if (m.w.id !== cid) sit(m.w); return; }
     for (const [id, x, y, f, g] of m.p || []) { const p = G.ps[seat.get(id) || 0]; if (!seat.has(id)) continue; p.fx = f; p.fy = g; if (Math.hypot(x - p.rx, y - p.ry) > 4) { p.tw = null; p.rx = p.px = x; p.ry = p.py = y; p.x = Math.round(x); p.y = Math.round(y); } else p.tw = { x0: p.rx, y0: p.ry, x, y, t: 0 }; }
     for (const id of m.a || []) if (seat.has(id)) { const p = G.ps[seat.get(id)], t = performance.now(); p.lg = { x: p.fx, y: p.fy, t }; (G.slaps = G.slaps || []).push({ cells: [], t, ox: p.rx, oy: p.ry, an: Math.atan2(p.fy, p.fx), hit: false, p }); }
-    for (const id of m.o || []) if (seat.has(id)) { blank(seat.get(id)); seat.delete(id); }
+    for (const id of m.o || []) if (seat.has(id)) { const p = G.ps[seat.get(id)]; seat.delete(id); p.tw = null; p.exT = p.exM = 1.7; }
   }
 
   /* ---------- windows ---------- */
-  const anyOn = () => !!(PK || menu && !menu.classList.contains('hide') || map.classList.contains('on') || pg.classList.contains('on') || onl.classList.contains('on') || document.querySelector('#gwp.on'));
+  const anyOn = () => !!(PK || menu && !menu.classList.contains('hide') || map.classList.contains('on') || pg.classList.contains('on') || onl.classList.contains('on') || document.querySelector('#gwp.on,#lbw.on'));
   function show(k, f) { if (CMPW) return; try { joyRelease(); } catch (e) { } pzStill(); CMPW = { k }; try { f(); } catch (e) { errBanner(e); } touchUpdate(); }
-  function shut() { if (!CMPW) return; CMPW = null; document.body.classList.remove('cmpw'); if (G && G.cmp) { menu.classList.add('hide'); cv.style.display = ''; } if (PK) closePick(); pg.classList.remove('on'); map.classList.remove('on'); try { gwShut(); } catch (e) { } try { document.activeElement.blur(); } catch (e) { } pzStill(); touchUpdate(); }
+  function shut() { if (!CMPW) return; CMPW = null; document.body.classList.remove('cmpw'); if (G && G.cmp) { menu.classList.add('hide'); cv.style.display = ''; } if (PK) closePick(); pg.classList.remove('on'); map.classList.remove('on'); try { gwShut(); } catch (e) { } { const l = $('lbw'); if (l) l.classList.remove('on'); } try { document.activeElement.blur(); } catch (e) { } pzStill(); touchUpdate(); }
   { const f = touchUpdate; touchUpdate = function () { const r = f.apply(this, arguments); if (CMPW) touchEl.style.display = 'none'; return r; }; }
   window.cmpShut = shut; bx.onclick = () => document.body.classList.contains('mapset') ? toMap() : shut();
   const tab = (t, top) => { document.body.classList.add('cmpw'); menu.classList.remove('hide'); const b = document.querySelector('#phtabs [data-t=' + t + ']'); if (b) b.click(); try { renderImp(); renderLair(); fitMenu(); } catch (e) { } const sc = $(t == 'imp' ? 'scrI' : 'scrL'), go = () => { const h = $('home'); for (const e of [sc, h]) if (e) e.scrollTop = 0; if (top) { const n = document.querySelector('[data-pk=main]'); if (n) n.scrollIntoView({ block: 'center' }); } }; go(); setTimeout(go, 60); };
   const GATE = {
-    cm_ffa: () => gate('FREE FOR ALL', '255,110,90', ''), cm_tdm: () => gate('TEAM DEATHMATCH', '110,170,255', 'tdm'), cm_sbx: () => { shut(); setTimeout(() => mpFind('sbx'), 0)/* not in the middle of a step of the game */; }/* no window: you walk straight into the public sandbox, and Leave game brings you back */,
-    cm_camp: () => $('campb').click(), cm_gnt: () => gwOpen(), cm_smith: () => tab('imp', 1), cm_imp: () => tab('imp'), cm_lair: () => tab('lair'), cm_gear: () => openPick('upg'), cm_whl: () => { CHTAB = 'wheel'; openPick('chal'); } };
-  window.cmpOpen = k => { if (GATE[k] && inCamp()) show(k, GATE[k]); };
-  /* a gate: a public game, one against bots, or a private room for friends */
-  function gate(n, c, gm) {
-    const e = pg.firstChild; e.style.setProperty('--gc', 'rgb(' + c + ')');
-    e.innerHTML = '<h3>' + n + '</h3>' + '<button class="go" data-g="pub">Find a public game</button><button data-g="solo">Play against bots</button>' + (!gm ? '<small>Imps in the match <select id="cmpn">' + [2, 4, 6, 8].map(q => '<option' + (q == 4 ? ' selected' : '') + '>' + q + '</option>').join('') + '</select></small>' : '<small>Map <select id="cmpt"><option value="">Random</option>' + Object.keys(TDMAPS).map(k => '<option value="' + k + '"' + (tdmKey(S.tm) == k ? ' selected' : '') + '>' + TDMAPS[k].n + '</option>').join('') + '</select></small>') + '<button data-g="priv">New private room</button><div class="cmpj"><input id="cmpc" maxlength="4" placeholder="ROOM CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-g="join">Join a friend</button></div><button data-g="x">Close</button>';
-    e.onclick = v => { const b = v.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g; if (a == 'x') return shut(); if (a == 'pub') { shut(); mpFind(gm); return; }
+    /* no window: you walk straight into the public lobby (a new one when none has room), and leaving it brings you back */cm_ffa: () => join(''), cm_tdm: () => join('tdm'), cm_sbx: () => join('sbx'),
+    cm_camp: () => $('campb').click(), cm_gnt: () => gwOpen(), cm_smith: () => tab('imp', 1), cm_brd: () => lbOpen(), cm_lair: () => tab('lair'), cm_gear: () => openPick('upg'), cm_whl: () => { CHTAB = 'wheel'; openPick('chal'); } };
+  const join = gm => { shut(); setTimeout(() => mpFind(gm), 0)/* not in the middle of a step of the game */; };
+  /* through a gate: the imp stands still and flexes first */
+  let fxt = 0; const FLEX = { cm_ffa: 1, cm_tdm: 1, cm_sbx: 1, cm_camp: 1, cm_gnt: 1 };
+  window.cmpOpen = k => { if (!GATE[k] || !inCamp() || CMPW || fxt) return; if (!FLEX[k]) { show(k, GATE[k]); return; } const g0 = G, p = G.ps[0]; p.vx = p.vy = 0; p.flN = (p.flN | 0) + 1; fxt = setTimeout(() => { fxt = 0; if (G === g0 && inCamp()) show(k, GATE[k]); }, 1200); };
+  /* the gates lead to public games; a match with friends or against bots is started here, from the pause menu in the camp */
+  function gate(gm) {
+    const e = pg.firstChild; e.style.setProperty('--gc', 'rgb(' + (gm ? '255,60,50' : '255,214,50') + ')');
+    e.innerHTML = '<h3>PRIVATE MATCH</h3><div class="cmpj"><button data-g="ffa"' + (gm ? '' : ' class="go"') + '>Treasure Hunt</button><button data-g="tdm"' + (gm ? ' class="go"' : '') + '>Battle Ground</button></div><button data-g="solo">Play against bots</button>' + (!gm ? '<small>Imps in the match <select id="cmpn">' + [2, 4, 6, 8].map(q => '<option' + (q == 4 ? ' selected' : '') + '>' + q + '</option>').join('') + '</select></small>' : '<small>Map <select id="cmpt"><option value="">Random</option>' + Object.keys(TDMAPS).map(k => '<option value="' + k + '"' + (tdmKey(S.tm) == k ? ' selected' : '') + '>' + TDMAPS[k].n + '</option>').join('') + '</select></small>') + '<button data-g="priv">New private room</button><div class="cmpj"><input id="cmpc" maxlength="4" placeholder="ROOM CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-g="join">Join a friend</button></div><button data-g="x">Close</button>';
+    e.onclick = v => { const b = v.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g; if (a == 'x') return shut(); if (a == 'ffa' || a == 'tdm') return gate(a == 'tdm' ? 'tdm' : '');
       const q = $('cmpn'), tm = $('cmpt'), code = $('cmpc').value.trim().toUpperCase(); if (a == 'join' && code.length != 4) { $('cmpc').focus(); srvToast('Type the 4-letter room code.'); return; } if (tm) S.tm = tdmKey(tm.value); S.gm = gm; try { save(); } catch (x) { } const s = $('gmode'); if (s) s.value = gm || 'ffa'; SRV.soloN = q ? +q.value : 8; leave(); audio(); SRV.err = ''; SRV.busy = 1; if (a == 'solo') { loadShow(1); solo = Date.now(); srvSend({ ctl: 'solo' }); } else { srvSend(a == 'join' ? { ctl: 'join', room: code } : { ctl: 'create' }); onl.classList.add('on'); onlRender(); } };
     pg.classList.add('on');
   }
   let solo = 0;
   /* a window was closed by its own button */
-  setInterval(() => { document.body.classList.toggle('incmp', inCamp()); if (CMPW && !inCamp()) { document.body.classList.remove('cmpw'); pg.classList.remove('on'); if (PK) closePick(); CMPW = null; } else if (CMPW && !anyOn()) shut(); if (inCamp()) mine(); }, 120);
+  setInterval(() => { document.body.classList.toggle('incmp', inCamp()); veil(); if (CMPW && !inCamp()) { document.body.classList.remove('cmpw'); pg.classList.remove('on'); if (PK) closePick(); CMPW = null; } else if (CMPW && !anyOn()) shut(); if (inCamp()) mine(); }, 120);
   /* keys belong to the window while it is open: Esc closes it */
   addEventListener('keydown', e => { if (!CMPW || PK || typing(e)) return; if (e.code == 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shut(); } else if (!['Tab', 'Enter', 'Space', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'KeyM'].includes(e.code)) e.stopImmediatePropagation(); }, true);
   /* the signs of the public gates say whether a lobby is open now */
@@ -89,11 +94,15 @@ body.incmp #tbtns [data-a=b],body.incmp #tbtns [data-a=c],body.incmp #tbtns [dat
   /* the switch key on a stall */
   { const f = cycleBase; cycleBase = function (p) { if (inCamp()) { const q = G.ps[0], d = G.dist.find(o => o.x == q.x && o.y == q.y && GATE[o.k]); if (d) cmpOpen(d.k); return; } return f.apply(this, arguments); }; }
   /* a level that was left: its task box goes too */
-  { const f = showMenu; showMenu = function () { cmEl.style.display = 'none'; return f.apply(this, arguments); }; }
+  { const f = showMenu; showMenu = function () { cmEl.style.display = 'none'; const r = f.apply(this, arguments); veil(); return r; }; }
+  /* on the way back to the camp there is only the loading window, never the menu screen behind it. It shows when the player asked for it (Main menu), when there is no camp to go to, or when they shop while a room waits */
+  const winOn = () => !!(PK || MPF || G && G.cine || cwEl.classList.contains('on') || document.querySelector('#pod.on') || ['camp', 'onl', 'mpf', 'res', 'gwp', 'lbw'].some(i => { const e = $(i); return e && e.classList.contains('on'); }));
+  let left = 0;/* when a match was left */
+  function veil() { const w = winOn(), on = (AUTO || went) && !stay && up() && beat(3) && !inCamp() && !menu.classList.contains('hide') && !(SRV.room && !SRV.solo && !ONM.active && !w && Date.now() - left > 3000); document.body.classList.toggle('tocmp', on); document.body.classList.toggle('tocmpl', on && !w); }
 
   /* the pause menu: from the camp to the main menu; and leaving a match means leaving its room as well */
-  { const f = pzRender; pzRender = function () { const r = f.apply(this, arguments), b = $('pzl'); if (!b) return r; if (inCamp()) { b.textContent = 'Main menu'; b.onclick = () => { pauseClose(); stay = 1; cid = 0; srvSend({ ctl: 'cl' }); G = null; showMenu(''); }; }
-    else { const o = b.onclick; b.onclick = function () { const sure = b.dataset.sure, x = o.apply(this, arguments); if (sure && SRV.acct && beat(3) && (AUTO || went)) { loadShow(1); setTimeout(() => { onl.classList.remove('on'); if (SRV.room) { srvSend({ ctl: 'leave' }); srvToLobby(); } setTimeout(() => { if (!want) loadShow(0); }, 4000); }, 80); } else if (sure && mapHome()) toMap(); return x; }; } return r; }; }
+  { const f = pzRender; pzRender = function () { const r = f.apply(this, arguments), b = $('pzl'); if (!b) return r; if (inCamp()) { b.textContent = 'Main menu'; if (!$('pzpm')) { const m = b.cloneNode(false); m.id = 'pzpm'; m.textContent = 'Private match'; m.onclick = () => { pauseClose(); setTimeout(() => { if (inCamp()) show('pm', () => gate(S.gm == 'tdm' ? 'tdm' : '')); }, 0); }; b.before(m); } b.onclick = () => { pauseClose(); stay = 1; cid = 0; srvSend({ ctl: 'cl' }); G = null; showMenu(''); }; }
+    else { const o = b.onclick; b.onclick = function () { const sure = b.dataset.sure; if (sure) left = Date.now(); const x = o.apply(this, arguments); if (sure && SRV.acct && beat(3) && (AUTO || went)) { loadShow(1); setTimeout(() => { onl.classList.remove('on'); if (SRV.room) { srvSend({ ctl: 'leave' }); srvToLobby(); } setTimeout(() => { if (!want) loadShow(0); }, 4000); }, 80); } else if (sure && mapHome()) toMap(); return x; }; } return r; }; }
 
   /* ---------- in and out ---------- */
   function go() { if (!up() || SRV.room || ONM.active || want) return; want = Date.now(); loadShow(1); audio(); srvSend({ ctl: 'cj' }); }
