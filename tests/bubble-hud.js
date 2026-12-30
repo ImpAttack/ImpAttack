@@ -1,12 +1,12 @@
 /* Speech bubbles never go under the HUD: the speaker stands at 40 places on the screen (edges and corners too), paused and live, in levels with every kind of bar.
-   node tests/bubble-hud.js   (PHONE=1 sideways, PHONE=2 upright, SHOT=<folder>)   Needs CHROME_PATH */
+   node tests/bubble-hud.js   (PHONE=1 sideways, PHONE=2 a small one, SHOT=<folder>)   Needs CHROME_PATH */
 const http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.resolve(__dirname, '..'), pw = require(path.join(ROOT, 'server/node_modules/playwright')), D = require('./driver.js');
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.avif': 'image/avif', '.json': 'application/json' }, PH = process.env.PHONE;
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] }), errs = [];
-  const p = await (await b.newContext(PH ? { viewport: PH == 2 ? { width: 390, height: 844 } : { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+  const p = await (await b.newContext(PH ? { viewport: PH == 2 ? { width: 740, height: 360 } : { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
   try {
     await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1&nosticks=1');
     for (const lv of [6, 50, 65, 83, 100]) {

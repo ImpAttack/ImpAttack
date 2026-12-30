@@ -8,7 +8,7 @@ let bad = 0, slow = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); setTimeout(() => fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }), /(model\.txt|walk\.(avif|webp)|col\.webp)$/.test(f) ? slow : 0); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const url = 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1';
   const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const opt = process.env.PHONE ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1200, height: 800 } }, errs = [];
+  const opt = process.env.PHONE ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1200, height: 800 } }, errs = [];
   const open = async init => { const c = await b.newContext(opt), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); if (init) await p.addInitScript(init); await D.open(p, url); return p; };
   /* every frame: which canvases of the imp spot are showing, is anything drawn there, and is it the chosen imp */
   const watch = () => { window.WW = []; window.CTX = 0; const gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { if (/webgl/.test(k) && !this.__c) { this.__c = 1; CTX++; } return gc.apply(this, arguments); };

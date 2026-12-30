@@ -31,7 +31,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     const paid = async (was, ms) => { await A.waitForFunction(n => SRV.prof.bst.p > n, was.p, { timeout: ms || 9000 }).catch(() => 0); await sleep(300); return st(); };
     const escape = () => E.evaluate(() => { const p = G.ps[0]; G.time = 12; p.alive = true; p.ug = null; p.cash = 2500; exStart(p); });
     /* a second player, on a phone */
-    const C = await (await b.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage(); C.on('pageerror', e => errs.push('phone: ' + e.message)); C.on('console', m => { if (/^online/.test(m.text())) errs.push('phone ' + m.text().slice(0, 160)); });
+    const C = await (await b.newContext({ viewport: { width: 812, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage(); C.on('pageerror', e => errs.push('phone: ' + e.message)); C.on('console', m => { if (/^online/.test(m.text())) errs.push('phone ' + m.text().slice(0, 160)); });
     await C.goto(`http://127.0.0.1:${port}/index.html?server=ws://127.0.0.1:${port}/ws`); await sleep(1000);
     await C.evaluate(() => { if (!SRV.ws) srvConnect(null); }); await C.waitForFunction(() => SRV.ws && SRV.ws.readyState == 1);
     await C.evaluate(([n, p]) => srvSend({ ctl: 'register', name: n, pass: p }), ['dp' + Date.now().toString(36).slice(-6), crypto.randomBytes(9).toString('hex')]);

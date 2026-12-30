@@ -1,5 +1,5 @@
-/* The faint red area round a bomb: exactly the tiles its blast hits, in the picture, for straight and diagonal bombs of every size;
-   stronger just before it goes off; none for bombs or tiles you cannot see; nothing extra sent to other players. Usage: node bomb-area.js (desktop and phone) */
+/* The faint red area round a bomb: exactly where its round blast reaches, for bombs of every size, also ones that do not lie in the middle of a tile;
+   stronger just before it goes off; none for bombs you cannot see; nothing extra sent to other players. Usage: node bomb-area.js (desktop and phone) */
 const pw=require('../server/node_modules/playwright'),D=require('./driver.js'),http=require('http'),fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
 let bad=0;const ok=(c,t)=>{console.log((c?'ok   ':'FAIL ')+t);if(!c)bad++;};
 (async()=>{const s=http.createServer((q,r)=>{const u=decodeURIComponent(new URL(q.url,'http://x').pathname);fs.readFile(path.join(R,u),(e,b)=>{r.writeHead(e?404:200,{'content-type':{html:'text/html',js:'text/javascript'}[u.split('.').pop()]||'application/octet-stream'});r.end(b);});});await new Promise(r=>s.listen(0,'127.0.0.1',r));
@@ -7,16 +7,19 @@ const b=await pw.chromium.launch({executablePath:process.env.CHROME_PATH,args:['
 await Promise.all(['desktop','phone'].map(async dev=>{const p=await(await b.newContext(dev=='phone'?{viewport:{width:844,height:390},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:1200,height:760}})).newPage();const er=[];p.on('pageerror',e=>er.push(e.message));p.on('console',m=>{if(/tp ground|bomb area/.test(m.text()))er.push(m.text());});
 await D.open(p,'http://127.0.0.1:'+s.address().port+'/index.html?nogate=1&tp=1');await p.waitForFunction(()=>window.TP && TP.start);
 const r=await p.evaluate(()=>{DSLAND='';TP.bio='c';/* a map with enough open floor round you: some have almost none */for(let i=0,n=0;i<20&&n<4;i++){TP.start(8,'top');const q=G.ps[0];n=0;for(let y=6;y<H-6;y+=3)for(let x=6;x<W-6;x+=3)if(G.grid[y][x]===0&&!G.water[y][x]&&Math.abs(x-q.x)<9&&Math.abs(y-q.y)<6)n++;}G.evPlan=[];G.subPlan=[];G.mons=[];const me=G.ps[0],out={};
-  /* what bombArea paints, as tiles with their strength */
-  const seen=()=>{const M=new Map(),q=g,R=[],b=q.beginPath;/* all tiles of one strength are one shape */q.beginPath=function(){R.length=0;b.call(q);};q.rect=(x,y)=>R.push(x/T+','+y/T);q.fill=()=>{for(const k of R)M.set(k,+/([\d.]+)\)$/.exec(q.fillStyle.replace(/^#.*/,'1)'))[1]);};try{bombArea();}finally{delete q.beginPath;delete q.rect;delete q.fill;}return M;};
-  const hit=B=>{const F=G.fl,Q=G.fq;G.fl=[];G.fq=[];const grid=G.grid.map(r=>r.slice());BLSQ=B.sq||0;BMK='';detonate(B.x,B.y,B.r,0,3,B.o,false,false,true);BLSQ=0;const s=new Set([...G.fl,...G.fq].map(f=>f.x+','+f.y));G.fl=F;G.fq=Q;return s;};
+  /* what bombArea paints: the outline (points in tiles) of each bomb, and how strong it is */
+  const seen=()=>{const L=[],q=g,b=q.beginPath;let P=[];q.beginPath=function(){P=[];b.call(q);};q.moveTo=q.lineTo=(x,y)=>{P.push([x/T-.5,y/T-.5]);};q.fill=()=>{if(P.length>8)L.push({P,a:+(/([\d.]+)\)$/.exec(String(q.fillStyle))||[0,1])[1]});};try{bombArea();}finally{for(const k of['beginPath','moveTo','lineTo','fill'])delete q[k];}return L;};
+  const inside=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[u,v]=P[j];if((b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a)c=!c;}return c;};
+  /* the round flame of the same bomb, grown to its full size */
+  const flame=B=>{const F=G.fl,Q=G.fq;G.fl=[];G.fq=[];BMK='';BLP=blOf(B);detonate(B.x,B.y,B.r,0,3,B.o,false,false,true);BLP=null;const f=G.fl.find(f=>f.gr);G.fl=F;G.fq=Q;f.t0=9;f.t=0;return f;};
   for(const r of G.vis)r.fill(1);const spots=[];for(let y=6;y<H-6;y+=3)for(let x=6;x<W-6;x+=3)if(G.grid[y][x]===0&&!G.water[y][x]&&Math.abs(x-me.x)<9&&Math.abs(y-me.y)<6&&vs(x,y))spots.push([x,y]);
-  out.n=0;out.diff=0;for(const[x,y]of spots)for(const rr of[1,2,3,5])for(const sq of[undefined,[1,1],[1,-1]]){const B={x,y,ox:0,oy:0,t:2,r:rr,o:me,free:1,sq};G.bombs=[B];const a=seen(),w=[...hit(B)].filter(k=>vs(...k.split(',').map(Number)));out.n++;if(a.size!==w.length||w.some(k=>!a.has(k)))out.diff++;}
-  const[x,y]=spots[0],B={x,y,ox:0,oy:0,t:2.2,r:2,o:me,free:1};G.bombs=[B];const v=()=>[...seen().values()][0];out.early=v();B.t=.02;let hi=0;for(let i=0;i<40;i++){const t=performance.now();while(performance.now()-t<5);hi=Math.max(hi,v());}out.late=hi;out.keys=Object.keys(B).join();
-  G.fogOn=true;B.t=2;G.vis[y][x]=0;out.dark=seen().size;G.vis[y][x]=1;const nb=[[0,1],[1,0],[0,-1],[-1,0]].map(([a,b])=>[x+a,y+b]).find(([a,b])=>seen().has(a+','+b));if(nb){G.vis[nb[1]][nb[0]]=0;out.part=seen().has(nb+'');}
-  G.bombs=[];out.none=seen().size;return out;});
-ok(r.n>30&&r.diff===0,`${dev}: the marked tiles are the ones the blast hits (${r.n} bombs, ${r.diff} different)`);ok(r.early>.05&&r.early<.22&&r.late>r.early*1.6,`${dev}: faint at first, stronger before it goes off (${r.early} then ${r.late})`);
-ok(r.dark===0&&r.part===false&&r.none===0,`${dev}: nothing for a bomb or tile in the fog, or without bombs`);ok(r.keys==='x,y,ox,oy,t,r,o,free',`${dev}: nothing extra is sent to other players`);
+  out.n=0;out.diff=0;out.pt=0;for(const[x,y]of spots)for(const rr of[1,2,3,5])for(const o of[[0,0],[.3,-.2]]){const B={x,y,ox:o[0],oy:o[1],t:2,r:rr,o:me,free:1};G.bombs=[B];const a=seen()[0],f=flame(B);out.n++;if(!a){out.diff++;continue;}
+    /* spots all round: painted where the flame gets, and not where it does not (a little leeway at the edge itself) */ for(let k=0;k<40;k++){const an=k*.157,d=(k%5+.5)/5*(rr+1),X=x+o[0]+Math.cos(an)*d,Y=y+o[1]+Math.sin(an)*d,near=[[.16,0],[-.16,0],[0,.16],[0,-.16]].map(([u,v])=>inside(a.P,X+u,Y+v)),in_=inside(a.P,X,Y);if(near.some(v=>v!==in_))continue;out.pt++;const h=blIn(f,X,Y,0),h2=blGo(f.cr[0],f.cr[1],X,Y,f.pw,f.wo)&&d<=blR(rr);if(in_&&!h||!in_&&h2)out.diff++;}}
+  const[x,y]=spots[0],B={x,y,ox:0,oy:0,t:2.2,r:2,o:me,free:1};G.bombs=[B];const v=()=>seen()[0].a;out.early=v();B.t=.02;let hi=0;for(let i=0;i<40;i++){const t=performance.now();while(performance.now()-t<5);hi=Math.max(hi,v());}out.late=hi;out.keys=Object.keys(B).join();
+  G.fogOn=true;B.t=2;G.vis[y][x]=0;out.dark=seen().length;G.vis[y][x]=1;
+  G.bombs=[];out.none=seen().length;return out;});
+ok(r.n>30&&r.diff<=r.pt*.006,/* a line that just grazes a corner may fall either way */`${dev}: the marked area is the one the blast reaches (${r.n} bombs, ${r.pt} spots, ${r.diff} different)`);ok(r.early>.05&&r.early<.22&&r.late>r.early*1.6,`${dev}: faint at first, stronger before it goes off (${r.early} then ${r.late})`);
+ok(r.dark===0&&r.none===0,`${dev}: nothing for a bomb in the fog, or without bombs`);ok(r.keys==='x,y,ox,oy,t,r,o,free',`${dev}: nothing extra is sent to other players`);
 /* it is really painted from both camera heights */
 for(const v of['top','tp']){const n=await p.evaluate(async v=>{G.fogOn=false;TP.on=1;TP.view=v;const q=G.ps[0];let n=0;const f=bombArea;bombArea=function(){n++;return f();};const iv=setInterval(()=>{q.hp=100;G.bombs=[{x:q.x,y:q.y,ox:0,oy:0,t:2,r:2,o:q,free:1}];},50);await new Promise(r=>setTimeout(r,700));clearInterval(iv);bombArea=f;G.bombs=[];return n;},v);ok(n>3,`${dev}: painted in the ${v} view (${n} times)`);}
 ok(!er.length,`${dev}: no errors ${er.slice(0,2).join(' | ')}`);}));

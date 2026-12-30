@@ -6,7 +6,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-  await Promise.all([['desktop', { viewport: { width: 1280, height: 720 } }], ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }]].map(async ([n, o]) => { try {
+  await Promise.all([['desktop', { viewport: { width: 1280, height: 720 } }], ['phone', { viewport: { width: 812, height: 375 }, isMobile: true, hasTouch: true }]].map(async ([n, o]) => { try {
     const p = await (await b.newContext(o)).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1');
     await p.evaluate(() => { campLockedLv = () => false; }); /* a new player has not reached these levels */
     const die = (l, boss) => p.evaluate(async ([l, boss]) => { const w = ms => new Promise(r => setTimeout(r, ms)); startCampaign0(l); await w(500); if (boss) { G.bfm = 1; await w(400); } const m0 = MUS, was = MUS.src.split('/').pop(), t = performance.now(); if (G.hold) clrHold(); campFail(); let ms = -1; while (performance.now() - t < 3000) { if (MUS && MUS._lose) { ms = performance.now() - t; break; } await w(10); } const m = MUS; await w(700);

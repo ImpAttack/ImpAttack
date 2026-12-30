@@ -1,10 +1,10 @@
 /* The Goblin King's bar on campaign level 20: he has no clock there, so the bar is his life: full, never wider than its frame, no time on it, and it empties when the lava takes him.
-   In a public match the bar still counts down. Desktop and phone (upright and sideways), both cameras. Needs CHROME_PATH.  node tests/king-bar.js   (SHOT=folder: pictures) */
+   In a public match the bar still counts down. Desktop and phone (two sizes, sideways), both cameras. Needs CHROME_PATH.  node tests/king-bar.js   (SHOT=folder: pictures) */
 const path = require('path'), R = path.join(__dirname, '..'), { chromium } = require(path.join(R, 'server/node_modules/playwright')); let bad = 0;
 const ok = (c, n, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--allow-file-access-from-files', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
-  for (const [n, w, h, ph] of [['desktop', 1280, 720], ['phone upright', 390, 844, 1], ['phone sideways', 844, 390, 1]]) {
+  for (const [n, w, h, ph] of [['desktop', 1280, 720], ['small phone', 740, 360, 1], ['phone sideways', 844, 390, 1]]) {
     const p = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: !!ph, hasTouch: !!ph })).newPage(), er = []; p.on('pageerror', e => er.push(e.message));
     await p.goto('file:///' + path.join(R, 'index.html').replace(/\\/g, '/') + '?nogate=1'); await p.waitForFunction(() => document.body.classList.contains('mready'));
     await p.evaluate(() => { startCampaign0(20); G.cp.h0 = 1; G.cp.k = 1; G.hold = null; G.bub = null; G.cp.q = null; const q = G.ps[0]; q.inv = 1e9; q.hp = q.max = 1e6; q.x = q.px = q.rx = 14; q.y = q.py = q.ry = 15; G.gk = { x: 14, y: 5, nx: 14, ny: 5, pr: 1, fx: 14, fy: 5, t: 1e9, intro: 0, st: 60, sm: 0, tgt: null, hoard: 0, kills: 0, state: 'run', dead: 0, face: 1, prev: null, ph: 0, stuck: 0 }; }); await p.waitForTimeout(700);

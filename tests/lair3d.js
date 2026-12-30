@@ -1,11 +1,11 @@
 /* The 3D lair in the Lair tab: it appears, every tile lies under its button, buttons still work, the graphics memory is given back, and without WebGL the flat pictures stay.
-   node tests/lair3d.js   SHOTS=<folder> also saves pictures. Desktop, phone upright and phone on its side. Exit code 0 when everything passes. */
+   node tests/lair3d.js   SHOTS=<folder> also saves pictures. Desktop and two phones held sideways. Exit code 0 when everything passes. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), pw = require(path.join(ROOT, 'server/node_modules/playwright')), D = require('./driver.js');
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.avif': 'image/avif', '.json': 'application/json' };
 const EXE = process.env.CHROME_PATH || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(f => fs.existsSync(f));
 let bad = 0; const res = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') + n + (i === undefined ? '' : '  ' + JSON.stringify(i))); };
-const SH = process.env.SHOTS, V = { desktop: { viewport: { width: 1280, height: 800 } }, 'phone upright': { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, 'phone sideways': { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, 'no WebGL': { viewport: { width: 1280, height: 800 } } };
+const SH = process.env.SHOTS, V = { desktop: { viewport: { width: 1280, height: 800 } }, 'small phone': { viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, 'phone sideways': { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, 'no WebGL': { viewport: { width: 1280, height: 800 } } };
 (async () => {
   const s = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; } fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => s.listen(0, '127.0.0.1', r)); const b = await pw.chromium.launch({ executablePath: EXE, args: ['--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
