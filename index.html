@@ -2103,7 +2103,7 @@ const volN=r=>Math.round(Math.PI*blR(r)*blR(r)*9);
 /* the space a bomb would fill; worked out again when the walls may have changed (a few times a second) */
 var VLC=new Map(),VLG=null;function volOf(u,v,r){if(VLG!==G||VLC.size>60){VLC.clear();VLG=G;}const k=u.toFixed(2)+','+v.toFixed(2)+','+r;let q=VLC.get(k);if(!q||Math.abs(q.at-G.time)>.2){q=volFill(u,v,volN(r));q.at=G.time;VLC.set(k,q);}return q;}
 /* a tile of such a blast touches a body: f.vm has a bit for each of its parts */
-function vmIn(f,x,y,r){for(let i=0;i<9;i++)if(f.vm>>i&1){const a=Math.max(Math.abs(x-sgX(f.x,i))-1/6,0),b=Math.max(Math.abs(y-sgX(f.y,i/3|0))-1/6,0);if(a*a+b*b<=r*r)return true;}return false;}
+function vmIn(f,x,y,r){const q=.5+r,X=x-f.x,Y=y-f.y;if(X>q||X<-q||Y>q||Y<-q)return false;for(let i=0;i<9;i++)if(f.vm>>i&1){const a=Math.max(Math.abs(x-sgX(f.x,i))-1/6,0),b=Math.max(Math.abs(y-sgX(f.y,i/3|0))-1/6,0);if(a*a+b*b<=r*r)return true;}return false;}
 /* each blast hurts somebody once, whichever of its tiles touches them. 1: the first time, 2: again in the same moment, 0: they had it */
 const VMH=new WeakMap();function vmOnce(e,f){let h=VMH.get(e);if(!h)VMH.set(e,h=new Map());const t=h.get(f.bi);if(t!==undefined)return t===G.time?2:0;if(h.size>40)h.clear();h.set(f.bi,G.time);return 1;}
 function volBlast(c,r,d,o,q){const V=volFill(c[0],c[1],volN(r)),seen=new Set(),A=(x,y,t,m)=>{const e=Object.assign({w:Math.max(0,+((t-.6)*.07).toFixed(3)),x,y,t:.55,o,d,rb:1},q,m);if(e.w>0)(G.fq=G.fq||[]).push(e);else{const f=Object.assign({},e);delete f.w;delete f.dd;delete f.nw;G.fl.push(f);blWall(e);chainB(x,y);}};
@@ -11768,7 +11768,7 @@ function flImp(f,v){if(f.vm){if(!vmIn(f,...hbPos(v),HBR))return false;const h=VM
 function flTile(f,x,y){return f.gr?false:f.cr?Math.hypot(x-f.cr[0],y-f.cr[1])<=f.cr[2]+.15:f.x==x&&f.y==y;}
 /* a round blast burns on for longer than a creature is safe after a blow: each creature is hurt by it once (FLH: when it was; k: only asking) */
 const FLH=new WeakMap();
-function flMon(f,m,k){if(f.vm){if(!vmIn(f,...mnAt(m),.34))return false;return !!k||vmOnce(m,f)>0;}if(f.gr){const h=FLH.get(f),t=h&&h.get(m);if(t!==undefined&&!k)return t===f.t;if(!blIn(f,...mnAt(m),.34))return false;if(!k){if(h)h.set(m,f.t);else FLH.set(f,new Map([[m,f.t]]));}return true;}return f.rb?false:f.cr?rdIn(f.cr,...mnAt(m),.34):f.x==m.x&&f.y==m.y;}
+function flMon(f,m,k){if(f.vm&&(Math.abs(m.x-f.x)>3||Math.abs(m.y-f.y)>3))return false;/* far away */if(f.vm){if(!vmIn(f,...mnAt(m),.34))return false;return !!k||vmOnce(m,f)>0;}if(f.gr){const h=FLH.get(f),t=h&&h.get(m);if(t!==undefined&&!k)return t===f.t;if(!blIn(f,...mnAt(m),.34))return false;if(!k){if(h)h.set(m,f.t);else FLH.set(f,new Map([[m,f.t]]));}return true;}return f.rb?false:f.cr?rdIn(f.cr,...mnAt(m),.34):f.x==m.x&&f.y==m.y;}
 function flRound(u,v,r,q){const f=Object.assign({x:Math.round(u),y:Math.round(v),cr:[+u.toFixed(2),+v.toFixed(2),r],t0:q.t},q);G.fl.push(f);return f;}
 /* a round blow: everybody in it once (h: who had it already) */
 function rdHit(x,y,r,d,o,wt,h){const c=[x,y,r],no=e=>h&&(h.has(e)||(h.add(e),false));let n=0;if(wt=='fire'&&G.xs)for(const b of G.xs.beet.slice())if(rdIn(c,b.px,b.py,.2))bugDie(b,1);
