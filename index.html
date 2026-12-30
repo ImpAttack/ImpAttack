@@ -1887,7 +1887,7 @@ const STPM=new WeakMap(),stepMem=p=>{let m=STPM.get(p);if(!m)STPM.set(p,m={t:-9,
 /* true when the step is done with (heard, or too far away to hear); false while the last one is too recent: the caller keeps the distance and asks again, so every imp has an even rhythm whatever its stride */
 function stepSfx(p,wet){
   if(muted||!AC||!G)return true;
-  const q=stepMem(p),t=AC.currentTime;if(t<q.t)q.t=-9;if(t-q.t<.28)return false;
+  chkWalk(p);const q=stepMem(p),t=AC.currentTime;if(t<q.t)q.t=-9;if(t-q.t<.28)return false;
   const pool=wet&&WETS.some(Boolean)?WETS:STEPS,ok=pool.map((b,i)=>b?i:-1).filter(i=>i>=0&&i!==q.i);if(!ok.length)return true;
   const f=listener();
   const v=Math.pow(Math.max(0,1-Math.hypot(f.x-p.x,f.y-p.y)/16),2);
@@ -1897,9 +1897,9 @@ function stepSfx(p,wet){
   e.gain.value=v*.8;s.connect(e);e.connect(AC.destination);s.start(t);return true;}
 /* ======== § IMP VOICES: recordings of the imps themselves, three takes each of hit, death, gold and laugh. sounds/voices.pak, built by tools/sounds/voices.py, same format as the pack below.
    An imp without recordings keeps the common hurt and death sounds and says nothing for gold or a kill. One voice at a time for each imp: a more important line cuts off the one that is still going. */
-const VOX={ix:null,at:0,buf:null,dec:{},st:0,last:{},cur:new Map(),pri:{gold:1,laugh:2,hit:3,death:4}};
+const VOX={ix:null,at:0,buf:null,dec:{},st:0,last:{},cur:new Map(),pri:{'*walking':.5,gold:1,laugh:2,hit:3,'*transform':3.5,death:4,'*death':4}};/* *: the chicken an imp turns into, by the hex */
 function voxLoad(){if(VOX.st||!AC||DED)return;VOX.st=1;fetch('sounds/voices'+(OPUSOK?'':'-mp3')+'.pak').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>{const n=new DataView(b).getUint32(0,true);VOX.ix=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));VOX.at=4+n;VOX.buf=b;}).catch(()=>{VOX.st=0;VOX.no=(VOX.no|0)+1;if(VOX.no>3)VOX.st=2;});}
-const voxName=(p,k)=>{const c=p&&!(p.chk>0)&&CHARS[CHR[p.i]],n=c?String(c.n).toLowerCase()+'_'+k:'';return VOX.ix&&VOX.ix[n]?n:'';};
+const voxName=(p,k)=>{if(k[0]=='*')return p&&VOX.ix&&VOX.ix['chicken_'+k.slice(1)]?'chicken_'+k.slice(1):'';const c=p&&!(p.chk>0)&&CHARS[CHR[p.i]],n=c?String(c.n).toLowerCase()+'_'+k:'';return VOX.ix&&VOX.ix[n]?n:'';};
 function voxDec(n,i){const k=n+i;return VOX.dec[k]||(VOX.dec[k]=AC.decodeAudioData(VOX.buf.slice(VOX.at+VOX.ix[n][i][0],VOX.at+VOX.ix[n][i][0]+VOX.ix[n][i][1])).catch(()=>{VOX.dec[k]=null;}));}
 /* false: this imp has no such recording, so the old sound plays */
 function voxPlay(p,k){
@@ -1913,10 +1913,13 @@ function voxPlay(p,k){
   for(let j=0;j<L.length;j++)voxDec(n,j);/* the other takes are ready the next time */
   if(on&&c.e)try{c.e.gain.setTargetAtTime(0,t,.015);c.s.stop(t+.09);}catch(e){}
   const x=p.x,y=p.y,m={k,t,end:t+.5,g:G,n,i};VOX.cur.set(p.i,m);
-  voxDec(n,i).then(b=>{if(!b||VOX.cur.get(p.i)!==m||muted||G!==m.g||AC.currentTime-t>.3)return;const s=m.s=AC.createBufferSource(),e=m.e=AC.createGain(),o=panAt(x,y);s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;e.gain.value=v;s.connect(e);e.connect(o);s.start();m.end=AC.currentTime+b.duration;s.onended=()=>{try{e.disconnect();if(o!==AC.destination)o.disconnect();}catch(q){}};});
+  voxDec(n,i).then(b=>{if(!b||VOX.cur.get(p.i)!==m||muted||G!==m.g||AC.currentTime-t>.3)return;const s=m.s=AC.createBufferSource(),e=m.e=AC.createGain(),o=panAt(x,y);s.buffer=b;s.playbackRate.value=.98+Math.random()*.04;e.gain.value=v;s.connect(e);e.connect(o);s.start();m.end=AC.currentTime+b.duration;if(k=='*walking'&&p.chk>0&&p.chk<b.duration){/* an imp again: the clucking stops */e.gain.setTargetAtTime(0,AC.currentTime+p.chk,.03);s.stop(AC.currentTime+p.chk+.15);}s.onended=()=>{try{e.disconnect();if(o!==AC.destination)o.disconnect();}catch(q){}};});
   return true;}
 /* gold and laughs: called where the match is worked out, and passed on to online players by name like the other sounds */
 function voxSay(p,k){if(!p)return;if(k=='laugh'){const g0=G;setTimeout(()=>{if(G===g0&&G&&p.alive)voxPlay(G.ps[p.i]||p,k);},550);/* after the scream of the one who fell */}else voxPlay(p,k);}
+/* the chicken's own recordings: transform, death, and walking (heard on each page by itself, with the steps). Without them the old sounds play */
+function chkSfx(p,k){if(p&&k=='death'&&bubMine(p))padRumble(1,1,500);if(!AC||muted||!G||!p)return;if(voxPlay(p,'*'+k))return;sfx0('cluck',p.x,p.y,true);if(k=='death')dieSfx(p);}
+function chkWalk(p){if(!(p.chk>0)||!p.alive||!G.ps.includes(p)||!VOX.ix)return;const c=VOX.cur.get(p.i),t=AC.currentTime;if(c&&c.g===G&&t>=c.t&&t<c.end+.25)return;/* a short breath between two clucking lines */voxPlay(p,'*walking');}
 const VOXT=new WeakMap();/* when each imp last spoke, in match time */
 function voxCan(p,k,gap,chance){if(!G||!p||!G.ps.includes(p)||!p.alive||p.ug||Math.random()>=chance)return;let m=VOXT.get(p);if(!m||m.g!==G)VOXT.set(p,m={g:G});const l=m[k];if(l!==undefined&&Math.abs(l-G.time)<gap)return;m[k]=G.time;voxSay(p,k);}
 const voxGold=(p,v)=>voxCan(p,'gold',7,v>=100?1:v>=50?.6:.3),voxLaugh=(p,big)=>voxCan(p,'laugh',big?2:9,big?1:.3);
@@ -2672,7 +2675,7 @@ function listener(){if(ONM.active){const m=viewImp();if(m&&m.alive)return m;}els
   if(al.length){let t=G.ps[G.spec];if(!t||!t.alive){t=al[0];G.spec=t.i;}return t;}
   return G.ps.find(q=>q.human&&inGame(q))||G.ps[0];}
 function specCycle(d){const al=G.ps.filter(q=>q.alive);if(!al.length)return;let k=al.findIndex(q=>q.i==G.spec);if(k<0)k=0;G.spec=al[(k+d+al.length)%al.length].i;}
-function kill(p,by){if(p.sd){p.alive=false;return;}/* a training dummy */if(p.chk>0){/* knocked out as a chicken: feathers, and a flat chicken instead of a fallen imp */G.fth=G.fth||[];G.fth.push({id:Math.random().toString(36).slice(2,8),x:p.x,y:p.y,t:2.2});csfx('cluck',p.x,p.y,{});}ghostSpawn(p);dieSfx(p);p.alive=false;p.cr=0;p.mute=0;p.chk=p.spd=p.prt=p.cn=p.stk=p.tp=p.rg=p.gd=p.mg=0;p.dis=null;
+function kill(p,by){if(p.sd){p.alive=false;return;}/* a training dummy */if(p.chk>0){/* knocked out as a chicken: feathers, and a flat chicken instead of a fallen imp */G.fth=G.fth||[];G.fth.push({id:Math.random().toString(36).slice(2,8),x:p.x,y:p.y,t:2.2});}ghostSpawn(p);if(p.chk>0)chkSfx(p,'death');else dieSfx(p);p.alive=false;p.cr=0;p.mute=0;p.chk=p.spd=p.prt=p.cn=p.stk=p.tp=p.rg=p.gd=p.mg=0;p.dis=null;
   {const bv=p.bag||0;p.bag=0;if(bv>0){(G.chests=G.chests||[]).push({x:p.x,y:p.y,v:bv,o:p});chestSfx(p.x,p.y);note(p.x,p.y,'Chest dropped! $'+bv,'#ffd23f');}}if(p.hearts.length)heartSfx(1,p.x,p.y);p.hearts=[];if(by&&by!==p){voxLaugh(by,1);by.cash+=150;by.ks=(by.ks||0)+1;by.ik=(by.ik||0)+1;xpAdd(by,25);}
   if(p.rl>0){p.rt=G.tdm?(p.rl>2?5:10):/* a boss imp has more lives: they are 5 s each */[5,10][Math.max(0,2-p.rl)];p.rl--;}else p.rt=0;
   if(G.lairs[p.i]){p.x=G.lairs[p.i].x;p.y=G.lairs[p.i].y;}}
@@ -11650,7 +11653,7 @@ function beamFoe(b,l){const o=b.o,D=BEAM[b.k],A=b.av,tx=A[2]+A[0]*l,ty=A[3]+A[1]
 const BEAMHIT={
   gaze:(b,h)=>{const v=h.v;if(v){if(v.sh>0){v.sh--;v.inv=1;note(v.x,v.y,'Shield!','#7dd3ff');}else{v.stn=3;v.stat=3;v.prt=Math.max(v.prt||0,3);v.dash=null;v.tp=0;note(v.x,v.y,'Turned to stone!','#cfd6e4');gfxEv('petr',v.x,v.y);csfx('petrify',v.x,v.y,{v:1});}}
     else{h.m.stn=3;h.m.sleep=0;note(h.m.x,h.m.y,'Petrified!','#cfd6e4');csfx('petrify',h.m.x,h.m.y,{v:1});}},
-  chick:(b,h)=>{const v=h.v;v.chk=6;v.dash=null;v.tp=0;note(v.x,v.y,'Cluck!','#ffe27a');sfx('cluck',v.x,v.y,true);gfxEv('fea',v.x,v.y);},
+  chick:(b,h)=>{const v=h.v;v.chk=6;v.dash=null;v.tp=0;note(v.x,v.y,'Cluck!','#ffe27a');chkSfx(v,'transform');gfxEv('fea',v.x,v.y);},
   chain:(b,h)=>chainHook(b.o,h.v),
   /* hooked: 5 health every half second for 2.5 seconds, or until they are more than 6 tiles apart */
   drain:(b,h)=>{const v=h.v||h.m,p=b.o;p.drn={i:h.v?v.i:-1,x:v.x,y:v.y,t:2.5,a:0,n:5};DRN.set(p.drn,v);if(h.m)v.sleep=0;b.t=.1;},
@@ -12721,7 +12724,7 @@ function onmEnd(){
   const _sm=showMenu;showMenu=function(m){try{onmEnd();}catch(e){}return _sm.apply(this,arguments);};
   const _sr=showResults;showResults=function(rs,m){if(ONM.host&&!ONM.endSent){ONM.endSent=1;let ow=[];try{ow=JSON.parse(ONM.bak).w||[];}catch(e){}for(const p of ONL.peers){if(p.slot==null||p.st!='open')continue;const sl=p.slot;oSend(p,{t:'end',rs,m,earn:Math.round((S.w[sl]||0)-(ow[sl]||0)),inv:S.inv[sl]||{}},true);}}return _sr.call(this,rs,m);};
   ['baseUse','cycleBase','slot'].forEach(n=>{const f=window[n];if(typeof f!='function')return;window[n]=function(p,c){if(ONM.guest){onmAct(n,c);return;}return f.apply(this,arguments);};});
-  ['sfx','csfx','pebSfx','bubStart','bubStop','caveSfx','chestSfx','chickSfx','coinSfx','creepSfx','dieSfx','gasSfx','goldSfx','heartSfx','hurtSfx','knightSfx','laughSfx','lavaSfx','mushSfx','respSfx','stepSfx','workSfx','zapSfx','smokePuff','voxSay'].forEach(n=>{const f=window[n];if(typeof f!='function')return;
+  ['sfx','csfx','pebSfx','bubStart','bubStop','caveSfx','chestSfx','chickSfx','coinSfx','creepSfx','dieSfx','gasSfx','goldSfx','heartSfx','hurtSfx','knightSfx','laughSfx','lavaSfx','mushSfx','respSfx','stepSfx','workSfx','zapSfx','smokePuff','voxSay','chkSfx'].forEach(n=>{const f=window[n];if(typeof f!='function')return;
     window[n]=function(){if(ONM.host&&G&&ONM.fx.length<50){try{const b=Array.prototype.map.call(arguments,x=>x&&typeof x=='object'?(G.ps.includes(x)?{$p:x.i}:n=='csfx'?x:null):x);ONM.fx.push([n].concat(b));}catch(e){}}return f.apply(this,arguments);};});
   const _dp=DUST.push;DUST.push=function(){if(ONM.host&&ONM.fx.length<50){try{for(const o of arguments)ONM.fx.push(['D',o]);}catch(e){}}return _dp.apply(this,arguments);};
   setInterval(()=>{try{if((ONL.role=='guest'||ONL.role=='srv')&&!ONM.active){const p=ONL.peers[0];if(p&&p.st=='open')oSend(p,{t:'hello',prof:onmProf()},true);}}catch(e){}},4000);
