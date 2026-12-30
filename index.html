@@ -3299,7 +3299,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}if(G.o28&&m.thq8){o28Quee(m,dt);continue;}if(G.o33&&m.cb3){o33Beast(m,dt);continue;}if(G.o38){if(m.sc3){o38Call(m,dt);continue;}if(m.fr3){o38Ram(m,dt);continue;}}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}if(G.o28&&m.thq8){o28Quee(m,dt);continue;}if(G.o33&&m.cb3){o33Beast(m,dt);continue;}if(G.o43){if(m.pq4){o43Queen(m,dt);continue;}if(m.le4){o43Leech(m,dt);continue;}}if(G.o38){if(m.sc3){o38Call(m,dt);continue;}if(m.fr3){o38Ram(m,dt);continue;}}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -5065,13 +5065,11 @@ let BUBR=[];const BHD={t:0,k:'',l:[]};
 function bubHud(){const o=hudRects().filter(Boolean),s=hudScale();if(G.cine)o.length=0;else if(G.hudBar)o.push(G.hudBar);
   const n=performance.now(),k=VW+'x'+VH+!!G.cine;if(n-BHD.t>160||BHD.k!==k){BHD.t=n;BHD.k=k;BHD.l=[];const c=cv.getBoundingClientRect(),z=c.width/VW||1;
     for(const e of document.querySelectorAll(G.cine?'#cineS':'#cmsg,#phpz,#tpside,#touch .tb,#joy,#chold')){if(e.id=='joy'&&G.bub)continue;const r=e.getBoundingClientRect();if(r.width>4&&r.height>4&&getComputedStyle(e).visibility!='hidden'&&!(e.id=='chold'&&getComputedStyle(e).display=='none'))BHD.l.push([(r.left-c.left)/z-4,(r.top-c.top)/z-4,r.width/z+8,r.height/z+8]);}}
-  if(!G.cine&&toxOn())o.push(toxBox());return o.concat(BHD.l,BUBR);}
-/* 43-Secret: how long until the poison gets you, as a bar under the clock */
-const toxOn=()=>!!(G&&G.camp==1043&&G.s1043&&G.s1043.on&&!G.s1043.done),toxBox=()=>{const w=Math.min(240,VW*.42);return[VW/2-w/2-6,96,w+12,34];};
-function toxBar(){if(!toxOn())return;const[x,y,w,h]=toxBox(),v=Math.max(0,Math.min(100,G.s1043.tox)),c=v<20?'#ff5a4a':v<45?'#ffb03a':'#8fdc5a',t=performance.now()/1000;g.save();g.setTransform(KS,0,0,KS,0,0);
-  g.fillStyle='rgba(16,12,10,.82)';g.strokeStyle=v<20&&Math.sin(t*9)>0?'#ff5a4a':'#5a4a3a';g.lineWidth=2;g.beginPath();g.roundRect(x,y,w,h,8);g.fill();g.stroke();
-  g.font='bold 11px sans-serif';g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle=c;g.fillText('POISON',x+8,y+13);g.textAlign='right';g.fillText(Math.ceil(v)+'s',x+w-8,y+13);
-  g.fillStyle='#0b0806';g.fillRect(x+8,y+18,w-16,9);g.fillStyle=c;g.fillRect(x+8,y+18,(w-16)*v/100,9);g.fillStyle='rgba(255,255,255,.22)';g.fillRect(x+8,y+18,(w-16)*v/100,3);g.restore();}
+  if(!G.cine&&panOn())o.push(panBox());return o.concat(BHD.l,BUBR);}
+/* 43-Secret: the recipe of the kettle and the count of the baskets, on a panel under the clock */
+const panOn=()=>!!(G&&G.camp==1043&&G.o43&&G.o43.pn),panBox=()=>{const w=Math.min(330,VW*.46);return[VW/2-w/2-6,VH<460?76:96,w+12,16+G.o43.pn.length*(VH<460?14:16)];};
+function panDraw(){if(!panOn())return;const L=G.o43.pn,[x,y,w,h]=panBox(),lo=VH<460,f=lo?14:16;g.save();g.setTransform(KS,0,0,KS,0,0);g.fillStyle='rgba(16,12,10,.86)';g.strokeStyle='#7aa84a';g.lineWidth=2;g.beginPath();g.roundRect(x,y,w,h,8);g.fill();g.stroke();g.textAlign='center';g.textBaseline='alphabetic';
+  L.forEach((t,i)=>{g.font=(i?'600 ':'bold ')+(lo?11:13)+'px sans-serif';g.fillStyle=i?'#efe6d2':'#9be07a';g.fillText(t,x+w/2,y+f+i*f,w-14);});g.restore();}
 /* what a bubble must not cover, in screen pixels: your own imp, and every bomb that is not yours */
 function bubObs(cx,cy){const o=[],me=(typeof MYP=='function'&&MYP())||G.ps[0],at=(x,y,r)=>o.push({x:(x*T+20-cx)*Z,y:(y*T+20-cy)*Z*TYS,r:r*Z});
   if(me&&me.alive!==false)at(me.rx===undefined?me.x:me.rx,me.ry===undefined?me.y:me.ry,34);
@@ -5293,8 +5291,6 @@ function newCampaign16(){const M=cMap(40,15,1);
   G.gates=[{x:10,y:4,g:'A'},{x:22,y:10,g:'B'},{x:37,y:5,g:'C'}];G.pillars=[[17,8],[24,3],[35,8]];}
 const plateOn=q=>q.w?!!q.on:G.grid[q.y][q.x]===5;
 function drawPlates(){const t=performance.now()/1000;
-  /* the pillars are solid border rock, which draws as a dark hole: paint them as rock with an iron band (cannot be dug) */
-  for(const[px,py]of G.pillars||[]){if(!vs(px,py))continue;const sp=SPR[3][Math.ceil((CHP[3]||120)/40)]||SPR[3][SPR[3].length-1];if(sp)g.drawImage(sp,px*T,py*T);g.save();g.fillStyle='rgba(20,18,16,.35)';g.fillRect(px*T,py*T,T,T);g.fillStyle='#5b616b';g.fillRect(px*T+2,py*T+T/2-3,T-4,6);g.fillStyle='#9aa1ab';for(const ox of[7,T/2,T-7]){g.beginPath();g.arc(px*T+ox,py*T+T/2,2,0,7);g.fill();}g.restore();}
   for(const q of G.plates){if(!vs(q.x,q.y))continue;const col=C16[q.g],x=q.x*T,y=q.y*T;g.save();
     if(plateOn(q)){g.strokeStyle=col;g.lineWidth=3;g.shadowColor=col;g.shadowBlur=12;g.strokeRect(x+2,y+2,T-4,T-4);}
     else{g.fillStyle='#4a4640';g.fillRect(x+5,y+5,T-10,T-10);g.strokeStyle='#22201c';g.lineWidth=2;g.strokeRect(x+5,y+5,T-10,T-10);
@@ -6217,7 +6213,7 @@ function kAllyNew(x,y){const al=cImp(x,y,0,-1,{});Object.assign(al,{i:1,human:fa
 function kAllySet(nm){if(!nm)return cAllySet();const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n;const an=cMateOf(nm==me?me=='Swoop'?'Diggler':'Swoop':nm);const gi=CHARS.findIndex(q=>q.n==an);if(gi<0)return cAllySet();
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),{Swoop:'#3d7a1c',Diggler:'#8a5a2b',Skrrt:'#4f7a36'}[an]||(WIMP.includes(an)?CHARS[gi].body:'#555')];}
 /* K: night (fog + dark), amb (darkness 0-1), gates, levers, plates */
-function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![1028,1033,1038,30,35,40,45,50,55,60,65,70,75,80,85,90,92,95,100].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
+function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![1028,1033,1038,1043,30,35,40,45,50,55,60,65,70,75,80,85,90,92,95,100].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
   Object.assign(G,{kz:M.z,k1:M.k1,kroad:M.road,kdec:M.dec,kfire:M.fire,kber:M.ber,fog:(K.night||M.z=='i')?1:0,amb:K.amb!==undefined?K.amb:(K.night?.8:.06),night:!!K.night,torches:[],karw:[],kgate:K.gates||[],klev:K.levers||[]});
   if(K.plates){G.plates=K.plates;G.gates=[];G.pillars=[];}
   for(const q of G.kgate)if(!q.open){G.grid[q.y][q.x]=1;G.hp[q.y][q.x]=0;G.mc[q.y][q.x]=1;}
@@ -6416,7 +6412,7 @@ try{for(const k of JSON.parse(localStorage.getItem('ia_kseen')||'[]'))(S.kseen=S
 function kLogic(p,c){const L=KLV[G.camp];cWake(p,L.wake||6);
   if(!c.h0){c.h0=1;setTimedHold('',L.intro[0],L.intro[1]);return 1;}
   if(G.ps[1]&&G.ps[1].cally&&!G.ps[1].cpass&&allyTick(p,c))return 1;
-  for(const m of G.mons)if(KMT[m.k]&&!m.tn&&!m.fr3&&!kMet(m.k)&&m.alive&&!m.sleep&&!m.calm&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=7){kMeet(m.k);setTimedHold('',KMT[m.k][0],KMT[m.k][1]);return 1;}
+  for(const m of G.mons)if(KMT[m.k]&&!m.tn&&!m.fr3&&!m.le4&&!m.pq4&&!kMet(m.k)&&m.alive&&!m.sleep&&!m.calm&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=7){kMeet(m.k);setTimedHold('',KMT[m.k][0],KMT[m.k][1]);return 1;}
   if(L.logic&&L.logic(p,c))return 1;
   kChat(p,c);}
 function kBuild(lv){KLV[lv].b();}
@@ -10374,67 +10370,120 @@ function drawS43(){const s=G.s43;if(!s)return;const t=performance.now()/1000,p=G
   if(s.st==2){const P=S43.pond;if(vs(P.x,P.y)){const X=P.x*T,Y=P.y*T;g.save();g.fillStyle='#14100c';g.fillRect(X+4,Y+4,T-8,T-8);g.fillStyle='#4a4236';for(let k=0;k<4;k++)g.fillRect(X+6+k*2,Y+8+k*7,T-12-k*4,4);g.globalCompositeOperation='lighter';g.fillStyle='rgba(192,132,252,'+(.3+.2*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(X+20,Y+20,24,0,7);g.fill();g.restore();}}}
 {const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==43)drawS43();}catch(e){}};}
 
-/* ======== 43-SECRET: THE PLAGUE BOG ========
-   You are poisoned the whole way: the poison meter drains every second, and glowing antidote mushrooms buy time. The Gas Fens
-   (geysers that erupt on their own beat), the Sucking Mud (lily pads sink under you; stay on the mud too long and it takes you),
-   and the Plague Queen: her slime makes her unhurtable, but every few seconds she breathes in, and if she walks into a web while
-   she is breathing in, she chokes and can be hurt for six seconds. */
-const S1043={fen:[9,3,21,22],mud:[23,3,31,22],arena:[33,2,44,23],
-  gey:[[11,6,3.2,0],[14,9,4.1,1],[17,5,3.6,2],[19,11,3.0,.5],[12,14,4.4,1.7],[16,16,3.4,2.6],[19,19,3.8,.9],[13,20,3.1,2.2],[18,13,4.0,3.1]],
-  pads:[[23,7],[23,15],[24,11],[25,4],[25,19],[26,8],[26,14],[27,11],[28,5],[28,18],[29,9],[29,15],[30,12],[31,6],[31,19],[24,20],[30,3]],
-  shrooms:[[13,4],[20,17],[10,19],[27,21],[34,4],[43,21]]};
-function drawSec43(){const t=performance.now()/1000,S=G.s1043;if(!S)return;const Md=S1043.mud;
-  for(let y=Md[1];y<=Md[3];y++)for(let x=Md[0];x<=Md[2];x++){if(!vs(x,y))continue;const X=x*T,Y=y*T;g.save();g.fillStyle='#3d2e1c';g.fillRect(X,Y,T,T);g.fillStyle='rgba(90,70,40,.6)';const h=(x*13+y*7)%5;g.beginPath();g.ellipse(X+10+h*3,Y+14+h*2,6,3,0,0,7);g.fill();g.fillStyle='rgba(120,100,60,'+(.3+.2*Math.sin(t*2+x+y)).toFixed(2)+')';g.beginPath();g.arc(X+28-h*2,Y+28,2.5,0,7);g.fill();g.restore();}
-  for(const q of S.pads){if(!vs(q.x,q.y))continue;const X=q.x*T+20,Y=q.y*T+22;const k=q.down>0?0:(q.st>0?1-q.st/.8:1);if(q.down>0)continue;g.save();g.fillStyle=q.st>0?'#6a9a3a':'#4f8a2e';g.beginPath();g.arc(X,Y,15*(.55+.45*k),.4,Math.PI*2-.1);g.lineTo(X,Y);g.closePath();g.fill();g.fillStyle='#ff9ac8';if(k>.8){g.beginPath();g.arc(X+4,Y-3,3,0,7);g.fill();}g.restore();}
-  for(const q of S.gey){if(!vs(q.x,q.y))continue;const X=q.x*T+20,Y=q.y*T+24,ph=(S.t+q.ph)%q.per;g.save();g.fillStyle='#2a3a1a';g.beginPath();g.ellipse(X,Y,10,5,0,0,7);g.fill();
-    if(ph>q.per-.7){g.fillStyle='rgba(150,230,90,.7)';for(let k=0;k<3;k++){g.beginPath();g.arc(X-5+k*5,Y-2-Math.abs(Math.sin(t*12+k))*6,2.5,0,7);g.fill();}}g.restore();}
-  for(const m of S.sh)if(!m.got&&vs(m.x,m.y)){const X=m.x*T+20,Y=m.y*T+26;g.save();g.fillStyle='#e8e0d0';g.fillRect(X-2,Y-6,4,8);g.globalCompositeOperation='lighter';g.fillStyle='rgba(120,220,255,'+(.6+.3*Math.sin(t*4+m.x)).toFixed(2)+')';g.beginPath();g.ellipse(X,Y-8,9,6,0,Math.PI,0);g.fill();g.beginPath();g.arc(X,Y-8,14,0,7);g.fillStyle='rgba(120,220,255,.15)';g.fill();g.restore();}
-  const q=G.squeen;if(q&&q.alive&&vs(Math.round(q.x),Math.round(q.y))){const X=q.rx*T+20,Y=q.ry*T+18;g.save();if(S.inh>0){const k=1-S.inh/2.2;g.strokeStyle='rgba(150,230,90,'+(.4+.5*k).toFixed(2)+')';g.lineWidth=3+4*k;g.beginPath();g.arc(X,Y,26+16*k,0,7);g.stroke();}
-    if(S.chk>0){g.strokeStyle='#ffd23f';g.lineWidth=3;g.setLineDash([5,4]);g.beginPath();g.arc(X,Y,30,0,7);g.stroke();}g.restore();}}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1043)drawSec43();}catch(e){}};}
-
+/* ======== 43-SECRET: THE PLAGUE BOG, the ninth lair level ========
+   North-east: the gas fens, the air there kills; bubbles of clean air drift along a winding way, you walk inside one and change halfway to a second. North-west: the wisp's mud, only ground a will-o'-wisp has just flown over holds you, and of two wisps the flickering one lies.
+   West: Nettle's kettle, five ingredients and a recipe that says in what order (three rounds). East: the orphans' pool, baskets of toad eggs to guard from the leeches that crawl out of their holes. Then the Plague Queen: when she breathes in, slap a puffball so that she swallows it, and she chokes.
+   G.o43 (travels online): bb the bubbles {x,y,k: which way,d: how far,e: seconds it still hangs at the end}, wi the wisps {x,y,l: liar}, hd ground that holds {x,y,t,z}, no the bank or island you last stood on, kt the kettle {r: round,ord,k: how many are in,use}, kp/kb an ingredient in the air / the bang,
+   ba the baskets {x,y,ok}, pi the pipes {x,y,g: gurgling}, pt seconds left at the pool, pf the puffballs {x,y,t: grows back,vx,vy,l}, gl globs of slime, rn rings of gas {x,y,r}, dry 1 once the mud is firm, pn lines for the panel under the clock */
+const S1043={hub:[18,33,30,41],lair:[24,46],altars:[[21,35],[27,35],[21,39],[27,39]],gates:[[24,29,'X']],
+  fen:[27,16,45,28],fenW:[[31,20,32,28],[36,16,37,23],[41,20,42,28]],ways:[[[29,26],[29,18],[34,18],[34,26]],[[39,26],[34,26],[39,26],[39,18],[43.6,18]]],bubR:1.3,bubV:1.55,bubT:8,bubP:[0,.6],plant:[[28,26],[39,28]],
+  bog:[3,16,21,28],nodes:[[19,26,21,28],[12,21,13,22],[6,25,7,26],[4,17,6,18]],lies:[0,[16,17],[11,17]],wispV:2.5,holdT:4.2,
+  brew:[4,33,14,42],kettle:[9,37],ing:[[6,34],[12,34],[5,39],[9,41],[13,40]],
+  pool:[34,31,46,43],bask:[[38,35],[42,35],[37,38],[43,38],[40,40],[40,34]],pipe:[[34,33],[40,31],[46,33],[46,41],[40,43],[34,41]],poolT:60,
+  kit:[12,2,36,14],puffs:[[15,5],[33,5],[15,11],[33,11],[24,12]],boss:480,cap:120,open:4.8,cone:5.2};
+const ING43=['EYE','MANDRAKE','SNAIL','MUSHROOM','EEL'];
+function o43In(p,b){return p.x>=b[0]&&p.x<=b[2]&&p.y>=b[1]&&p.y<=b[3];}
+function o43Isle(x,y){return S1043.nodes.findIndex(b=>x>=b[0]-.45&&x<=b[2]+.45&&y>=b[1]-.45&&y<=b[3]+.45);}
+/* where the mud is still soft (third-person.js draws it) */
+function o43Mud(x,y){const b=S1043.bog;return !!(G&&G.o43&&!G.o43.dry&&x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&o43Isle(x,y)<0);}
+CSPK.pql43=['THE PLAGUE QUEEN','#9be07a'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='pql43'){const m=G&&(G.mons||[]).find(m=>m.pq4);return m?{x:m.rx,y:m.ry}:{x:24,y:6};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,k){if(!m||!G||!G.o43||!m.pq4)return _mh.apply(this,arguments);if(!m.alive)return;const T=G.o43.ck;if(!(m.opn>0)){if(T-(m.clk||-9)>.7){m.clk=T;note(m.x,m.y-1,'TOO SLIMY! Make her choke.','#9be07a');try{csfx('splat',m.x,m.y,{v:.4});}catch(e){}}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+{const _sh=slapHit;slapHit=function(p){const r=_sh.apply(this,arguments);try{if(G&&G.o43&&p&&!p.cbot)o43Slap(p);}catch(e){}return r;};}
+/* the kettle's recipe: a random order, and clues that leave exactly that one */
+function o43Perms(a){return a.length<2?[a]:a.flatMap((v,i)=>o43Perms([...a.slice(0,i),...a.slice(i+1)]).map(r=>[v,...r]));}
+function o43Brew(r){const n=3+r,R=a=>a[Math.floor(Math.random()*a.length)],all=[0,1,2,3,4];while(all.length>n)all.splice(Math.floor(Math.random()*all.length),1);const P=o43Perms(all),ord=R(P),N=i=>'the '+ING43[i],C=[];
+  for(const a of all){const i=ord.indexOf(a);if(i===0)C.push([1,q=>q[0]===a,N(a)+' goes in first']);else C.push([0,q=>q[0]!==a,N(a)+' does not go in first']);if(i===n-1)C.push([1,q=>q[n-1]===a,N(a)+' goes in last']);else C.push([0,q=>q[n-1]!==a,N(a)+' does not go in last']);
+    for(const b of all){const j=ord.indexOf(b);if(j<=i)continue;if(j===i+1)C.push([1,q=>q.indexOf(b)===q.indexOf(a)+1,N(b)+' goes in right after '+N(a)]);C.push([0,q=>q.indexOf(a)<q.indexOf(b),N(a)+' goes in before '+N(b)]);}}
+  let best=null;for(let k=0;k<60;k++){let L=P;const u=[];while(L.length>1&&u.length<4){const c=R(C);if(u.includes(c))continue;const M=L.filter(c[1]);if(M.length<L.length){L=M;u.push(c);}}if(L.length!==1)continue;const need=u.filter(c=>P.filter(q=>u.every(d=>d===c||d[1](q))).length>1),s=need.length*2+need.filter(c=>!c[0]).length;if(P.filter(q=>need.every(d=>d[1](q))).length===1&&need.length<=4&&(!best||s>best[0]))best=[s,need];}
+  if(!best){const u=ord.slice(1).map((b,i)=>[1,0,N(b)+' goes in right after '+N(ord[i])]);best=[0,u];}
+  return{r,use:all,ord,k:0,cl:best[1].map(c=>c[2][0].toUpperCase()+c[2].slice(1)+'.')};}
+function o43Panel(S){const k=S.kt,p=G.ps[0],c=G.cp;return !c.kd&&k&&o43In(p,S1043.brew)?['RECIPE '+(k.r+1)+' OF 3',...k.cl]:c.sayP&&!c.pd&&S.pt<S1043.poolT&&o43In(p,S1043.pool)?['BASKETS '+S.ba.filter(b=>b.ok).length+' OF 6   '+Math.ceil(S.pt)+'s','Three must be left.']:0;}
+/* the gas fens */
+function o43Way(k,d){const P=S1043.ways[k];for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[x,y]=P[i],l=Math.hypot(x-a,y-b);if(d<=l)return[a+(x-a)*d/l,b+(y-b)*d/l,0];d-=l;}return[...P[P.length-1],1];}
+function o43Safe(x,y){const S=G.o43,N=S1043;return y>=26.4&&x<=30.4||Math.hypot(x-43.6,y-18)<1.7||S.bb.some(b=>Math.hypot(b.x-x,b.y-y)<=N.bubR);}
+function o43Fen(p,c,dt){const S=G.o43,N=S1043;S.bt+=dt;for(let k=0;k<2;k++){S.bn[k]-=dt;if(S.bn[k]<=0){S.bn[k]+=N.bubT;S.bb.push({x:N.ways[k][0][0],y:N.ways[k][0][1],k,d:0,e:k?1:2.6});}}
+  for(const b of S.bb){b.d+=N.bubV*dt;const[x,y,z]=o43Way(b.k,b.d);b.x=x;b.y=y;if(z)b.e-=dt;}S.bb=S.bb.filter(b=>b.e>0);
+  if(c.gf||!o43In(p,N.fen)){S.gs=0;return;}if(!c.sayG){c.sayG=1;evBanner('THE GAS FENS','The air here kills. Walk inside the bubbles, and change to the second one halfway.','#9be07a');o43Say('It smells like Skrrt\'s laundry. Worse. It smells like he WASHED it.',2.4);}
+  if(p.tun||o43Safe(p.rx,p.ry)){S.gs=0;}else{S.gs+=dt;if(S.gs>.45){S.gs-=.5;p.inv=0;kHit(p,9,'Gas');try{csfx('hiss',p.x,p.y,{v:.4});}catch(e){}if(p.alive&&!c.sayH){c.sayH=1;cLive('you','*cough* Bubble! Where\'s the bubble?!',1.7);}}}}
+/* the wisp's mud */
+function o43Fly(from,to,l){const d=Math.hypot(to[0]-from[0],to[1]-from[1]),nx=-(to[1]-from[1])/d,ny=(to[0]-from[0])/d,P=[from];for(const u of[.33,.67]){const o=(Math.random()*2-1)*1.9,b=S1043.bog;P.push([Math.max(b[0]+.6,Math.min(b[2]-.6,from[0]+(to[0]-from[0])*u+nx*o)),Math.max(b[1]+.6,Math.min(b[3]-.6,from[1]+(to[1]-from[1])*u+ny*o))]);}P.push(to);return{x:from[0],y:from[1],l,P,i:0,q:0};}
+function o43Mid(b){return[(b[0]+b[2])/2,(b[1]+b[3])/2];}
+function o43Bog(p,c,dt){const S=G.o43,N=S1043;for(const h of S.hd)h.t-=dt;S.hd=S.hd.filter(h=>h.t>0);
+  for(const w of S.wi){let m=N.wispV*dt;while(m>0&&w.i<w.P.length-1){const[x,y]=w.P[w.i+1],l=Math.hypot(x-w.x,y-w.y);if(l<=m){w.x=x;w.y=y;w.i++;m-=l;}else{w.x+=(x-w.x)/l*m;w.y+=(y-w.y)/l*m;m=0;}w.q+=m;}if(!w.l0||Math.hypot(w.l0[0]-w.x,w.l0[1]-w.y)>.4){w.l0=[w.x,w.y];const z=w.l?1.1:N.holdT;S.hd.push({x:+w.x.toFixed(2),y:+w.y.toFixed(2),t:z,z,l:w.l?1:0});}}
+  S.wi=S.wi.filter(w=>w.i<w.P.length-1);if(S.dry||!o43In(p,N.bog)){S.sk=0;return;}if(!c.sayW){c.sayW=1;evBanner('THE WISP\'S MUD','Only ground a wisp has just crossed will hold you. The one that FLICKERS lies.','#9be07a');o43Say('Follow the pretty light into the swamp. Nobody ever died of THAT.',2.3);}
+  const i=o43Isle(p.rx,p.ry);if(i>=0){S.sk=0;S.no=i;S.wt-=dt;if(i===3){S.dry=1;S.wi=[];note(p.x,p.y-1,'THE MUD SETS!','#7dffa8');lgShow(2,5,17);cLive('you','Ha! Who\'s stuck in the mud NOW? ...Several people. I can see hands.',2.4);return;}
+    if(S.wt<=0&&!S.wi.length){S.wt=1.6;const a=o43Mid(N.nodes[i]),T=[[o43Mid(N.nodes[i+1]),0]];if(N.lies[i])T.push([N.lies[i],1]);for(const[t,l]of T)S.wi.push(o43Fly(a,t,l));try{csfx('whoosh',a[0],a[1],{v:.5});}catch(e){}}return;}
+  if(p.tun||S.hd.some(h=>Math.hypot(h.x-p.rx,h.y-p.ry)<.95)){S.sk=Math.max(0,S.sk-dt);return;}S.sk+=dt;if(S.sk>.3&&!c.sw){c.sw=1;note(p.x,p.y-1,'Sinking!','#ffb03a');}
+  if(S.sk>.95){S.sk=0;c.sw=0;const[x,y]=N.nodes[S.no];p.x=p.px=p.rx=x;p.y=p.py=p.ry=y;p.inv=0;kHit(p,16,'Swallowed');smokePuff(x,y,.6);try{csfx('splat',x,y,{v:.8});}catch(e){}S.wt=1;S.wi=[];if(p.alive&&!c.sayX){c.sayX=1;cLive('you','It chewed me and spat me out. Rude. I\'m DELICIOUS.',2);}}}
+/* Nettle's kettle */
+function o43Kettle(p,c,dt){const S=G.o43;if(S.kp){S.kp.t-=dt;if(S.kp.t<=0){const i=S.kp.i,K=S.kt,[X,Y]=S1043.kettle;S.kp=0;try{csfx('splash',X,Y,{v:.7});}catch(e){}
+      if(K.ord[K.k]===i){K.k++;note(X,Y-1,K.k+' OF '+K.ord.length,'#7dffa8');if(K.k>=K.ord.length){if(K.r>=2){c.kd=1;S.kt=0;lgShow(0,9,39);evBanner('THE BREW IS PERFECT!','It has the right colour, the right smell and somebody\'s ear.','#9be07a');cLive('you','I made soup! It ate the spoon!',2);}else{S.kt=o43Brew(K.r+1);evBanner('RECIPE '+(K.r+2)+' OF 3','Read it again. It is a new one.','#9be07a');}}}
+      else{K.k=0;S.kb=.8;G.shake=Math.max(G.shake||0,.35);smokePuff(X,Y,1.6);try{csfx('boom',X,Y,{v:.8});}catch(e){}note(X,Y-1,'WRONG! Start again.','#ff6b4a');if(p.alive&&o43In(p,S1043.brew)){kHit(p,14,'Boom');for(const[x,y]of[[7,36],[11,38]])if(G.mons.filter(m=>m.alive&&m.k=='spi').length<4){G.mons.push(cMon('spi',x,y));smokePuff(x,y,.7);}}}}}
+  if(S.kb>0)S.kb-=dt;if(c.kd||!o43In(p,S1043.brew))return;if(!c.sayK){c.sayK=1;evBanner('NETTLE\'S KETTLE','Slap the ingredients into the kettle in the right order. The recipe is under the clock.','#9be07a');o43Say('A recipe? I normally just eat the ingredients. And the cook.',2.2);}}
+function o43Slap(p){const S=G.o43,c=G.cp;if(S.ck<S.lk)return;const X=p.x+Math.sign(p.fx),Y=p.y+Math.sign(p.fy),i=S1043.ing.findIndex(q=>q[0]==X&&q[1]==Y);
+  if(i>=0&&S.kt&&!S.kp&&!(S.kb>0)){S.lk=S.ck+.25;if(!S.kt.use.includes(i)){note(X,Y-1,'Not in this recipe.','#c9b79a');return;}if(S.kt.ord.slice(0,S.kt.k).includes(i)){note(X,Y-1,'Already in.','#c9b79a');return;}S.kp={i,t:.5};try{csfx('eggthrow',X,Y,{v:.8});}catch(e){}return;}
+  if(!c.met||c.bwon)return;const l=Math.hypot(p.fx,p.fy)||1,ux=p.fx/l,uy=p.fy/l,q=S.pf.filter(q=>!(q.t>0)&&!q.l&&Math.hypot(q.x-p.rx,q.y-p.ry)<1.75&&(q.x-p.rx)*ux+(q.y-p.ry)*uy>-.35).sort((a,b)=>Math.hypot(a.x-p.rx,a.y-p.ry)-Math.hypot(b.x-p.rx,b.y-p.ry))[0];
+  if(q){S.lk=S.ck+.2;q.vx=ux;q.vy=uy;q.l=5;try{csfx('eggthrow',q.x,q.y,{v:1});}catch(e){}}}
+function o43Say(t,n){G.cp.lt={t,n,w:2.7};}
+/* the orphans' pool: a leech crawls to the nearest basket and drinks it dry */
+function o43Pool(p,c,dt){const S=G.o43,N=S1043;if(c.pd)return;const inR=o43In(p,N.pool);if(!inR&&!c.sayP)return;if(!c.sayP){c.sayP=1;evBanner('THE ORPHANS\' POOL','Leeches crawl out of the holes for the eggs. Guard the baskets for a minute.','#9be07a');o43Say('Why are they all looking at me? Why are they calling me MUM?!',2.3);}
+  if(!inR){if(S.pt<N.poolT){S.pt=N.poolT;S.ln=1.5;for(const b of S.ba)b.ok=1;for(const q of S.pi)q.g=0;for(const m of G.mons)if(m.le4&&m.alive)m.alive=false;note(p.x,p.y-1,'The toads lay new eggs. Start over.','#c9b79a');}return;}
+  S.pt-=dt;S.ln-=dt;if(S.ln<=0&&S.pt>5){const u=1-S.pt/N.poolT;S.ln=3.8-1.4*u;const F=S.pi.filter(q=>!q.g);if(F.length)F[Math.floor(Math.random()*F.length)].g=1.3;if(u>.62&&F.length>2&&Math.random()<.4){const E=S.pi.filter(q=>!q.g);E[Math.floor(Math.random()*E.length)].g=1.3;}}
+  for(const q of S.pi)if(q.g>0){q.g-=dt;if(q.g<=0){q.g=0;const x=q.x+(q.x==34?1:q.x==46?-1:0),y=q.y+(q.y==31?1:q.y==43?-1:0);G.mons.push(cMon('spi',x,y,{le4:1,fixed:1,hp:10,max:10,nm:'Leech'}));smokePuff(x,y,.5);try{csfx('splat',x,y,{v:.6});}catch(e){}}}
+  if(S.pt<=0){c.pd=1;for(const q of S.pi)q.g=0;for(const m of G.mons)if(m.le4&&m.alive){smokePuff(m.x,m.y,.6);m.alive=false;}lgShow(1,40,37);evBanner('THE EGGS ARE SAFE!',S.ba.filter(b=>b.ok).length+' little toads will grow up big and strong. And hungry.','#7dffa8');cLive('you','You\'re welcome, kids. Your mum was... in the way.',2.2);}}
+function o43Leech(m,dt){const S=G.o43,p=G.ps[0];m.fm=0;if(m.px===undefined||m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=0;m.eat=0;}const L=S.ba.filter(b=>b.ok);if(L.length){const b=L.reduce((a,b)=>Math.hypot(b.x-m.px,b.y-m.py)<Math.hypot(a.x-m.px,a.y-m.py)?b:a),dx=b.x-m.px,dy=b.y-m.py,l=Math.hypot(dx,dy)||1;m.fx=dx/l;m.fy=dy/l;
+    if(l>.95){m.eat=0;const s=Math.min(l-.9,1.25*dt);m.px+=dx/l*s;m.py+=dy/l*s;}else{m.eat+=dt;if(m.eat>1.7){b.ok=0;m.alive=false;smokePuff(b.x,b.y,.8);try{csfx('splat',b.x,b.y,{v:.9});}catch(e){}const n=S.ba.filter(q=>q.ok).length;note(b.x,b.y-1,n+' LEFT','#ff6b4a');
+        if(n<3){for(const q of S.ba)q.ok=1;for(const q of S.pi)q.g=0;for(const q of G.mons)if(q.le4)q.alive=false;S.pt=S1043.poolT;S.ln=3;evBanner('TOO MANY EGGS LOST','The toads sigh and lay new ones. The minute starts over.','#ff8a6b');}}}}
+  m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;}
+/* the Plague Queen */
+function o43Queen(m,dt){const p=G.ps[0],c=G.cp,S=G.o43,N=S1043;m.fm=0;if(m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=2;m.it=5.5;m.inh=0;m.wu=0;m.pl=0;m.tt=9;}const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1,set=()=>{m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;};
+  if(m.wk||m.opn>0){if(m.wk){m.wk=0;m.opn=0;m.ph=Math.min(3,m.ph+1);m.it=4;m.wu=0;m.gt=1.8;S.gl=[];S.rn=[];evBanner(['','SHE BURPS UP HELPERS!','SHE LEAKS GAS!','THE QUEEN IS FURIOUS!'][m.ph],['','Fresh from the stomach. They look relieved.','The rings roll outwards. Walk through them quickly.','One more puffball. She can still taste the last one.'][m.ph],'#9be07a');try{csfx('beasthurt',m.x,m.y,{v:1});}catch(e){}for(let k=0;k<(m.ph==3?2:m.ph==1?1:0);k++){const X=k?30:18;G.mons.push(cMon('tod',X,4,{hp:20,max:20}));smokePuff(X,4,1);}if(l<2.6)zPush(p,dx,dy,2);}
+    else{m.opn-=dt;if(m.opn<=0){m.opn=0;m.it=3.4;note(m.x,m.y-1,'GULP.','#9be07a');}}set();return;}
+  if(!(m.wu>0&&m.rg===2)){m.fx=dx/l;m.fy=dy/l;}
+  if(m.ph>=2){m.tt-=dt;if(m.tt<=0){m.tt=m.ph==3?5.5:7;S.rn.push({x:m.px,y:m.py,r:.8});}}
+  if(m.inh>0){/* everything goes her way */m.inh-=dt;if(p.alive&&!p.tun&&l<11){m.pl+=dt*(1.5+.2*m.ph);if(p.free&&p.px!==undefined){while(m.pl>.125){m.pl-=.125;zPush(p,-dx,-dy,.125);}}else if(m.pl>1){m.pl=0;zPush(p,-dx,-dy,1);}
+      if(l<1.25&&!(p.inv>0)){kHit(p,22,'Chomp');m.inh=0;m.gt=1.6;/* one bite, and she needs her breath back */if(p.alive){zPush(p,dx,dy,3);if(!c.sayC){c.sayC=1;cLive('pql43','Bleh. Too much bone. Not enough regret.',1.9);}}set();return;}}
+    const q=S.pf.find(q=>q.l>0&&Math.hypot(q.x-m.px,q.y-m.py)<.9);if(q){q.l=0;q.t=5;m.inh=0;m.opn=N.open;m.flo=Math.max(0,m.max-N.cap*(m.ph+1));note(m.x,m.y-1,'SHE CHOKES!','#ffd23f');G.shake=Math.max(G.shake||0,.3);smokePuff(m.x,m.y,1.4);try{csfx('beasthurt',m.x,m.y,{v:.9});}catch(e){}if(!c.sayQ){c.sayQ=1;cLive('pql43','HRRK! Who put a MUSHROOM in my... HRRK!',1.9);}set();return;}
+    if(m.inh<=0){m.inh=0;m.wu=.75;m.rg=2;m.ux=dx/l;m.uy=dy/l;note(m.x,m.y-1,'!!','#ff4d4d');}}
+  else if(m.wu>0){m.wu-=dt;if(m.rg===2){m.fx=m.ux;m.fy=m.uy;}if(m.wu<=0){m.wu=0;if(m.rg===1){if(l<2.4&&p.alive&&!(p.inv>0)&&!p.tun){kHit(p,14,'Squashed');if(p.alive)zPush(p,dx,dy,3);}G.shake=Math.max(G.shake||0,.25);try{csfx('thud',m.x,m.y,{v:1});}catch(e){}}
+      else if(m.rg===2){S.cn={x:m.px,y:m.py,a:Math.atan2(m.uy,m.ux),t:.7};const u=(dx*m.ux+dy*m.uy)/l;if(l<N.cone&&u>.84&&p.alive&&!p.tun&&!(p.inv>0))kHit(p,20,'Plague breath');try{csfx('hiss',m.x,m.y,{v:1});}catch(e){}}
+      else{const n=1+Math.min(2,m.ph),A=Math.atan2(dy,dx);for(let k=0;k<n;k++){const e=A+(k-(n-1)/2)*.38;S.gl.push({x:m.px+Math.cos(e)*.8,y:m.py+Math.sin(e)*.8,vx:Math.cos(e)*5,vy:Math.sin(e)*5,t:3});}try{csfx('splat',m.x,m.y,{v:.7});}catch(e){}}m.rg=0;m.gt=2.6-.3*m.ph;}}
+  else{m.it-=dt;m.gt-=dt;if(m.it<=0){m.it=6.6-.5*m.ph;m.inh=3.4;m.pl=0;note(m.x,m.y-1,'SHE BREATHES IN!','#9be07a');try{csfx('whoosh',m.x,m.y,{v:1});}catch(e){}if(!c.sayI){c.sayI=1;cLive('you','A puffball! Slap it down her throat!',1.8);}}
+    else if(l<1.9&&m.gt<1.5){m.wu=.75;m.rg=1;note(m.x,m.y-1,'!!','#ff4d4d');}else if(m.gt<=0){m.wu=.55;m.rg=3;}
+    else if(l>2.4){const v=(1.25+.2*m.ph)*dt,x=m.px+m.fx*v,y=m.py+m.fy*v,ok=(x,y)=>x>=13&&x<=35&&y>=3&&y<=13.2&&G.grid[Math.round(y)][Math.round(x)]===0;if(ok(x,m.py))m.px=x;if(ok(m.px,y))m.py=y;}}
+  set();}
+function o43Flying(p,dt){const S=G.o43,m=G.mons.find(m=>m.pq4&&m.alive);if(S.cn&&(S.cn.t-=dt)<=0)S.cn=0;
+  for(const q of S.pf){if(q.t>0){q.t-=dt;if(q.t<=0){q.t=0;q.x=q.hx;q.y=q.hy;q.l=0;smokePuff(q.x,q.y,.4);}continue;}if(!q.l)continue;
+    if(m&&m.inh>0){const u=m.px-q.x,v=m.py-q.y,l=Math.hypot(u,v)||1;if(l<8){q.vx=u/l;q.vy=v/l;q.l=Math.max(q.l,1);}}const s=8.5*dt,x=q.x+q.vx*s,y=q.y+q.vy*s,i=Math.round(x),j=Math.round(y);q.l-=s;if(q.l<=0||!G.grid[j]||G.grid[j][i]!==0){q.l=0;q.t=5;smokePuff(q.x,q.y,1);try{csfx('splat',q.x,q.y,{v:.6});}catch(e){}continue;}q.x=x;q.y=y;}
+  for(const q of S.gl){q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;const i=Math.round(q.x),j=Math.round(q.y);if(!G.grid[j]||G.grid[j][i]!==0){q.t=0;continue;}if(p.alive&&!(p.inv>0)&&!p.tun&&Math.hypot(p.rx-q.x,p.ry-q.y)<.5){q.t=0;kHit(p,11,'Slimed');}}S.gl=S.gl.filter(q=>q.t>0);
+  for(const q of S.rn){const r0=q.r;q.r+=2.9*dt;const l=Math.hypot(p.rx-q.x,p.ry-q.y);if(p.alive&&!(p.inv>0)&&!p.tun&&!q.h&&l>r0-.3&&l<q.r+.12){q.h=1;kHit(p,8,'Gas');}}S.rn=S.rn.filter(q=>q.r<9);}
 KLV[1043]={name:'The Plague Bog',wake:5,
-  intro:['43-SECRET: THE PLAGUE BOG','The stairs under the pond led down into a rotten bog, the Plague Queen\'s home. Just breathing the air here poisons you. <b style="display:inline;color:#9be07a">Your poison meter drains every second</b>: glowing antidote mushrooms buy you time. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','My head\'s spinning. What IS that smell?'],['sn0','Poison, dearie! Every breath of it. Eat the glowing mushrooms, quick! Not the ones with faces.']],
-  steps:[['THE HERBALIST','Talk to Old Nettle.'],['THE GAS FENS','Cross the fens. Mind the geysers.'],['THE SUCKING MUD','Cross the mud on the lily pads. Keep moving!'],['THE PLAGUE QUEEN','Web her while she breathes in, then hit her while she chokes.'],['THE CURE','Open the chest in the Queen\'s hollow.']],
-  adv:[(p,c)=>c.nt,(p,c)=>p.x>=22,(p,c)=>c.ar,(p,c)=>c.gB],
-  b(){const M=kMap(46,26,'o'),r=cRng(1043*7919+5);kRectK(M,1,1,44,24,0);const F=S1043.fen,Md=S1043.mud,A=S1043.arena;
-    kOpen(M,2,9,7,15);kOpen(M,8,12,8,12);kOpen(M,F[0],F[1],F[2],F[3]);kOpen(M,22,3,22,22);kOpen(M,Md[0],Md[1],Md[2],Md[3]);kOpen(M,32,12,32,12);kOpen(M,A[0],A[1],A[2],A[3]);
-    /* reeds in the fens, never on a geyser, a mushroom or the way in */
-    const keep=new Set(S1043.gey.map(q=>q[0]+','+q[1]).concat(S1043.shrooms.map(q=>q+'')));for(let k=0;k<70;k++){const x=F[0]+Math.floor(r()*(F[2]-F[0]+1)),y=F[1]+Math.floor(r()*(F[3]-F[1]+1));if(keep.has(x+','+y)||(y==12&&x<12)||Math.abs(x-9)+Math.abs(y-12)<2)continue;cSet(M,x,y,2);M.ber.delete(x+','+y);}
-    for(let k=0;k<10;k++){const x=F[0]+Math.floor(r()*(F[2]-F[0]+1)),y=F[1]+Math.floor(r()*(F[3]-F[1]+1));if(!keep.has(x+','+y)&&M.grid[y][x]===0)M.water[y][x]=1;}
-    const p=cImp(3,12,1,0,KK('pebble_toss',10,'spider_web',6));
-    const qn=cMon('tch',39,12,{sleep:1,hp:800,max:800,boss:'THE PLAGUE QUEEN'});
-    const mons=[qn,cMon('tod',15,7,{sleep:1}),cMon('tod',17,18,{sleep:1}),cMon('tod',27,9,{sleep:1}),cMon('tod',28,17,{sleep:1}),cMon('tsh',41,5,{sleep:1})];
-    const gates=[{x:32,y:12,g:'H',c:'B',bars:1}];
-    kStart(1043,M,p,{tr:[],bank:1,mons,dist:[{x:22,y:5,k:'supply',o:p}]},{gates,amb:.35});kOpenGates('H');
-    G.squeen=qn;G.s1043={t:0,tox:100,on:0,done:0,inh:0,chk:0,iT:6,gey:S1043.gey.map(([x,y,per,ph])=>({x,y,per,ph})),pads:S1043.pads.map(([x,y])=>({x,y,st:0,down:0})),sh:S1043.shrooms.map(([x,y])=>({x,y}))};
-    CSPK.boss=['THE PLAGUE QUEEN','#9be07a'];G.tw={cracks:[],nests:[],boss:qn};
-    sNpcSet([{x:5,y:10,ch:7,nm:'Old Nettle',col:'#9be07a',stayLast:1,lines:['Another poor soul down the pond stairs! Listen close, dearie. You haven\'t long.','The bog air poisons you. When your meter runs out, you\'re mine. I mean, you\'re DEAD. The glowing blue mushrooms are antidote: eat every one you pass.','The fens spit gas from the geysers, each to its own beat. Watch them bubble, then go. Past the fens, the mud: hop the lily pads and keep moving. They sink if you stand still, and the mud keeps whoever stays.','The Queen\'s slime makes her impossible to hurt. But when she sucks in a big breath, lay a web where she\'ll walk. A web in the throat and she chokes, and THEN you can hurt her.'],on:(q,c)=>{c.nt=1;}},
-      {x:4,y:14,ch:5,nm:'Reed',col:'#ffd27a',lines:['Count the geyser bubbles: they always bubble before the gas.','On the mud, never stop. Pad, pad, pad! The last one who stopped is holding up that lily.']},
-      {x:37,y:3,ch:7,nm:'Old Nettle',col:'#9be07a',hide:1,lines:['The Queen\'s gone, and the bog air\'s clearing already! I can smell myself again! Oh dear.','Her Toxin Mail is in the chest. Poison will hardly touch you now, dearie. Nor will anyone else.']}]);},
-  logic(p,c){sNpcTick(p,c);const dt=sDt(),S=G.s1043,Md=S1043.mud;S.t+=dt;
-    if(!S.on&&c.h0){S.on=1;}
-    if(S.on&&!S.done){S.tox-=dt;for(const m of S.sh)if(!m.got&&p.x==m.x&&p.y==m.y){m.got=1;S.tox=Math.min(100,S.tox+35);note(p.x,p.y-1,'Antidote! +35s','#7ad0ff');try{sfx('pick',p.x,p.y,true);}catch(e){}}
-      if(S.tox<=20&&!c.w20){c.w20=1;cLive('you','The poison\'s getting worse. I need a mushroom!',2.4);}
-      if(S.tox<=0&&!G.over){G.sFail=['THE POISON TOOK YOU','Your poison meter ran out. Eat every glowing mushroom you pass, and don\'t waste time.'];campFail();return 1;}}
-    /* geysers */
-    for(const q of S.gey){const ph=(S.t+q.ph)%q.per;if(ph<1.1)for(const[dx,dy]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const x=q.x+dx,y=q.y+dy;if(G.grid[y]&&G.grid[y][x]===0){let f=(q.f||(q.f={}))[dx+','+dy];if(!f||f.t<=0||!G.fl.includes(f)){f=q.f[dx+','+dy]={x,y,t:.15,o:null,d:12,c:'rgba(110,210,80,.6)'};G.fl.push(f);}else f.t=.15;}}}
-    /* the sucking mud */
-    const onMud=p.x>=Md[0]&&p.x<=Md[2]&&p.y>=Md[1]&&p.y<=Md[3];let pad=null;for(const q of S.pads){if(q.down>0){q.down-=dt;if(q.down<=0)q.st=0;continue;}if(q.x==p.x&&q.y==p.y){pad=q;q.st+=dt;if(q.st>=.8){q.down=2.5;note(q.x,q.y-1,'Glub!','#9be07a');}}else if(q.st>0&&q.st<.8)q.st=Math.max(0,q.st-dt*.5);}
-    if(onMud&&!pad){c.sink=(c.sink||0)+dt;if(c.sink>.35&&!c.sw){c.sw=1;note(p.x,p.y-1,'Sinking!','#ffb03a');}if(c.sink>=1&&!G.over){G.sFail=['SWALLOWED BY THE MUD','You stayed on the mud too long. Keep hopping from lily pad to lily pad, and never stand still on one.'];campFail();return 1;}}else{c.sink=0;c.sw=0;}
-    /* the plague queen */
-    if(!c.ar&&p.x>=34){const g0=G.kgate.find(g=>g.g=='H');if(g0&&kGateSet(g0,false)){c.ar=1;G.squeen.sleep=0;c.hp0=G.squeen.hp;evBanner('THE PLAGUE QUEEN','Web her while she breathes in!','#9be07a');cLive('boss','A juicy little imp... come closer, morsel. I\'ve been SO alone since I ate everyone.',2.6);try{sfx('roar',39,12,true);}catch(e){}}}
-    if(c.ar&&!c.gB){const q=G.squeen;
-      if(S.chk>0){S.chk-=dt;q.sleep=1;sHold(q,S.hx,S.hy);if(S.chk<=0){q.sleep=0;cLive('boss','*cough* ...You\'ll PAY for that!',2);}}
-      else{S.iT-=dt;if(S.inh<=0&&S.iT<=0){S.inh=2.2;S.iT=7;cLive('boss','*HHHHHNNNGGG*',1.6);}
-        if(S.inh>0){S.inh-=dt;const w=(G.webs||[]).find(w=>w.x==Math.round(q.x)&&w.y==Math.round(q.y));
-          if(w){G.webs=G.webs.filter(z=>z!==w);S.inh=0;S.chk=6;S.hx=w.x;S.hy=w.y;note(Math.round(q.x),Math.round(q.y)-1,'CHOKING!','#ffd23f');evBanner('SHE\'S CHOKING!','Hit her now!','#ffd23f');try{sfx('web',q.x,q.y,true);}catch(e){}}
-          else if(S.inh<=0){/* the breath out: a cloud of plague gas around her */const qx=Math.round(q.x),qy=Math.round(q.y);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(dx*dx+dy*dy>10)continue;const x=qx+dx,y=qy+dy;if(G.grid[y]&&G.grid[y][x]===0)G.fl.push({x,y,t:1.6,o:null,d:14,c:'rgba(110,210,80,.6)'});}try{sfx('boom',qx,qy,true);}catch(e){}}}}
-      if(S.chk<=0&&q.alive&&q.hp<c.hp0){q.hp=c.hp0;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(Math.round(q.x),Math.round(q.y)-1,'TOO SLIMY!','#9be07a');}}c.hp0=q.hp;
-      c.sp=(c.sp===undefined?12:c.sp)-dt;if(q.alive&&c.sp<=0){c.sp=14;if(G.mons.filter(m=>m.alive&&m.k=='tod').length<5)cTwSpawn('tod',Math.round(q.x),Math.round(q.y),2);}
-      if(!q.alive){c.gB=1;S.done=1;S.inh=0;S.chk=0;for(const m of G.mons)if(m.alive&&m.k!='tch'){m.alive=false;try{smokePuff(Math.round(m.x),Math.round(m.y),.5);}catch(e){}}
-        G.kdec.push({k:'chest',x:39,y:3,on:()=>{G.cp.sdone=1;}});const nt=G.snpc[2];nt.hide=0;sNpcSay(nt,nt.lines);evBanner('THE PLAGUE QUEEN IS DEAD!','The bog air starts to clear. The poison is gone!','#ffd23f');return 0;}}
+  intro:['43-SECRET: THE PLAGUE BOG','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>. Four rooms in one rotten bog, four emeralds. Take them in any order and carry each one to an altar in the middle. When all four stand there, the way to the Plague Queen opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Stairs under a pond. Of course it\'s a bog. It\'s never a bakery.'],['sn0','Welcome, dearie! Mind the smell. It minds you.']],
+  steps:[['FOUR EMERALDS','West: the kettle. East: the pool. North-west: the wisp\'s mud. North-east: the gas fens. Any order.'],['THE PLAGUE QUEEN','When she breathes in, slap a puffball down her throat. While she chokes, she can be hurt.'],['THE TOXIN CHEST','The Queen is dead. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1043,M=kMap(49,52,'o'),[lx,ly]=s.lair,sol=[],put=(x,y)=>{cSet(M,x,y,1);M.k1[y][x]=3;sol.push([x,y]);};kRectK(M,0,0,48,51,0);cLair(M,lx,ly,0,[0,-1]);const op=(...q)=>kOpen(M,...q);
+    op(24,42,24,42);op(...s.hub);for(const[x,y]of[[18,33],[30,33],[18,41],[30,41]])k1Set(M,x,y,2);
+    op(...s.brew);op(15,37,17,37);put(...s.kettle);for(const[x,y]of s.ing)put(x,y);for(const[x,y]of[[4,33],[14,33],[4,42],[14,42]])k1Set(M,x,y,2);
+    op(...s.pool);op(31,37,33,37);for(const[x,y]of s.pipe)put(x,y);for(const[x,y]of s.bask)put(x,y);for(const[x,y]of[[34,31],[46,31],[34,43],[46,43]])k1Set(M,x,y,2);
+    op(...s.bog);op(20,29,20,32);op(...s.fen);op(28,29,28,32);for(const[a,b,x1,y1]of s.fenW)for(let y=b;y<=y1;y++)for(let x=a;x<=x1;x++)k1Set(M,x,y,2);for(const[x,y]of s.plant)put(x,y);
+    op(...s.kit);op(24,15,24,32);for(const[x,y]of[[12,2],[36,2],[12,14],[36,14],[13,2],[35,2]])k1Set(M,x,y,2);cSet(M,24,29,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);kStart(1043,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:22,y:46,k:'heal',o:p},{x:26,y:46,k:'supply',o:p}],mons:[]},{night:1,amb:.45});G.kswp=1;
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.karw=[];G.klev=[];
+    lgInit('emerald',s.altars,[[9,39,0],[40,37,0],[5,17,0],[44,18,1]]);
+    G.o43={sol,bb:[],bn:s.bubP.slice(),bt:0,gs:0,wi:[],hd:[],no:0,wt:.6,sk:0,dry:0,kt:o43Brew(0),kp:0,kb:0,ba:s.bask.map(([x,y])=>({x,y,ok:1})),pi:s.pipe.map(([x,y])=>({x,y,g:0})),pt:s.poolT,ln:1.5,pf:s.puffs.map(([x,y])=>({x,y,hx:x,hy:y,t:0,l:0,vx:0,vy:0})),gl:[],rn:[],cn:0,pn:0,ck:0,lk:0};
+    sNpcSet([{x:22,y:41,ch:7,nm:'Old Nettle',col:'#9be07a',lines:['Down the pond stairs? Then you met the Big Toad. She was a good neighbour. Quiet. Moist.','Four emeralds keep the Queen\'s door shut: one in the gas, one in the mud, one at the toads\' pool and one in my kettle. Don\'t ask.','My recipe hangs over the kettle. It never lies. It EXPLODES, but it never lies.']},
+      {x:27,y:40,ch:5,nm:'Reed',col:'#ffd27a',lines:['Two wisps, two ways. The steady one is honest. The flickering one works for the mud.','In the fens, stay in your bubble. Where the first one ends, another passes. Don\'t dawdle. The last one who dawdled is a lily now.']},
+      {x:20,y:34,ch:4,nm:'Tad',col:'#a8f0c0',lines:['The orphans in the east lost their mum. Somebody upstairs murdered her in her own bath.','They think YOU\'RE their mum. Don\'t tell them, it would only... no, wait. TELL them.']},
+      {x:26,y:4,ch:7,nm:'Old Nettle',col:'#9be07a',hide:1,lines:['She\'s gone! And the air! I can smell myself again! Oh. Oh DEAR.','Her Toxin Mail is in the chest. Poison will hardly touch you now, dearie. Nor will anyone else.']}]);G.snotes=[{x:20,y:31,txt:'MUD FEEDING TIMES: always.'},{x:28,y:31,txt:'FRESH AIR, 8 SECONDS A CUP. Please return the bubble.'},{x:24,y:17,txt:'SHE BREATHES IN BEFORE SHE BREATHES OUT. Be polite. Feed her something in between.'}];},
+  logic(p,c){const dt=CDT,S=G.o43;S.ck+=dt;sNpcTick(p,c);if(c.lt&&(c.lt.w-=dt)<=0){const q=c.lt;c.lt=0;cLive('you',q.t,q.n);}if(!p.alive)return 0;sNoteTick(p);S.pn=o43Panel(S);
+    lgTick(p,i=>{if(i===3){c.gf=1;S.bb=[];evBanner('THE GAS CLEARS','Somebody pulled the plug. It was you.','#7dffa8');}},n=>{const E=[[['tod',19,37]],[['tsh',29,40],['spi',19,34]],[['tod',19,40],['tod',29,34]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(cMon(k,x,y));smokePuff(x,y,.6);}evBanner('SOMETHING CROAKS',['The bog noticed. The bog has a tongue.','Another one. This one spits, and it is not sorry.','One stone left. The croaking has stopped. That is worse.'][n-1],'#9be07a');}
+      else{c.all=1;openGate('X');evBanner('THE QUEEN\'S DOOR IS OPEN!','North. Hold your breath. She won\'t.','#9be07a');}});
+    if(!c.met){o43Fen(p,c,dt);if(!p.alive)return 0;o43Bog(p,c,dt);if(!p.alive)return 0;o43Kettle(p,c,dt);if(!p.alive)return 0;o43Pool(p,c,dt);}else o43Flying(p,dt);if(!p.alive)return 0;
+    if(c.all&&!c.met&&p.y<=13){c.met=1;c3Gate('X',0);S.bb=[];S.wi=[];S.hd=[];const m=cMon('rat',24,5,{pq4:1,fixed:1,big:1.7,hp:S1043.boss,max:S1043.boss,nm:'The Plague Queen',boss:'THE PLAGUE QUEEN',ph:0,flo:S1043.boss-S1043.cap,fy:1,opn:0});G.mons.push(m);CSPK.boss=CSPK.pql43;c.tq=[['pql43','A visitor! I\'ve been SO alone since I ate everyone.'],['you','I brought you something. It\'s round and it\'s poisonous.'],['pql43','Oh, a DATE.']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.pq4);if(!m||!m.alive){c.bwon=1;S.gl=[];S.rn=[];S.cn=0;for(const q of G.mons)if(q.alive&&(q.k=='tod'||q.k=='tsh'))monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:24,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE PLAGUE QUEEN IS DEAD!','The air clears. The frogs sing. It is not a good song.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 /* ======== 48's hidden way into 48-Secret ========
    An ember egg sits in the big bonfire in the middle of the camp (you only see it up close). Nothing you have can crack it, but a

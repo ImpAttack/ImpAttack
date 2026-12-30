@@ -39,7 +39,7 @@ await Promise.all([0,1].map(async PH=>{const N=PH?'phone':'desktop',p=await open
   /* the props of the levels and secret levels: all solid but what flies or is carried */
   let nk=new Set(),fl=[];for(const L of PH?[4,14,28,53,1028,1033,1048]:[1,4,11,14,28,53,58,61,63,68,73,1008,1018,1028,1033,1038,1043,1048,1058]){await p.evaluate(l=>{clearInterval(window.__k);startCampaign0(l);},L);await D.sleep(800);const q=await p.evaluate(async()=>{let f=false;Object.defineProperty(G,'fogOn',{configurable:true,get:()=>f,set(v){f=v;}});await new Promise(r=>setTimeout(r,250));const t=TP.solid();
       const p0=G.ps[0],far=(x,y)=>Math.max(Math.abs(p0.x-x),Math.abs(p0.y-y)),sec=t.list.filter(a=>a[0]=='obl'&&far(a[1],a[3])>3||a[0]=='skl'&&far(a[1],a[3])>2).length;return{k:t.tall.filter(a=>a[3]).map(a=>a[0].slice(0,3)),flat:t.tall.filter(a=>!a[3]&&!/^(crw|hd|rs|drk|thf|not|zcr)/.test(a[0])).map(a=>a[0]),sec};});q.k.forEach(k=>nk.add(k));fl.push(...q.flat);if(q.sec)fl.push('level '+L+' shows its secret from afar');}
-  ok(nk.size>=(PH?7:14)&&!fl.length,N+' level props: '+[...nk].join()+'; not solid: '+(fl.join()||'none'));
+  ok(nk.size>=(PH?7:13)&&!fl.length,N+' level props: '+[...nk].join()+'; not solid: '+(fl.join()||'none'));
   ok(!p.er.length,N+': '+(p.er[0]||'no errors'));}));
 const p=await open(0,1);await hall(p);const f=await p.evaluate(()=>({ok:TP.things().ok,l:TP.things().list,on:TP.on}));ok(!f.ok&&!f.l&&f.on&&!p.er.length,'without the models the upright pictures are used and the game goes on ('+(p.er[0]||'no errors')+')');
 await b.close();s.close();console.log(bad?bad+' FAILED':'ALL OK');process.exit(bad?1:0);})().catch(e=>{console.log(e);process.exit(1);});

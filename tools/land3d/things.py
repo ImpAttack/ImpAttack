@@ -24,7 +24,8 @@ DECO3 = dict(spire=['glb', 460, 200, 1, 0, 0, 1.2, 0.92, 0], obel=['glb', 360, 1
 GEMS = dict(altar=['glb', 900, 400, .62, 0, 0, 1.7, .85, 0], amethyst=['glb', 700, 320, .30, 0, 0, 1.25, .95, 0], ice=['glb', 700, 320, .30, 0, 0, 1.15, .95, 0], emerald=['glb', 700, 320, .30, 0, 0, 1.3, .92, 0], fire=['glb', 700, 320, .30, 0, 0, 1.6, .85, 0], ruby=['glb', 900, 400, .33, 0, 0, 1.35, .92, 0], ember=['glb', 800, 380, .36, 0, 0, 1.5, .85, 0], sapphire=['glb', 620, 320, .33, 0, 0, 1.5, .95, 0])
 # the spring pad in three pieces (base, coil, top), so the coil can stretch; the crates of level 4, the boulders, slabs and fire mouths of 3-Secret, the powder kegs of the mine carts
 EXTRA = dict(padb=['glb', 260, 130, .43, 0, 0, 1.55, .85, 0], padc=['glb', 620, 300, .43, 0, 0, 1.7, .85, 0], padt=['glb', 320, 150, .43, 0, 0, 1.55, .85, 0], crate=['glb', 700, 320, .43, 0, 0, .78, 1, 0], boulder=['glb', 620, 280, .46, 0, 0, .5, 1, 0], slab=['glb', 420, 200, .52, 0, 0, .42, 1, 0],
-    medal=['glb', 1100, 460, .36, 0, 0, 1.2, .92, 0], keg=['glb', 620, 260, .39, 0, 0, .85, 1, 0], grub=['glb', 520, 240, .40, 0, 0, 1.15, .95, 0], zhand=['glb', 760, 340, .50, 0, 0, 2.0, .85, 0], pansy=['glb', 1000, 420, .52, 0, 0, 2.1, .85, 0])
+    medal=['glb', 1100, 460, .36, 0, 0, 1.2, .92, 0], keg=['glb', 620, 260, .39, 0, 0, .85, 1, 0], grub=['glb', 520, 240, .40, 0, 0, 1.15, .95, 0], zhand=['glb', 760, 340, .50, 0, 0, 2.0, .85, 0], pansy=['glb', 1000, 420, .52, 0, 0, 2.1, .85, 0],
+    fboul=['glb', 1500, 640, .52, 0, 0, 1.1, .95, 0])  # fboul: the boulder you push, cracked open round a fossil
 # 18-Secret, the Dragon Nursery: the sleeping dragon on her nest, the hatchlings, the egg, the cook's stove and pan
 NURS = dict(egg=['glb', 700, 320, .40, 0, 0, 1.5, .85, 0], hatch=['glb', 1500, 560, .45, 0, 0, 1.35, .9, 0], stove=['glb', 1100, 460, .55, 0, 0, 1.7, .85, 0], dragon=['glb', 5200, 1900, 1.5, 0, 0, 1.3, .92, 0], pan=['glb', 420, 200, .42, 0, 0, 2.2, .8, 0])
 # 23-Secret, the Rusty Forge: a piece of pipe (lies down), the boiler, the trip hammer (head down), cogs, the crane's magnet and its anvil
@@ -35,7 +36,10 @@ ORCH = dict(hive=['glb', 700, 320, .62, 0, 0, 1.25, .92, 0], scare=['glb', 1100,
 QUAR = dict(mirror=['glb', 1100, 480, .70, 0, 0, 1.3, .92, 0], orbp=['glb', 900, 420, .82, 0, 0, 1.4, .92, 0], rockp=['glb', 620, 300, .57, 0, 0, 1.05, .92, 0], slab=['glb', 300, 160, .53, 0, 0, 1.5, .92, 0], shard=['glb', 420, 220, .2, 0, 0, 1.4, .92, 0], topaz=['glb', 900, 400, .33, 0, 0, 1.8, .95, 0])
 # 38-Secret, the Thunder Tor: the bronze rooster, the thunder orb, the mill, a pillar of ice, the aquamarine
 STOR = dict(vane=['glb', 1100, 460, .80, 0, 0, 1.4, .92, 0], orb=['glb', 1300, 520, .46, 0, 0, 1.25, .92, 0], mill=['glb', 4200, 1600, 2.3, 0, 0, 1.2, .95, 0], icec=['glb', 620, 280, .62, 0, 0, 1.15, .95, 0], aqua=['glb', 900, 400, .33, 0, 0, 1.4, .95, 0])
-FROM = dict(cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
+# 43-Secret, the Plague Bog: the bubble plant, puffball, leech, basket of toad eggs, the kettle and what goes in it, the emerald
+BOGG = dict(bub=['glb', 1200, 480, .48, 0, 0, 1.3, .92, 0], puff=['glb', 420, 220, .40, 0, 0, 1.3, .95, 0], leech=['glb', 700, 320, .44, 0, 0, 1.3, .9, 0], basket=['glb', 1100, 460, .42, 0, 0, 1.1, .95, 0], kettle=['glb', 1100, 460, .92, 0, 0, 1.5, .88, 0],
+    eye=['glb', 420, 200, .30, 0, 0, 1.1, 1, 0], mand=['glb', 900, 400, .42, 0, 0, 1.4, .92, 0], snail=['glb', 700, 320, .38, 0, 0, 1.3, .92, 0], mush=['glb', 420, 200, .38, 0, 0, 1.2, .95, 0], eel=['glb', 700, 320, .40, 0, 0, 1.35, .92, 0], emerald=['glb', 900, 400, .33, 0, 0, 1.3, .92, 0])
+FROM = dict(kettle='cauldron', cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
 LEAF = lambda c: (abs(c[:, 0]) < .349) & (abs(c[:, 2]) < .085) & (c[:, 1] < .45 + .205 * np.sqrt(np.clip(1 - (c[:, 0] / .35) ** 2, 0, 1)))
 CLOTH = lambda c: (c[:, 0] < .195) & (c[:, 1] > -.5)
 def ROOF(c): h = c[:, 1] + 1.05 * abs(c[:, 0] + .11); return (h > .77) & ~((h > .87) & (abs(c[:, 2] + .12) < .115) & (c[:, 0] > -.06))
@@ -49,7 +53,7 @@ if len(sys.argv) > 2 and sys.argv[2] == 'forge': THINGS, SET = FORGE, 'forge'; K
 if len(sys.argv) > 2 and sys.argv[2] == 'scene': THINGS, SET = SCENE, 'scene'; K.SPECK = dict(crates=16, table=16, cage=16, cageo=16); K.TINT['totem0'] = K.TINT['totem1'] = [.95, .82, .62]
 if len(sys.argv) > 2 and sys.argv[2] == 'gems': THINGS, SET = GEMS, 'gems'
 if len(sys.argv) > 2 and sys.argv[2] == 'extra': THINGS, SET = EXTRA, 'extra'; K.TINT['zhand0'] = K.TINT['zhand1'] = [.72, 1.0, .62]  # the dead gardener's hand is as green as he is
-if len(sys.argv) > 2 and sys.argv[2] in ('nurs', 'rust', 'orch', 'quar', 'stor'): SET = sys.argv[2]; THINGS = dict(nurs=NURS, rust=RUST, orch=ORCH, quar=QUAR, stor=STOR)[SET]
+if len(sys.argv) > 2 and sys.argv[2] in ('nurs', 'rust', 'orch', 'quar', 'stor', 'bogg'): SET = sys.argv[2]; THINGS = dict(nurs=NURS, rust=RUST, orch=ORCH, quar=QUAR, stor=STOR, bogg=BOGG)[SET]; K.TINT['basket0'] = K.TINT['basket1'] = [.62, 1.0, .55]  # toad eggs are green
 if len(sys.argv) > 2 and sys.argv[2].startswith('deco'): THINGS, SET = {'deco1': DECO1, 'deco2': DECO2, 'deco3': DECO3}[sys.argv[2]], sys.argv[2]
 STRIPS = ['#b8c4d0 #ffffff', '#5a3a1e #a87844', '#3c6a24 #8cc04a']  # crystal (tinted in the game), wood, leaf
 K.TINT['mpool0'] = K.TINT['mpool1'] = [.8, .62, .86]  # a quieter blue
