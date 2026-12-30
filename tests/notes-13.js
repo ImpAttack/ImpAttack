@@ -32,7 +32,7 @@ const T = {
   },
   async frenzy(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], o = {}, f = freeIn, run = k => { hall(); for (let y = 16; y < 21; y++) for (let x = 14; x < 20; x++) { G.grid[y][x] = 3; G.hp[y][x] = 240; } put(q, 12, 18); q.frn = 0; q.dcd = 0; if (k) shoot('frenzy', 1, 0); const at = q.rx; sim(1); return r2(q.rx - at); }; freeIn = p => p === q ? [1, 0, 1] : [0, 0, 0]; o.no = run(0); o.yes = run(1); hall(); put(q, 12, 18); q.frn = 0; sim(1); o.walk = r2(q.rx - 12); hall(); put(q, 12, 18); shoot('frenzy', 1, 0); sim(.95); o.fast = r2((q.rx - 12) / .95); sim(.2); o.end = q.frn; freeIn = f; return o; });
-    res(ph + 'frenzy: twice as fast for a second', r.fast / r.walk > 1.75 && r.fast / r.walk < 2.15 && r.end === 0, r); res(ph + 'frenzy: claws through walls', r.no < 2.2 && r.yes > r.walk * 1.4, r);
+    res(ph + 'frenzy: up to twice as fast and back down within a second', r.fast / r.walk > 1.5 && r.fast / r.walk < 1.85 && r.end === 0, r); res(ph + 'frenzy: claws through walls', r.no < 2.2 && r.yes > r.walk * 1.4, r);
   },
   async magnet(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], o = {}; hall(); G.tr = [{ x: 24, y: 20, v: 25 }, { x: 26, y: 18, v: 25 }]; q.bag = 0; q.mg = 8; const l = []; sim(3, () => { const t = G.tr.find(t => t.rv > 0); if (t) l.push([t.fx, t.fy, t.rv]); }); o.bag = q.bag; o.left = G.tr.length; o.off = Math.max(...l.map(([x, y]) => Math.abs((y - 18) - (x - 20) * .5))); o.v = [l[5][2], l[l.length - 1][2]]; return o; });

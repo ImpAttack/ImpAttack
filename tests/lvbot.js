@@ -9,7 +9,7 @@ const BOT = () => {
     const d = new Float64Array(W * H).fill(1e9), q = [[0, tx, ty]]; d[ty * W + tx] = 0; while (q.length) { q.sort((a, b) => b[0] - a[0]); const [v, x, y] = q.pop(); if (v > d[y * W + x]) continue; const k = c(x, y); for (const [a, b] of DR) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H || c(X, Y) >= 1e9) continue; const n = v + k; if (n < d[Y * W + X]) { d[Y * W + X] = n; q.push([n, X, Y]); } } } return d; };
   LB.step = () => { const p = P(), c = G.cp;  LB.on = 1; const wx = p.x, wy = p.y; try { U(1 / 60); } finally { LB.on = 0; } LB.t += 1 / 60; if (p.alive !== LB.was) { LB.was = p.alive; if (!p.alive) { LB.dead++; LB.log.push('died at ' + wx + ',' + wy + ' step ' + c.step + ' ' + (G.notes || []).slice(-2).map(n => n.t || n.s || '').join('/')); } }
     const h = G.hold; if (!h) return; LB.hc += 1 / 60; if (h.tap) { if (h.wait <= 0) { const t = G.bub ? G.bub.nm + ': ' + G.bub.txt : chEl.querySelector('b') && chEl.querySelector('b').textContent; if (t) LB.seen[t] = 1; clrHold(); } return; } if (LB.hc < .3) return; LB.hc = 0; LB.seen[h.cat] = 1;
-    act(() => { if (h.cat == 'cycle') cycleBase(p); else if (h.cat == 'base' || h.cat == 'drop' || h.cat == 'kick') baseUse(p); else slot(p, h.cat); }); };
+    act(() => { if (h.cat == 'cycle') cycleBase(p); else if (h.cat == 'base' || h.cat == 'drop' || h.cat == 'kick') baseAs(p, h.cat == 'base' ? 'slap' : 'bomb'); else slot(p, h.cat); }); };
   /* walk to a tile, slapping whatever comes close */
   const K = KEYS[0], key = (x, y) => { down[K.l] = x < 0; down[K.r] = x > 0; down[K.u] = y < 0; down[K.d] = y > 0; };
   LB.go = (...a) => { try { return go(...a); } finally { key(0, 0); } };

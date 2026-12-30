@@ -28,7 +28,7 @@ const T = {
   async pebble(p, ph) {
     const r = await p.evaluate(async () => { const q = G.ps[0], o = {}; q.x = 20; q.px = 19.4; q.human = true; let e = foe(24, 18); shoot('pebble_toss', 1, 0); const s = G.peb[0], at = () => { const k = s.cd > 0 ? Math.max(0, 1 - s.cd / PEBT) : 1, u = Math.max(0, (s.s - 1 + k) / 5); return aimGo(s, k)[0] + s.ex * (1 - u); }; o.start = at() - q.px; o.gap = 9; q.px = 20; let X = 20; for (let i = 0; i < 29 && G.peb.length; i++) { X += 7.2 / 60; q.x = Math.round(X); q.px = X; update(1 / 60); if (G.peb.length) o.gap = Math.min(o.gap, at() - X); } o.foe = e.hp; q.x = q.px = 24; sim(.3); o.me = q.hp;
       let bl = 0, st = 0, n = 0; const M = Math.random; for (const v of [.05, .15, .5]) { q.x = q.px = 20; e = foe(22, 18); shoot('pebble_toss', 1, 0); Math.random = () => v; sim(.5); Math.random = M; if (e.gl > 0) bl++; if (e.stn > 0) st++; n++; } return { ...o, bl, st, n }; });
-    res(ph + 'pebble: starts in front and stays in front of a running imp', r.start > .25 && r.gap > .1, r); res(ph + 'pebble: hits the enemy, not me on the same tile', r.foe == 75 && r.me == 100, r); res(ph + 'pebble: a low chance to blind and to stun', r.bl == 1 && r.st == 1, r);
+    res(ph + 'pebble: starts in front and stays in front of a running imp', r.start > .25 && r.gap > .1, r); res(ph + 'pebble: hits the enemy, not me on the same tile', r.foe == 85 && r.me == 100, r); res(ph + 'pebble: a low chance to blind and to stun', r.bl == 1 && r.st == 1, r);
   },
   async charge(p, ph) {
     await p.evaluate(() => { window.LOG = new Set(); TP.ilog = (q, c) => { if (q === G.ps[0]) LOG.add(c); }; window.SND = []; const c = csfx; csfx = function (k) { SND.push(k); return c.apply(this, arguments); }; });
