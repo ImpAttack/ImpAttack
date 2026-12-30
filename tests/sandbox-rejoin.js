@@ -23,7 +23,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     const win = () => C.evaluate(() => { document.getElementById('onl').classList.add('on'); onlRender(); }), join = async () => { await win(); await C.fill('#onroom', code.toLowerCase()); await C.click('[data-o=srvjoin]'); };
     await join(); await A.waitForFunction(() => SRV.lob.players.length == 2); await A.click('#onl [data-o=srvstart]');
     const live = p => p.waitForFunction(() => ONM.active && G && G.ps && G.ps[ONM.me] && G.ps[ONM.me].alive && G.fl && G.bombs && G.grid, null, { timeout: 15000 }).then(() => 1, () => 0); await live(A); await live(C); await sleep(2000);
-    const at = p => p.evaluate(() => { const q = G && G.ps && G.ps[ONM.me]; return q ? [q.x, q.y] : null; }), eng = () => E(() => { const q = ONL.peers.find(q => q.st == 'open' && q.slot == 1), p = G && G.ps[1]; return q && p && p.human ? [p.x, p.y, p.base] : null; });
+    const at = p => p.evaluate(() => { const q = G && G.ps && G.ps[ONM.me]; return q ? [q.x, q.y] : null; }), eng = () => E(() => { const q = ONL.peers.find(q => q.st == 'open' && q.slot == 1), p = G && G.ps[1]; return q && p && p.human ? [p.x, p.y, G.bombs.some(b => b.o === p) ? 'bomb' : ''] : null; });
     for (const how of ['Leave game, then Join the sandbox', 'Leave room, then the code', 'Leave game, Leave room, then the code']) {
       /* what the leaver's imp leaves behind: a blast, a mine and other imps that still point at it, and it at them */
       await E(() => { const p = G.ps[1], o = G.ps[0]; p.tby = o; o.tby = p; p.tq = { q: p }; G.fl.push({ x: 24, y: 24, t: 30, o: p, d: 0 }); G.mines.push({ x: 26, y: 24, o: p, t: 60, k: 'test', r: 0 }); return 1; });
@@ -31,8 +31,8 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       ok(how + ': the friend sees them go', await A.waitForFunction(() => !G.ps[1].human, null, { timeout: 4000 }).then(() => 1, () => 0), await at(A)); errs.length = 0;
       if (/Join/.test(how)) { await win(); await C.click('[data-o=sbjoin]'); } else await join();
       ok(how + ': the whole world is back', await live(C), await C.evaluate(() => ({ act: ONM.active, G: !!G, no: G ? ['fl', 'mines', 'bombs', 'ps'].filter(k => !G[k]) : 0 }))); await sleep(700);
-      const p0 = await eng(), q0 = await C.evaluate(() => ONM.maxQ); await C.keyboard.down('KeyD'); await sleep(600); await C.keyboard.up('KeyD'); await C.evaluate(() => onmAct('cycleBase')); await sleep(700); const p1 = await eng(), c1 = await at(C), a1 = await A.evaluate(() => [G.ps[1].x, G.ps[1].y, G.ps[1].human]);
-      ok(how + ': walking and switching to the bomb works', p0 && p1 && p1[0] > p0[0] && p1[2] == 'bomb' && c1 && c1[0] == p1[0], [p0, p1, c1]); ok(how + ': the friend sees them walk, and updates go on', p1 && a1[0] == p1[0] && a1[2] && await C.evaluate(() => ONM.maxQ) > q0 + 20, [a1, p1]);
+      const p0 = await eng(), q0 = await C.evaluate(() => ONM.maxQ); await C.keyboard.down('KeyD'); await sleep(600); await C.keyboard.up('KeyD'); await C.keyboard.press('Space'); await sleep(700); const p1 = await eng(), c1 = await at(C), a1 = await A.evaluate(() => [G.ps[1].x, G.ps[1].y, G.ps[1].human]);
+      ok(how + ': walking and dropping a bomb with its key work', p0 && p1 && p1[0] > p0[0] && p1[2] == 'bomb' && c1 && c1[0] == p1[0], [p0, p1, c1]); ok(how + ': the friend sees them walk, and updates go on', p1 && a1[0] == p1[0] && a1[2] && await C.evaluate(() => ONM.maxQ) > q0 + 20, [a1, p1]);
       const rf = await E(() => { const lost = onmPackKeys().map(q => q[0]); return [G.fl.every(f => !f.o || G.ps.includes(f.o)), G.mines.every(f => !f.o || G.ps.includes(f.o)), lost.includes('ps') && lost.includes('fl') && lost.includes('mines')]; }); ok(how + ': all that was left behind belongs to an imp in the match', rf.every(Boolean), rf);
       await E(() => { G.fl = []; G.mines = []; return 1; }); ok(how + ': no errors', !errs.length, errs.slice(0, 3));
     }

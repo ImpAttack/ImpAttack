@@ -38,7 +38,7 @@ const T = {
   async spikes(p, ph) {
     const r = await p.evaluate(() => { const o = {}, q = G.ps[0]; wipe(); G.spk = []; put(q, 14, 18); go('spike_trap', 1, 0); const s = G.spk[0], e = foe(24, 24); put(q, 13, 18); sim(1.1); put(e, 14, 18); sim(.1); o.sprung = [s.hit, e.hp]; e.stk = 0; sim(3); o.stays = G.spk.length;
       cycleBase(e); sim(.5); o.mid = [s.hit, s.o === q]; put(e, 16, 18); sim(.1); o.left = !s.rb && s.hit; put(e, 14, 18); cycleBase(e); sim(1.1); o.done = [s.hit, s.o === e, e.hp]; put(e, 16, 18); q.inv = 0; const h = q.hp; put(q, 14, 18); sim(.1); o.bite = h - q.hp; put(q, 12, 18); const w = q.base; cycleBase(q); o.sw = q.base != w; return o; });
-    res(ph + 'Spike Trap: once sprung it stays, a second on it makes it yours, and it bites its old owner', r.sprung[0] == 1 && r.sprung[1] <= 70 && r.stays == 1 && r.mid[0] == 1 && r.mid[1] && r.left && r.done[0] == 0 && r.done[1] && r.bite >= 30 && r.sw, r);
+    res(ph + 'Spike Trap: once sprung it stays, a second on it makes it yours, and it bites its old owner', r.sprung[0] == 1 && r.sprung[1] <= 70 && r.stays == 1 && r.mid[0] == 1 && r.mid[1] && r.left && r.done[0] == 0 && r.done[1] && r.bite >= 30 && !r.sw /* the station key does not change bomb and slap */, r);
     await p.evaluate(() => { const q = G.ps[0]; wipe(); G.spk = [{ x: 20, y: 18, o: G.ps[1], hit: 1, show: 0, t: 60, arm: 0 }]; put(q, 20, 18); q.hp = 100; cycleBase(q); G.spk[0].rt = 1; }); await p.waitForTimeout(450); await shot(p, ph, 'rearm');
     res(ph + 'Spike Trap: the switch key rearms it on the page too', await p.waitForFunction(() => G.spk[0] && !G.spk[0].hit && G.spk[0].o === G.ps[0], null, { timeout: 4000 }).then(() => true, () => false));
   },

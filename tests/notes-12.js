@@ -26,10 +26,12 @@ const T = {
     res(ph + 'bone spear: stunned only once it has landed', r.early == 0 && r.late > .2 && r.late <= .3 && r.x > 30, r);
   },
   async wrecker(p, ph) {
-    const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}; let a = 0; const L = lookOf; lookOf = e => e === q ? [Math.cos(a), Math.sin(a)] : L(e); hall(); shoot('chain_ball', 1, 0); const b = G.zw.wb[0]; sim(.5); o.rest = [r2(b.x - 20), r2(b.y - 18)]; a = Math.PI / 2; sim(1.6); o.pull = [r2(b.x - 20), r2(b.y - 18)];
-      let far = 0, near = 9, t = 0; const sp = []; sim(2, i => { a = Math.atan2(b.y - 18, b.x - 20) + 1.2; const d = Math.hypot(b.x - q.rx, b.y - q.ry); far = Math.max(far, d); near = Math.min(near, d); if (i % 12 == 0) sp.push(r2(Math.hypot(b.vx, b.vy))); }); o.sp = sp; o.far = r2(far); o.near = r2(near); o.stn = q.stn;
-      const w = Math.hypot(b.vx, b.vy); a = Math.atan2(b.y - 18, b.x - 20); o.w = r2(w); put(v, 21.2, 18); sim(1, () => { a = Math.atan2(b.y - 18, b.x - 20) + 1.2; }); o.hp = v.hp; lookOf = L; return o; });
-    res(ph + 'wrecking ball: the cursor pulls it to its side', r.rest[0] > 1.3 && Math.abs(r.rest[1]) < .3 && r.pull[1] > .5, r); res(ph + 'wrecking ball: winds up to full speed, 1.5 tile chain', r.sp[r.sp.length - 1] > 13 && r.far < 1.63 && r.near > .55 && !r.stn && r.hp <= 45, r);
+    /* since the fifteenth list only the way its imp moves swings it; the cursor does nothing */
+    const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}; let a = 0; const L = lookOf; lookOf = e => e === q ? [Math.cos(a), Math.sin(a)] : L(e); const ring = i => { const c = i / 60 * 5; q.px = q.rx = 20 + Math.cos(c) * .8 - .8; q.py = q.ry = 18 + Math.sin(c) * .8; q.x = Math.round(q.px); q.y = Math.round(q.py); q.vx = q.vy = 0; };
+      hall(); shoot('chain_ball', 1, 0); const b = G.zw.wb[0]; sim(.5); const x0 = b.x, y0 = b.y; a = Math.PI / 2; sim(1.6); o.cur = r2(Math.hypot(b.x - x0, b.y - y0));
+      let far = 0, near = 9, top = 0; sim(3, i => { ring(i); const d = Math.hypot(b.x - q.rx, b.y - q.ry); far = Math.max(far, d); if (i > 90) near = Math.min(near, d); top = Math.max(top, Math.hypot(b.vx, b.vy)); }); o.top = r2(top); o.far = r2(far); o.near = r2(near); o.stn = q.stn;
+      o.dmg = [WKV * .25, WKV * .5, WKV * .75, WKV].map(wreckHit); lookOf = L; return o; });
+    res(ph + 'wrecking ball: the cursor does not move it', r.cur < .1, r); res(ph + 'wrecking ball: running in circles winds it up, 1.5 tile chain, 0 to 40 damage by speed', r.top > 7 && r.far < 1.75 && r.near > .4 && !r.stn && r.dmg.join() == '0,13,27,40', r);
   },
   async small(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], v = G.ps[1], o = {}, f0 = freeIn;
@@ -42,7 +44,7 @@ const T = {
   async cycle(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], o = {}; hall(); G.dist = [{ x: 20, y: 18, k: 'armoury', o: q }]; q.lo = [0, 1, 2].map(() => Object.assign({}, q.sel)); q.lc = 0; const key = c => { dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); return q.lc; }; o.key = [key(KEYS[0].v), key(KEYS[0].v), key(KEYS[0].w)]; o.name = [KEYS[0].v, ACTS.some(a => a[0] == 'v'), PADACTS.includes('v'), S.pad.map.v];
       put(q, 23, 18); q.base = 'bomb'; key(KEYS[0].v); o.base = q.base; return o; });
-    res(ph + 'the key to go back: loadout 1, 3, 2, then forward to 3', r.key.join() == '2,1,2' && r.name[0] == 'Digit1' && r.name[1] && r.name[2] && r.name[3] == 15 && r.base == 'slap', r);
+    res(ph + 'the key to go back: loadout 1, 3, 2, then forward to 3', r.key.join() == '2,1,2' && r.name[0] == 'Digit1' && r.name[1] && r.name[2] && r.name[3] == 15 && r.base == 'bomb' /* it never switches between bomb and slap */, r);
   },
   async levels(p, ph) {
     const r = await p.evaluate(() => { const o = {}, run = (t, f) => { for (let i = 0; i < t * 60; i++) { update(1 / 60); if (f) f(i); } }; o.name = KLV[78].name; S.camp = S.camp || {};

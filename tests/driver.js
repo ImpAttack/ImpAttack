@@ -25,7 +25,7 @@ async function settle(page, max = 40) {
     const blocked = await page.evaluate(() => !!(G.hold && G.hold.tap) || !!document.querySelector('#cw.on') || (typeof paused !== 'undefined' && paused) || !!(G.cp && G.cp.q && G.cp.q.length) || !!(G.cp && typeof G.cp.say == 'string'));
     if (!blocked) return s;
     /* a tutorial step waiting for a control ("Press 2 to switch to bombs"): press that control's key */
-    const need = await page.evaluate(() => { const h = G.hold; if (!h || h.tap) return null; const a = { base: 'b', drop: 'b', kick: 'b', cycle: 'w', buff: 'z', main: 'c', sec: 'f' }[h.cat]; return a ? KEYS[0][a] : null; });
+    const need = await page.evaluate(() => { const h = G.hold; if (!h || h.tap) return null; const a = h.cat == 'cycle' ? (h.need == 'bomb' ? 'b' : 's') : { base: 's', drop: 'b', kick: 'b', buff: 'z', main: 'c', sec: 'f' }[h.cat]; return a ? KEYS[0][a] : null; });
     await page.keyboard.press(need || ANY); await sleep(250);
   }
   return st(page);

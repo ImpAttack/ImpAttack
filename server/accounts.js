@@ -78,7 +78,7 @@ const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {})
 const campStars = p => { let n = 0; const s = (p.camp && p.camp.st) || {}; for (let l = 1; l <= 25; l++) n += Math.min(3, s[l] | 0); return n; }; /* Minion: all 3 stars on every first-zone level (1-25) */
 const campOk = (p, lv) => Number.isInteger(lv) && (lv > 1000 ? !!(SEC_P[lv - 1000] && (p.all || (p.camp && p.camp.sf && p.camp.sf[lv - 1000]))) : lv >= 1 && lv <= CAMP_ONLINE_MAX && (p.all || lv <= campMax(p) + 1));
 const cleared = (p, lv) => !!(p.camp && p.camp.done && p.camp.done[lv] !== undefined);
-const WNEW = new Set(['ice_lance','chain_lightning','black_ice','storm_totem','static_dash','thunder_hammer','plague_cloud','wrecking_ball','chain_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image','sticky_fingers','swap','trigger','cling','raise']); /* 2026-12-18 and 2026-12-22 weapons: coming soon for every account */
+const WNEW = new Set(['foam_blast','ice_lance','chain_lightning','black_ice','storm_totem','static_dash','thunder_hammer','plague_cloud','wrecking_ball','chain_ball','echo_bomb','spike_wave','bone_boomerang','fireball_volley','frost_nova','drill_charge','reverse_polarity','magma_geyser','bomb_magnet','monster_magnet','spring_pad','mirror_shard','hellfire_ring','mirror_image','sticky_fingers','swap','trigger','cling','raise']); /* 2026-12-18 and 2026-12-22 weapons: coming soon for every account */
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
   if (p.won && p.won[k]) return ''; /* won on the Fortune Wheel or with a challenge */
   if (!p.all && wheelKs.has(k) && (WNEW.has(k) || p.newc) && !(k == 'lava_trap' && p.lt15)) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is locked: win it on the Fortune Wheel' + (chalOf(k) ? ' or with the ' + chalOf(k).n + ' challenge.' : '.'); }
@@ -93,7 +93,7 @@ function weaponLock(p, k) { /* a reason string when a new account may not unlock
   if (!CAMP_W.has(k)) return (t.n || k) + ' is coming soon.';
   return ''; }
 /* Bomb Belt: which bombs an account has, from its PUBLIC matches (bst: p played, s survived, w won). Keep in step with BOMBT in index.html */
-const BOMBN = { fire: null, poison: ['s', 1, 'survive 1 public match'], lightning: ['p', 5, 'play 5 public matches'], frost: ['w', 5, 'win 5 public matches'] };
+const BOMBN = { fire: null, poison: ['s', 1, 'survive 1 public match'], lightning: ['p', 5, 'play 5 public matches'], frost: ['w', 5, 'win 5 public matches'], napalm: ['soon', 1, 'coming soon'] }; /* 'soon' is never counted: only a tester code opens it */
 const bombOpen = (p, k) => Object.hasOwn(BOMBN, k) && (!BOMBN[k] || !!p.all || ((p.bst && p.bst[BOMBN[k][0]]) | 0) >= BOMBN[k][1]);
 /* ---- CHALLENGES AND THE FORTUNE WHEEL (2026-12-22) ----
    econ.json carries the lists (CHAL, CHR_R, WHEEL, WPOOL and WIMP in index.html). bst counts what an account did in PUBLIC matches; chc[id] = tiers already claimed;
@@ -242,11 +242,13 @@ function clean(p) {
 /* one-time move to the XP system: weapons above the new starting capacity of 1 and gold-bought upgrades are refunded in gold */
 /* 2026-12-17: level 15 gives Spider Web instead of Lava Trap (now coming soon). Accounts that had cleared 15 before keep Lava Trap (lt15); wl2 marks the check done */
 function migrateWl(raw) { if (raw.wl2) return false; raw.wl2 = 1; if (raw.newc && raw.camp && raw.camp.done && raw.camp.done[15] !== undefined) raw.lt15 = 1; return true; }
-function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw), d = migratePact(raw), e = migrateHoard(raw); return a || b || c || d || e; }
+function migrate(raw) { const a = migrate1(raw), b = migrateNc(raw), c = migrateWl(raw), d = migratePact(raw) | migratePeb(raw), e = migrateHoard(raw); return a || b || c || d || e; }
 /* 2026-12-26: the Golden Idol (level 75) and Grudge (level 100) did not drop their gold until this day. Accounts that had already beaten them get it once; hrd marks the check done, so nobody is paid for a win made after it */
 const HOARD = { 75: 600, 100: 800 };
 function migrateHoard(raw) { if (raw.hrd) return false; raw.hrd = 1; const d = (raw.camp && raw.camp.done) || {}; let n = 0; for (const lv in HOARD) if (d[lv] !== undefined) n += HOARD[lv]; if (n) raw.w = int((+raw.w || 0) + n, 0, MAX_CASH, 0); return true; }
 /* 2026-12-22: Blood Pact never uses up its charge, so only 1 can be carried: extras already bought are refunded at their price (spent capacity points come back by themselves) */
+/* 2026-12-29: Pebble Toss has one level now (its charges are found in the match): extras already bought are refunded at their price, and spent capacity points come back by themselves */
+function migratePeb(raw) { const t = ITEM.get('pebble_toss'), n = int(raw.inv && raw.inv.pebble_toss, 0, 999, 0); if (!t || t.cap !== 1 || n <= 1) return false; raw.w = int((+raw.w || 0) + (n - 1) * t.c, 0, MAX_CASH, 0); raw.inv.pebble_toss = 1; return true; }
 function migratePact(raw) { const t = ITEM.get('blood_pact'), n = int(raw.inv && raw.inv.blood_pact, 0, 999, 0); if (!t || t.cap !== 1 || n <= 1) return false; raw.w = int((+raw.w || 0) + (n - 1) * t.c, 0, MAX_CASH, 0); raw.inv.blood_pact = 1; return true; }
 /* one-time move to the new-start rules (nc): every primary and secondary weapon goes to capacity 0. Each unit of capacity taken is refunded $250 in cash,
    and anything held of those weapons is refunded at its price. Capacity points that were spent come back as free points by themselves. */

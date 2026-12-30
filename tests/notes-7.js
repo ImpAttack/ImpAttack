@@ -23,7 +23,7 @@ const T = {
     res(ph + 'Plague Cloud: a cone 10 long and 4 wide at its end, at any angle, that spreads outward and can hurt its own caster', r.mid && r.end && r.side && !r.out && !r.thin && !r.past && r.self && r.first[0] && !r.first[1], r);
   },
   async ball(p, ph) {
-    const r = await p.evaluate(() => { const w = new Set(), a = new Set(); for (let i = 0; i < 40; i++) { wipe(); go('wrecking_ball', 1, 0); const b = G.zw.ball[0]; w.add(b.w); a.add(Math.round(((b.a % 6.283) + 6.283) % 6.283)); } const at = d => { let n = 0; for (let i = 0; i < 6; i++) { wipe(); put(G.ps[0], 20, 18); const e = foe(20 + d, 18); go('wrecking_ball', 1, 0); sim(1.6); if (e.hp < 100) n++; put(e, 2, 3); } return n; }; return { w: [...w], a: a.size, chain: at(1), ball: at(2), out: at(3) }; });
+    const r = await p.evaluate(() => { const w = new Set(), a = new Set(); for (let i = 0; i < 40; i++) { wipe(); go('wrecking_ball', 1, 0); const b = G.zw.ball[0]; w.add(b.w); a.add(Math.round(((b.a % 6.283) + 6.283) % 6.283)); } const at = d => { let n = 0; for (let i = 0; i < 6; i++) { wipe(); put(G.ps[0], 20, 18); const e = foe(20 + d, 18); go('wrecking_ball', 1, 0); if (d == 1) { /* its head hurts while it grows out and is pulled back: look at the time between */ put(e, 26, 18); sim(.6); put(e, 21, 18); sim(1.1); } else sim(1.6); if (e.hp < 100) n++; put(e, 2, 3); } return n; }; return { w: [...w], a: a.size, chain: at(1), ball: at(2), out: at(3) }; });
     res(ph + 'Wrecking Ball: only the ball hurts, not the chain; it starts anywhere and turns either way', r.w.length == 2 && r.a >= 5 && r.chain == 0 && r.ball == 6 && r.out == 0, r);
   },
   async echo(p, ph) {
