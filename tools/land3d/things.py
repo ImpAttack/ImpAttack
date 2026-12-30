@@ -40,10 +40,14 @@ STOR = dict(vane=['glb', 1100, 460, .80, 0, 0, 1.4, .92, 0], orb=['glb', 1300, 5
 BOGG = dict(bub=['glb', 1200, 480, .48, 0, 0, 1.3, .92, 0], puff=['glb', 420, 220, .40, 0, 0, 1.3, .95, 0], leech=['glb', 700, 320, .44, 0, 0, 1.3, .9, 0], basket=['glb', 1100, 460, .42, 0, 0, 1.1, .95, 0], kettle=['glb', 1100, 460, .92, 0, 0, 1.5, .88, 0],
     eye=['glb', 420, 200, .30, 0, 0, 1.1, 1, 0], mand=['glb', 900, 400, .42, 0, 0, 1.4, .92, 0], snail=['glb', 700, 320, .38, 0, 0, 1.3, .92, 0], mush=['glb', 420, 200, .38, 0, 0, 1.2, .95, 0], eel=['glb', 700, 320, .40, 0, 0, 1.35, .92, 0], emerald=['glb', 900, 400, .33, 0, 0, 1.3, .92, 0])
 # Imp Camp: the gates, the Fortune Wheel in two pieces (it turns), the stalls and what stands round them, the crystals of the cave
-CAMP = dict(gate=['glb', 2600, 1000, 1.22, 0, 0, 1.35, .9, 0], wheeld=['glb', 1900, 720, 1.05, 0, 0, 1.2, .95, 0], wheels=['glb', 420, 200, 1.05, 0, 0, 2.0, .85, 0], anvil=['glb', 900, 400, .62, 0, 0, 1.4, .88, 0], stall=['glb', 2200, 800, 1.05, 0, 0, 1.3, .92, 0], tent=['glb', 900, 380, 1.25, 0, 0, 1.25, .92, 0],
-    shaft=['glb', 1500, 620, 1.35, 0, 0, 1.35, .9, 0], wrack=['glb', 1300, 520, .78, 0, 0, 1.35, .88, 0], scare=['glb', 1000, 420, .80, 0, 0, 1.35, .92, 0], mirror=['glb', 1100, 460, .85, 0, 0, 1.3, .92, 0], orbp=['glb', 800, 360, .72, 0, 0, 1.4, .92, 0], keg=['glb', 520, 240, .39, 0, 0, .9, 1, 0],
-    bench=['glb', 260, 140, .62, 0, 0, 1.2, .95, 0], barrel=['glb', 420, 220, .36, 0, 0, 1.3, .92, 0], amethyst=['glb', 800, 340, .62, 0, 0, 1.25, .95, 0], aqua=['glb', 800, 340, .62, 0, 0, 1.35, .95, 0], sapphire=['glb', 800, 340, .55, 0, 0, 1.3, .95, 0],
-    stal=['glb', 500, 220, .9, 0, 0, 1.4, .92, 0], gmush=['glb', 700, 320, .62, 0, 0, 1.3, .92, 0])
+# (a phone tile holds about 500 triangles)
+CAMP = dict(wheeld=['glb', 1900, 720, 1.05, 0, 0, 1.2, .95, 0], wheels=['glb', 420, 200, 1.05, 0, 0, 2.0, .85, 0], anvil=['glb', 900, 400, .62, 0, 0, 1.4, .88, 0], stall=['glb', 1100, 420, 1.05, 0, 0, 1.3, .92, 0], tent=['glb', 900, 380, 1.25, 0, 0, 1.25, .92, 0],
+    shaft=['glb', 1000, 420, 1.35, 0, 0, 1.35, .9, 0], wrack=['glb', 1300, 480, .78, 0, 0, 1.35, .88, 0], scare=['glb', 1000, 420, .80, 0, 0, 1.35, .92, 0], mirror=['glb', 1100, 460, .85, 0, 0, 1.3, .92, 0], orbp=['glb', 800, 360, .72, 0, 0, 1.4, .92, 0], keg=['glb', 520, 240, .39, 0, 0, .9, 1, 0],
+    bench=['glb', 260, 140, .62, 0, 0, 0.95, .95, 0], barrel=['glb', 420, 220, .36, 0, 0, 1.05, .92, 0],
+    stairs=['glb', 2000, 480, 1.75, 0, 0, 1.7, .88, 0], board=['glb', 1500, 480, .95, 0, 0, 1.35, .92, 0], lskel=['glb', 2200, 480, .72, 0, 0, 1.45, .9, 0], sskel=['glb', 2000, 480, .45, 0, 0, 1.45, .9, 0], tchest=['glb', 900, 400, .46, 0, 0, 1.3, .9, 0],
+    igate=['glb', 4200, 1500, 1.4, 0, 0, 1.4, .9, 0], hermit=['glb', 2400, 1100, 1.2, 0, 0, 1.3, .92, 0], crypt=['glb', 6500, 2600, 1.35, 0, 0, .95, 1, 0],
+    crates=['glb', 800, 400, .62, 0, 0, 0.95, .92, 0], crate=['glb', 420, 220, .36, 0, 0, 1, .92, 0], lamp=['glb', 420, 220, .78, 0, 0, 1, .92, 0], logs=['glb', 600, 280, .55, 0, 0, 0.95, .92, 0], cartb=['glb', 1100, 460, .72, 0, 0, 1, .92, 0], pots=['glb', 700, 320, .5, 0, 0, 1.2, .92, 0], picks=['glb', 600, 300, .6, 0, 0, 1.1, .92, 0], table=['glb', 600, 300, .6, 0, 0, 0.95, .92, 0])  # the way out, the bulletin board, the dead at Battle Ground, the chests at Treasure Hunt
+BIG = dict(igate=2, hermit=2, crypt=3, wheeld=2)  # models that get four tiles of the picture
 FROM = dict(wheeld='wheel', wheels='wheel', kettle='cauldron', cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
 LEAF = lambda c: (abs(c[:, 0]) < .349) & (abs(c[:, 2]) < .085) & (c[:, 1] < .45 + .205 * np.sqrt(np.clip(1 - (c[:, 0] / .35) ** 2, 0, 1)))
 CLOTH = lambda c: (c[:, 0] < .195) & (c[:, 1] > -.5)
@@ -59,7 +63,7 @@ if len(sys.argv) > 2 and sys.argv[2] == 'forge': THINGS, SET = FORGE, 'forge'; K
 if len(sys.argv) > 2 and sys.argv[2] == 'scene': THINGS, SET = SCENE, 'scene'; K.SPECK = dict(crates=16, table=16, cage=16, cageo=16); K.TINT['totem0'] = K.TINT['totem1'] = [.95, .82, .62]
 if len(sys.argv) > 2 and sys.argv[2] == 'gems': THINGS, SET = GEMS, 'gems'
 if len(sys.argv) > 2 and sys.argv[2] == 'extra': THINGS, SET = EXTRA, 'extra'; K.TINT['zhand0'] = K.TINT['zhand1'] = [.72, 1.0, .62]  # the dead gardener's hand is as green as he is
-if len(sys.argv) > 2 and sys.argv[2] in ('nurs', 'rust', 'orch', 'quar', 'stor', 'bogg', 'camp'): SET = sys.argv[2]; THINGS = dict(nurs=NURS, rust=RUST, orch=ORCH, quar=QUAR, stor=STOR, bogg=BOGG, camp=CAMP)[SET]; K.TINT['basket0'] = K.TINT['basket1'] = [.62, 1.0, .55]  # toad eggs are green
+if len(sys.argv) > 2 and sys.argv[2] in ('nurs', 'rust', 'orch', 'quar', 'stor', 'bogg', 'camp'): SET = sys.argv[2]; THINGS = dict(nurs=NURS, rust=RUST, orch=ORCH, quar=QUAR, stor=STOR, bogg=BOGG, camp=CAMP)[SET]; K.SPECK = dict(crates=16, table=16) if SET == 'camp' else {}; K.TINT['crypt0'] = K.TINT['crypt1'] = [.80, .92, 1.15]; K.TINT['basket0'] = K.TINT['basket1'] = [.62, 1.0, .55]  # toad eggs are green
 if len(sys.argv) > 2 and sys.argv[2].startswith('deco'): THINGS, SET = {'deco1': DECO1, 'deco2': DECO2, 'deco3': DECO3}[sys.argv[2]], sys.argv[2]
 STRIPS = ['#b8c4d0 #ffffff', '#5a3a1e #a87844', '#3c6a24 #8cc04a']  # crystal (tinted in the game), wood, leaf
 K.TINT['mpool0'] = K.TINT['mpool1'] = [.8, .62, .86]  # a quieter blue
@@ -105,14 +109,17 @@ def make(a):
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor as E
     for s, full, sfx in ((0, 2048, ''), (1, 1024, '-s')):  # the picture's sides must be a power of two
-        nm = list(THINGS); g = int(np.ceil(np.sqrt(len(nm) + 1))); tile = full // g; im = np.zeros((full, full, 3), np.uint8); head, body, at = {}, [], 0
-        with E(6) as ex: R = list(ex.map(make, [(n, s, tile) for n in nm]))
+        nm = list(THINGS); big = [BIG.get(n, 1) for n in nm] if SET == 'camp' else [1] * len(nm); g = int(np.ceil(np.sqrt(sum(b * b for b in big) + 1))); tile = full // g; used = np.zeros((g, g), bool); used[-1, -1] = 1; spot = {}
+        for i in sorted(range(len(nm)), key=lambda i: -big[i]):  # the big ones first; the last tile is the strips'
+            b = big[i]; spot[i] = next((y, x) for y in range(g - b + 1) for x in range(g - b + 1) if not used[y:y + b, x:x + b].any()); used[spot[i][0]:spot[i][0] + b, spot[i][1]:spot[i][1] + b] = 1
+        im = np.zeros((full, full, 3), np.uint8); head, body, at = {}, [], 0
+        with E(6) as ex: R = list(ex.map(make, [(n, s, tile * b) for n, b in zip(nm, big)]))
         h = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float); T = np.zeros((tile, tile, 3)); t = np.linspace(0, 1, tile)[:, None]
         for i, x in enumerate(STRIPS): a, b = map(h, x.split()); T[:, i * tile // len(STRIPS):(i + 1) * tile // len(STRIPS)] = (a + (b - a) * t)[:, None]
         im[(g - 1) * tile:g * tile, (g - 1) * tile:g * tile] = T.astype(np.uint8)
         for q in KIT: p, vn, uv = kit(q); R.append((None, p, vn, uv * (1 - 8 / tile) + 4 / tile))
         for i, (q, (pic, p, vn, uv)) in enumerate(zip(nm + KIT, R)):
-            y, x = divmod(i if pic is not None else g * g - 1, g)
-            if pic is not None: im[y * tile:(y + 1) * tile, x * tile:(x + 1) * tile] = pic
-            uv = (uv + np.array([x, y])) * tile / full; p, vn, uv = p.reshape(-1, 3), vn.reshape(-1, 3), uv.reshape(-1, 2); rec = np.zeros(len(p), np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('s', 'i1'), ('u', '<u2', 2)])); rec['p'] = np.round(p * 8192); rec['n'] = np.round(vn * 127); rec['u'] = np.round(np.clip(uv, 0, 1) * 65535); head[q] = [at, len(p)]; at += len(p); body.append(rec.tobytes()); print(sfx, q, len(p) // 3, np.ptp(p, axis=0).round(2))
+            y, x = spot[i] if pic is not None else (g - 1, g - 1); w = tile * (big[i] if pic is not None else 1)
+            if pic is not None: im[y * tile:y * tile + w, x * tile:x * tile + w] = pic
+            uv = (uv * w + np.array([x, y]) * tile) / full; p, vn, uv = p.reshape(-1, 3), vn.reshape(-1, 3), uv.reshape(-1, 2); rec = np.zeros(len(p), np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('s', 'i1'), ('u', '<u2', 2)])); rec['p'] = np.round(p * 8192); rec['n'] = np.round(vn * 127); rec['u'] = np.round(np.clip(uv, 0, 1) * 65535); head[q] = [at, len(p)]; at += len(p); body.append(rec.tobytes()); print(sfx, q, len(p) // 3, np.ptp(p, axis=0).round(2))
         b = json.dumps(head).encode(); b += b' ' * (-len(b) % 4); open(f'{OUT}/{SET}{sfx}.bin', 'wb').write(np.int32(len(b)).tobytes() + b + b''.join(body)); Image.fromarray(im).save(f'{OUT}/{SET}{sfx}.webp', quality=84, method=6); print(sfx or 'full', im.shape, [os.path.getsize(f'{OUT}/{SET}{sfx}.{e}') // 1024 for e in ('bin', 'webp')], 'KB')

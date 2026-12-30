@@ -378,9 +378,9 @@ body{caret-color:transparent}button,.card,.row,#cw,#pz{user-select:none;-webkit-
 <div id="lair"></div>
 <div id="legend"></div>
 <div class="row"><button id="optb" style="cursor:var(--cur,pointer)">Options: controls, volume, full screen</button></div>
-<button id="campb" style="cursor:var(--cur,pointer)">Campaign</button> <button id="go">Start game</button></div></div>
+<button id="campb" style="cursor:var(--cur,pointer)">Story Mode</button> <button id="go">Start game</button></div></div>
 <div id="cmsg"></div><div id="chbd"></div><div id="chold"></div><div id="cwin"></div>
-<div id="camp"><div class="ch"><button id="campx">Back</button><span>Campaign<em class="cmx">: 100 Levels</em></span><b id="campct" class="campct"></b></div><div id="campscroll"></div><div id="camptoast"></div></div>
+<div id="camp"><div class="ch"><button id="campx">Back</button><span>Story Mode<em class="cmx">: 100 Levels</em></span><b id="campct" class="campct"></b></div><div id="campscroll"></div><div id="camptoast"></div></div>
 <div id="opt" class="modal"></div>
 <div id="res" class="modal"></div>
 
@@ -629,14 +629,14 @@ function wopTiles(p,ok){const o=[],u=new Set(),go=(i,x,y)=>{const k=x+','+y;if(u
    CHR_R: tokens and level points per tier, g: gold of a first tier without an unlock, own: tokens instead of an unlock you already have. Tokens are only ever earned, never sold. */
 const CHAL=[{id:'play',n:'Veteran',d:'Play public matches',s:'p',g:[5,25,60,150,300],r1:'bomb:lightning',r4:'sprint_boots'},
  {id:'win',n:'Champion',d:'Win public matches',s:'w',g:[5,15,40,100,200],r1:'bomb:frost',r4:'ring_echoes'},
- {id:'esc',n:'Clean Getaway',d:'Leave through your portal with $2,000 or more (Free for All)',s:'e',g:[1,10,25,60,120],r1:'gold',r3:'mirror_image',r4:'miners_mitts'},
+ {id:'esc',n:'Clean Getaway',d:'Leave through your portal with $2,000 or more (Treasure Hunt)',s:'e',g:[1,10,25,60,120],r1:'gold',r3:'mirror_image',r4:'miners_mitts'},
  {id:'surv',n:'Survivor',d:'Be alive when the match ends, or escape through your portal in the last 15 seconds',s:'s',g:[1,15,40,100,200],r1:'bomb:poison',r3:'mirror_shard',r4:'spring_boots'},
  {id:'kill',n:'Imp Slayer',d:'Knock out imps',s:'k',g:[10,50,150,400,1000],r1:'gold',r4:'stone_fists'},
- {id:'heart',n:'Heartbreaker',d:'Bring stolen hearts back to your lair (Free for All)',s:'h',g:[1,10,25,60,120],r1:'gold',r4:'storm_totem'},
+ {id:'heart',n:'Heartbreaker',d:'Bring stolen hearts back to your lair (Treasure Hunt)',s:'h',g:[1,10,25,60,120],r1:'gold',r4:'storm_totem'},
  {id:'bomb',n:'Demolition',d:'Knock out imps with your bombs',s:'b',g:[5,25,75,200,500],r1:'gold',r3:'bomb_magnet',r4:'static_dash'},
  {id:'elem',n:'Elementalist',d:'Knock out imps with poison, lightning and frost (this many of each)',s:'el3',g:[1,10,25,50,100],r1:'gold',r4:'chain_lightning'},
  {id:'frost',n:'Frostbitten',d:'Get hit by an enemy\'s frost and survive the match',s:'fz',g:[1,10,25,60,120],r1:'frost_guard',r4:'ice_lance'},
- {id:'team',n:'Team Player',d:'Win Team Deathmatches',s:'t',g:[1,10,25,60,120],r1:'gold',r4:'black_ice'}],
+ {id:'team',n:'Team Player',d:'Win Battle Grounds',s:'t',g:[1,10,25,60,120],r1:'gold',r4:'black_ice'}],
  STARTK=15,/* gold campaign stars per free token (the server's starClaim) */
  CHR_R={t:[1,2,3,4,5],p:[0,1,1,1,1],g:1000,own:3},
  WPOOL={fire:['fireball_volley','magma_geyser','hellfire_ring','echo_bomb','lava_trap','tar_pit','cluster_slug'],poison:['plague_cloud','silent_creeper'],lightning:['thunder_hammer','chain_lightning','storm_totem','static_dash'],frost:['frost_nova','ice_lance','black_ice'],
@@ -3529,7 +3529,7 @@ function chTier(c){return ((acctOn()&&SRV.prof&&SRV.prof.chc)||{})[c.id]|0;}
 /* gold stars of the campaign: a free token for every STARTK (blue stars, the secret levels, do not count). g = stars, c = tokens claimed, r = tokens ready; null: signed out, or a server that does not know it yet */
 function chStars(){const P=acctOn()&&SRV.prof;if(!P||P.sct===undefined)return null;const s=(P.camp&&P.camp.st)||{};let g=0;for(const k in s)g+=Math.min(3,s[k]|0);return{g,c:P.sct|0,r:Math.max(0,Math.floor(g/STARTK)-(P.sct|0))};}
 function chStarHtml(){const q=chStars();if(!q)return '';const st='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px"><path fill="#ffd23f" stroke="#7a5a10" stroke-width="1.2" d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg> ',into=q.g%STARTK,all=!q.r&&q.g>=CAMP_MAX*3;
-  return '<div class="chc chst'+(q.r?' rdy':'')+(all?' dn':'')+'"><div class="chh"><b>'+st+'Star Collector</b><em>'+(all?'Complete':(q.r?STARTK:into)+' / '+STARTK)+'</em></div><small>One free token for every '+STARTK+' gold stars you earn in the campaign. Blue stars do not count. You have '+q.g+' gold star'+(q.g==1?'':'s')+(q.c?' and claimed '+q.c+' token'+(q.c==1?'':'s'):'')+'.</small><div class="bbar"><i style="width:'+(q.r||all?100:into/STARTK*100)+'%"></i></div>'+(q.r?'<button data-cl="stars">Claim '+q.r+' token'+(q.r==1?'':'s')+'</button>':'')+'</div>';}
+  return '<div class="chc chst'+(q.r?' rdy':'')+(all?' dn':'')+'"><div class="chh"><b>'+st+'Star Collector</b><em>'+(all?'Complete':(q.r?STARTK:into)+' / '+STARTK)+'</em></div><small>One free token for every '+STARTK+' gold stars you earn in Story Mode. Blue stars do not count. You have '+q.g+' gold star'+(q.g==1?'':'s')+(q.c?' and claimed '+q.c+' token'+(q.c==1?'':'s'):'')+'.</small><div class="bbar"><i style="width:'+(q.r||all?100:into/STARTK*100)+'%"></i></div>'+(q.r?'<button data-cl="stars">Claim '+q.r+' token'+(q.r==1?'':'s')+'</button>':'')+'</div>';}
 /* tiers finished but not claimed yet */
 function chReady(){let n=0;const q=chStars();if(q&&q.r)n++;if(acctOn())for(const c of CHAL){const v=chVal(c);for(let i=chTier(c);i<c.g.length;i++)if(v>=c.g[i])n++;}return n;}
 function chOwn(k){const w=WEAPONS.find(x=>x.k==k);return pAll()||(w?!wLocked(k):wonK(k));}
@@ -3546,7 +3546,7 @@ function chalPick(){
   const tabs='<div class="eqt" role="tablist">'+[['list','Challenges'],['wheel','Fortune Wheel']].map(([k,n])=>'<button role="tab" aria-selected="'+(CHTAB==k)+'" data-ct="'+k+'"'+(CHTAB==k?' class="on"':'')+'>'+n+(k=='list'&&chReady()?' <i class="chb">'+chReady()+'</i>':k=='wheel'&&acctOn()&&SRV.prof&&SRV.prof.tk?' <i class="chb tk">'+SRV.prof.tk+'</i>':'')+'</button>').join('')+'</div>';
   if(!acctOn()||!SRV.prof)return['Challenges','Sign in to track challenges and earn tokens for the Fortune Wheel.',tabs+(CHTAB=='wheel'?wheelHtml():'')];
   if(CHTAB=='wheel')return['Challenges','One token is one spin. Tokens are earned by finishing challenges and collecting gold stars in the campaign.',tabs+wheelHtml()];
-  return['Challenges','Only public matches count, and leaving one while you are still alive counts for nothing. Every tier pays tokens for the Fortune Wheel. Your campaign stars pay tokens too.',tabs+'<div class="chg">'+chStarHtml()+CHAL.map(c=>{const v=chVal(c),n=chTier(c),L=c.g.length,done=n>=L,goal=c.g[Math.min(n,L-1)],rdy=!done&&v>=goal;
+  return['Challenges','Only public matches count, and leaving one while you are still alive counts for nothing. Every tier pays tokens for the Fortune Wheel. Your Story Mode stars pay tokens too.',tabs+'<div class="chg">'+chStarHtml()+CHAL.map(c=>{const v=chVal(c),n=chTier(c),L=c.g.length,done=n>=L,goal=c.g[Math.min(n,L-1)],rdy=!done&&v>=goal;
     return '<div class="chc'+(rdy?' rdy':'')+(done?' dn':'')+'"><div class="chh"><b>'+c.n+'</b><em>'+(done?'Complete':Math.min(v,goal)+' / '+goal)+'</em></div><small>'+c.d+(c.s=='el3'&&!done?'. You have '+['ep','el','ef'].map((e,j)=>['poison','lightning','frost'][j]+' '+((SRV.prof.bst||{})[e]|0)).join(', '):'')+'.</small><div class="bbar"><i style="width:'+(done?100:Math.min(100,v/goal*100))+'%"></i></div>'
       +'<div class="cht">'+c.g.map((g,i)=>{const x=chRw(c,i);return '<div class="'+(i<n?'got':i==n?'now':'')+'"><u>'+(i<n?'&#10003; ':'')+g+'</u><span class="tkn">'+CHR_R.t[i]+' token'+(CHR_R.t[i]>1?'s':'')+'</span>'+(CHR_R.p[i]?'<span class="cpt">'+BDI+CHR_R.p[i]+' point'+(CHR_R.p[i]>1?'s':'')+'</span>':'')+(x?chExtra(x):'')+'</div>';}).join('')+'</div>'
       +(rdy?'<button data-cl="'+c.id+'">Claim tier '+(n+1)+'</button>':'')+'</div>';}).join('')+'</div>'];}
@@ -3719,7 +3719,7 @@ const I3={yaw:.6,drag:0,rest:0,last:0};/* the turntable of the menu imp (dgMenu 
   const subHd=mkE('small','',"<b>Sub Events</b>: 2 random ones from those switched On strike each match, at 50% and at 75% of the way through. Not used in the campaign.");subHd.style.cssText='display:block;margin-top:8px';
   const evHd=mkE('small','',"<b>Events</b>: each match picks 1 at random from the ones switched On (2 if the match is over 4 minutes). They strike between 25% and 75% of the way through.");evHd.style.cssText='display:block;margin-top:8px';
   const mapLab=mkE('label','','Team map <select id="tmap"><option value="">Random</option>'+Object.keys(TDMAPS).map(k=>'<option value="'+k+'">'+TDMAPS[k].n+' ('+TDMAPS[k].w+')</option>').join('')+'</select>');
-  const gmLab=mkE('label','','Mode <select id="gmode"><option value="ffa">Free for all</option><option value="tdm">Team Deathmatch</option><option value="sbx">Sandbox</option></select>'),gmSm=mkE('small','gmsm',"<b>Team Deathmatch</b> (this switch is for private rooms, set by the room leader; the Team Deathmatch button in the main menu opens the public lobby): 4 vs 4, 5 lives each, unlimited weapons, no treasure. When your bombs run out they are all back after 8 seconds. Last team standing wins. Three maps: <b>Twin Lairs</b> (The Caves), <b>Four Corners</b> (The Desert) and <b>Scattered</b> (The Lava Forge). In public matches everyone may wager up to $5000: win and you get 2x. No wagers in private rooms.<br><b>Sandbox</b> (1 to 8 players; this switch is for private rooms): try out your arsenal in a small arena with training dummies and creatures to call. Unlimited weapons, bombs, lives and time. No gold or XP is won or lost.");
+  const gmLab=mkE('label','','Mode <select id="gmode"><option value="ffa">Treasure Hunt</option><option value="tdm">Battle Ground</option><option value="sbx">Sandbox</option></select>'),gmSm=mkE('small','gmsm',"<b>Battle Ground</b> (this switch is for private rooms, set by the room leader; the Battle Ground button in the main menu opens the public lobby): 4 vs 4, 5 lives each, unlimited weapons, no treasure. When your bombs run out they are all back after 8 seconds. Last team standing wins. Three maps: <b>Twin Lairs</b> (The Caves), <b>Four Corners</b> (The Desert) and <b>Scattered</b> (The Lava Forge). In public matches everyone may wager up to $5000: win and you get 2x. No wagers in private rooms.<br><b>Sandbox</b> (1 to 8 players; this switch is for private rooms): try out your arsenal in a small arena with training dummies and creatures to call. Unlimited weapons, bombs, lives and time. No gold or XP is won or lost.");
     {const gs=gmLab.querySelector('select');gs.value=S.gm=='tdm'||S.gm=='sbx'?S.gm:'ffa';const ms=mapLab.querySelector('select'),sh=()=>{mapLab.style.display=S.gm=='tdm'?'':'none';};ms.value=tdmKey(S.tm);ms.onchange=()=>{S.tm=tdmKey(ms.value);try{save();}catch(e){}};sh();gs.onchange=()=>{S.gm=gs.value=='tdm'||gs.value=='sbx'?gs.value:'';sh();try{save();}catch(e){}};}
   const bioLab=mkE('label','','Biome <select id="bio"><option value="c">The Caves</option><option value="k">The Kingdom</option><option value="d">The Desert</option></select>');
     const evBox=mkE('details','evbox','<summary>Event options</summary>');const evNote=mkE('small','evnote','');evNote.style.cssText='display:block;margin:6px 0;color:#ffd27a';
@@ -4542,7 +4542,7 @@ function padPoll(){
   let dx=0,dy=0,m=1;
   if(L>dz){const t=Math.min(1,(L-dz)/(1-dz));dx=sx/L;dy=sy/L;m=Math.max(.25,Math.pow(t,1/S.pad.sens));}
   const mv=!!(dx||dy);
-  const open=!document.getElementById('menu').classList.contains('hide'),ovl=optEl.classList.contains('on')||resEl.classList.contains('on')||!!PK||STKON;
+  const open=!document.getElementById('menu').classList.contains('hide'),ovl=optEl.classList.contains('on')||resEl.classList.contains('on')||!!PK||STKON||cmpHold()/* a window over the camp: the campaign map, the Gauntlet */;
   const playing=G&&!G.over&&!open&&!ovl&&!paused&&!pzSoft&&((MYP()||{}).human||ghMe());/* your own imp, not player 1's: when player 1 left an online match the controller stopped working for everyone who joined */
   if(playing&&mv&&(MYP()||G.ps[0]).alive){PADV={x:dx,y:dy,m};}else PADV=null;
   /* the right stick aims: your imp faces that way, also while it walks another way */
@@ -11543,7 +11543,7 @@ function campGoldTot(){const d=(S.camp&&S.camp.done)||{};let n=0;for(const k in 
 function campDecor(){const sc=document.getElementById('campscroll');sc.querySelectorAll('.nd').forEach(n=>{const l=+n.dataset.l,lk=l>CAMP_MAX||campLockedLv(l),/* levels not built yet (the Desert) show locked */c=n.querySelector('circle.nb'),o=n.querySelector('.lk');
     if(lk){n.style.opacity=.6;c.setAttribute('stroke','#5a5048');if(!o){const tx=n.querySelector('text');n.insertAdjacentHTML('beforeend','<text class="lk" x="'+(+c.getAttribute('cx')+16)+'" y="'+(+c.getAttribute('cy')-14)+'" font-size="14">&#128274;</text>');}}
     else{n.style.opacity='';if(o)o.remove();}});
-  const ct=document.getElementById('campct');if(ct)ct.innerHTML='<span class="cc" title="Campaign stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd23f" stroke="#7a5a10" stroke-width="1.2" d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>'+campStarTot()+'</span><span class="cc" title="Blue stars: secret levels cleared" style="color:#9fd8ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4cc9f0" stroke="#1a4a7a" stroke-width="1.2" d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>'+secStars()+'</span><span class="cc" title="Total campaign gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f0b429" stroke="#8a5a10" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#ffe08a" stroke-width="1.3"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="bold" fill="#7a4a08">$</text></svg>'+campGoldTot().toLocaleString()+'</span><span class="cc cwal" title="Wallet"><i>Wallet</i>$'+Math.round(S.w[0]||0).toLocaleString()+'</span>';}
+  const ct=document.getElementById('campct');if(ct)ct.innerHTML='<span class="cc" title="Story Mode stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd23f" stroke="#7a5a10" stroke-width="1.2" d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>'+campStarTot()+'</span><span class="cc" title="Blue stars: secret levels cleared" style="color:#9fd8ff"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4cc9f0" stroke="#1a4a7a" stroke-width="1.2" d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>'+secStars()+'</span><span class="cc" title="Total Story Mode gold"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f0b429" stroke="#8a5a10" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#ffe08a" stroke-width="1.3"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="bold" fill="#7a4a08">$</text></svg>'+campGoldTot().toLocaleString()+'</span><span class="cc cwal" title="Wallet"><i>Wallet</i>$'+Math.round(S.w[0]||0).toLocaleString()+'</span>';}
 {const cb=document.getElementById('campb'),_o=cb.onclick;cb.onclick=function(){const r=_o.apply(this,arguments);campDecor();return r;};}
 {const _sc=startCampaign;startCampaign=function(lv){if(campLockedLv(lv)){cunlToast('&#128274; Level '+lv+' is locked.<br>Beat level '+(lv-1)+' first.');return;}return _sc.apply(this,arguments);};}
 
@@ -13011,7 +13011,7 @@ function onmEnd(){
   const _dp=DUST.push;DUST.push=function(){if(ONM.host&&ONM.fx.length<50){try{for(const o of arguments)ONM.fx.push(['D',o]);}catch(e){}}return _dp.apply(this,arguments);};
   setInterval(()=>{try{if((ONL.role=='guest'||ONL.role=='srv')&&!ONM.active){const p=ONL.peers[0];if(p&&p.st=='open')oSend(p,{t:'hello',prof:onmProf()},true);}}catch(e){}},4000);
   const _ol=ONL.onmsg;ONL.onmsg=function(p,m){
-    if(m.t=='start'&&(ONL.role=='guest'||ONL.role=='srv')){onmGuestStart(m);return;}
+    if(m.t=='start'&&(ONL.role=='guest'||ONL.role=='srv')){if(ONL.role=='srv'&&!SRV.room)return;/* sent just before the room was left: a match without a room would never end */onmGuestStart(m);return;}
     if(m.t=='s'&&ONM.guest){ONM.lastS=performance.now();try{onmApply(m);}catch(e){onErrRep(e,'apply');}return;}
     if(m.t=='end'&&ONM.guest){if(!ONM.applied&&typeof m.earn=='number'){ONM.applied=1;if(ONL.role=='srv'&&SRV.acct){}else try{S.w[0]=Math.max(0,(S.w[0]||0)+m.earn);if(m.inv&&typeof m.inv=='object')S.inv[0]=m.inv;ONM.save();}catch(e){}}try{_sr(m.rs,m.m);}catch(e){}try{tdmResFix();}catch(e){}xpGraph(m.rs);/* the XP bars fill online too */return;}
     if(m.t=='bye'&&ONM.guest){showMenuSoft('The host ended the match.');return;}
@@ -13080,9 +13080,9 @@ function srvHomeHtml(){
   if(!(SRV.acct&&SRV.prof))h+=srvBox(srvAcctHtml());/* signed in: the account chip (top right) already has the name, gold, Shop & look and Sign out */
   if(SRV.acct){
     let o='';for(let n=2;n<=8;n++)o+='<option value="'+n+'"'+(n==SRV.soloN?' selected':'')+'>'+n+'</option>';
-    h+=srvBox('<b>Play</b><div style="margin:8px 0"><button data-o="srvquick" style="'+SRVB+'">Quick play (public)</button> <button data-o="srvqtdm" style="'+SRVB+'">Team Deathmatch (public)</button> <button data-o="srvsolo" style="'+SRVB+'">Solo vs bots</button> <select id="onsn" data-oc="srvsn" title="Imps in a solo match">'+o+'</select><div style="font-size:12px;color:#c8b49a">Solo runs on the server so your earnings count. Imps = you plus bots.</div></div><div><button data-o="srvnewpub" style="'+SRVB+'">Create public room</button> <button data-o="srvnew" style="'+SRVB+'">Create private room</button></div>');
+    h+=srvBox('<b>Play</b><div style="margin:8px 0"><button data-o="srvquick" style="'+SRVB+'">Treasure Hunt (public)</button> <button data-o="srvqtdm" style="'+SRVB+'">Battle Ground (public)</button> <button data-o="srvsolo" style="'+SRVB+'">Solo vs bots</button> <select id="onsn" data-oc="srvsn" title="Imps in a solo match">'+o+'</select><div style="font-size:12px;color:#c8b49a">Solo runs on the server so your earnings count. Imps = you plus bots.</div></div><div><button data-o="srvnewpub" style="'+SRVB+'">Create public room</button> <button data-o="srvnew" style="'+SRVB+'">Create private room</button></div>');
     const L=SRV.list||[];
-    h+=srvBox('<b>Public lobbies</b> <small style="color:#c8b49a">('+L.length+') &middot; join or leave any time, no code needed</small>'+(L.length?'<div style="margin-top:6px">'+L.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1d3a28"><span style="flex:1;min-width:0"><b>'+srvEsc(r.by)+'\'s lobby</b> &nbsp;<small style="color:'+(r.gm=='tdm'?'#5ab0ff">Team Deathmatch':r.gm=='sbx'?'#9fe870">Sandbox':'#c8b49a">Free for all')+'</small> &middot; <small style="color:#c8b49a">'+r.n+'/8'+(r.busy?' &middot; <span style="color:#ffd23f">match running</span>':'')+'</small><br><small style="color:#c8b49a">'+(r.pl||[]).map((q,i)=>(i?'':'&#9733; ')+srvEsc(q.n)+(q.lv?' (Lv '+q.lv+')':'')).join(', ')+'</small></span><button data-o="srvjoinr" data-c="'+r.code+'"'+(r.n>=8?' disabled':'')+'>'+(r.n>=8?'Full':'Join')+'</button></div>').join('')+'</div>':'<div style="margin:6px 0;color:#c8b49a">No public rooms right now. Press Quick play to start one.</div>'));
+    h+=srvBox('<b>Public lobbies</b> <small style="color:#c8b49a">('+L.length+') &middot; join or leave any time, no code needed</small>'+(L.length?'<div style="margin-top:6px">'+L.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #1d3a28"><span style="flex:1;min-width:0"><b>'+srvEsc(r.by)+'\'s lobby</b> &nbsp;<small style="color:'+(r.gm=='tdm'?'#5ab0ff">Battle Ground':r.gm=='sbx'?'#9fe870">Sandbox':'#c8b49a">Treasure Hunt')+'</small> &middot; <small style="color:#c8b49a">'+r.n+'/8'+(r.busy?' &middot; <span style="color:#ffd23f">match running</span>':'')+'</small><br><small style="color:#c8b49a">'+(r.pl||[]).map((q,i)=>(i?'':'&#9733; ')+srvEsc(q.n)+(q.lv?' (Lv '+q.lv+')':'')).join(', ')+'</small></span><button data-o="srvjoinr" data-c="'+r.code+'"'+(r.n>=8?' disabled':'')+'>'+(r.n>=8?'Full':'Join')+'</button></div>').join('')+'</div>':'<div style="margin:6px 0;color:#c8b49a">No public rooms right now. Press Quick play to start one.</div>'));
   }
   h+=srvBox('Private room code: <input id="onroom" maxlength="4" size="5" style="text-transform:uppercase;font:bold 15px monospace"> <button data-o="srvjoin">Join</button>'+(SRV.acct?'':' <button data-o="srvnew">Create room (no account)</button>')+'<details style="margin-top:6px"><summary style="cursor:var(--cur,pointer);color:#c8b49a">Server address</summary><input id="onsrv" style="width:100%;box-sizing:border-box;margin-top:4px" value="'+srvUrl()+'"><small style="color:#c8b49a">Leave this as it is unless you run your own server.</small></details>');
   return h;}
@@ -13162,7 +13162,7 @@ function plBoard(){const L=SRV.lb;if(!L){if(!SRV.lbReq){SRV.lbReq=1;srvSend({ctl
     h+='<div class="pl-sec"><div class="pl-h">&#128081; All-time records <small>(the holder wears a mini crown)</small></div><div class="pl-lb"><div><div class="pl-prize">Most gold extracted in one match</div>'+one(A.gold,' gold')+'</div><div><div class="pl-prize">Most imp kills in one match</div>'+one(A.kills,' kills')+'</div></div></div>';}
   return h+'<div class="pl-note">Only public room matches count. Each player is listed once, with their best match this week. Only imp kills count.</div>';}
 function pubLobbyHtml(lob){plCss();const tdm=lob.gm=='tdm',busy=ONM.active||lob.busy,tab=SRV.ltab=='lb'?'lb':'room',mine=lob.players.find(q=>q.cid==SRV.id)||{};
-  let h='<div class="pl"><div class="pl-hd"><div><div class="pl-t">'+(tdm?'Team Deathmatch':'Public room')+'</div><div class="pl-sub">'+lob.players.length+' / 8 players</div></div>'+(busy?'<div class="pl-run">'+(ONM.active?'Match running':'Match running &middot; you play in the next one')+'</div>':'<div class="pl-cd autocd"></div>')+'</div>';
+  let h='<div class="pl"><div class="pl-hd"><div><div class="pl-t">'+(tdm?'Battle Ground':'Treasure Hunt')+'</div><div class="pl-sub">'+lob.players.length+' / 8 players</div></div>'+(busy?'<div class="pl-run">'+(ONM.active?'Match running':'Match running &middot; you play in the next one')+'</div>':'<div class="pl-cd autocd"></div>')+'</div>';
   if(SRV.err)h+='<div class="pl-err">'+SRV.err+'</div>';
   if(SRV.lbWin)h+='<div class="pl-win">&#127942; '+srvEsc(SRV.lbWin)+'</div>';
   if(lob.allv&&!busy)h+='<div class="pl-allv">Everyone voted! The match starts soon.</div>';
@@ -13392,7 +13392,7 @@ function srvLopt(){const lob=SRV.lob;if(!lob||SRV.solo||lob.leader!=SRV.id||lob.
 document.addEventListener('change',e=>{if(e.target&&(e.target.id=='onn'||e.target.id=='bio'||e.target.id=='gmode'||e.target.id=='tmap'))setTimeout(()=>{try{srvLopt();}catch(x){}},0);});
 setInterval(()=>{const els=document.querySelectorAll('.autocd');const ms=SRV.autoAt?Math.max(0,SRV.autoAt-Date.now()):0,s=Math.ceil(ms/1000),tx=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   /* the room window closed (shopping in the menu while you wait): Start Game counts down to the match and opens the room again */
-  {const ow=document.getElementById('onl'),w=SRV.room&&SRV.autoAt&&!ONM.active&&!(ow&&ow.classList.contains('on'));for(const[id,n,k]of[['cgb','Start Game',''],['tgb','Team Deathmatch','tdm']]){const b=document.getElementById(id),t=w&&(SRV.gm||'')==k?n+' ('+tx+')':n;if(b&&b.textContent!==t)b.textContent=t;}}
+  {const ow=document.getElementById('onl'),w=SRV.room&&SRV.autoAt&&!ONM.active&&!(ow&&ow.classList.contains('on'));for(const[id,n,k]of[['cgb','Treasure Hunt',''],['tgb','Battle Ground','tdm']]){const b=document.getElementById(id),t=w&&(SRV.gm||'')==k?n+' ('+tx+')':n;if(b&&b.textContent!==t)b.textContent=t;}}
   if(!els.length)return;
   els.forEach(e=>{e.textContent=SRV.autoAt?(e.dataset.k=='b'?'('+tx+')':'Match starts in '+tx):'';});},250);
 setInterval(()=>{const els=document.querySelectorAll('.lbcd');if(!els.length||!SRV.lbEnd)return;const ms=SRV.lbEnd-Date.now();let tx;
@@ -13797,9 +13797,9 @@ function ambLand(){if(!G)return null;const n=G.night;
     case'oas':return{b:n?{crickets:1}:{birds:.8,leaves:.6},c:n?['a_frog','a_owl']:['a_bird','a_frog','a_cicada']};case'jun':return{b:n?{crickets:1,leaves:.7}:{leaves:1,birds:.7},c:n?['a_frog','a_owl']:['a_cicada','a_bird','a_leaf','a_frog']};
     default:return G.kswp?{b:{swamp:1,crickets:n?.7:0},c:['a_frog','a_frog','a_crow']}:n?{b:{crickets:1,wind:.35},c:['a_owl','a_leaf']}:{b:G.kwood?{leaves:1,birds:.6}:{birds:1,wind:.3},c:['a_bird','a_crow','a_leaf']};}
   return{b:{drips:1},c:['a_rock']};}
-function ambNear(l){let w=99,f=99;const X=Math.round(l.x),Y=Math.round(l.y);if(G.water)for(let y=Math.max(0,Y-7);y<=Y+7;y++){const r=G.water[y];if(r)for(let x=Math.max(0,X-7);x<=X+7;x++)if(r[x]){const d=Math.hypot(l.x-x,l.y-y);if(d<w)w=d;}}
-  for(const q of G.kfire||[]){const d=Math.hypot(l.x-q.x,l.y-q.y);if(d<f)f=d;}for(const q of G.torches||[]){const d=Math.hypot(l.x-q.wx,l.y-q.wy)+3;if(d<f)f=d;}
-  return{water:.8*Math.pow(Math.max(0,1-w/8),1.3),fire:.7*Math.pow(Math.max(0,1-f/8),1.3)};}
+function ambNear(l){let w=99,f=99,cf=99;/* cf: a campfire crackles louder than a torch or a brazier */const X=Math.round(l.x),Y=Math.round(l.y);if(G.water)for(let y=Math.max(0,Y-7);y<=Y+7;y++){const r=G.water[y];if(r)for(let x=Math.max(0,X-7);x<=X+7;x++)if(r[x]){const d=Math.hypot(l.x-x,l.y-y);if(d<w)w=d;}}
+  for(const q of G.kfire||[]){const d=Math.hypot(l.x-q.x,l.y-q.y);if(q.k=='braz'){if(d<f)f=d;}else if(d<cf)cf=d;}for(const q of G.torches||[]){const d=Math.hypot(l.x-q.wx,l.y-q.wy)+3;if(d<f)f=d;}
+  return{water:.8*Math.pow(Math.max(0,1-w/8),1.3),fire:Math.max(.7*Math.pow(Math.max(0,1-f/8),1.3),1.8*Math.pow(Math.max(0,1-cf/9),1.3))};}
 function ambOff(k){xfStop(AMB.on[k].L);delete AMB.on[k];}
 function ambTick(dt){if(!AC||DED)return;const live=G&&!G.over&&!muted&&S.vol.am>0;
   if(!AMB.G){AMB.G=AC.createGain();AMB.G.connect(AC.destination);}
@@ -14807,12 +14807,12 @@ function mpFind(gm){gm=gm=='tdm'||gm=='sbx'?gm:'';try{audio();}catch(e){}
     if(M.st=='conn'){
       if(SRV.ws&&SRV.ws.readyState==1&&!SRV.busy&&!SRV.acct){mpfStop();show();return;}/* not signed in: the window shows the sign-in form */
       if(!(SRV.ws&&SRV.ws.readyState==1&&SRV.acct&&!SRV.busy)){if(M.n>60||!SRV.ws){clearInterval(M.iv);mpfSay('Could not reach the server. Try again in a moment.',1);}return;}
-      SRV.err='';M.st='look';M.t1=Date.now();mpfSay(gm=='sbx'?'Looking for a public sandbox...':gm?'Looking for a Team Deathmatch lobby...':'Looking for a public lobby...');SRV.list=null;srvSend({ctl:'list'});return;}
+      SRV.err='';M.st='look';M.t1=Date.now();mpfSay(gm=='sbx'?'Looking for a public sandbox...':gm?'Looking for a Battle Ground lobby...':'Looking for a Treasure Hunt lobby...');SRV.list=null;srvSend({ctl:'list'});return;}
     if(M.st=='look'){if(!SRV.list&&Date.now()-M.t1<5000)return;if(Date.now()-M.t1<1400)return;/* long enough to read */
       /* the room with the most players that still has space, even if its match is running (you play as a ghost until the next round): more players together */
       const r=(SRV.list||[]).filter(q=>(q.n|0)<8&&(q.gm||'')==gm).sort((a,b)=>(b.n|0)-(a.n|0))[0];M.st='wait';M.t2=Date.now();M.busy=!!(r&&r.busy);
       if(r){mpfSay(gm=='sbx'?'Joining '+(r.by||'a')+'\'s sandbox...':r.busy?'Found '+(r.by||'a')+'\'s game, match running. Joining as a ghost until the next round...':'Found '+(r.by||'a')+'\'s lobby. Joining...');SRV.busy=1;srvSend({ctl:'join',room:r.code});}
-      else{mpfSay(gm=='sbx'?'Opening a public sandbox for you...':'No open lobby right now. Creating a '+(gm?'Team Deathmatch lobby':'public room')+' for you...');SRV.busy=1;srvSend({ctl:'create',pub:true,gm});}return;}
+      else{mpfSay(gm=='sbx'?'Opening a public sandbox for you...':'No open lobby right now. Creating a '+(gm?'Battle Ground':'Treasure Hunt')+' lobby'+' for you...');SRV.busy=1;srvSend({ctl:'create',pub:true,gm});}return;}
     if(M.st=='wait'){
       /* a running match: you go straight in as a ghost, so the room window is not opened over it */
       if(SRV.room&&ONM.active){mpfStop();try{document.getElementById('onl').classList.remove('on');}catch(e){}return;}
@@ -14831,10 +14831,10 @@ function mpFind(gm){gm=gm=='tdm'||gm=='sbx'?gm:'';try{audio();}catch(e){}
   let ok=false;const t=setInterval(()=>{sync();if(ok)return;
     const bar=$('phbar'),cb=$('campb'),go=$('go'),on=$('onb'),msg=$('msg'),mm=$('mm');if(!bar||!cb||!go||!on||!msg)return;
     ok=true;
-    cb.textContent='Campaign';
-    const cg=document.createElement('button');cg.id='cgb';cg.textContent='Start Game';cg.onclick=()=>mpFind();
+    cb.textContent='Story Mode';
+    const cg=document.createElement('button');cg.id='cgb';cg.textContent='Treasure Hunt';cg.onclick=()=>mpFind();
     const jg=document.createElement('button');jg.id='jgb';jg.textContent='Leaderboard';jg.onclick=()=>lbOpen();
-    setInterval(lobAsk,5000);setTimeout(lobAsk,400);const tg=document.createElement('button');tg.id='tgb';tg.textContent='Team Deathmatch';tg.onclick=()=>mpFind('tdm');
+    setInterval(lobAsk,5000);setTimeout(lobAsk,400);const tg=document.createElement('button');tg.id='tgb';tg.textContent='Battle Ground';tg.onclick=()=>mpFind('tdm');
     bar.append(cb,cg,tg,jg);
     go.innerHTML='Single Player';on.textContent='Multiplayer (all options)';{const pm=$('phmore');if(pm)pm.prepend(go,on);}msg.id='msg';msg.id='msg';const st=document.createElement('div');st.id='mstat';bar.before(st);st.appendChild(msg);msg.style.cssText='font-size:inherit;max-width:none;margin:0';
     if(msg.textContent.indexOf('Hoard Treasure')==0)msg.textContent='';
@@ -15020,7 +15020,7 @@ setInterval(()=>{try{tdmColSync();}catch(e){}},200);
 {const _dn=drawNpcs;drawNpcs=function(){try{tdmColSync();}catch(e){}return _dn.apply(this,arguments);};}
 /* room window: the mode, and your wager */
 function tdmLobHtml(lob){if(!lob||lob.gm!=='tdm')return '';const busy=ONM.active||lob.busy,mine=lob.players.find(q=>q.cid==SRV.id)||{},gold=SRV.prof?Math.floor(SRV.prof.w||0):0,v=SRV.wg|0;
-  let h='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #5ab0ff"><div style="font-weight:bold;color:#5ab0ff">TEAM DEATHMATCH</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&!busy?'':'<b style="color:#ffd27a">Map: '+(TDMAPS[lob.tm]?TDMAPS[lob.tm].n+', '+TDMAPS[lob.tm].w+'</b> ('+TDMAPS[lob.tm].d+')':'random</b>')+'<br>')+'4 vs 4 (bots fill the empty places), 5 lives each, friendly fire on, unlimited weapons; when your bombs run out they are all back after 8 seconds. Last team standing wins. No treasure: gold comes from wagers and from Bone Sticks Challenges ($500, paid at the end). At 0:00: sudden death.</div>';
+  let h='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #5ab0ff"><div style="font-weight:bold;color:#5ab0ff">BATTLE GROUND</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&!busy?'':'<b style="color:#ffd27a">Map: '+(TDMAPS[lob.tm]?TDMAPS[lob.tm].n+', '+TDMAPS[lob.tm].w+'</b> ('+TDMAPS[lob.tm].d+')':'random</b>')+'<br>')+'4 vs 4 (bots fill the empty places), 5 lives each, friendly fire on, unlimited weapons; when your bombs run out they are all back after 8 seconds. Last team standing wins. No treasure: gold comes from wagers and from Bone Sticks Challenges ($500, paid at the end). At 0:00: sudden death.</div>';
   const any=lob.players.filter(q=>q.wg>0);if(any.length)h+='<div style="font-size:13px;margin:4px 0">Wagers: '+any.map(q=>srvEsc(q.name)+' <b style="color:#ffd23f">$'+q.wg+'</b>').join(', ')+'</div>';
   if(SRV.wgMsg)h+='<div style="font-size:13px;margin:4px 0;color:#7dff9a">'+srvEsc(SRV.wgMsg)+'</div>';
   if(!SRV.pub)h+='<div style="font-size:13px;color:#9a8f86">Wagers are for public matches only.</div>';
@@ -15062,7 +15062,7 @@ function setSync(){if(DED||!SRV.acct||!SRV.prof||SETA==SRV.acct)return;SETA=SRV.
    places nobody plays are "off" (p.off), so a player who joins later gets a real imp, and the imp dummy (p.dmi) borrows a free one. ======== */
 var SBXON=0,SBB=null,SBA=[];
 const SBX_HOME=[[3,11],[6,11],[3,15],[6,15],[3,19],[6,19],[3,23],[6,23]],SBX_DUM=[[18,8],[23,8],[24,8],[25,8],[30,8],[41,6]],SBX_PAD=[35,11],SBX_MAX=12,SBX_WAIT=2;
-const SBXD={sb_rack:{n:'WEAPONS RACK',h:'next primary',c:'255,190,80'},sb_table:{n:'WEAPONS TABLE',h:'next secondary',c:'120,200,255'},
+const SBXD={sb_mir:{n:'MAGIC MIRROR',h:'next imp',c:'200,140,255'},sb_rack:{n:'WEAPONS RACK',h:'next primary',c:'255,190,80'},sb_table:{n:'WEAPONS TABLE',h:'next secondary',c:'120,200,255'},
   sb_cave:{n:'CAVE CREATURES',h:'call 3 cave creatures',c:'255,120,80',m:['rat','bee','spi','bat','mol'],q:3},sb_gol:{n:'ROCK GOLEM',h:'call a Rock Golem',c:'255,120,80',m:['gol'],q:1},sb_king:{n:'KINGDOM GUARDS',h:'call a Guard, an Archer and a Bandit',c:'255,120,80',m:['grd','arc','thg'],q:3,all:1},
   sb_imp:{n:'IMP DUMMY',h:'call or remove the imp dummy',c:'200,140,255'},sb_clr:{n:'CLEAR ARENA',h:'remove the creatures',c:'140,230,140'},
   sb_cd:{get n(){return 'COOLDOWNS '+(sbxNoCd()?'OFF':'ON');},h:'cooldowns on or off',c:'255,226,122'}};
@@ -15089,24 +15089,30 @@ function sbxMap(){
   for(const[x,y]of PP.concat(PV,PI))grid[y][x]=hp[y][x]=0;for(const[x,y]of PP)WT[y][x]=1;
   G.lairs=G.ps.map((p,i)=>({x:SBX_HOME[i][0],y:SBX_HOME[i][1],i}));
   G.ps.forEach((p,i)=>{p.x=SBX_HOME[i][0];p.y=SBX_HOME[i][1];if(p.rx!==undefined){p.rx=p.x;p.ry=p.y;}if(!p.human)sbxOff(i);});
-  const D=[];const put=(k,x,y)=>D.push({x,y,k,o:null});put('armoury',10,9);put('armoury',10,25);put('sb_rack',10,13);put('sb_rack',10,21);put('sb_table',10,16);put('sb_table',10,18);put('heal',7,9);put('heal',7,25);put('powder',7,17);
+  const D=[];const put=(k,x,y)=>D.push({x,y,k,o:null});put('armoury',10,9);put('armoury',10,25);put('sb_rack',10,13);put('sb_rack',10,21);put('sb_table',10,16);put('sb_table',10,18);put('heal',7,9);put('heal',7,25);put('powder',7,17);put('sb_mir',7,13);put('sb_mir',7,21);
   ['sb_cave','sb_gol','sb_king','sb_imp','sb_clr','sb_cd'].forEach((k,i)=>put(k,18+i*4,17));
   Object.assign(G,{grid,hp,own:z(-1),water:WT,dist:D,traps:[],tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,sbx:1,hsd:0,fog:0,time:1e6,tmax:1e6,vis:z(0),exp:z(0),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),
     /* a castle training yard: this also lets the Kingdom guards fight and draw as they do in the campaign */kz:'i',kbio:1,k1:z(0),kroad:z(0),kdec:[],kfire:[],kber:new Set(),amb:.06,night:false,torches:[],karw:[],kgate:[],klev:[]});G.kber.toJSON=function(){return[...this];};
   SBB={g:grid.map(r=>r.slice()),h:hp.map(r=>r.slice()),w:WT.map(r=>r.slice()),t:{},n:0,lv:PV,ice:PI,tl:{},ti:{}};
   evInit();zInit();/* poison and ice work from the first second */G.psw=PP;G.bice=[];for(const[x,y]of PV)setLava(x,y);for(const q of PI)sbxIce(q);G.evPlan=[];G.subPlan=[];G.npcOn=0;if(!DED)SBA[0]=sbxArs(null,0);updateFog();follow(true);}
-{const _ng=newGame;newGame=function(n,h){if(!SBXON)return _ng.apply(this,arguments);SBXON=0;const b=S.bio;S.bio='c';let r;try{r=_ng.call(this,8,h);}finally{S.bio=b;}try{const c=CMPON;CMPON=0;if(c){setFloor(0);cmpMap();}else sbxMap();}catch(e){errBanner(e);}return r;};}
+{const _ng=newGame;newGame=function(n,h){if(!SBXON)return _ng.apply(this,arguments);SBXON=0;const b=S.bio;S.bio='c';let r;try{r=_ng.call(this,8,h);}finally{S.bio=b;}try{const c=CMPON;CMPON=0;if(c){const r0=Math.random;Math.random=()=>.3;try{setFloor(0);}finally{Math.random=r0;}/* the mossy green gravel */cmpMap();}else sbxMap();}catch(e){errBanner(e);}return r;};}
 /* no wild creatures, goblins or chests: only the dummies */
 {const _ni=npcInit;npcInit=function(){const r=_ni.apply(this,arguments);if(G&&G.sbx){G.tch=[];G.mimics=[];G.gobs=[];G.gobN=9;G.mim=new Set();G.mons=[];if(!G.cmp)sbxDummies();}return r;};}
 function sbxDummies(){SBX_DUM.forEach(([x,y],i)=>{if(!G.mons.some(m=>m.k=='dum'&&m.dn0===i))G.mons.push({k:'dum',dn0:i,x,y,rx:x,ry:y,hp:MON.dum.hp,max:MON.dum.hp,alive:true,dead:0,t:0,mv:0,at:0,inv:0,fl:0,fx:0,fy:1,tr:[],last:null,fixed:1});});}
 /* the weapons a player may take from the rack or the table: every primary or secondary their account has unlocked, owned or not */
 function sbxArs(pr,i){const all=!!(pr&&pr.all),c0=S.camp,d0=CUNL_DED,l0=S.lt15,o={};
-  try{if(pr){S.camp=pr.camp||{};CUNL_DED={on:!!(pr.newc&&!all)};S.lt15=pr.lt15?1:0;WON_DED=pr.won||{};}for(const t of['main','sec'])o[t]=WEAPONS.filter(w=>w.t==t&&(all||!wLocked(w.k)||((S.inv[i]||{})[w.k]|0)>0)).map(w=>w.k);}finally{S.camp=c0;CUNL_DED=d0;S.lt15=l0;WON_DED=null;}return o;}
+  try{if(pr){S.camp=pr.camp||{};CUNL_DED={on:!!(pr.newc&&!all)};S.lt15=pr.lt15?1:0;WON_DED=pr.won||{};}for(const t of['main','sec'])o[t]=WEAPONS.filter(w=>w.t==t&&(all||!wLocked(w.k)||((S.inv[i]||{})[w.k]|0)>0)).map(w=>w.k);
+    o.imp=CHARS.map((c,k)=>k).filter(k=>all||!impLockLv(k)&&(!CHARS[k].soon||(DED?wonImp(CHARS[k].n):!impSoon(k))));}finally{S.camp=c0;CUNL_DED=d0;S.lt15=l0;WON_DED=null;}return o;}
+/* the magic mirror: the player turns into the next (or, with the other key, the one before) of the imps they have, for as long as they are in the sandbox */
+function sbxMir(p){const i=p.i,l=(SBA[i]&&SBA[i].imp)||[];if(l.length<2){note(p.x,p.y,'No other imps unlocked yet','#ffb070');return;}const k=l[(l.indexOf(CHR[i])+(CYCD<0&&l.indexOf(CHR[i])<0?0:CYCD)+l.length)%l.length],q=ONM.active?ONL.peers.find(z=>z.slot===i):null;
+  if(NAMES[i]===CHARS[CHR[i]].n)NAMES[i]=CHARS[k].n;CHR[i]=k;BODY[i]=CHARS[k].body;const sk=q?skProf(q.prof,k):skWorn(CHARS[k].n);VAR[i]=Object.assign({},VAR[i],{sk});
+  if(DED){if(!i)S.ch=k;else if(BOT&&BOT[i])Object.assign(BOT[i],{ch:k,body:CHARS[k].body,v:Object.assign({},BOT[i].v,{sk})});}else try{IMP[i]=mkImpIcon(i);}catch(e){}
+  note(p.x,p.y,CHARS[k].n+'  ('+(l.indexOf(k)+1)+'/'+l.length+')','#d9b0ff');try{smokePuff(p.x,p.y,1);armSfx(p.x,p.y);}catch(e){}}
 function sbxSwap(p,t){const s=p.sel,l=(SBA[p.i]&&SBA[p.i][t])||[];if(!s)return;if(!l.length){note(p.x,p.y,'No weapons unlocked for this slot','#ffb070');return;}
   const k=l[(l.indexOf(s[t])+(CYCD<0&&l.indexOf(s[t])<0?0:CYCD)+l.length)%l.length],w=WEAPONS.find(q=>q.k==k);s[t]=k;if(G.sbx)sbxFill(p);else wpFill(p);note(p.x,p.y,(t=='main'?'Primary: ':'Secondary: ')+(w?w.n:k)+'  ('+(l.indexOf(k)+1)+'/'+l.length+')',t=='main'?'#ffd27a':'#a8dcff');try{armSfx(p.x,p.y);}catch(e){}}
 /* the switch key on a rack, a table or a lever. Returns true when it did something, so the key does not also change bomb / slap */
 function sbxUse(p){if(!p.alive||p.ug||!p.human)return false;const d=G.dist.find(q=>SBXD[q.k]&&q.x==p.x&&q.y==p.y);if(!d)return false;if(d.k.slice(0,3)=='cm_'){if(!DED)cmpOpen(d.k);return true;}
-  if(d.k=='sb_rack'){sbxSwap(p,'main');return true;}if(d.k=='sb_table'){sbxSwap(p,'sec');return true;}
+  if(d.k=='sb_mir'){sbxMir(p);return true;}if(d.k=='sb_rack'){sbxSwap(p,'main');return true;}if(d.k=='sb_table'){sbxSwap(p,'sec');return true;}
   if(d.on>0)return true;d.on=.8;try{sfx('stone',d.x,d.y,true);}catch(e){}
   if(d.k=='sb_imp'){sbxImp();return true;}
   if(d.k=='sb_cd'){d.off=d.off?0:1;note(d.x,d.y,d.off?'No cooldowns':'Cooldowns on','#ffe27a');return true;}
@@ -15183,7 +15189,7 @@ function sbxIn(q){let i=G.ps.findIndex(p=>p.off);if(i<0){i=G.ps.findIndex(p=>p.d
 /* ---- drawing ---- */
 function sbxImg(n){return typeof prI=='function'?prI(n):null;}
 function sbxLab(s,x,y,c,f){txStamp(s,x,y,'bold '+(f||10)+'px "Trebuchet MS",sans-serif',c,'center',3,'rgba(0,0,0,.85)');}
-function drawSbx(d,t){const D=SBXD[d.k],x=d.x*T,y=d.y*T,p=.5+.5*Math.sin(t*3),lev=d.k!='sb_rack'&&d.k!='sb_table';if(!D)return;g.save();g.fillStyle='rgba('+D.c+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+D.c+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);
+function drawSbx(d,t){const D=SBXD[d.k],x=d.x*T,y=d.y*T,p=.5+.5*Math.sin(t*3),lev=d.k!='sb_rack'&&d.k!='sb_table'&&d.k!='sb_mir';if(!D)return;g.save();g.fillStyle='rgba('+D.c+','+(.1+.08*p).toFixed(3)+')';g.fillRect(x+2,y+2,T-4,T-4);g.strokeStyle='rgba('+D.c+','+(.45+.3*p).toFixed(3)+')';g.lineWidth=1.5;g.strokeRect(x+3,y+3,T-6,T-6);
   const im=sbxImg(lev?(d.on>0||d.off?'sb_lever1':'sb_lever0'):d.k),s=lev?74:80;if(im)g.drawImage(im,x+T/2-s/2,y+T-2-s*.955,s,s);
   sbxLab(D.n,x+T/2,y+T+9,'rgb('+D.c+')');g.restore();}
 /* over a dummy: the last hit (it jumps when a new one lands), the total and the damage a second. One tile wide, so dummies side by side do not cover each other */
@@ -15202,7 +15208,7 @@ function sbxHud(hy){const p=(ONM.active&&ONM.guest)?G.ps[ONM.me]:G.ps.find(q=>q.
 function sbxLine(){if(G.cmp)return 'IMP CAMP '+(G.cmpN||'')+'   PLAYERS '+G.ps.filter(p=>!p.off).length;return 'SANDBOX   PLAYERS '+G.ps.filter(p=>p.human&&!p.off).length;}
 /* room window */
 {const _sl=srvLobbyHtml;srvLobbyHtml=function(){let h=_sl.apply(this,arguments);try{const l=SRV.lob;if(l&&l.gm==='sbx'&&SRV.room){const run=l.sb&&!ONM.active,
-    t='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #9fe870"><div style="font-weight:bold;color:#9fe870">SANDBOX</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&SRV.gm!='sbx'?'Sandbox is for private rooms only. This room is public, so it plays Free for all.':'Try out your arsenal: unlimited weapons, bombs and lives, no clock, training dummies and creatures to fight. No gold or XP is won or lost.')+'</div>'+(run?'<button data-o="sbjoin" style="margin-top:4px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;font-weight:bold">Join the sandbox</button>':'')+'</div>';
+    t='<div style="margin:8px 0;padding:8px;border-radius:6px;background:rgba(0,0,0,.3);border:1px solid #9fe870"><div style="font-weight:bold;color:#9fe870">SANDBOX</div><div style="font-size:13px;color:#cfc6be;margin:4px 0">'+(SRV.pub&&SRV.gm!='sbx'?'Sandbox is for private rooms only. This room is public, so it plays Treasure Hunt.':'Try out your arsenal: unlimited weapons, bombs and lives, no clock, training dummies and creatures to fight. No gold or XP is won or lost.')+'</div>'+(run?'<button data-o="sbjoin" style="margin-top:4px;background:linear-gradient(#f0a04a,#c8672a);color:#1a0d02;font-weight:bold">Join the sandbox</button>':'')+'</div>';
     if(run)h=h.replace(' You will play in the next one.','');if(!SRV.pub)h=h.replace(/Imps in the match \(the rest are bots\): <select id="onn">.*?<\/select> /,'').replace('Start match','Start sandbox');const i=SRV.pub?h.indexOf('<div class="pl-ft">'):h.lastIndexOf('</div>');h=i>=0?h.slice(0,i)+t+h.slice(i):h+t;}}catch(e){}return h;};}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-o="sbjoin"]');if(b){b.disabled=true;const p=ONL.peers[0];if(p)oSend(p,{t:'sbjoin'},true);}});
 
@@ -15213,24 +15219,30 @@ var CMPON=0,CMPW=null;/* CMPW: the open window of a stall (camp.js); the world b
 function cmpHold(){return !!CMPW&&!!(G&&G.cmp);}
 const CMP_HOME=[[19,15],[25,15],[18,17],[26,17],[19,19],[25,19],[21,20],[23,20]];
 /* the stalls and gates: the tile to stand on. The gates stand in the north wall */
-const CMPS=[['cm_camp',11,6],['cm_ffa',18,5],['cm_tdm',26,5],['cm_sbx',33,6],['cm_smith',5,15],['cm_gear',10,15],['cm_imp',34,15],['cm_gnt',39,15],['cm_lair',13,27],['cm_whl',31,27]];
-Object.assign(SBXD,{cm_camp:{n:'CAMPAIGN',h:'choose a level',c:'255,170,70'},cm_ffa:{n:'FREE FOR ALL',h:'play',c:'255,110,90'},cm_tdm:{n:'TEAM DEATHMATCH',h:'play',c:'110,170,255'},cm_sbx:{n:'SANDBOX',h:'play',c:'140,230,140'},
-  cm_smith:{n:'WEAPONSMITH',h:'weapons and loadouts',c:'255,190,80'},cm_gear:{n:'ARMOURER',h:'equipment, bombs and level points',c:'200,200,215'},cm_gnt:{n:'THE GAUNTLET',h:'weekly challenge',c:'255,80,50'},cm_imp:{n:'MIRROR',h:'imps and skins',c:'200,140,255'},cm_lair:{n:'YOUR LAIR',h:'build your lair',c:'120,220,255'},cm_whl:{n:'FORTUNE WHEEL',h:'spin, challenges and daily gift',c:'255,226,122'}});
+const CMPS=[['cm_camp',22,14],['cm_ffa',17,5],['cm_brd',22,5],['cm_tdm',27,5],['cm_smith',5,15],['cm_gear',10,15],['cm_lair',13,25],['cm_sbx',4,26],['cm_gnt',38,15],['cm_whl',34,15]];
+Object.assign(SBXD,{cm_camp:{n:'STORY MODE',h:'choose a level',c:'255,255,255'},cm_ffa:{n:'TREASURE HUNT',h:'play',c:'255,214,50'},cm_tdm:{n:'BATTLE GROUND',h:'play',c:'255,60,50'},cm_sbx:{n:'SANDBOX',h:'play',c:'90,235,100'},
+  cm_smith:{n:'WORKSHOP',h:'imps, weapons and loadouts',c:'255,190,80'},cm_gear:{n:'ARMOURER',h:'equipment, bombs and level points',c:'200,200,215'},cm_gnt:{n:'THE GAUNTLET',h:'weekly challenge',c:'60,140,255'},cm_brd:{n:'LEADERBOARD',h:'the best imps of the week',c:'200,140,255'},cm_lair:{n:'YOUR LAIR',h:'build your lair',c:'170,70,255'},cm_whl:{n:'FORTUNE WHEEL',h:'spin, challenges and daily gift',c:'255,226,122'}});
+/* the crypt: its middle, and a place seen from it (u: to its side, v: in front of it) */const CRY=[41.5,11.5],cryUV=(x,y)=>[(x-CRY[0]+y-CRY[1])*Math.SQRT1_2,(CRY[0]-x+y-CRY[1])*Math.SQRT1_2];
 function cmpMap(){G.cmp=1;
-  W=45;H=35;const z=v=>Array.from({length:H},()=>new Array(W).fill(v)),grid=z(1),hp=z(0),WT=z(0);
+  W=49;H=35;const z=v=>Array.from({length:H},()=>new Array(W).fill(v)),grid=z(1),hp=z(0),WT=z(0);
   /* round caves with a rough edge, joined by short passages */
   const C=(cx,cy,rx,ry)=>{for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const a=Math.atan2(y-cy,x-cx),w=1+.05*Math.sin(a*5+cx)+.04*Math.sin(a*9+cy);if(((x-cx)/rx)**2+((y-cy)/ry)**2<=w*w)grid[y][x]=0;}},R=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)grid[y][x]=0;};
-  C(22,17,8.5,5.5);C(22,7,14.6,3.7);R(17,9,20,13);R(24,9,27,13);C(8,17,5.6,4.7);R(12,16,15,18);C(36,17,5.6,4.7);R(29,16,32,18);C(13,28,6.5,3.6);R(15,21,18,25);C(31,28,6.5,3.6);R(26,21,29,25);
-  for(const[,x,y]of CMPS)R(x-1,y,x+1,y+1);
+  C(22,17,8.5,5.5);C(22,7,14.6,3.7);R(17,9,20,13);R(24,9,27,13);C(8,17,5.6,4.7);R(12,14,15,20)/* the wide way to the workshop, the lair and the sandbox */;C(36,17,5.6,4.7);R(29,16,32,18);C(9,28,7.4,3.7);R(7,20,10,26);R(15,21,18,26);C(25,22,5.2,3.4);/* the pool at the bare south wall */{for(let y=22;y<27;y++)for(let x=20;x<31;x++)if(grid[y][x]===0&&((x-25.4)/3.7)**2+((y-24.4)/2)**2<=1)WT[y][x]=1;}
+  for(const[,x,y]of CMPS)R(x-1,y,x+1,y+1);R(2,25,6,25);R(8,23,16,30);R(11,21,16,22);R(26,2,28,4)/* the skull gate stands in its own hollow */;for(let y=25;y<H;y++)for(let x=19;x<32;x++)grid[y][x]=1;
+  /* the crypt of the Gauntlet fills the corner, turned to the south-west: floor under it, rock right up to its sides */for(let y=3;y<20;y++)for(let x=33;x<W-1;x++){const[u,v]=cryUV(x,y);if(Math.abs(u)<3.2&&v>-3.5&&v<4)grid[y][x]=0;else if(Math.abs(u)<5.2&&v<2.6&&v>-6)grid[y][x]=1;}for(const[x,y]of[[35,12],[36,12],[36,13],[41,16]])grid[y][x]=1;
   G.lairs=G.ps.map((p,i)=>({x:CMP_HOME[i][0],y:CMP_HOME[i][1],i}));
   G.ps.forEach((p,i)=>{p.x=CMP_HOME[i][0];p.y=CMP_HOME[i][1];if(p.rx!==undefined){p.rx=p.x;p.ry=p.y;}if(!p.human)sbxOff(i);});
   Object.assign(G,{grid,hp,own:z(-1),water:WT,dist:CMPS.map(([k,x,y])=>({x,y,k,o:null})),traps:[],tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,sbx:1,cmp:1,hsd:0,fog:0,time:1e6,tmax:1e6,vis:z(0),exp:z(0),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),torches:[]});
+  /* desert sand round the way to the sandbox: a patch with a wandering edge (drawn like a path, third-person.js) *//* your lair: a small castle of lair walls with a way in from the north, the west and the south, and its waypoint in the middle */for(let y=23;y<28;y++)for(let x=11;x<16;x++){const e=x==11||x==15||y==23||y==27,o=!e||x==13&&y!=25||x==11&&y==25;grid[y][x]=o?0:4;hp[y][x]=o?0:120;G.own[y][x]=o?-1:0;}G.mc=grid.map(r=>r.slice());G.mh=hp.map(r=>r.slice());
+  G.kroad=z(0);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const a=Math.atan2(y-26.6,x-4.3);if(((x-4.3)/3.5)**2+((y-26.6)/2.7)**2<=1+.3*Math.sin(a*3+1)+.2*Math.sin(a*5))G.kroad[y][x]=1;}
   SBB=null;evInit();zInit();G.evPlan=[];G.subPlan=[];G.npcOn=0;G.kfire=[{x:22,y:17,k:'camp',r:7}];
-  for(let y=2;y<H-1;y++)for(let x=1;x<W-1;x++)if(grid[y][x]===0&&grid[y-1][x]===1&&!CMPS.some(q=>Math.abs(q[1]-x)<4&&Math.abs(q[2]-y)<3))torchAdd(x,y-1,x,y,7,true);
+  for(let y=2;y<H-1;y++)for(let x=1;x<W-1;x++)if(grid[y][x]===0&&grid[y-1][x]===1&&!(x>33&&y<20&&cryUV(x,y)[1]<4&&Math.abs(cryUV(x,y)[0])<4)&&!CMPS.some(q=>Math.abs(q[1]-x)<4&&Math.abs(q[2]-y)<3))torchAdd(x,y-1,x,y,7,true);
   updateFog();follow(true);}
 function cmpTick(){G.tr=[];G.pu=[];G.chests=[];G.ghosts=[];G.steals=[];G.bombs=[];
   for(const p of G.ps){if(p.off)continue;p.cash=p.bag=p.xpe=0;p.hearts=[];p.rl=2;if(p.rt>.2)p.rt=.2;if(p.alive)p.hp=100;}}
 /* no weapons and no bombs in the camp, and nobody can be hurt or knocked out: health is full at every step (cmpTick) */
+/* the walls of the lair cannot be dug */{const _h=hit;hit=function(){if(G&&G.cmp)return;return _h.apply(this,arguments);};}
+/* nobody walks into the stairs: they are stone */{const _b=fBlocked;fBlocked=function(p,cx,cy){return !!(G.cmp&&(cy>10.4&&cy<13.2&&cx>20.4&&cx<23.6||cy<4.1&&cx>25.2&&cx<28.8||cx>33&&cy<20&&(([u,v])=>Math.abs(u)<3.7&&v<3.9&&v>-5)(cryUV(cx,cy))))||_b.apply(this,arguments);};}
 {const _k=kill;kill=function(p){if(G&&G.cmp&&p)return void(p.hp=100);return _k.apply(this,arguments);};}
 {const _f=fire;fire=function(p){if(G&&G.cmp)return;return _f.apply(this,arguments);};}
 {const _p=place;place=function(p){if(G&&G.cmp)return false;return _p.apply(this,arguments);};}
