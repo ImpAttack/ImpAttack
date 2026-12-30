@@ -20,9 +20,9 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 /* ---------- static files ---------- */
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
-  if (u.pathname === '/health') { res.end(JSON.stringify({ ok: true, rooms: rooms.size, online: online.size })); return; }
+  if (u.pathname === '/health') { res.end(JSON.stringify({ ok: true, rooms: rooms.size, online: online.size, camps: CAMPS.count() })); return; }
   /* the main menu's buttons ask whether a public lobby is open: how many players sit in the fullest one, per mode. No names, no codes */
-  if (u.pathname === '/lobbies') { const l = roomList(), m = (gm, busy) => l.filter(r => (r.gm || '') === gm && !!r.busy === busy && r.n < MAX_PLAYERS).reduce((a, r) => Math.max(a, r.n), 0); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify({ ffa: { open: m('', false), busy: m('', true) }, tdm: { open: m('tdm', false), busy: m('tdm', true) } })); return; }
+  if (u.pathname === '/lobbies') { const l = roomList(), m = (gm, busy) => l.filter(r => (r.gm || '') === gm && !!r.busy === busy && r.n < MAX_PLAYERS).reduce((a, r) => Math.max(a, r.n), 0); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify({ ffa: { open: m('', false), busy: m('', true) }, tdm: { open: m('tdm', false), busy: m('tdm', true) }, sbx: { open: Math.max(m('sbx', false), m('sbx', true)), busy: 0 } /* you can walk into a running sandbox */ })); return; }
   let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
   if (/^\/(server|\.git)(\/|$)/.test(p)) { res.statusCode = 404; res.end('not found'); return; }
   const f = path.resolve(path.join(ROOT, p));
@@ -33,6 +33,9 @@ const server = http.createServer((req, res) => {
     res.setHeader('Cache-Control', 'no-cache'); res.end(d);
   });
 });
+
+/* the public Imp Camps (camps.js). While you are in one you are in no room, so the shop works as in the menu */
+const CAMPS = require('./camps.js'), campLook = ws => { try { const p = A.profile(ws.acct.id), ch = Math.max(0, p.ch | 0); return { n: ws.acct.name, ch, colr: p.colr | 0, sk: p.skw || {} }; } catch (e) { return null; } };
 
 /* ---------- rooms ---------- */
 const rooms = new Map();
@@ -75,7 +78,7 @@ function closeRoom(room, why) {
   LOG('room', room.code, 'closed', why || '');
 }
 function addClient(room, ws) {
-  const cid = room.next++; room.clients.set(cid, ws); ws.cid = cid; ws.room = room; clearTimeout(room.idle);
+  CAMPS.leave(ws); const cid = room.next++; room.clients.set(cid, ws); ws.cid = cid; ws.room = room; clearTimeout(room.idle);
   if (ws.acct) room.accts.set(cid, ws.acct.id);
   ctl(ws, { ctl: 'room', code: room.code, id: cid, pub: room.pub, gm: room.gm, solo: room.solo });
   toHost(room, cid, 2, JSON.stringify({ join: cid, acct: ws.acct ? { name: ws.acct.name, prof: A.profile(ws.acct.id) } : null, camp: room.camp || 0, pub: !!room.pub, gm: room.gm }));
@@ -89,10 +92,12 @@ function leaveRoom(ws) {
   LOG('room', room.code, 'player', ws.cid, 'left', room.clients.size);
   if (!room.clients.size) room.idle = setTimeout(() => closeRoom(room, ''), IDLE_MS);
 }
+/* the modes with public lobbies of their own; '' is Free for all */
+const GM = g => g === 'tdm' || g === 'sbx' ? g : '';
 function makeRoom(ws, o) {
   if (rooms.size >= MAX_ROOMS) { ctl(ws, { ctl: 'err', msg: 'The server is full right now. Try again in a few minutes.' }); return null; }
   const code = newCode(); if (!code) return null;
-  const room = { code, clients: new Map(), accts: new Map(), next: 1, host: null, queue: [], busy: false, closed: false, created: Date.now(), pub: !!o.pub, gm: o.gm === 'tdm' ? 'tdm' : '', /* a Team Deathmatch lobby, listed apart from the Free for all ones */ solo: !!o.solo, camp: o.camp || 0 };
+  const room = { code, clients: new Map(), accts: new Map(), next: 1, host: null, queue: [], busy: false, closed: false, created: Date.now(), pub: !!o.pub, gm: GM(o.gm), /* a Team Deathmatch lobby, listed apart from the Free for all ones */ solo: !!o.solo, camp: o.camp || 0 };
   rooms.set(code, room); addClient(room, ws); launchHostPage(room); LOG('room', code, 'created', room.pub ? 'public' : room.solo ? 'solo' : 'private'); return room;
 }
 /* ---------- Team Deathmatch wagers ----------
@@ -147,7 +152,7 @@ function signedIn(ws, who, token) {
 }
 async function authMsg(ws, m) {
   const key = 'n|' + String(m.name || '').toLowerCase().slice(0, 40);
-  if (m.ctl === 'logout') { A.logout(m.token); if (ws.acct && online.get(ws.acct.id) === ws) online.delete(ws.acct.id); ws.acct = null; ctl(ws, { ctl: 'auth', name: null }); return; }
+  if (m.ctl === 'logout') { A.logout(m.token); CAMPS.leave(ws); if (ws.acct && online.get(ws.acct.id) === ws) online.delete(ws.acct.id); ws.acct = null; ctl(ws, { ctl: 'auth', name: null }); return; }
   if (m.ctl === 'resume') { const r = A.resume(m.token); if (r.err) { ctl(ws, { ctl: 'auth', name: null, err: r.err, quiet: true }); return; } signedIn(ws, r, m.token); return; }
   if (m.ctl === 'register') {
     if (!take('ip|' + ws.ip, IP_TRIES)) { ctl(ws, { ctl: 'auth', name: null, err: 'Too many tries. Wait 10 minutes.' }); return; }
@@ -171,7 +176,7 @@ function lobbyMsg(ws, m) {
     makeRoom(ws, { solo: true, camp: lv }); return; }
   if (m.ctl === 'join') { joinRoom(ws, m.room); return; }
   if (m.ctl === 'quick') {
-    if (!need()) return; const open = roomList().filter(r => !r.busy && r.n < MAX_PLAYERS && r.gm === (m.gm === 'tdm' ? 'tdm' : ''));
+    if (!need()) return; const open = roomList().filter(r => (!r.busy || r.gm === 'sbx') && r.n < MAX_PLAYERS && r.gm === GM(m.gm));
     if (open.length) { joinRoom(ws, open[0].code); return; } makeRoom(ws, { pub: true, gm: m.gm }); return;
   }
   /* the Gauntlet (weekly challenge): what this week holds, and starting the next level of this account's run */
@@ -261,13 +266,14 @@ function onClient(ws) {
       if (!m || typeof m.ctl !== 'string') return;
       if (m.ctl === 'cerr') { if ((ws.cerrN = (ws.cerrN || 0) + 1) <= 12) { const r = ws.room; LOG(r ? 'room ' + r.code : 'lobby', 'player', ws.acct ? ws.acct.id : '-', 'CLIENT ERROR', String(m.b || '').slice(0, 20), String(m.m || '').slice(0, 300), r ? '| engine last sent ' + (r.hostT ? Date.now() - r.hostT : '?') + ' ms ago, waiting to send to this player ' + (ws.bufferedAmount | 0) + ' bytes' : '');
         if (r && /^stall/.test(String(m.m || ''))) toHost(r, 0, 2, JSON.stringify({ diag: 1 })); } return; }
+      if (!ws.room && CAMPS.msg(ws, m)) return;
       if (m.ctl === 'set') { if (ws.acct) A.setSettings(ws.acct.id, m.set); return; } /* the account's settings: allowed at any time, also during a match */
       if (ws.room && m.ctl === 'met') { if (ws.acct && ws.room.camp) A.met(ws.acct.id, String(m.k)); return; }
       if (ws.room && m.ctl === 'wager') { const r = ws.room; if (!ws.acct || r.solo || r.camp) return; if (!r.pub) { ws.wager = 0; ctl(ws, { ctl: 'wager', v: 0 }); return; } if (r.busy) { ctl(ws, { ctl: 'wager', v: ws.wager | 0 }); return; }
         let gold = 0; try { gold = Math.floor(A.profile(ws.acct.id).w); } catch (e) {} ws.wager = Math.max(0, Math.min(A.WAGER_MAX, gold, Math.floor(+m.v) || 0)); ctl(ws, { ctl: 'wager', v: ws.wager }); toHost(r, ws.cid, 2, JSON.stringify({ wager: ws.cid, v: ws.wager })); return; }
       if (ws.room) { if (m.ctl === 'leave') leaveRoom(ws); else if (m.ctl === 'pub' && ws.acct && ws.room.clients.keys().next().value === ws.cid && !ws.room.solo) { if (ws.room.sbx && m.v) { ctl(ws, { ctl: 'pub', v: ws.room.pub }); return; } ws.room.pub = !!m.v; ctl(ws, { ctl: 'pub', v: ws.room.pub }); if (!ws.room.pub && !ws.room.busy) for (const [cid, w] of ws.room.clients) if (w.wager) { w.wager = 0; ctl(w, { ctl: 'wager', v: 0 }); toHost(ws.room, cid, 2, JSON.stringify({ wager: cid, v: 0 })); } /* wagers are for public matches only */ toHost(ws.room, ws.cid, 2, JSON.stringify({ pub: ws.room.pub })); if (ws.room.pub) for (const w of ws.room.clients.values()) ctl(w, W.view()); } else if (m.ctl === 'lb') ctl(ws, W.view()); else if (ws.acct && /^(buy|sell|buylw|look|lair|alloc|orgup|claim|spin|redeem)$/.test(m.ctl)) { if (ws.room.busy) ctl(ws, { ctl: 'shoperr', msg: 'A match is running. You can shop and change your loadout when it ends.', prof: A.profile(ws.acct.id) }); else try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } } return; }
       if (/^(register|login|resume|logout)$/.test(m.ctl)) { authMsg(ws, m).catch(e => LOG('auth error', e.message)); return; }
-      try { lobbyMsg(ws, m); } catch (e) { LOG('lobby error', e.message); } return;
+      try { lobbyMsg(ws, m); if (ws.camp && m.ctl !== 'prof') CAMPS.changed(ws); } catch (e) { LOG('lobby error', e.message); } return;
     }
     toHost(ws.room, ws.cid, 0, txt);
   });
@@ -276,7 +282,7 @@ function onClient(ws) {
     if (ws.room) { const n = Date.now(); LOG('room', ws.room.code, 'player', ws.cid, 'connection closed', code, String(reason || '').slice(0, 60), ws.hbDrop ? 'by heartbeat' : '', '| last pong', n - ws.lastPong, 'ms ago, last message', n - ws.lastMsg, 'ms ago'); }
     clearInterval(rl); perIp.set(ws.ip, Math.max(0, (perIp.get(ws.ip) || 1) - 1));
     if (ws.acct && online.get(ws.acct.id) === ws) online.delete(ws.acct.id);
-    leaveRoom(ws);
+    CAMPS.leave(ws); leaveRoom(ws);
   });
   ws.on('error', () => {});
 }
@@ -299,5 +305,6 @@ setInterval(() => { const n = Date.now(); for (const ws of wss.clients) { if (ws
     if (ws.room && !ws.hbNote) { ws.hbNote = 1; LOG('room', ws.room.code, 'player', ws.cid, 'no heartbeat reply for', n - ws.lastPong, 'ms, but still sending: kept'); } }
   ws.isAlive = false; try { ws.ping(); } catch (e) {} } }, 20000);
 
+CAMPS.init({ LOG, look: campLook });
 server.listen(PORT, () => LOG('Imp Attack server on port', PORT, 'serving', ROOT, 'max rooms', MAX_ROOMS));
 process.on('SIGTERM', () => { for (const r of rooms.values()) gwBack(r); for (const r of rooms.values()) closeRoom(r, 'The server is restarting.'); setTimeout(() => process.exit(0), 500); });

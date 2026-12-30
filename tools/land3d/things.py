@@ -39,7 +39,12 @@ STOR = dict(vane=['glb', 1100, 460, .80, 0, 0, 1.4, .92, 0], orb=['glb', 1300, 5
 # 43-Secret, the Plague Bog: the bubble plant, puffball, leech, basket of toad eggs, the kettle and what goes in it, the emerald
 BOGG = dict(bub=['glb', 1200, 480, .48, 0, 0, 1.3, .92, 0], puff=['glb', 420, 220, .40, 0, 0, 1.3, .95, 0], leech=['glb', 700, 320, .44, 0, 0, 1.3, .9, 0], basket=['glb', 1100, 460, .42, 0, 0, 1.1, .95, 0], kettle=['glb', 1100, 460, .92, 0, 0, 1.5, .88, 0],
     eye=['glb', 420, 200, .30, 0, 0, 1.1, 1, 0], mand=['glb', 900, 400, .42, 0, 0, 1.4, .92, 0], snail=['glb', 700, 320, .38, 0, 0, 1.3, .92, 0], mush=['glb', 420, 200, .38, 0, 0, 1.2, .95, 0], eel=['glb', 700, 320, .40, 0, 0, 1.35, .92, 0], emerald=['glb', 900, 400, .33, 0, 0, 1.3, .92, 0])
-FROM = dict(kettle='cauldron', cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
+# Imp Camp: the gates, the Fortune Wheel in two pieces (it turns), the stalls and what stands round them, the crystals of the cave
+CAMP = dict(gate=['glb', 2600, 1000, 1.22, 0, 0, 1.35, .9, 0], wheeld=['glb', 1900, 720, 1.05, 0, 0, 1.2, .95, 0], wheels=['glb', 420, 200, 1.05, 0, 0, 2.0, .85, 0], anvil=['glb', 900, 400, .62, 0, 0, 1.4, .88, 0], stall=['glb', 2200, 800, 1.05, 0, 0, 1.3, .92, 0], tent=['glb', 900, 380, 1.25, 0, 0, 1.25, .92, 0],
+    shaft=['glb', 1500, 620, 1.35, 0, 0, 1.35, .9, 0], wrack=['glb', 1300, 520, .78, 0, 0, 1.35, .88, 0], scare=['glb', 1000, 420, .80, 0, 0, 1.35, .92, 0], mirror=['glb', 1100, 460, .85, 0, 0, 1.3, .92, 0], orbp=['glb', 800, 360, .72, 0, 0, 1.4, .92, 0], keg=['glb', 520, 240, .39, 0, 0, .9, 1, 0],
+    bench=['glb', 260, 140, .62, 0, 0, 1.2, .95, 0], barrel=['glb', 420, 220, .36, 0, 0, 1.3, .92, 0], amethyst=['glb', 800, 340, .62, 0, 0, 1.25, .95, 0], aqua=['glb', 800, 340, .62, 0, 0, 1.35, .95, 0], sapphire=['glb', 800, 340, .55, 0, 0, 1.3, .95, 0],
+    stal=['glb', 500, 220, .9, 0, 0, 1.4, .92, 0], gmush=['glb', 700, 320, .62, 0, 0, 1.3, .92, 0])
+FROM = dict(wheeld='wheel', wheels='wheel', kettle='cauldron', cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
 LEAF = lambda c: (abs(c[:, 0]) < .349) & (abs(c[:, 2]) < .085) & (c[:, 1] < .45 + .205 * np.sqrt(np.clip(1 - (c[:, 0] / .35) ** 2, 0, 1)))
 CLOTH = lambda c: (c[:, 0] < .195) & (c[:, 1] > -.5)
 def ROOF(c): h = c[:, 1] + 1.05 * abs(c[:, 0] + .11); return (h > .77) & ~((h > .87) & (abs(c[:, 2] + .12) < .115) & (c[:, 0] > -.06))
@@ -47,13 +52,14 @@ def pale(t): l = t.reshape(-1, 3).astype(np.float32) @ [.45, .4, .15]; return np
 def grey(t):  # the red cloth turned white, so the game can give it any colour
     t = t.reshape(-1, 3).astype(np.float32); r, g, b = t.T; m = np.clip((r - 2.2 * g) / 40, 0, 1)[:, None]; return (t * (1 - m) + np.clip(r, 0, 255)[:, None] * [.9, .9, .9] * m).astype(np.uint8)
 RECOL = dict(gban=grey, roof=pale)
-CUT = dict(padb=lambda c: c[:, 1] < -.70, padc=lambda c: (c[:, 1] >= -.70) & (c[:, 1] < .68), padt=lambda c: c[:, 1] >= .68, medal=lambda c: c[:, 1] > -9, dragon=lambda c: c[:, 1] > -.79, anvil2=lambda c: (c[:, 1] > .1) & (abs(c[:, 0]) < .47) & (abs(c[:, 2]) < .17), cageo=lambda c: ~((c[:, 2] > .45) & (abs(c[:, 0]) < .62) & (c[:, 1] > -.72) & (c[:, 1] < .74)), wban=CLOTH, gban=CLOTH, pole=lambda c: ~CLOTH(c), house=lambda c: ~ROOF(c), roof=ROOF, leaf=LEAF, arch=lambda c: ~LEAF(c))  # the middles of the triangles that stay: the cage without its front bars, the cloth without its post, the stone arch and the leaf that swings in it
+DISC = lambda c: (np.hypot(c[:, 0], c[:, 1] - .105) < .795) & (abs(c[:, 2]) < .37)
+CUT = dict(wheeld=DISC, wheels=lambda c: ~DISC(c), padb=lambda c: c[:, 1] < -.70, padc=lambda c: (c[:, 1] >= -.70) & (c[:, 1] < .68), padt=lambda c: c[:, 1] >= .68, medal=lambda c: c[:, 1] > -9, dragon=lambda c: c[:, 1] > -.79, anvil2=lambda c: (c[:, 1] > .1) & (abs(c[:, 0]) < .47) & (abs(c[:, 2]) < .17), cageo=lambda c: ~((c[:, 2] > .45) & (abs(c[:, 0]) < .62) & (c[:, 1] > -.72) & (c[:, 1] < .74)), wban=CLOTH, gban=CLOTH, pole=lambda c: ~CLOTH(c), house=lambda c: ~ROOF(c), roof=ROOF, leaf=LEAF, arch=lambda c: ~LEAF(c))  # the middles of the triangles that stay: the cage without its front bars, the cloth without its post, the stone arch and the leaf that swings in it
 SET = 'things'
 if len(sys.argv) > 2 and sys.argv[2] == 'forge': THINGS, SET = FORGE, 'forge'; K.TINT['furn0'] = K.TINT['furn1'] = [1.15, .82, .66]
 if len(sys.argv) > 2 and sys.argv[2] == 'scene': THINGS, SET = SCENE, 'scene'; K.SPECK = dict(crates=16, table=16, cage=16, cageo=16); K.TINT['totem0'] = K.TINT['totem1'] = [.95, .82, .62]
 if len(sys.argv) > 2 and sys.argv[2] == 'gems': THINGS, SET = GEMS, 'gems'
 if len(sys.argv) > 2 and sys.argv[2] == 'extra': THINGS, SET = EXTRA, 'extra'; K.TINT['zhand0'] = K.TINT['zhand1'] = [.72, 1.0, .62]  # the dead gardener's hand is as green as he is
-if len(sys.argv) > 2 and sys.argv[2] in ('nurs', 'rust', 'orch', 'quar', 'stor', 'bogg'): SET = sys.argv[2]; THINGS = dict(nurs=NURS, rust=RUST, orch=ORCH, quar=QUAR, stor=STOR, bogg=BOGG)[SET]; K.TINT['basket0'] = K.TINT['basket1'] = [.62, 1.0, .55]  # toad eggs are green
+if len(sys.argv) > 2 and sys.argv[2] in ('nurs', 'rust', 'orch', 'quar', 'stor', 'bogg', 'camp'): SET = sys.argv[2]; THINGS = dict(nurs=NURS, rust=RUST, orch=ORCH, quar=QUAR, stor=STOR, bogg=BOGG, camp=CAMP)[SET]; K.TINT['basket0'] = K.TINT['basket1'] = [.62, 1.0, .55]  # toad eggs are green
 if len(sys.argv) > 2 and sys.argv[2].startswith('deco'): THINGS, SET = {'deco1': DECO1, 'deco2': DECO2, 'deco3': DECO3}[sys.argv[2]], sys.argv[2]
 STRIPS = ['#b8c4d0 #ffffff', '#5a3a1e #a87844', '#3c6a24 #8cc04a']  # crystal (tinted in the game), wood, leaf
 K.TINT['mpool0'] = K.TINT['mpool1'] = [.8, .62, .86]  # a quieter blue
