@@ -3,7 +3,7 @@
 require('./gpu.js');
 const http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), pw = require(path.join(R, 'server/node_modules/playwright')), mode = process.argv[2] || 'desk';
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', mode + ': ' + n, c ? '' : JSON.stringify(v)); };
-const V = { desk: { viewport: { width: 1280, height: 800 } }, nogl: { viewport: { width: 1280, height: 800 } }, phone: { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } }[mode];
+const V = { desk: { viewport: { width: 1280, height: 800 } }, nogl: { viewport: { width: 1280, height: 800 } }, phone: { viewport: { width: 780, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } }[mode];
 http.createServer((q, r) => { const f = path.join(R, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.statusCode = e ? 404 : 200; r.setHeader('content-type', /html$/.test(f) ? 'text/html' : /js$/.test(f) ? 'text/javascript' : /webp$/.test(f) ? 'image/webp' : 'application/octet-stream'); r.end(d); }); }).listen(0, '127.0.0.1', async function () {
   const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', ...(mode == 'nogl' ? ['--disable-gpu', '--disable-3d-apis', '--disable-software-rasterizer'] : [])] }), errs = [];
   try {

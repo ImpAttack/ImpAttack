@@ -1,6 +1,6 @@
 /* ======== STORY SCENES: the intro before level 1 and a short scene after every boss level of the campaign.
    They are filmed in the game itself: each shot builds a real level map, clears it, puts actors on it and moves the camera; no level logic runs.
-   A scene plays once by itself (after the win card, on the way to the map or the next level; a boss level's plays before the card, see AT_ONCE) and again from the card's Story button. Any key, tap or controller button moves the talk on; Skip or Esc ends the scene.
+   A scene plays once by itself (after the win card, on the way to the map or the next level; a boss level's plays before the card, see AT_ONCE). Any key, tap or controller button moves the talk on; Skip or Esc ends the scene.
    The 3D camera reads CINE.cam (third-person.js). ======== */
 /* the small cave of the opening scene: it was level 1 before that became one big tutorial, and the scene is filmed in it */
 function introCave(){
@@ -146,10 +146,10 @@ if (!DED) (function () {
   /* a boss level ends in the middle of the story: its scene plays at once, every time, and the win card (with one of the win clips) comes after it */
   const AT_ONCE = { has: k => typeof k == 'number' && storyLv(k) }, card = () => { cwEl.classList.add('on'); try { winPlay(); } catch (e) { } };
   let off = null; const keyOf = lv => lv == 1 ? 'intro' : lv;
-  window.cineOffer = function (lv, won) { off = null; const k = keyOf(lv), go = document.getElementById('cwgo'); if (!won || !SCENES[k] || !go) return; off = { k }; if (!document.getElementById('cwst')) (document.getElementById('cwnx') || go).insertAdjacentHTML('afterend', ' <button id="cwst">Story</button>'); if (AT_ONCE.has(k)) { const o = off; cwEl.classList.remove('on'); setTimeout(() => { if (off === o && !CINE) play(k, card); }, 0); } };
+  window.cineOffer = function (lv, won) { off = null; const k = keyOf(lv), go = document.getElementById('cwgo'); if (!won || !SCENES[k] || !go) return; off = { k }; if (AT_ONCE.has(k)) { const o = off; cwEl.classList.remove('on'); setTimeout(() => { if (off === o && !CINE) play(k, card); }, 0); } };
   { const _w = campWin; campWin = function () { const g = G, was = g && g.over, r = _w.apply(this, arguments); if (g && !was && g.over && cwEl.classList.contains('on')) cineOffer(g.camp, 1); return r; }; }
   { const _f = campFail; campFail = function () { off = null; return _f.apply(this, arguments); }; }
-  cwEl.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'), o = off; if (!b || !o || CINE) return; const stop = () => { e.stopImmediatePropagation(); e.preventDefault(); cwEl.classList.remove('on'); }; if (b.id == 'cwst') { stop(); play(o.k, () => cwEl.classList.add('on')); } else if ((b.id == 'cwgo' || b.id == 'cwnx') && !seen(o.k) && o.k != 'intro') { stop(); play(o.k, () => b.click()); } }, true);
+  cwEl.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'), o = off; if (!b || !o || CINE) return; const stop = () => { e.stopImmediatePropagation(); e.preventDefault(); cwEl.classList.remove('on'); }; if ((b.id == 'cwgo' || b.id == 'cwnx') && !seen(o.k) && o.k != 'intro') { stop(); play(o.k, () => b.click()); } }, true);
   { const _sc = startCampaign; startCampaign = function (lv) { if (lv !== 1 || ONM.active || CINE || seen('intro') || (!NOGATE && !SRV.acct)/* signed out: nothing plays */) return _sc.apply(this, arguments); const cp = document.getElementById('camp'); play('intro', () => { showMenu(''); _sc(1); }); }; }
   window.cinePlay = (k, done) => play(k, done || (() => showMenu(''))); window.cineSkip = skip; window.cineKeys = () => Object.keys(SCENES);
 

@@ -37,7 +37,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
           for (const k of kinds) { n = 0; for (const q in lastT) delete lastT[q]; if (CSMP_F[k]) continue; sfx(k, P.x, P.y, true); if (!n) out[k] = 1; await new Promise(r => setTimeout(r, 12)); } return { st: SPK.st, silent: Object.keys(out) }; }, KINDS);
         ok('without the pack every sound still has its old stand-in', v.silent.filter(k => k != 'talk' && k != 'batcry').length == 0 && !errs.length, [v, errs.slice(0, 2)]);
       })(),
-      ...[['desktop', { viewport: { width: 1100, height: 760 } }], ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]].map(async ([nm, o]) => {
+      ...[['desktop', { viewport: { width: 1100, height: 760 } }], ['phone', { viewport: { width: 812, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]].map(async ([nm, o]) => {
         const p = await (await b.newContext(o)).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await D.open(p, base + '?nogate=1');
         const v = await p.evaluate(async kinds => { audio(); const w = ms => new Promise(r => setTimeout(r, ms)), o = {}; newGame(4, 1); evInit(); G.evPlan = []; paused = true; for (let i = 0; i < 100 && !SPK.ix; i++) await w(50); for (let i = 0; i < 200 && !(window.TP && TP.start && TP.on); i++) await w(50); /* the 3D view sets TP when it has loaded */
           const P = G.ps[0], SPKBASE = new Set([...String(sfx0).matchAll(/kind=='([a-z_]+)'/g)].map(m => m[1]).concat('pick', 'coin', 'tick')), used = new Set([...kinds, ...Object.values(MVOX).concat(Object.values(TVOX)).flatMap(q => q.slice(0, 4)).filter(Boolean)]);

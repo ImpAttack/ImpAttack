@@ -9,10 +9,10 @@ const pad = () => { const B = Array(17).fill(0), A = [0, 0, 0, 0]; window.__pad 
 const press = async (p, i, ms) => { await p.evaluate(i => { __pad.B[i] = 1; }, i); await sleep(ms || 130); await p.evaluate(i => { __pad.B[i] = 0; }, i); await sleep(150); };
 const st = p => p.evaluate(() => ({ el: PNAV.el ? (PNAV.el.id || (PNAV.el.textContent || '').trim().slice(0, 20)) : null, on: PNAV.on, ring: PNAV.ring ? PNAV.ring.style.display : '', G: !!G, camp: G && G.camp, over: G && G.over, cine: !!CINE, act: ONM.active, guest: ONM.guest, menu: !document.getElementById('menu').classList.contains('hide'), card: cwEl.classList.contains('on'), map: document.getElementById('camp').classList.contains('on'), paused }));
 /* the ring shows, and the D-pad moves it to something else */
-const alive = async (p, n) => { const seen = new Set(); let s; for (const b of [13, 15, 13, 14, 12, 15]) { await press(p, b); s = await st(p); if (s.on && s.el && s.ring != 'none') seen.add(s.el); } ok(seen.size > 1, n + ': the D-pad moves the ring', [s, [...seen]]); return s; };
+const alive = async (p, n, n_) => { const seen = new Set(); let s; for (const b of [13, 15, 13, 14, 12, 15]) { await press(p, b); s = await st(p); if (s.on && s.el && s.ring != 'none') seen.add(s.el); } ok(seen.size > (n_ || 1), n + ': the D-pad moves the ring', [s, [...seen]]); return s; };
 const pick = async (p, id) => { for (const b of [14, 14, 14, 15, 15, 15, 13, 14, 14, 12, 15, 15]) { const s = await st(p); if (s.on && s.el == id) return true; await press(p, b); } ok(false, 'the ring gets to ' + id, await st(p)); return false; };
 const scene = async (p, how) => { await p.waitForFunction(() => CINE && CINE.st == 'run', null, { timeout: 15000 }); await sleep(700); await press(p, how); await p.waitForFunction(() => !CINE, null, { timeout: 6000 }); await sleep(500); };
-const gone = p => p.waitForFunction(() => cwEl.classList.contains('on') && document.getElementById('cwst'), null, { timeout: 15000 });
+const gone = p => p.waitForFunction(() => cwEl.classList.contains('on') && !document.body.classList.contains('cine'), null, { timeout: 15000 });
 async function play(p, win) {
   const lvl = async lv => { await p.evaluate(([lv, on]) => { if (on) srvSend({ ctl: 'camp', lv }); else startCampaign0(lv); }, [lv, ON]); await p.waitForFunction(lv => G && G.camp === lv && !G.cine, lv, { timeout: 15000 }).catch(async () => { throw new Error('level ' + lv + ' did not start: ' + JSON.stringify([await st(p), await p.evaluate(() => [SRV.err, SRV.room, SRV.ws && SRV.ws.readyState])])); }); await sleep(900); };
   /* the intro, then level 1: its opening window answers the A button and the imp walks */
@@ -21,10 +21,10 @@ async function play(p, win) {
   let moved = 0; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { await p.evaluate(a => { __pad.A[0] = a[0]; __pad.A[1] = a[1]; }, [ax, ay]); await sleep(500); moved = Math.max(moved, await p.evaluate(o => { const q = MYP() || G.ps[0]; return Math.hypot((q.px === undefined ? q.x : q.px) - o[0], (q.py === undefined ? q.y : q.py) - o[1]); }, x0)); } await p.evaluate(() => { __pad.A[0] = __pad.A[1] = 0; }); ok(moved > .5, 'after the intro: the first windows of level 1 close with A and the imp walks', [a, z, moved, await st(p)]);
   /* a boss level: the scene by itself, the card, Story again, A on Continue, then the map */
   await p.evaluate(() => { if (ONM.active) { srvSend({ ctl: 'leave' }); srvToLobby(); } G = null; showMenu(''); }); await sleep(ON ? 1800 : 300);
-  await lvl(10); await win(p); await scene(p, 9); await gone(p); await sleep(400); await alive(p, 'the win card after the scene'); if (await pick(p, 'cwst')) { await press(p, 0); await scene(p, 9); await alive(p, 'the win card after watching with Story'); }
+  await lvl(10); await win(p); await scene(p, 9); await gone(p); await sleep(400); await alive(p, 'the win card after the scene', .5);
   if (await pick(p, 'cwgo')) { await press(p, 0); await sleep(700); ok(await p.evaluate(() => !CINE), 'Continue does not play the scene again'); await alive(p, 'the campaign map after the card'); }
   await p.evaluate(() => { localStorage.setItem('ia_story', '["intro"]'); if (ONM.active) { srvSend({ ctl: 'leave' }); srvToLobby(); } G = null; showMenu(''); }); await sleep(ON ? 1800 : 300);
-  await lvl(15); await win(p); await scene(p, 9); await gone(p); await sleep(400); await alive(p, 'the card after a scene that played by itself');
+  await lvl(15); await win(p); await scene(p, 9); await gone(p); await sleep(400); await alive(p, 'the card after a scene that played by itself', .5);
 }
 module.exports = { pad, press, st, alive, pick, scene, gone };
 if (require.main === module) (async () => {

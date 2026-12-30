@@ -2,7 +2,7 @@
    Checks that each controls their own imp, moving and kicking any way through the server, that both views agree on where things are and move smoothly,
    that the server refuses bad kicks, the pause menu, Team Deathmatch, ghosts, the fog, and the switch in Settings.
    Needs CHROME_PATH, and server/econ.json made with: cd server && node mkecon.js
-   node tests/turn-online.js [play|tdm|weapons|bats|throw|notes5|quick]   (SHOT=<folder> saves pictures) */
+   node tests/turn-online.js [play|tdm|weapons|bats|throw|notes5|quick|dig]   (SHOT=<folder> saves pictures) */
 require('./gpu.js');
 const SHOT = process.env.SHOT || '', WHAT = process.argv[2] || '';
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
@@ -45,6 +45,16 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
         else { await p.evaluate(k => { dispatchEvent(new KeyboardEvent('keydown', { code: k, key: 'd', bubbles: true })); TP.tc = true; }, key); await sleep(450); press = () => p.evaluate(g => { TP.tc = true; const e = document.querySelector('.tb[data-a="b"]'), r = e.getBoundingClientRect(), f = t => e.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })), tap = () => { f('pointerdown'); setTimeout(() => f('pointerup'), 70); }; tap(); setTimeout(tap, g); }, gap); }
         await press(); await sleep(gap + 420); await p.evaluate(k => dispatchEvent(new KeyboardEvent('keyup', { code: k, key: 'd', bubbles: true })), key); await sleep(150); const m = await E(() => window.__m), kicks = m.filter(q => q[0] == 'kick'), drops = m.length - kicks.length;
         if (gap < 300) ok(p.nm + ' ' + gap + ' ms: one bomb, and it is kicked from where you are', drops == 1 && kicks.length == 1 && Math.abs(kicks[0][1] - kicks[0][2]) < 1.6, m); else ok(p.nm + ' ' + gap + ' ms: too late, a second bomb', drops == 2 && !kicks.length, m); }
+    }
+    if (WHAT == 'dig') { /* walls in nine parts: your own digging shows at once, nothing jumps back, and everybody ends up with the same wall */
+      await start({}); await sleep(600); await hall(); await sleep(600);
+      for (const [p, y, c, a] of [[D, 14, 2, 0], [P, 22, 2, 0], [D, 14, 3, 0], [P, 22, 2, .6], [D, 14, 2, -.5]]) {
+        const seat = await p.evaluate(() => ONM.me); await E(([i, y, c]) => { for (let b = 10; b < 27; b++) for (let x = 14; x < 32; x++) { G.grid[b][x] = c; G.hp[b][x] = CHP[c]; if (G.sg) G.sg[b][x] = 0; } G.ps.forEach((q, k) => { if (q.human && k != i) Object.assign(q, { x: 10, px: 10, rx: 10, y: 24 - k, py: 24 - k, ry: 24 - k }); }); Object.assign(G.ps[i], { x: 12, px: 12, rx: 12, y, py: y, ry: y, vx: 0, vy: 0 }); return 1; }, [seat, y, c]); await sleep(600);
+        await p.evaluate(a => { document.activeElement && document.activeElement.blur(); TP.yaw = 0; const l = window.__d = [], q = G.ps[ONM.me]; let x0 = q.rx, y0 = q.ry; /* where it is drawn */ window.__dv = [Math.cos(a), Math.sin(a)]; const _u = window.__ou || (window.__ou = update); update = function (dt) { if (window.__dv) JOYV = { x: __dv[0], y: __dv[1] }; return _u.apply(this, arguments); }; (function f() { const q = G && G.ps[ONM.me]; if (!q || !window.__dv) return; l.push([q.rx - x0, q.ry - y0]); x0 = q.rx; y0 = q.ry; requestAnimationFrame(f); })(); }, a);
+        await sleep(4200); const m = await p.evaluate(() => { const [ux, uy] = __dv; window.__dv = null; JOYV = null; const f = __d.map(d => d[0] * ux + d[1] * uy); return { n2: f.filter(v => v < -.02).length, back: +Math.min(...f).toFixed(3), jump: +Math.max(...__d.map(d => Math.hypot(...d))).toFixed(3), far: +f.reduce((a, v) => a + v, 0).toFixed(1), n: f.length }; });
+        await sleep(700); const F = () => { let o = ''; for (let y = 9; y < 28; y++) for (let x = 13; x < 33; x++) { const s = sgs(x, y); o += G.grid[y][x] + (s ? ':' + s : '') + ','; } return o; }, sv = await E(F), same = []; for (const q of all) same.push(await q.evaluate(F) === sv); const at0 = await E(i => [G.ps[i].px, G.ps[i].py], seat), at1 = await p.evaluate(() => [G.ps[ONM.me].px, G.ps[ONM.me].py]);
+        const nm = p.nm + (c == 3 ? ' stone' : ' dirt') + (a ? ' slanting ' + a : ' straight') + ': '; ok(nm + 'gets on (' + m.far + ' tiles) and never jumps', m.far > (c == 3 ? 3 : 4) && m.back > -.07 && m.jump < .3, m); ok(nm + 'the same wall for everybody, with parts', same.every(Boolean) && /:/.test(sv), same); ok(nm + 'and the imp is where the server has it', Math.hypot(at0[0] - at1[0], at0[1] - at1[1]) < .08, [at0, at1]);
+      }
     }
     if (WHAT == 'throw') { /* Pitcher's Gloves: a thrown bomb is seen in the air by the others, lands on the same spot and stuns there; and a rolling bomb pushes another one */
       await start({}); await sleep(600); await hall(); await sleep(600);
@@ -93,7 +103,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       for(const b of G.bombs){const g=bombGlide(b),x=b.x+(b.ox||0)+(g?g[0]:0),y=b.y+(b.oy||0)+(g?g[1]:0),e=seen.get('b'+b.pt);if(e){const d=Math.hypot(x-e[0],y-e[1]);if(d>o.big)o.big=d;}seen.set('b'+b.pt,[x,y]);o.path.push([x,y,t-t0]);}
       if(t-t0<ms)requestAnimationFrame(f);else{o.ft.sort((a,b)=>a-b);res({p50:+o.ft[o.ft.length>>1].toFixed(1),p95:+o.ft[Math.floor(o.ft.length*.95)].toFixed(1),jump:o.jump,big:+o.big.toFixed(2),path:o.path});}};requestAnimationFrame(f);});0`;
     for (const p of all) await p.evaluate(watch);
-    if (WHAT != 'tdm' && WHAT != 'weapons' && WHAT != 'bats' && WHAT != 'throw' && WHAT != 'notes5' && WHAT != 'notes7' && WHAT != 'quick') {
+    if (WHAT != 'tdm' && WHAT != 'weapons' && WHAT != 'bats' && WHAT != 'throw' && WHAT != 'notes5' && WHAT != 'notes7' && WHAT != 'quick' && WHAT != 'dig') {
       await start({ gm: '' }); ok('everybody shows the match in 3D', await is3(D) && await is3(P) && await is3(N), 0);
       const who = await Promise.all(all.map(p => p.evaluate(() => ONM.me))); ok('three different imps', new Set(who).size == 3 && who[1] > 0 && who[2] > 0, who);
       const noCheat = await D.evaluate(() => ({ w: getComputedStyle(document.getElementById('tpwo')).display, go: !!document.getElementById('tpgo'), im: IMP && 1 })); ok('no test buttons in a real match', noCheat.w == 'none' && !noCheat.go, noCheat);
@@ -148,7 +158,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       await E(() => { G.time = .2; }); await P.waitForFunction(() => document.getElementById('res').classList.contains('on'), null, { timeout: 25000 }); await sleep(300); if (SHOT) await P.screenshot({ path: SHOT + '/on_results.png' }); for (const p of [D, P]) await done(p); await till(() => E(() => !ONM.active), 25000); await sleep(1500);
       const cl = await Promise.all([D, P].map(async p => [await is3(p), await p.evaluate(() => [document.body.classList.contains('tp3'), !!SRV.room, cv.style.cursor])])); ok('after the match both are back in the room and the 3D picture is gone', cl.every(c => !c[0] && !c[1][0] && c[1][1] && c[1][2] != 'none'), cl);
     }
-    if (WHAT != 'play' && WHAT != 'weapons' && WHAT != 'bats' && WHAT != 'throw' && WHAT != 'notes5' && WHAT != 'notes7' && WHAT != 'quick') {
+    if (WHAT != 'play' && WHAT != 'weapons' && WHAT != 'bats' && WHAT != 'throw' && WHAT != 'notes5' && WHAT != 'notes7' && WHAT != 'quick' && WHAT != 'dig') {
       if (WHAT != 'tdm') { await N.evaluate(c => { if (!SRV.room) srvSend({ ctl: 'join', code: c, room: c }); }, code).catch(() => 0); await sleep(1500); }
       const lead = async o => { await till(() => E(() => !ONM.active), 25000); await sleep(500); for (const p of all) await p.evaluate(o => { if (ONL.peers[0]) oSend(ONL.peers[0], { t: 'sstart', n: 8, o: Object.assign(srvOpts(), o) }, true); }, o); await till(() => E(() => !!(ONM.active && G && G.ps)), 20000); await D.waitForFunction(() => ONM.guest && G && G.grid && G.ps.length); await sleep(1500); };
       const sameHills = async n => { const hs = await Promise.all([E(() => G.hsd), ...[D, P].map(p => p.evaluate(() => G.hsd))]), hh = await Promise.all([D, P].map(p => p.evaluate(() => { const h = TP.hill(), l = []; for (let i = 0; i < 40; i++) l.push(+h.at(5 + i, 20).toFixed(3)); return h.on + ':' + l; }))); ok(n + ': the same hills for everyone', hs[0] > 0 && hs[1] === hs[0] && hs[2] === hs[0] && hh[0][0] == '1' && hh[0] === hh[1], [hs, hh]); }; 

@@ -8,7 +8,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] });
   try {
-    await Promise.all([['desktop', { viewport: { width: 1100, height: 1000 } }], ['phone', { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }]].map(async ([nm, o]) => {
+    await Promise.all([['desktop', { viewport: { width: 1100, height: 1000 } }], ['phone', { viewport: { width: 800, height: 360 }, isMobile: true, hasTouch: true }]].map(async ([nm, o]) => {
       const p = await (await b.newContext(o)).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1'); await p.waitForTimeout(500);
       await p.evaluate(() => { [...document.querySelectorAll('button')].find(b => b.textContent.trim() == 'Settings' && b.getClientRects().length).click(); document.querySelectorAll('#setup, #evbox').forEach(d => d.open = true); document.getElementById('evbox').scrollIntoView(); }); await p.waitForTimeout(300);
       if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, 'events-' + nm + '.png') });

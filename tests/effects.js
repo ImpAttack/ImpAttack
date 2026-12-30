@@ -26,7 +26,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
         await E(() => { smokePuff(1, 1, .1); }); for (let i = 0; i < 8; i++) { left.push(await A.evaluate(() => (G.smk || []).length)); await sleep(60); }
         ok('online: smoke shows, then goes, and the server keeps none', mx > 5 && mx <= 120 && eng <= 7 && Math.max(...left) <= 10, { most: mx, onServer: eng, after: Math.max(...left) });
       })(),
-      ...[['desktop', { viewport: { width: 1100, height: 760 } }], ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]].map(async ([nm, o]) => {
+      ...[['desktop', { viewport: { width: 1100, height: 760 } }], ['phone', { viewport: { width: 812, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]].map(async ([nm, o]) => {
         const p = await (await b.newContext(o)).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); await D.open(p, base + '?nogate=1');
         const v = await p.evaluate(async () => { window.DSLAND = 'des'; S.bio = 'd'; S.fog = 0; S.kseen = {}; for (const k in MON) S.kseen[k] = 1; paused = false; newGame(8, 1); document.getElementById('menu').classList.add('hide'); cv.style.display = ''; resizeView(); G.evPlan = []; G.subPlan = []; paused = true;
           const P = G.ps[0], w = ms => new Promise(r => setTimeout(r, ms)), o = {};

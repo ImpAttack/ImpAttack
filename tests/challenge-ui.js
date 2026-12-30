@@ -7,7 +7,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
-  const p = await (await b.newContext(PH ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1200, height: 900 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+  const p = await (await b.newContext(PH ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1200, height: 900 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
   const shot = async n => { if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, (PH ? 'ph-' : 'dk-') + n + '.png') }); };
   try {
     await D.open(p, 'http://127.0.0.1:' + srv.address().port + '/index.html?nogate=1');

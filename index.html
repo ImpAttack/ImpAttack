@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Imp Attack</title>
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#050404">
-<link rel="manifest" href='data:application/manifest+json,{"name":"Imp Attack","short_name":"Imp Attack","start_url":"https://impattack.com/","display":"fullscreen","orientation":"any","background_color":"#050404","theme_color":"#050404"}'>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Imp Attack","short_name":"Imp Attack","start_url":"https://impattack.com/","display":"fullscreen","orientation":"landscape","background_color":"#050404","theme_color":"#050404"}'>
 <meta name="claude:search" content="A top-down arena bomber game for up to 8 players, in the style of classic Bomberman. Blow up dirt and stone blocks, collect treasure, buy upgrades and weapons in a shop (Cave In, Bomb Bag, Boulder, Lava Trap, Lightning Strike), with imp characters seen from above, and outlast bots or a friend on a large scrolling mine map with optional fog of war, where each imp starts in a walled lair it can fill with traps and respawns there. Explosions and block-breaking have synthesized sound effects that fade with distance.">
 <style>
 /* the mouse cursor: an imp's pointing hand, coloured for your imp by cursor.js */
@@ -127,21 +127,24 @@ body.touch.land #joy{position:fixed;left:64px;bottom:48px;width:calc(128px*var(-
 body.touch.land #joy.on{opacity:.95}
 body.touch.land #knob{width:calc(54px*var(--tz,1));height:calc(54px*var(--tz,1));margin:calc(-27px*var(--tz,1)) 0 0 calc(-27px*var(--tz,1))}
 body.touch.land #tbtns{display:block;position:fixed;right:0;bottom:0;width:0;height:0;z-index:6}
-body.touch.land .tb{position:absolute;pointer-events:auto;width:calc(56px*var(--tz,1));height:calc(56px*var(--tz,1));font-size:.6rem;opacity:.9;background:rgba(20,16,14,.72)}
-body.touch.land .tb img{width:calc(26px*var(--tz,1));height:calc(26px*var(--tz,1))}
-body.touch.land .tb.mini{right:calc(176px*var(--tz,1));bottom:calc(34px*var(--tz,1));width:calc(38px*var(--tz,1));height:calc(38px*var(--tz,1));font-size:1rem}
-.tb.mini{width:46px;height:46px;font-size:1.2rem}.tb.mini b{font-weight:normal;color:#ffd23f}
-body.touch.land .tb.big{width:calc(84px*var(--tz,1));height:calc(84px*var(--tz,1));right:16px;bottom:16px}body.touch.land .tb.big img{width:calc(40px*var(--tz,1));height:calc(40px*var(--tz,1))}
-body.touch.land .tb[data-a=c]{right:calc(112px*var(--tz,1));bottom:22px}
-body.touch.land .tb[data-a=f]{right:calc(92px*var(--tz,1));bottom:calc(96px*var(--tz,1))}
+body.touch.land .tb{position:absolute;pointer-events:auto;width:calc(var(--b)*var(--tz,1));height:calc(var(--b)*var(--tz,1));--b:60px}
+body.touch.land .tb.big{--b:84px;right:16px;bottom:16px}
+body.touch.land .tb[data-a=c]{right:calc(112px*var(--tz,1));bottom:20px}
+body.touch.land .tb[data-a=f]{right:calc(92px*var(--tz,1));bottom:calc(94px*var(--tz,1))}
 body.touch.land .tb[data-a=z]{right:20px;bottom:calc(116px*var(--tz,1))}
+body.touch.land .tb[data-a=s]{right:calc(182px*var(--tz,1));bottom:20px}
+body.touch.land .tb.mini{--b:46px;right:calc(168px*var(--tz,1));bottom:calc(96px*var(--tz,1))}
+body.touch.land .tb.mini[data-a=v]{right:calc(222px*var(--tz,1))}
 #touch{display:none;width:100%;max-width:600px;margin:8px auto 0;justify-content:space-between;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
 #joy{position:relative;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid #3b3431;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,176,32,.5);border:2px solid var(--lamp);pointer-events:none}
 #tbtns{display:grid;grid-template-columns:repeat(2,78px);gap:10px}
-.tb{width:78px;height:78px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--panel);border:2px solid #5c524c;font-size:.72rem;touch-action:none;user-select:none;-webkit-user-select:none}
-.tb img{width:36px;height:36px;pointer-events:none}.tb span{font-weight:bold;pointer-events:none}.tb img[src^="icons/"]{transform:scale(1.32);margin-bottom:4px;border-radius:24%}
-.tb.big{border-color:var(--lamp)}
+/* the buttons on a phone: a ring you can nearly see through, the picture in the middle as big as fits, the number you have left small in its lower left corner, the seconds to wait across it */
+.tb{--b:78px;position:relative;width:var(--b);height:var(--b);border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;overflow:visible;background:rgba(20,16,14,.16);border:2px solid rgba(226,206,180,.24);touch-action:none;user-select:none;-webkit-user-select:none}
+.tb img{width:72%;height:72%;object-fit:contain;pointer-events:none;border-radius:24%}.tb span,.tb u{position:absolute;font-weight:bold;line-height:1;pointer-events:none;text-decoration:none;color:#fff;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px #000}
+.tb span{left:13%;bottom:12%;font-size:calc(var(--b)*var(--tz,1)*.2)}.tb u{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:calc(var(--b)*var(--tz,1)*.32);color:#ffe9b8}
+.tb.mini{--b:46px;font-size:1.25rem;display:none}.tb.mini.on{display:flex}.tb.mini b{font-weight:normal;color:#ffd23f;text-shadow:0 0 4px #000}
+.tb.big{border-color:rgba(255,176,90,.34)}
 p.h{margin:0;max-width:600px;font-size:.9rem;color:#a39a93;text-align:center;line-height:1.5}
 
 
@@ -203,7 +206,7 @@ body.ph:has(#menu:not(.hide)){box-sizing:border-box;height:100vh;height:100dvh;o
  #menu.ph .lairgrid{--c:34px}#menu.ph .lc{width:34px;height:34px}#menu.ph .lc img{width:26px;height:26px}
 }
 #rot{position:fixed;inset:0;z-index:200;background:#050404;color:#ffb020;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;font-size:1.2rem;padding:20px}
-#rot i{display:block;width:70px;height:44px;border:4px solid #ffb020;border-radius:8px;animation:rotp 2s infinite ease-in-out}
+#rot small{font-size:.8rem;color:#cdbfae;max-width:20em;line-height:1.4}#rot i{display:block;width:70px;height:44px;border:4px solid #ffb020;border-radius:8px;animation:rotp 2s infinite ease-in-out}
 @keyframes rotp{0%,30%{transform:rotate(90deg)}70%,100%{transform:rotate(0)}}
 #bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:#050404}
 #bgfx canvas{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;margin:0;border:none;border-radius:0;background:none}
@@ -331,7 +334,7 @@ body{caret-color:transparent}button,.card,.row,#cw,#pz{user-select:none;-webkit-
 <div id="loadp" class="on">LOADING<i>.</i><i>.</i><i>.</i></div>
 <div id="bgfx"></div>
 <div id="wrap"><canvas id="c" width="600" height="520" style="display:none"></canvas>
-<div id="touch"><div id="joy"><div id="knob"></div></div><div id="tbtns"><button class="tb" data-a="c"><img alt=""><span></span></button><button class="tb" data-a="f"><img alt=""><span></span></button><button class="tb" data-a="z"><img alt=""><span></span></button><button class="tb big" data-a="b"><img alt=""><span></span></button><button class="tb mini" data-a="r"><b>&#x27F3;</b></button></div></div>
+<div id="touch"><div id="joy"><div id="knob"></div></div><div id="tbtns"><button class="tb" data-a="c"><img alt=""><span></span><u></u></button><button class="tb" data-a="f"><img alt=""><span></span><u></u></button><button class="tb" data-a="z"><img alt=""><span></span><u></u></button><button class="tb big" data-a="b"><img alt=""><span></span><u></u></button><button class="tb" data-a="s"><img alt=""><span></span><u></u></button><button class="tb mini" data-a="v" title="Swap back"><b>&#x27F2;</b></button><button class="tb mini" data-a="r" title="Swap"><b>&#x27F3;</b></button></div></div>
 <div id="menu"><div id="hero"><canvas id="logo" width="96" height="96"></canvas><div><h1>Imp Attack</h1><div id="msg">Hoard Treasure, Blast Imps, Survive the Environment.</div></div></div>
 <div id="roster"></div>
 <label>Imps in the match <select id="n"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option></select></label>
@@ -579,17 +582,17 @@ function bmCnt(k){const s=(acctOn()&&SRV.prof&&SRV.prof.bst)||{};return Math.min
 /* a bomb's perk on an imp its blast just hurt (every bomb whose blast is on that tile adds its own) */
 /* a Lightning Strike hits somebody: sparks, once for each stretch of the bolt */
 function lnSpark(f,x,y){if(!f||!f.ln||f.zs)return;f.zs=1;csfx('sparkhit',x,y,{v:1});gfxEv('spk',x,y);}
-function bombPerks(p){for(const f of G.fl){if(!f.bk||f.x!==p.x||f.y!==p.y||(f.o&&f.o!==p&&!G.tdm&&f.o.team!==undefined&&f.o.team===p.team))continue;
+function bombPerks(p){for(const f of G.fl){if(!f.bk||!flImp(f,p)||(f.o&&f.o!==p&&!G.tdm&&f.o.team!==undefined&&f.o.team===p.team))continue;
   if(f.bk=='poison'){p.bpT=5;p.bpAc=0;p.bpO=f.o;p.bpS=f.sg;}else if(f.bk=='lightning'){if(!(p.stn>.5)){p.stn=.5;note(p.x,p.y-.4,'Stunned!','#7df9ff');}}else if(f.bk=='frost'){if(!(p.fsl>0))note(p.x,p.y-.4,'Chilled!','#bfe9ff');p.fsl=2;}}}
 /* bomb perks over time, and on creatures: a bomb works on each of them once (bosses can be poisoned, not stunned or slowed) */
 function bombTick(dt){if(!G||!G.ps||G.over||(ONM.active&&ONM.guest))return;
   for(const p of G.ps){if(p.human)p.bm=bmOf(p);if(p.fsl>0)p.fsl-=dt;}
-  const on=G.fl.filter(f=>f.bk&&f.bk!='fire'&&f.t>0),all=[[G.mons,(m,o)=>monHurt(m,1,o,0),1],[G.gobs,(m,o)=>gobHurt(m,1,o),1],[G.mimics,(m,o)=>mimicHurt(m,1,o),1],[G.bosses,(m,o)=>bossHurt(m,1,o),0]];
+  const on=G.fl.filter(f=>f.bk&&f.bk!='fire'&&f.t>0&&!f.rb),all=[[G.mons,(m,o)=>monHurt(m,1,o,0),1],[G.gobs,(m,o)=>gobHurt(m,1,o),1],[G.mimics,(m,o)=>mimicHurt(m,1,o),1],[G.bosses,(m,o)=>bossHurt(m,1,o),0]];
   for(const[l,hurt,small]of all)for(const m of l||[]){if(!m.alive)continue;
     if(m.fgT>0){m.fgT-=dt;m.fgA=(m.fgA||0)+dt;if(m.fgA>=1){m.fgA-=1;hurt(m,m.fgO);if(!m.alive)continue;}}
     if(m.bpT>0){m.bpT-=dt;m.bpAc=(m.bpAc||0)+dt;if(m.bpAc>=1){m.bpAc-=1;hurt(m,m.bpO);if(!m.alive)continue;}}
-    if(!on.length||m.fly||(m.k=='mol'&&m.st!='up')||(!small&&m.drop>0))continue;const x=Math.round(m.x),y=Math.round(m.y);
-    for(const f of on){if(f.x!==x||f.y!==y||(m.bmh&&m.bmh[f.bk]>=f.bi)||(small&&f.o&&l===G.mons&&mAlly(f.o,m)))continue;(m.bmh=m.bmh||{})[f.bk]=f.bi;
+    if(!on.length||m.fly||(m.k=='mol'&&m.st!='up')||(!small&&m.drop>0))continue;
+    for(const f of on){if(!flMon(f,m,1)||(m.bmh&&m.bmh[f.bk]>=f.bi)||(small&&f.o&&l===G.mons&&mAlly(f.o,m)))continue;(m.bmh=m.bmh||{})[f.bk]=f.bi;
       if(f.bk=='poison'){m.bpT=5;m.bpAc=0;m.bpO=f.o;}else if(small&&f.bk=='lightning')m.stn=Math.max(m.stn||0,.5);else if(small&&f.bk=='frost')m.fsl=2;}}}
 /* Bomb Bag: one bomb of each kind, 2 tiles away on each side; a side that is blocked uses the nearest open tile instead */
 function wopTiles(p,ok){const o=[],u=new Set(),go=(i,x,y)=>{const k=x+','+y;if(u.has(k)||!ok(x,y))return false;u.add(k);o.push([x,y,BOMBK[i]]);return true;},left=[];
@@ -1560,15 +1563,18 @@ function toggleFS(){const d=document.documentElement,fallback=()=>{S.view.mode='
 /* Phones: the browser bars are hidden while the phone is held in landscape, and during play in portrait too (needs a tap; the screen is never locked). Safari on an iPhone cannot do this: there the game has to be on the home screen.
    A pinch or a double tap never zooms the picture: touch-action in the style sheet, and these for Safari. */
 for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});document.addEventListener('dblclick',e=>{if(e.target.closest&&!e.target.closest('input,textarea'))e.preventDefault();},{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},{passive:false});
-(function(){const co=()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}},land=()=>innerWidth>innerHeight*1.05,play=()=>document.body.classList.contains('cine')||document.getElementById('menu').classList.contains('hide'),want=()=>land()||play();let off=0;
+(function(){const co=()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}},land=()=>innerWidth>innerHeight*1.05,play=()=>document.body.classList.contains('cine')||document.getElementById('menu').classList.contains('hide'),ph=()=>co()&&Math.min(screen.width||innerWidth,screen.height||innerHeight)<600,want=()=>ph()||land()||play();let off=0;
+  /* a phone always plays sideways (the user's rule, 2026-12-29): full screen, held in landscape, also with the phone's own rotation switched off. A phone that does not let a page do that (iPhone) is asked to be turned */
+  const hold=()=>{try{if(ph()&&screen.orientation&&screen.orientation.lock){const r=screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{});}}catch(e){}};
+  const re=document.createElement('div');re.id='rot';re.innerHTML='<i></i><b>Turn your phone sideways</b><small>If the picture stays upright, tap here, or switch off your phone\'s rotation lock.</small>';document.body.appendChild(re);const up=()=>{re.style.display=ph()&&innerHeight>innerWidth*1.05?'flex':'none';};up();addEventListener('resize',up);addEventListener('orientationchange',()=>setTimeout(up,250));
   const d=document.documentElement;
-  const sync=()=>{if(!co())return;if(!want()){off=0;if(document.fullscreenElement&&document.exitFullscreen){try{document.exitFullscreen();}catch(e){}}}};
+  const sync=()=>{up();if(!co())return;if(!want()){off=0;if(document.fullscreenElement&&document.exitFullscreen){try{document.exitFullscreen();}catch(e){}}}};
   addEventListener('resize',sync);/* Chrome on Android lets a page enter full screen straight from the rotation event itself, no tap needed; other browsers fall back to the first tap below. */
   const isLand=()=>{try{if(screen.orientation&&screen.orientation.type)return screen.orientation.type.indexOf('landscape')==0;}catch(e){}return Math.abs(+window.orientation||0)==90||land();};
-  const rot=()=>{if(!co())return;if(isLand()){if(!off&&!document.fullscreenElement&&d.requestFullscreen){try{const r=d.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}else{off=0;}setTimeout(sync,250);};/* back at the menu with the phone upright: the bars come back */new MutationObserver(()=>setTimeout(sync,400)).observe(document.getElementById('menu'),{attributes:true,attributeFilter:['class']});
+  const rot=()=>{if(!co())return;if(isLand()){if(!off&&!document.fullscreenElement&&d.requestFullscreen){try{const r=d.requestFullscreen();if(r&&r.then)r.then(hold,()=>{});}catch(e){}}}else{off=0;}setTimeout(sync,250);};/* back at the menu with the phone upright: the bars come back */new MutationObserver(()=>setTimeout(sync,400)).observe(document.getElementById('menu'),{attributes:true,attributeFilter:['class']});
   addEventListener('orientationchange',rot);try{if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',rot);}catch(e){}
   document.addEventListener('fullscreenchange',()=>{if(co()&&!document.fullscreenElement&&want())off=1;});/* the player left full screen on purpose: leave them be until they rotate */
-  const tap=()=>{if(!co()||off||!want()||document.fullscreenElement||!d.requestFullscreen)return;try{const r=d.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+  const tap=e=>{if(re.contains(e.target))off=0;if(!co()||off||!want()||!d.requestFullscreen)return;if(document.fullscreenElement){if(!land())hold();return;}try{const r=d.requestFullscreen();if(r&&r.then)r.then(hold,()=>{});}catch(e){}};
   ['pointerup','touchend'].forEach(ev=>addEventListener(ev,tap,true));})();
 function autoFS(){const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen||matchMedia('(pointer:coarse)').matches)return;
   const go=()=>{try{const r=d.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
@@ -1620,12 +1626,13 @@ jz.onpointerdown=e=>{e.preventDefault();audio();if(joyId!==null)return;joyId=e.p
   joy.style.left=(x-r)+'px';joy.style.top=(y-r)+'px';joy.style.bottom='auto';joy.classList.add('on');joyMove(e);};
 jz.onpointermove=e=>{if(e.pointerId===joyId)joyMove(e);};
 jz.onpointerup=jz.onpointercancel=e=>{if(e.pointerId===joyId)joyRelease();};
+/* something is under this imp that the swap buttons work: an armoury, a powder chamber, a rack or table, a lever, a sprung spike trap */
+function swapHere(p){return !!(p&&p.human&&p.alive&&!p.ug&&G&&!G.over&&(armOn(p)||powOn(p)||(s=>s&&!s.rb)(spkHere(p))||(G.dist||[]).some(q=>q.x==p.x&&q.y==p.y&&(G.sbx?SBXD[q.k]:G.tdm&&(q.k=='sb_rack'||q.k=='sb_table')&&distMine(q,p)))));}
+/* the button a lesson asks for */
+function holdBtn(h){const p=MYP(),sl=p&&p.base=='slap';return h?h.cat=='cycle'?(h.need?h.need=='slap':!sl)?'s':'b':h.cat=='base'?sl?'s':'b':{drop:'b',kick:'b',buff:'z',main:'c',sec:'f'}[h.cat]||(h.tap&&(h.hi||'').split(',').includes('main')?'c':''):'';}
 touchEl.querySelectorAll('.tb').forEach(b=>{
-  b.onpointerdown=e=>{e.preventDefault();audio();if(ghMe()){if(b.dataset.a=='b'){ghKick();b.style.transform='scale(.92)';}return;}const p=MYP();if(!G||G.over||!p||!p.human)return;const a=b.dataset.a;
-    if(a=='r'){cycleBase(p);b.style.transform='scale(.92)';return;}
-    if(a=='b'&&(p.base=='slap'||ONM.guest)){baseUse(p);b.style.transform='scale(.92)';return;}/* guests (server matches) must go through baseUse so the action is sent to the server, same as the PC key */
-    if(a=='b'){const now=performance.now(),lb=p.lb;
-      p.bt=now;if(!kick(p))place(p);}else slot(p,a=='c'?'main':a=='f'?'sec':'buff');b.style.transform='scale(.92)';};
+  b.onpointerdown=e=>{e.preventDefault();audio();const a=b.dataset.a;if(ghMe()){if(a=='b'){ghKick();b.style.transform='scale(.92)';}return;}const p=MYP();if(!G||G.over||!p||!p.human)return;b.style.transform='scale(.92)';
+    if(a=='r')cycleBase(p);else if(a=='v')cycleBack(p);else if(a=='b'){p.bt=performance.now();baseAs(p,'bomb');}else if(a=='s')baseAs(p,'slap');else slot(p,a=='c'?'main':a=='f'?'sec':'buff');};
   b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{b.style.transform='';};});
 function applyTouchStyle(){touchEl.style.setProperty('--tz',S.view.tz);touchEl.style.zoom=S.view.tz;touchEl.style.flexDirection=S.view.lh?'row-reverse':'row';}
 function resizeView(){S.view.mode='fill';const tc=document.body.classList.contains('touch');const land=tc&&innerWidth>innerHeight*1.15;document.body.classList.toggle('land',land);
@@ -1637,18 +1644,18 @@ function resizeView(){S.view.mode='fill';const tc=document.body.classList.contai
 var QL=0;let LAND=false,TCH=true;let KS=1;function hiDpi(){const cw=cv.clientWidth;if(!cw)return;let k=Math.min(3,Math.max(1,Math.round(cw/VW*(window.devicePixelRatio||1)*4)/4));k=Math.min(k,Math.sqrt((QL>=2?2.2e6:QL>=1?3.8e6:5.5e6)/(VW*VH)));k=Math.max(1,k);const tw=Math.round(VW*k),th=Math.round(VH*k);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}KS=cv.width/VW;}
 addEventListener('resize',resizeView);addEventListener('orientationchange',()=>setTimeout(resizeView,250));
 const PLUS_ICO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 12v24M12 24h24" stroke="#e3d3bb" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/></svg>');
-function touchRefresh(){if(ghMe()){/* a ghost only kicks bombs */touchEl.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.a=='b',i=b.querySelector('img'),s=b.querySelector('span');b.style.opacity=k?1:.15;if(k&&i&&s){if(i.dataset.k!='bomb_fire'){i.src=ICO.bomb_fire;i.dataset.k='bomb_fire';}s.textContent='kick';s.style.fontSize='';}});return;}const p=MYP();if(!p||!p.human||!p.sel)return;
-  touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span');
-    if(a=='r')return;
-    if(a=='b'){const k=p.base=='slap'?'slap':'bomb',ik=k=='slap'?k:'bomb_'+(BOMBT[p.bm]?p.bm:'fire');if(img.dataset.k!==ik){img.src=ICO[ik];img.dataset.k=ik;}sp.textContent=k=='slap'?(p.sc>0?p.sc.toFixed(1):'ready'):G&&(G.camp||G.sbx)?'\u221E':p.bcd>0?p.bcd.toFixed(1):bleft(p);sp.style.fontSize=k=='bomb'&&G&&(G.camp||G.sbx)?'1.5em':'';/* campaign bombs never run out: show infinity, not the number you can have down at once */b.style.opacity=p.alive&&!(k=='slap'&&p.sc>0)&&!(k=='bomb'&&p.bcd>0)?1:.4;}
+function touchRefresh(){if(ghMe()){/* a ghost only kicks bombs */touchEl.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.a=='b',i=b.querySelector('img'),s=b.querySelector('span');b.style.opacity=k?1:.15;if(k&&i&&s){if(i.dataset.k!='bomb_fire'){i.src=ICO.bomb_fire;i.dataset.k='bomb_fire';}s.textContent='kick';b.querySelector('u').textContent='';}b.classList.toggle('on',false);});return;}const p=MYP();if(!p||!p.human||!p.sel)return;
+  const sw=swapHere(p);touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span'),cdn=b.querySelector('u'),cdS=v=>{const s=v>0?v<10?v.toFixed(1):''+Math.ceil(v):'';if(cdn.textContent!==s)cdn.textContent=s;img.style.opacity=s?.42:1;};
+    if(a=='r'||a=='v'){b.classList.toggle('on',sw);return;}
+    if(a=='b'||a=='s'){const k=a=='s'?'slap':'bomb',ik=a=='s'?k:'bomb_'+(BOMBT[p.bm]?p.bm:'fire'),w=a=='s'?p.sc:p.bcd;if(img.dataset.k!==ik){img.src=ICO[ik];img.dataset.k=ik;}sp.textContent=a=='s'||G&&(G.camp||G.sbx)?'':bleft(p);cdS(w);b.style.opacity=p.alive?1:.4;}
     else{const k=p.sel[a=='c'?'main':a=='f'?'sec':'buff'];
       /* primary/secondary with nothing equipped (or no charges given in this level): an empty button with a + */
-      if((a=='c'||a=='f')&&(!k||(!(p.ammo[k]>0)&&!(p.load&&p.load[k]>0)))){if(img.dataset.k!=='+'){img.src=PLUS_ICO;img.dataset.k='+';}sp.textContent='';b.style.opacity=.55;return;}
-      if(!k){img.removeAttribute('src');img.dataset.k='';sp.textContent='';b.style.opacity=.25;return;}const n=p.ammo[k]||0;if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}
+      if((a=='c'||a=='f')&&(!k||(!(p.ammo[k]>0)&&!(p.load&&p.load[k]>0)))){if(img.dataset.k!=='+'){img.src=PLUS_ICO;img.dataset.k='+';}sp.textContent='';cdS(0);b.style.backgroundImage='';b.style.opacity=.55;return;}
+      if(!k){img.removeAttribute('src');img.dataset.k='';sp.textContent='';cdS(0);b.style.opacity=.25;return;}const n=p.ammo[k]||0;if(img.dataset.k!==k){img.src=ICO[k];img.dataset.k=k;}
       /* a weapon that cools down counts the seconds and fills up from below; one with charges left shows the next charge filling up in green */
       let cw=p.cdw&&p.cdw[k]>0?p.cdw[k]:0,rw=0;if(CH[k]){const c0=p.chg&&p.chg[k]!==undefined?p.chg[k]:CH[k],rc=(p.rc&&p.rc[k])||0;if(c0<=0)cw=Math.max(cw,rc);else rw=rc;}if(p.mute>cw)cw=p.mute;const live=n>0&&p.alive,t=!live?0:cw||rw,f=cw?1-cw/Math.max(cw,p.cdw&&p.cdw[k]===cw&&CD[k]||RCH[k]||5):1-rw/(RCH[k]||5),h=Math.round(Math.max(0,Math.min(1,f))*100);
       b.style.backgroundImage=t>0?'linear-gradient(to top,'+(cw?'rgba(255,210,120,.28)':'rgba(125,249,125,.38)')+' '+h+'%,transparent '+h+'%)':'';
-      sp.textContent=t>0&&cw?(cw<10?cw.toFixed(1):Math.ceil(cw))+'s':((G&&(G.sbx||G.tdm))||UNLIM[k]?'\u221E':'x'+n)+(t>0?' '+Math.ceil(rw)+'s':'');b.style.opacity=live?(cw>0?.55:1):.4;}});}
+      sp.textContent=(G&&(G.sbx||G.tdm))||UNLIM[k]?'\u221E':n;cdS(t>0?cw:0);b.style.opacity=live?1:.4;}});}
 function touchUpdate(){const on=tchOn()&&cv.style.display!=='none';touchEl.style.display=on?'flex':'none';document.body.classList.toggle('touch',on);if(!on)joyRelease();else touchRefresh();applyTouchStyle();resizeView();}
 setInterval(()=>{if(touchEl.style.display!=='none')touchRefresh();},250);
 /* ======== § MAP GENERATION ======== */
@@ -2056,21 +2063,24 @@ function bldSquish(v,r){note(v.x,v.y,'Squished!','#ff6b6b');kill(v,r.o);}
 function stopBoulder(r){G.prj=G.prj.filter(q=>q!==r);
   if(G.grid[r.y][r.x]===0){const L=Math.hypot(r.dx,r.dy)||1;for(const v of G.ps.slice()){if(!v.alive||v.ug||v.tun||G.camp&&v.cally||v===r.o&&!(HBS.get(r)||{}).out)continue;const[a,b]=hbPos(v);if(Math.abs(a-r.x)>=.5||Math.abs(b-r.y)>=.5)continue;const q=.75-((a-r.x)*r.dx+(b-r.y)*r.dy)/L;for(let i=0;i<4;i++)pushMove(v,r.dx/L*q/4,r.dy/L*q/4);const[c,d]=hbPos(v);if(Math.abs(c-r.x)<.5&&Math.abs(d-r.y)<.5)bldSquish(v,r);}
     G.grid[r.y][r.x]=5;G.hp[r.y][r.x]=240;sfx('stone',r.x,r.y,true);}}
-/* sq (or BLSQ while a diagonal-kicked bomb goes off) is the kick direction [dx,dy]: the blast is the same diamond turned 45 degrees, with exactly as many
-   tiles as the normal one (2r^2+2r+1; 13 for radius 2: a 3x3 block plus the four diagonal tips). Built ring by ring outwards, corners first, and in a
-   part-filled ring the tiles along the kick line first (both ends, so it stays even). It still spreads step by step, so walls, water and lair walls stop it as before. */
-var BLSQ=0;const BDIR8=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]],BLROT={};
-function blastRot(r,d){const k=r+':'+d[0]+','+d[1];if(BLROT[k])return BLROT[k];const N=2*r*r+2*r+1,L=[];
-  for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const ch=Math.max(Math.abs(x),Math.abs(y));L.push([x,y,ch,ch-Math.min(Math.abs(x),Math.abs(y)),-Math.abs(x*d[0]+y*d[1])]);}
-  L.sort((a,b)=>a[2]-b[2]||a[3]-b[3]||a[4]-b[4]||a[1]-b[1]||a[0]-b[0]);return BLROT[k]=new Set(L.slice(0,N).map(q=>q[0]+','+q[1]));}
-/* bk: the bomb's kind. A poison or frost blast also goes over water (the others stop at it) */
-function blast(x,y,r,pi,o,sq,bk){const wo=(bk=bk||BMK)=='poison'||bk=='frost';pi=Math.min(3,pi||3);sq=sq||BLSQ;const c=[[x,y]],seen=new Map([[y*W+x,0]]),RS=sq?blastRot(r,Array.isArray(sq)?sq:[1,1]):null,DD=RS?BDIR8:DIRS;let front=[[x,y,0]];
-  /* diamond: every tile within r steps (manhattan) of the centre; blocked by water, lair walls and the border; a blast pierces at most pi wall tiles on its way */
-  for(let st=1;st<=r;st++){const nx=[];for(const[cx,cy,w]of front){if(w>=pi)continue;
-    for(const[dx,dy]of DD){const a=cx+dx,b=cy+dy;if(RS&&!RS.has((a-x)+','+(b-y)))continue;if(!G.grid[b]||G.grid[b][a]===undefined||G.grid[b][a]==1||G.grid[b][a]==4||(G.water[b][a]&&!wo))continue;
-      const nw=w+(G.grid[b][a]>=2?1:0),k=b*W+a,pv=seen.get(k);if(pv!==undefined&&pv<=nw)continue;seen.set(k,nw);if(pv===undefined)c.push([a,b]);nx.push([a,b,nw]);}}
-    front=nx;}
-  return c;}
+/* ROUND BLASTS (the user's rule, 2026-12-29): a bomb's blast is a circle round the exact spot it lies on and hurts whoever's body it touches (hbPos, HBR). Its edge is BLA past r tiles, so with a body's
+   own .3 it reaches as far in a straight line as the old diamond did. Straight lines from the bomb decide what it reaches: bedrock, lair walls and water stop it (poison and frost go over water) and it goes
+   through at most pi walls that can be broken. blast() gives the tiles a blast works on: [x, y, how far from the bomb] */
+const BLA=.2,blR=r=>r+BLA;var BLP=null;/* the exact middle of the blast being worked out, when it is not the middle of a tile */
+function blGo(u,v,x,y,pi,wo){const D=Math.hypot(x-u,y-v),n=Math.ceil(D/.1),stop=(a,b)=>{const c=G.grid[b]&&G.grid[b][a];return c===undefined||c===1||c===4;};let X=Math.round(u),Y=Math.round(v),w=0;
+  for(let i=1;i<=n;i++){const a=Math.round(u+(x-u)*i/n),b=Math.round(v+(y-v)*i/n);if(a===X&&b===Y)continue;if(stop(a,b)||a!==X&&b!==Y&&stop(a,Y)&&stop(X,b)||G.water[b][a]&&!wo)return false;if(G.grid[b][a]>=2&&++w>pi)return false;X=a;Y=b;}return true;}
+/* something q wide on each side of x,y is reached when any of three lines gets there */
+function blSee(u,v,x,y,pi,wo,q){if(blGo(u,v,x,y,pi,wo))return true;const D=Math.hypot(x-u,y-v)||1,a=-(y-v)/D*q,b=(x-u)/D*q;return blGo(u,v,x+a,y+b,pi,wo)||blGo(u,v,x-a,y-b,pi,wo);}
+function blast(x,y,r,pi,o,sq,bk){const wo=(bk=bk||BMK)=='poison'||bk=='frost',[u,v]=BLP&&Math.round(BLP[0])===x&&Math.round(BLP[1])===y?BLP:[x,y],n=Math.ceil(r)+1,L=[];pi=Math.min(3,pi||3);
+  for(let b=y-n;b<=y+n;b++)for(let a=x-n;a<=x+n;a++){if(a===x&&b===y)continue;const c=G.grid[b]&&G.grid[b][a],d=Math.hypot(a-u,b-v);if(c===undefined||c===1||c===4||d>r+.501||G.water[b][a]&&!wo||!blSee(u,v,a,b,pi,wo,.25))continue;L.push([a,b,d]);}
+  L.sort((p,q)=>p[2]-q[2]);L.unshift([x,y,0]);return L;}
+const blOf=b=>b.o&&(b.ox||b.oy)?frPos(b):null;/* a bomb that does not lie in the middle of its tile */
+function blastB(b){const s=BLP;BLP=blOf(b);try{return blast(b.x,b.y,b.r,b.pi,b.o,0,b.bk);}finally{BLP=s;}}
+/* the outline of a blast, cut off where something stops it: points round the bomb */
+function blPoly(b){const[u,v]=blOf(b)||[b.x,b.y],R=blR(b.r),wo=b.bk=='poison'||b.bk=='frost',pi=Math.min(3,b.pi||3),P=[];for(let i=0;i<48;i++){const a=i*Math.PI/24,c=Math.cos(a),s=Math.sin(a);let k=R;if(!blGo(u,v,u+c*R,v+s*R,pi,wo)){let lo=0;for(let j=0;j<5;j++){const m=(lo+k)/2;if(blGo(u,v,u+c*m,v+s*m,pi,wo))lo=m;else k=m;}k=lo;}P.push([u+c*k,v+s*k]);}return P;}
+/* the flame of a round blast (f.gr = its bomb's r) grows a tile every .07 s */
+const blNow=f=>Math.min(f.cr[2],.7+(f.t0-f.t)/.07);
+function blIn(f,x,y,r){const d=Math.hypot(x-f.cr[0],y-f.cr[1]);return d<=blNow(f)+r&&(d<.6||blSee(f.cr[0],f.cr[1],x,y,f.pw,f.wo,.2));}
 /* a lair building is yours, or (Team Deathmatch) belongs to your team's big lair */
 /* Team Deathmatch: lives and maps (used by the menu too, so they stand before it) */
 const TDLIVES=5,TDMAPS={twin:{n:'Twin Lairs',w:'The Caves',d:'one big lair for each team'},corner:{n:'Four Corners',w:'The Desert',d:'two imps to a lair, and your team holds two opposite corners'},far:{n:'Scattered',w:'The Lava Forge',d:'a big map, and every imp has a lair of its own at a random spot'}};
@@ -2099,15 +2109,11 @@ function hasBack(p){return false;}
 var LEASH_R=5;/* tiles: leashed bombs follow you this far behind */
 var LEASH_END=1797906714421,LEASH_C=5000;function leashOpen(){return Date.now()<LEASH_END;}
 function leashOn(p){return !!(p&&p.human&&S.inv&&S.inv[p.i]&&(S.inv[p.i].bomb_leash|0)>0);}
-/* a faint red mark on every tile a bomb will hit, for every bomb you can see: the same tiles as its blast. It gets stronger and pulses in the last second. Both views draw it */
-function bombTiles(b){if(b.egg)return[];const k=b.x+','+b.y+','+b.r+','+b.pi+','+b.sq,t=performance.now();if(b._bk!==k||!(t-b._bt<150)){Object.defineProperties(b,{_bk:{value:k,writable:true,configurable:true},_bt:{value:t,writable:true,configurable:true},_ba:{value:blast(b.x,b.y,b.r,b.pi,b.o,b.sq,b.bk),writable:true,configurable:true}});}return b._ba;}/* not enumerable, so it is never sent to other players */
-function bombArea(){if(!G||!G.bombs||!G.bombs.length&&!(G.slugs&&G.slugs.length)||G.over)return;const M=new Map(),now=performance.now();
-  for(const b of G.bombs.concat(G.slugs||[])){if(!vs(b.x,b.y)||b.hole||!(b.r>0))continue;const held=niHeld(b),h=held?0:Math.max(0,Math.min(1,1-b.t/1)),a=.44+.56*h*(.72+.28*Math.sin(now/55));
-    for(const[x,y]of bombTiles(b)){if(!vs(x,y))continue;const k=y*W+x;if(!(M.get(k)>=a))M.set(k,a);}}
-  if(!M.size)return;g.save();g.lineCap='round';g.lineWidth=2;
-  /* all the tiles of the same strength are one shape */const A=new Map();for(const[k,a]of M){const s=Math.round(a*50)/50,l=A.get(s);if(l)l.push(k);else A.set(s,[k]);}
-  for(const[a,l]of A){g.fillStyle='rgba(255,45,30,'+(.23*a).toFixed(3)+')';g.beginPath();for(const k of l)g.rect(k%W*T,(k-k%W)/W*T,T,T);g.fill();
-    g.strokeStyle='rgba(255,90,60,'+(.75*a).toFixed(3)+')';g.beginPath();for(const k of l){const x=k%W,y=(k-x)/W,X=x*T,Y=y*T;if(y<1||!M.has(k-W)){g.moveTo(X,Y);g.lineTo(X+T,Y);}if(!M.has(k+W)){g.moveTo(X,Y+T);g.lineTo(X+T,Y+T);}if(x<1||!M.has(k-1)){g.moveTo(X,Y);g.lineTo(X,Y+T);}if(x>W-2||!M.has(k+1)){g.moveTo(X+T,Y);g.lineTo(X+T,Y+T);}}g.stroke();}
+/* a faint red mark on the ground a bomb will hit, for every bomb you can see: exactly its blast. It gets stronger and pulses in the last second. Both views draw it */
+function bombEdge(b){if(b.egg)return[];const k=b.x+','+b.y+','+(b.ox||0).toFixed(2)+','+(b.oy||0).toFixed(2)+','+b.r+','+b.pi,t=performance.now();if(b._bk!==k||!(t-b._bt<150))Object.defineProperties(b,{_bk:{value:k,writable:true,configurable:true},_bt:{value:t,writable:true,configurable:true},_ba:{value:blPoly(b),writable:true,configurable:true}});return b._ba;}/* not enumerable, so it is never sent to other players */
+function bombArea(){if(!G||!G.bombs||!G.bombs.length&&!(G.slugs&&G.slugs.length)||G.over)return;const now=performance.now();g.save();g.lineCap=g.lineJoin='round';g.lineWidth=2;
+  for(const b of G.bombs.concat(G.slugs||[])){if(!vs(b.x,b.y)||b.hole||!(b.r>0))continue;const held=niHeld(b),h=held?0:Math.max(0,Math.min(1,1-b.t/1)),a=.44+.56*h*(.72+.28*Math.sin(now/55)),P=bombEdge(b);if(!P.length)continue;
+    g.beginPath();P.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0]*T+T/2,q[1]*T+T/2));g.closePath();g.fillStyle='rgba(255,45,30,'+(.23*a).toFixed(3)+')';g.fill();g.strokeStyle='rgba(255,90,60,'+(.75*a).toFixed(3)+')';g.stroke();}
   g.restore();}
 /* the leash rope: from your imp to each bomb it pulls, sagging when slack; it goes with the bomb when it blows */
 function leashRopes(){if(!G||!G.bombs)return;for(const b of G.bombs){const p=b.o;if(!p||!p.alive||p.tun||!leashOn(p))continue;if(!vs(b.x,b.y)&&!vs(p.x,p.y))continue;
@@ -2147,12 +2153,67 @@ function place(p){const td=!!G.tdm&&p.human,un=!!G.tdm&&!td;if(botBombCd(p))retu
 function tarK(p){return p.tar>0?p.tarb?1.6:2:1;}
 const PURSE_MAX=1250,purseSlow=p=>Math.min(.3,.03*Math.floor((p.bag||0)/100));
 function purseFull(p){const t=performance.now()/1000;if(t-(p.pfn||0)>1.5){p.pfn=t;note(p.x,p.y,'Purse full! $'+PURSE_MAX,'#ff9a3c');}}
-function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x],dead=(G.hp[y][x]-=d)<=0;if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else if(c==2&&G.kz=='o'&&!kShroom()){if(dead){sfx('bushgone',x,y,true);sfx('twig',x,y);}else sfx('bush',x,y);}else sfx(c==2?'dirt':'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;const r=Math.random();
+function hit(x,y,d,o,dig){const c=G.grid[y][x];if(dig&&o&&o.chk>0)return;if(c<2||(c==4&&!(dig&&o&&ownOK(o,x,y)&&lairIn(o,x,y))))return;if(c==6&&G.mim&&G.mim.has(x+','+y)){mimicReveal(x,y,o);return;}const before=G.hp[y][x];SGD=0;if(sgOK(x,y))d=sgHit(x,y,d,o,dig);const dead=(G.hp[y][x]-=d)<=.01||SGD>0;if(!(d>0));else if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const room=PURSE_MAX-(o.bag||0),g2=Math.min(room,Math.max(1,Math.round(10*Math.min(d,before)/40*(o.gd>0?1.5:1))));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else purseFull(o);}}else if(c==2&&G.kz=='o'&&!kShroom()){if(dead){sfx('bushgone',x,y,true);sfx('twig',x,y);}else sfx('bush',x,y);}else sfx(c==2?'dirt':'stone',x,y,dead);if(!dead)return;G.grid[y][x]=0;G.hp[y][x]=0;const r=Math.random();
   }
+/* ======== § WALLS IN NINE PARTS (the user's rule, 2026-12-29) ========
+   Every wall that can be dug (dirt, stone, gold; not lair walls, crates or protected walls) is 3 x 3 parts. One digging action (40 of a tile's health) takes the three nearest parts in front of you that touch each other:
+   dirt parts go at once, stone and gold parts the second time, so a whole tile takes as long as before.
+   G.sg[y][x]: how far each part is gone, 3 bits a part (left to right, top to bottom), in thirds of what one action does to a part: SGU health each. A dirt part has 3 of them, a stone or gold part 6.
+   A tile an imp can walk into, or with three parts or fewer left after a blast or a player's digging, counts as open (G.grid 0). The parts still standing there (their kind in the top bits) only stop players and can
+   still be dug or blown away; a bot, creature or bomb that comes through knocks them over.
+   sgs(x,y) is the state of a tile, 0 for one that is whole or empty, also when something else has changed the wall since */
+const SGU=40/9,sgLife=c=>c==2?3:6,sgN=(s,i)=>s>>i*3&7,sgX=(x,i)=>x+(i%3-1)/3;var SGT=null,SGF=0,SGD=0;
+function sgGrid(){if(!G.sg||G.sg.length!==H||!G.sg[0]||G.sg[0].length!==W)G.sg=Array.from({length:H},()=>new Array(W).fill(0));return G.sg;}
+function sgSum(s){let n=0;for(let i=0;i<9;i++)n+=sgN(s,i);return n;}
+function sgs(x,y){const s=G.sg&&G.sg[y]?G.sg[y][x]:0;if(!s)return 0;const c=G.grid[y][x];if(c===0)return s>>>27?s:0;if(s>>>27||c!==2&&c!==3&&c!==6)return 0;return sgSum(s)*SGU>CHP[c]-G.hp[y][x]+1?0:s;}
+function sgC(x,y){const c=G.grid[y][x],s=c===0&&G.sg&&G.sg[y]?G.sg[y][x]>>>27:0;return s?[0,2,3,6][s]:c;}/* what the parts are made of */
+function sgOK(x,y){const c=G.grid[y]&&G.grid[y][x];if(c!==2&&c!==3&&c!==6||!(G.hp[y][x]<=CHP[c])||c==6&&G.mim&&G.mim.has&&G.mim.has(x+','+y))return false;return !(G.klev&&G.klev.length&&G.klev.some(l=>l.x==x&&l.y==y));}
+const sgPack=n=>{let s=0;for(let i=0;i<9;i++)s|=n[i]<<i*3;return s;};
+/* a hit on a wall in parts: works out which parts it takes and returns the health that costs. SGT.u: how much for each part (a player's pick, a blast); otherwise the parts nearest to whoever hits it */
+function sgHit(x,y,d,o,dig){const c=G.grid[y][x],hp=G.hp[y][x],L=sgLife(c),A=sgGrid(),s0=sgs(x,y),ty=c==2?1:c==3?2:3;if(SGF){SGD=1;A[y][x]=s0|ty<<27;return 0;}
+  const n=[];for(let i=0;i<9;i++)n.push(sgN(s0,i));const q=SGT;let more=0;
+  if(q){let a=0;for(let i=0;i<9;i++){const k=Math.min(L-n[i],q.u[i]);n[i]+=k;a+=k;}const x0=q.bl?0:Math.max(0,d-q.d);d=a*SGU+x0;if(x0>0)more=Math.min(Math.ceil(x0/SGU)+1,Math.max(0,Math.floor((CHP[c]-hp+d)/SGU+.01)-sgSum(sgPack(n))));}
+  else if(d<hp-.01)more=Math.floor((CHP[c]-hp+d)/SGU+.01)-Math.floor((CHP[c]-hp)/SGU+.01);
+  if(more>0){const p=o&&o.x!==undefined&&(o.x!==x||o.y!==y)?hbPos(o):[x,y],I=[0,1,2,3,4,5,6,7,8].map(i=>[i,Math.hypot(sgX(x,i)-p[0],sgX(y,i/3|0)-p[1])]).sort((a,b)=>a[1]-b[1]);
+    while(more>0){const l=I.filter(e=>n[e[0]]<L).slice(0,3);if(!l.length)break;for(const[i]of l){const k=Math.min(3,L-n[i],more);n[i]+=k;more-=k;}}}
+  const up=n.filter(v=>v<L).length;if(!up||hp-d<=.01){A[y][x]=0;SGD=1;}else{const op=up<=3&&(dig&&o&&o.human||q&&q.bl);if(op)SGD=1;A[y][x]=sgPack(n)|(op?ty<<27:0);}
+  return d;}
+/* parts left standing on an open tile */
+function sgRem(x,y,u,o){const s=sgs(x,y),c=sgC(x,y),L=sgLife(c),n=[];let a=0;if(!s)return;for(let i=0;i<9;i++){const v=sgN(s,i),k=Math.min(L-v,u[i]);n.push(v+k);a+=k;}if(!a)return;
+  if(c==6){goldSfx(x,y);if(o&&o.cash!==undefined){const g2=Math.min(PURSE_MAX-(o.bag||0),Math.round(a*SGU/4));if(g2>0){o.bag=(o.bag||0)+g2;o.hv=(o.hv||0)+g2;note(x,y,'+$'+g2,'#ffd23f');}else if(a*SGU>=2)purseFull(o);}}
+  else if(c==2&&G.kz=='o'&&!kShroom())sfx('bush',x,y);else sfx(c==2?'dirt':'stone',x,y,false);
+  G.sg[y][x]=n.some(v=>v<L)?sgPack(n)|(s>>>27)<<27:0;}
+/* does a circle touch a part that still stands? */
+function sgOver(s,x,y,cx,cy,r){const L=s>>>27?s>>>27==1?3:6:sgLife(G.grid[y][x]);for(let i=0;i<9;i++){if(sgN(s,i)>=L)continue;const dx=Math.max(Math.abs(cx-sgX(x,i))-1/6,0),dy=Math.max(Math.abs(cy-sgX(y,i/3|0))-1/6,0);if(dx*dx+dy*dy<r*r-1e-9)return true;}return false;}
+/* the parts one digging action takes for somebody at px,py who pushes towards ux,uy: up to three, each touching another, nearest first (n: how many actions at once). [{x,y,u:[9 amounts]}] */
+function sgPick(px,py,ux,uy,n){const R=FR+.14,X=Math.round(px),Y=Math.round(py),C=[],fx=px+ux*FR,fy=py+uy*FR,out=new Map();
+  for(let y=Y-1;y<=Y+1;y++)for(let x=X-1;x<=X+1;x++){if(!G.grid[y]||G.grid[y][x]===undefined)continue;const s=sgs(x,y);if(G.grid[y][x]===0?!s:!sgOK(x,y))continue;const L=sgLife(sgC(x,y));
+    for(let i=0;i<9;i++){const l=L-sgN(s,i);if(l<=0)continue;const cx=sgX(x,i),cy=sgX(y,i/3|0),qx=Math.max(cx-1/6,Math.min(cx+1/6,px)),qy=Math.max(cy-1/6,Math.min(cy+1/6,py)),dx=qx-px,dy=qy-py,D=Math.hypot(dx,dy);if(D>R+.1)continue;
+      const f=D>1e-6?(dx*ux+dy*uy)/D:1,w=Math.abs(dx*uy-dy*ux),ok=Math.hypot(Math.max(Math.abs(px+ux*.14-cx)-1/6,0),Math.max(Math.abs(py+uy*.14-cy)-1/6,0))<FR-.02;/* ok: it is in the way of the next step */if(!ok&&(f<.25||w>.5))continue;C.push({x,y,i,l,a:x*3+i%3,b:y*3+(i/3|0),ok,m:Math.hypot(Math.max(Math.abs(fx-cx)-1/6,0),Math.max(Math.abs(fy-cy)-1/6,0))+.01*Math.hypot(cx-fx,cy-fy)});}}
+  C.sort((p,q)=>p.m-q.m);
+  for(let k=0;k<n;k++){const T=[],m=C.find(c=>c.l>0&&c.ok);if(!m)break;T.push(m);while(T.length<3){const q=C.find(c=>c.l>0&&!T.includes(c)&&T.some(t=>Math.abs(t.a-c.a)+Math.abs(t.b-c.b)===1));if(!q)break;T.push(q);}
+    for(const c of T){const v=Math.min(3,c.l),key=c.y*W+c.x;c.l-=v;let e=out.get(key);if(!e)out.set(key,e={x:c.x,y:c.y,u:[0,0,0,0,0,0,0,0,0]});e.u[c.i]+=v;}}
+  return[...out.values()];}
+/* which way a player digs: a push that hardly leans to one side goes straight */
+function sgAim(ix,iy){const x=Math.abs(ix)>.25?ix:0,y=Math.abs(iy)>.25?iy:0,l=Math.hypot(x,y);return l?[x/l,y/l]:null;}
+/* a player digs. Whole things (lair walls, crates, levers) as before, one tile straight ahead */
+function sgDig(p,ix,iy){const A=sgAim(ix,iy);if(!A)return false;const fr=p.frn>0,P=sgPick(p.px,p.py,A[0],A[1],fr?6:p.dig>0?2:1),cs=[];if(A[0])cs.push([Math.sign(A[0]),0,Math.abs(A[0])]);if(A[1])cs.push([0,Math.sign(A[1]),Math.abs(A[1])]);cs.sort((a,b)=>b[2]-a[2]);
+  for(const[cx,cy]of cs){const a=p.x+cx,b=p.y+cy;if(!(G.grid[b]&&G.grid[b][a]>=2&&fOver(p.px,p.py,a,b,FR+.14)))continue;if(!fr&&sgOK(a,b))break;p.fx=cx;p.fy=cy;hit(a,b,fr?9999:p.dig>0?80:40,p,1);return true;}
+  if(!P.length)return false;
+  for(const q of P){if(G.grid[q.y][q.x]===0){digMark(q.x,q.y,p);sgRem(q.x,q.y,fr?[9,9,9,9,9,9,9,9,9]:q.u,p);continue;}if(fr){hit(q.x,q.y,9999,p,1);continue;}q.d=q.u.reduce((a,v)=>a+v,0)*SGU;SGT=q;try{hit(q.x,q.y,q.d,p,1);}finally{SGT=null;}}
+  return true;}
+/* a player's middle comes to a wall that is partly dug away: if the body (a hair slimmer, so the digging above always clears enough) could go on a little, the tile is open from now on */
+function sgEnter(p,X,Y,ix,iy){if(!sgs(X,Y))return false;const v=Math.hypot(p.vx,p.vy)||1,[a,b]=sgAim(ix,iy)||[p.vx/v,p.vy/v],r=FR-.03,cx=p.px+a*.13,cy=p.py+b*.13;
+  for(let ty=Math.floor(cy-r+.5);ty<=Math.floor(cy+r+.5);ty++)for(let tx=Math.floor(cx-r+.5);tx<=Math.floor(cx+r+.5);tx++){if(!G.grid[ty]||G.grid[ty][tx]===undefined)return false;const s=sgs(tx,ty);if(s?sgOver(s,tx,ty,cx,cy,r):G.grid[ty][tx]!==0&&fOver(cx,cy,tx,ty,r))return false;}
+  SGF=1;try{hit(X,Y,0,p,0);}finally{SGF=0;}return G.grid[Y][X]===0;}
+/* what is left on an open tile falls over when a bot, a creature or a bomb is there */
+function sgFall(){const A=G.sg;if(!A)return;const f=(x,y)=>{x=Math.round(x);y=Math.round(y);if(A[y]&&A[y][x]&&G.grid[y][x]===0){if(sgs(x,y))sfx(sgC(x,y)==2?'dirt':'stone',x,y,false);A[y][x]=0;}};
+  for(const p of G.ps)if(p.alive&&!p.ug&&!p.free)f(p.x,p.y);for(const l of[G.mons,G.gobs,G.mimics,G.bosses,G.minions])for(const m of l||[])if(m.alive!==false&&!m.fly&&!(m.k=='mol'&&m.st!='up'))f(m.x,m.y);for(const b of G.bombs)if(!b.hole&&!(b.hp>0))f(b.x+(b.ox||0),b.y+(b.oy||0));}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(G&&!G.over)try{sgFall();}catch(e){}return r;};}
 /* a bomb that touches lava goes off at once: kicked in, rolled in, dropped on it, or caught when the lava comes to it */
 function bombHot(b){const r=G.lava&&G.lava[b.y];return !!(r&&r[b.x])&&!b.hole&&G.grid[b.y][b.x]===0;}
 function explode(b){
-  G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;BLSQ=b.sq||0;BMK=b.bk||'';try{detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);}finally{BLSQ=0;BMK='';}if(b.sg){csfx('splat',b.x,b.y,{v:1});gfxEv('slime',b.x,b.y);}if(b.slug>0)slugHop(b);}
+  G.bombs=G.bombs.filter(q=>q!==b);if(!b.free)b.o.bombs--;BLP=blOf(b);BMK=b.bk||'';try{detonate(b.x,b.y,b.r,b.d||40,Math.min(3,b.pi||3),b.o,b.big,false,true);}finally{BLP=null;BMK='';}if(b.sg){csfx('splat',b.x,b.y,{v:1});gfxEv('slime',b.x,b.y);}if(b.slug>0)slugHop(b);}
 function nearLair(x,y){return G.lairs.some(l=>Math.abs(x-l.x)<=3&&Math.abs(y-l.y)<=3);}
 function holeAt(x,y){for(const h of G.holes||[]){if(!h||!h.a||!h.b)continue;if(h.a.x==x&&h.a.y==y)return{o:h.b};if(h.b.x==x&&h.b.y==y)return{o:h.a};}return null;}
 /* a hole is as big as it looks (HLR) and lies where it was dug. holeOn: the end somebody stands on; holeNear: the same for something at x,y, also a hole whose digger is still down there */
@@ -2303,15 +2364,19 @@ let SGN=0;
 var BLT=0;/* 1 while the blast of a bomb hits a tile */
 function detonate(bx,by,r,d,pi,o,big,lava,tier){if(lava)lavaSfx(bx,by);else sfx('boom',bx,by,big);
   /* fd: what the blast does to whoever stands in it. Digging (dd) is the same for every bomb */const bk=tier&&BOMBT[BMK]?BMK:undefined,fd=bk?d*BOMBT[bk].dm/40:d,fw=bk?BOMBT[bk].wt:'fire',bi=bk?++BMI:undefined;if(bk&&bk!='fire')sfx('bm_'+bk,bx,by,true);
-  for(const[x,y]of blast(bx,by,r,pi,o)){
-    let dd=d;if(tier){const di=Math.max(Math.abs(x-bx),Math.abs(y-by));dd=d/40*20*(di<=1?3:di==2?2:1)*(G.grid[y][x]==2||G.grid[y][x]==3?2:1);}
-    const di0=tier?Math.max(Math.abs(x-bx),Math.abs(y-by)):0;
-    if(di0>0){(G.fq=G.fq||[]).push({w:di0*.07,x,y,d:fd,dd,o,wt:fw,bk,bi,tg:1,tb:tier?1:undefined,sg:BSG||undefined});continue;}
-    G.fl.push({x,y,t:.4,o,d:fd,wt:fw,bk,bi,tg:1,sg:BSG||undefined});
-    if(G.grid[y][x]>=2){BLT=tier?1:0;try{hit(x,y,dd,o);}finally{BLT=0;}}
-    chainB(x,y);}
+  const c=BLP||[bx,by],wo=bk=='poison'||bk=='frost'?1:undefined,bc=[+c[0].toFixed(2),+c[1].toFixed(2),r,d,tier?1:0];
+  /* one round flame hurts everybody (flImp, flMon); the marks on the tiles (rb) are for walls, things and the scorched floor */
+  flRound(c[0],c[1],blR(r),{t:+(.4+.07*r).toFixed(2),o,d:fd,wt:fw,bk,bi,tg:1,gr:r,pw:Math.min(3,pi||3),wo,sg:BSG||undefined});
+  for(const[x,y,D]of blast(bx,by,r,pi,o)){const di=Math.max(Math.abs(x-bx),Math.abs(y-by)),dd=tier?d/40*20*(di<=1?3:di==2?2:1)*(G.grid[y][x]==2||G.grid[y][x]==3?2:1):d,
+    e={w:tier?Math.max(0,+((D-.6)*.07).toFixed(3)):0,x,y,d:fd,dd,o,wt:fw,bk,bi,tg:1,tb:tier?1:undefined,sg:BSG||undefined,rb:1,bc};
+    if(e.w>0){(G.fq=G.fq||[]).push(e);continue;}
+    G.fl.push({x,y,t:.4,o,d:fd,wt:fw,bk,bi,tg:1,sg:BSG||undefined,rb:1});blWall(e);chainB(x,y);}
   if(bk=='lightning')bombZap(bx,by,r,pi,o);else if(bk=='frost')bombIce(bx,by,r,pi,o);}
 /* a blast sets off every bomb it reaches (two that rolled together can share a tile) */
+/* what a blast does to the wall on one tile: each of its nine parts by how far that part is from the middle of the blast */
+function blWall(e){const{x,y,bc}=e,c=G.grid[y][x],s=bc&&sgs(x,y);if(c<2&&!s)return;const p=bc&&(s||sgOK(x,y)&&!(G.hp[y][x]<CHP[c]-.5));/* a wall a level has weakened goes whole, as soon as a blast touches it */let u=null;
+  if(p){const[a,b,r,d,q]=bc,ty=sgC(x,y),R=blR(r)+.06;u=[];for(let i=0;i<9;i++){const D=Math.hypot(sgX(x,i)-a,sgX(y,i/3|0)-b),k=D>R?0:!q?1:D<=1.5?3:D<=2.5?2:1;u.push(ty==6&&q?(k*d/40+(i&1?0:1))/2|0:Math.round(k*d/40));}if(!u.some(v=>v))return;}
+  BLT=e.tb?1:0;SGT=u&&{u,bl:1};try{if(c<2)sgRem(x,y,u,e.o);else hit(x,y,e.dd,e.o);}finally{BLT=0;SGT=null;}}
 function chainB(x,y){for(const q of G.bombs)if(q.x==x&&q.y==y)q.t=0;}
 /* a Lightning Bomb electrifies any pool its blast touches */
 function bombZap(bx,by,r,pi,o){for(const[x,y]of blast(bx,by,r,pi,o))for(const[u,v]of[[0,0],...DIRS]){const a=x+u,b=y+v;if(G.water[b]&&G.water[b][a]&&G.grid[b][a]===0)elecPool(a,b,o);}}
@@ -2319,7 +2384,7 @@ function bombZap(bx,by,r,pi,o){for(const[x,y]of blast(bx,by,r,pi,o))for(const[u,
 function bombIce(bx,by,r,pi,o){const I=G.bice=G.bice||[];let id=0;for(const[x,y]of blast(bx,by,r,pi,o)){if(!G.water[y][x]||G.grid[y][x]!==0||(G.lava&&G.lava[y][x]))continue;const e=I.find(q=>q.x==x&&q.y==y);if(e)continue;id=id||++ICEN;I.push({x,y,t:-Math.max(Math.abs(x-bx),Math.abs(y-by))*.07-.01,o,id,w:0,ws:0});}if(id)sfx('freeze',bx,by,true);}
 /* blast rings: tiles further from the centre light up a moment later (called every update) */
 function fqStep(dt){const q=G.fq;if(!q||!q.length)return;const keep=[];for(const e of q){if((e.w-=dt)>0){keep.push(e);continue;}
-  const x=e.x,y=e.y;G.fl.push({x,y,t:e.t||.4,o:e.o,d:e.d,nv:e.nv,wt:e.wt,bk:e.bk,bi:e.bi,c:e.c,br:e.br,nh:e.nh,ns:e.ns,tg:e.tg,sg:e.sg,ln:e.ln});if(G.grid[y][x]>=2){BLT=e.tb?1:0;try{hit(x,y,e.dd,e.o);}finally{BLT=0;}}if(!e.nb)chainB(x,y);}G.fq=keep;}
+  const x=e.x,y=e.y;G.fl.push({x,y,t:e.t||.4,o:e.o,d:e.d,nv:e.nv,wt:e.wt,bk:e.bk,bi:e.bi,c:e.c,br:e.br,nh:e.nh,ns:e.ns,tg:e.tg,sg:e.sg,ln:e.ln,rb:e.rb});blWall(e);if(!e.nb)chainB(x,y);}G.fq=keep;}
 /* using these never costs a charge */
 const UNLIM={blood_pact:1};
 /* Frenzy (2026-12-29): FRNT seconds at twice the speed; a dirt or stone tile it runs into is gone at once, and the claws go like mad (p.frn, seconds left) */
@@ -2444,10 +2509,10 @@ function lavaDz(){const n=G.lv.length,gl=G.gl;if(G._lz&&G._lzg===gl&&G._lzv===G.
 /* the lava part is a shared cached set: each call layers its own small set on top instead of copying thousands of lava tiles (bots call this ~16 times a second each) */
 function DSet(b){this.s=new Set();this.b=b;}DSet.prototype.add=function(k){this.s.add(k);return this;};DSet.prototype.has=function(k){return this.s.has(k)||(this.b!==null&&this.b.has(k));};
 function danger(extra){const s=new DSet((G.lv&&G.lv.length)||(G.gl&&G.gl.size)?lavaDz():null);
-  for(const b of G.bombs.concat(G.slugs||[],extra||[]))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o,b.sq,b.bk))s.add(x+','+y);
+  for(const b of G.bombs.concat(G.slugs||[],extra||[]))for(const[x,y]of blastB(b))s.add(x+','+y);
   if(G.fq)for(const e of G.fq)s.add(e.x+','+e.y);if(G.dcl)for(const c of G.dcl)for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(Math.hypot(c.x+a-c.u,c.y+b-c.v)<=DCR+.5)s.add((c.x+a)+','+(c.y+b));
   for(const r of G.prj){const a=r.av;for(let k=0;k<=4;k++)s.add(a?Math.round(a[2]+a[0]*(a[4]+k))+','+Math.round(a[3]+a[1]*(a[4]+k)):(r.x+r.dx*k)+','+(r.y+r.dy*k));}
-  for(const f of G.fl)if(f.cr){const[u,v,r]=f.cr,n=Math.ceil(r);for(let b=-n;b<=n;b++)for(let a=-n;a<=n;a++)if(Math.hypot(f.x+a-u,f.y+b-v)<=r+.6)s.add((f.x+a)+','+(f.y+b));}else s.add(f.x+','+f.y);for(const m of G.mines.concat(G.traps))s.add(m.x+','+m.y);
+  for(const f of G.fl)if(f.gr)continue;else if(f.cr){const[u,v,r]=f.cr,n=Math.ceil(r);for(let b=-n;b<=n;b++)for(let a=-n;a<=n;a++)if(Math.hypot(f.x+a-u,f.y+b-v)<=r+.6)s.add((f.x+a)+','+(f.y+b));}else s.add(f.x+','+f.y);for(const m of G.mines.concat(G.traps))s.add(m.x+','+m.y);
   if(G.elecAny)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.elec[y][x]>0)s.add(x+','+y);
   for(const b of G.bosses||[])if(b.alive)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)s.add((b.x+dx)+','+(b.y+dy));
   for(const v of G.vents||[])s.add(v.x+','+v.y);
@@ -2460,7 +2525,7 @@ function bfs(p,goal,maxD,avoid){
       if(seen.has(k)||!free(a,b)||(G.lava&&G.lava[b][a])||(avoid&&avoid.has(k))||(dx&&dy&&!diagOK(x,y,dx,dy)))continue;seen.add(k);
       const f=first||[dx,dy];if(goal(a,b))return f;q.push([a,b,f,d+1]);}}
   return null;}
-let CB=null;const brk=(p,x,y)=>{const c=G.grid[y][x];return c==2||c==3||c==5||c==6||(c==4&&ownOK(p,x,y));};
+let CB=null;const brk=(p,x,y)=>{const c=G.grid[y][x];return c==2||c==3||c==5||c==6||(c==4&&ownOK(p,x,y)&&lairIn(p,x,y));};
 const crateNear=(x,y)=>DIRS.some(([dx,dy])=>{const c=G.grid[y+dy][x+dx];return c==2||c==3||c==5||c==6;});
 const foes=p=>G.ps.filter(q=>q.alive&&!q.ug&&q!==p&&!(p.team!==undefined&&q.team===p.team)&&!(q.cn>0&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>2)).concat(G.zw?G.zw.decoy.filter(d=>d.o!==p):[]);
 const enemyNear=(p,x,y)=>foes(p).some(q=>(q.x==x&&Math.abs(q.y-y)<=2)||(q.y==y&&Math.abs(q.x-x)<=2));
@@ -2702,7 +2767,7 @@ function bombGlide(b){const now=performance.now(),key=b.pt!==undefined?'p'+b.pt:
 function update(dt){
   if(!G)return;
   for(const b of G.bombs)if(b.hp>0)b.hp=Math.max(0,b.hp-dt/.4);
-  for(const b of G.bombs){if(!b.sl)continue;if(b.sl.dx&&b.sl.dy)b.sq=[b.sl.dx,b.sl.dy];/* kicked on a diagonal: it blows up as a diamond turned 45 degrees */b.sl.cd-=dt;if(b.sl.cd>0)continue;b.sl.cd=.06;
+  for(const b of G.bombs){if(!b.sl)continue;b.sl.cd-=dt;if(b.sl.cd>0)continue;b.sl.cd=.06;
     const nx=b.x+b.sl.dx,ny=b.y+b.sl.dy;
     if(G.grid[ny][nx]===0&&!G.water[ny][nx]&&bombStrike(b,nx,ny)){b.sl=null;continue;}
     if(G.grid[ny][nx]===0&&!G.water[ny][nx]&&(holeAt(nx,ny)||burHole(nx,ny))){burrowCollapse(b,nx,ny);continue;}
@@ -2967,7 +3032,7 @@ function bossStep(b,dt){b.t+=dt;if(b.ban>0)b.ban-=dt;if(b.fl>0)b.fl-=dt;
     for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-b.x)<=1&&Math.abs(p.y-b.y)<=1)slay(p);
     note(b.x,b.y,'THUD!','#ffd23f');b.mv=.5;}return;}
   b.inv=Math.max(0,b.inv-dt);
-  if(b.inv<=0){let f=null;for(const q of G.fl)if(flTile(q,b.x,b.y)&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){b.inv=.4;lnSpark(f,b.x,b.y);bossHurt(b,f.d||40,f.o);if(!b.alive)return;}}
+  if(b.inv<=0){let f=null;for(const q of G.fl)if(flMon(q,b)&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){b.inv=.4;lnSpark(f,b.x,b.y);bossHurt(b,f.d||40,f.o);if(!b.alive)return;}}
   if(G.over)return;
   if(b.sw>0){b.sw-=dt;
     if(!b.hit&&b.sw<=.1){b.hit=true;knightSfx(11+Math.floor(Math.random()*4),b.x,b.y,true);
@@ -3033,7 +3098,7 @@ function npcUpdate(dt){if(!G||G.over)return;if(G.camp&&!G.cnpc){for(const p of G
   if(G.time>25&&G.gobN<2&&!G.gobs.some(b=>b.alive)&&(G.gobT-=dt)<=0){const sp=gobSpot();if(sp){G.gobN++;G.gobs.push({x:sp[0],y:sp[1],rx:sp[0],ry:sp[1],alive:true,dead:0,mv:.3,t:0,life:42,fx:1,fy:0,esc:0});note(sp[0],sp[1],'A Treasure Goblin!','#ffd23f');G.gobT=45+Math.random()*30;}else G.gobT=6;}
   for(const b of G.gobs){b.t+=dt;
     if(!b.alive){if(b.dead>0)b.dead-=dt;continue;}
-    let f=null;for(const q of G.fl)if(flTile(q,b.x,b.y)&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){lnSpark(f,b.x,b.y);gobHurt(b,f.d||40,f.o);continue;}
+    let f=null;for(const q of G.fl)if(flMon(q,b)&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){lnSpark(f,b.x,b.y);gobHurt(b,f.d||40,f.o);continue;}
     if((b.life-=dt)<=0){b.alive=false;b.dead=.5;note(b.x,b.y,'The goblin escaped!','#cfc6be');continue;}
     b.mv-=dt*.5;if(b.mv>0)continue;
     let thr=null,bd=99;for(const p of G.ps)if(p.alive&&!p.ug){const d=Math.abs(p.x-b.x)+Math.abs(p.y-b.y);if(d<bd){bd=d;thr=p;}}
@@ -4215,7 +4280,7 @@ function minWay(m){const F=G.ps.filter(v=>v.stat>0&&v.alive&&!v.ug&&wvFoe(m.o,v)
 const MINV=4,MINW=6.5;/* tiles a second; how fast it turns, radians a second: it walks round in a curve towards wx,wz, the way it wants to go */
 function minionUpdate(dt){if(!G||G.over||!G.minions)return;
   for(const m of G.minions.slice()){m.t-=dt;m.cd-=dt;
-    if(m.t<=0||G.fl.some(f=>flTile(f,m.x,m.y)&&f.o!==m.o)){G.minions=G.minions.filter(q=>q!==m);note(m.x,m.y,'Minion gone','#d9b36a');continue;}
+    if(m.t<=0||G.fl.some(f=>flMon(f,m)&&f.o!==m.o)){G.minions=G.minions.filter(q=>q!==m);note(m.x,m.y,'Minion gone','#d9b36a');continue;}
     if(m.hold>0){m.hold-=dt;continue;}
     /* an enemy turned to stone beside it: it chips at it (10, and double because it digs) */{const st=G.ps.find(v=>v.stat>0&&v.alive&&!v.ug&&wvFoe(m.o,v)&&Math.hypot(hbPos(v)[0]-m.px,hbPos(v)[1]-m.py)<.95);if(st){m.sc=(m.sc||0)-dt;if(m.sc<=0){m.sc=.8;tdg(()=>nwHurt(st,10,m.o,'rock'));sfx('stone',st.x,st.y,false);}continue;}}
     m.wc=(m.wc||0)-dt;if(m.wc<=0){m.wc=.15;const w=minWay(m);m.wy=w?[m.x+w[0],m.y+w[1]]:null;}
@@ -4582,8 +4647,8 @@ const CSTEPS={};
 const CADV={};
 const chEl=document.getElementById('chold'),cbEl=document.getElementById('chbd');
 /* the button for an action, as this player has it: the key or controller button it is set to; on a touch screen it is on the picture, so nothing is added. On the server the page fills it in (\u0001a\u0002) */
-const BTN=a=>'<span class="hk"> (<i>'+keyName(KEYS[0][a])+'</i>)</span>',BTNT=a=>DED?'the switch key':document.body.classList.contains('touch')?'the switch button':keyName(KEYS[0][a]);
-function setHold(cat,title,txt,opts){G.hold=Object.assign({cat},opts||{});const a={base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[cat];document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a==a));
+const BTN=a=>'<span class="hk"> (<i>'+keyName(KEYS[0][a])+'</i>)</span>',BTNT=a=>DED?'the switch key':document.body.classList.contains('touch')?'the swap button':keyName(KEYS[0][a]);
+function setHold(cat,title,txt,opts){G.hold=Object.assign({cat},opts||{});const a={base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[cat],hb=holdBtn(G.hold);document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',b.dataset.a==hb));
   const kn=cat=='cycle'?holdKey(G.hold.need=='bomb'?'p':'q'):cat=='base'?holdKey('s'):(cat=='drop'||cat=='kick')?keyName(KEYS[0].b):cat=='buff'?keyName(KEYS[0].z):keyName(KEYS[0][a]);chEl.innerHTML='<b>'+title+'</b>'+txt+(txt?'<br>':'')+'<span class="hk">Press <i>'+kn+'</i></span><span class="ht">Tap the glowing button</span>';chEl.style.display=cbEl.style.display='block';}
 const hiHas=k=>!!(G&&G.hold&&(G.hold.cat==k||(G.hold.hi||'').split(',').includes(k)));
 /* info popups: the game pauses; after 1 second any key, tap, click or gamepad button closes it (secs is no longer used) */
@@ -6971,7 +7036,7 @@ function trnRootBurst(rp,age){const[rx,ry]=rp,X=rx*T+20,Y=ry*T+20,rnd=trnRnd(rx+
     if(ht>2)trnRoot(bx,by,bx+lean*.2+curl,by-ht*.6,bx+lean,by-ht,12,2,rnd);}
   g.restore();}
 function kDanger(){if(G.kdgT===G.time&&G.kdg)return G.kdg;G.kdgT=G.time;const s=new Set();
-  for(const b of G.bombs.concat(G.slugs||[])){if(b.kcx!==b.x||b.kcy!==b.y||b.kcs!==String(b.sq)){b.kcx=b.x;b.kcy=b.y;b.kcs=String(b.sq);b.kc=blast(b.x,b.y,b.r||2,3,b.o,b.sq,b.bk).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
+  for(const b of G.bombs.concat(G.slugs||[])){if(b.kcx!==b.x||b.kcy!==b.y||b.kcs!==String(b.sq)){b.kcx=b.x;b.kcy=b.y;b.kcs=String(b.sq);b.kc=blastB(b.r?b:Object.assign({},b,{r:2})).map(([x,y])=>x+','+y);}if(b.kt0===undefined)b.kt0=b.t;
     if(b.o===G.knpc||b.kt0-b.t>.35)for(const k of b.kc)s.add(k);}/* a short reaction time for the player's bombs */
   G.kdg=s;return s;}
 function kSafeStep(m,D){const sw=KHUM[m.k]&&KHUM[m.k].swim,q=[[m.x,m.y,null]],seen=new Set([m.x+','+m.y]);
@@ -11305,13 +11370,14 @@ function fOver(cx,cy,tx,ty,r){const dx=Math.max(Math.abs(cx-tx)-.5,0),dy=Math.ma
 function fBlocked(p,cx,cy){const r=FR,x0=Math.floor(cx-r+.5),x1=Math.floor(cx+r+.5),y0=Math.floor(cy-r+.5),y1=Math.floor(cy+r+.5);
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
     if(tx<0||ty<0||tx>=W||ty>=H){return true;}
-    if(G.grid[ty][tx]!==0){if(fOver(cx,cy,tx,ty,r))return true;continue;}
+    const sg=G.sg?sgs(tx,ty):0;if(sg){if(sgOver(sg,tx,ty,cx,cy,r))return true;if(G.grid[ty][tx]!==0)continue;}else if(G.grid[ty][tx]!==0){if(fOver(cx,cy,tx,ty,r))return true;continue;}
     const b=bombAt(tx,ty);if(b&&fOver(cx,cy,tx,ty,r)&&!fOver(p.px,p.py,tx,ty,r))return true;}
   return false;}
 function freeStep(p,dt){
   if(p.tun)return;
   p.free=true;
   if(p.px===undefined||Math.round(p.px)!==p.x||Math.round(p.py)!==p.y){p.px=p.x;p.py=p.y;p.vx=0;p.vy=0;}
+  if(G.sg&&G.grid[p.y]&&G.grid[p.y][p.x]===0){const s=sgs(p.x,p.y);if(s&&sgOver(s,p.x,p.y,p.px,p.py,FR-.08))G.sg[p.y][p.x]=0;}/* it came here some other way than on foot */
   const[ix,iy,mag]=freeIn(p);
   freeGo(p,dt,ix,iy,mag);}
 /* Burrow: digging along under the floor goes any way you push, not tile by tile, with a rumble while you move */
@@ -11338,7 +11404,7 @@ function freeGo(p,dt,ix,iy,mag){
   const a=1-Math.exp(-dt*(mag>0?15:20));
   p.vx+=(ix*mag*sp-p.vx)*a;p.vy+=(iy*mag*sp-p.vy)*a;
   const ox=p.px,oy=p.py,n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.12)),sd=dt/n;
-  for(let i=0;i<n;i++){const r=fResolve(p,p.px+p.vx*sd,p.py+p.vy*sd),ax=(r[0]-p.px)/sd,ay=(r[1]-p.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(p.vx,p.vy)){p.vx=ax;p.vy=ay;}p.px=r[0];p.py=r[1];}
+  for(let i=0;i<n;i++){const r=fResolve(p,p.px+p.vx*sd,p.py+p.vy*sd),ax=(r[0]-p.px)/sd,ay=(r[1]-p.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(p.vx,p.vy)){p.vx=ax;p.vy=ay;}if(G.sg){const X=Math.round(r[0]),Y=Math.round(r[1]),A=Math.round(p.px),B=Math.round(p.py);if((X!==A||Y!==B)&&G.grid[Y]&&G.grid[Y][X]!==0&&G.grid[Y][X]!==undefined&&G.grid[B][A]===0&&!sgEnter(p,X,Y,ix,iy)){const kx=Y===B||G.grid[B][X]!==0,ky=X===A||!kx;/* not open yet: its middle stays on this side of the edge */if(X!==A&&kx)r[0]=A+Math.sign(X-A)*.499;if(Y!==B&&(ky||G.grid[Y][A]!==0))r[1]=B+Math.sign(Y-B)*.499;}}p.px=r[0];p.py=r[1];}
   for(const m of G.mons||[]){if(!m.alive||(m.k=='mol'&&m.st!='up')||mAlly(p,m))continue;if(m.k!='chicken'&&Math.round(m.rx)==Math.round(p.px)&&Math.round(m.ry)==Math.round(p.py))continue;const dx=p.px-m.rx,dy=p.py-m.ry,d=Math.hypot(dx,dy),R=FR+.3;if(d<R&&d>.001){const nx=p.px+dx/d*(R-d),ny=p.py+dy/d*(R-d);if(!fBlocked(p,nx,p.py))p.px=nx;if(!fBlocked(p,p.px,ny))p.py=ny;}}
   const moved=Math.hypot(p.px-ox,p.py-oy);
   const tx=Math.round(p.px),ty=Math.round(p.py);if(tx!==p.x||ty!==p.y){creep(p);p.x=tx;p.y=ty;}
@@ -11346,8 +11412,7 @@ function freeGo(p,dt,ix,iy,mag){
   p.rx=p.px;p.ry=p.py;
   if(mag>0){const ax=Math.abs(ix),ay=Math.abs(iy);let fx,fy;if(OCT()&&Math.min(ax,ay)>.4*Math.max(ax,ay)){fx=Math.sign(ix);fy=Math.sign(iy);}else if(ax>=ay){fx=Math.sign(ix);fy=0;}else{fx=0;fy=Math.sign(iy);}p.fx=fx;p.fy=fy;p.dv=null;if(springHop(p,fx,fy,dt))return;
     if(p.fvx===undefined){p.fvx=ix;p.fvy=iy;}else{const q=Math.min(1,dt*16);p.fvx+=(ix-p.fvx)*q;p.fvy+=(iy-p.fvy)*q;}
-    p.dcd=(p.dcd||0)-dt;if(p.dcd<=0){const cands=[];if(Math.abs(ix)>.25)cands.push([Math.sign(ix),0,Math.abs(ix)]);if(Math.abs(iy)>.25)cands.push([0,Math.sign(iy),Math.abs(iy)]);cands.sort((a,b)=>b[2]-a[2]);
-      for(const[cx,cy]of cands){const a2=p.x+cx,b2=p.y+cy;if(G.grid[b2]&&G.grid[b2][a2]>=2&&fOver(p.px,p.py,a2,b2,FR+.14)){p.fx=cx;p.fy=cy;hit(a2,b2,p.frn>0?9999:p.dig>0?80:40,p,1);p.dcd=(p.frn>0?.02:.2)/(1+.05*Math.min(5,gearLv(p,'miners_mitts')));break;}}}}
+    p.dcd=(p.dcd||0)-dt;if(p.dcd<=0&&sgDig(p,ix,iy))p.dcd=(p.frn>0?.02:.2)/(1+.05*Math.min(5,gearLv(p,'miners_mitts')));}
 }
 
 function glideTo(o,dt,gv){if(o.gx===undefined){o.gx=0;o.gy=0;}const dx=o.x-o.rx,dy=o.y-o.ry,d=Math.hypot(dx,dy);
@@ -11369,9 +11434,11 @@ function drawDust(){const nw=performance.now();for(let i=DUST.length-1;i>=0;i--)
 function fResolve(p,cx,cy){const r=FR;
   for(let it=0;it<4;it++){let mv=false;const x0=Math.floor(cx-r+.5),x1=Math.floor(cx+r+.5),y0=Math.floor(cy-r+.5),y1=Math.floor(cy+r+.5);
     for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
-      let sol=false;if(tx<0||ty<0||tx>=W||ty>=H)sol=true;else if(G.grid[ty][tx]!==0)sol=true;else if(bombAt(tx,ty)&&!fOver(p.px,p.py,tx,ty,r))sol=true;
-      if(!sol)continue;const qx=Math.max(tx-.5,Math.min(tx+.5,cx)),qy=Math.max(ty-.5,Math.min(ty+.5,cy)),dx=cx-qx,dy=cy-qy,d2=dx*dx+dy*dy;
-      if(d2<r*r){if(d2>1e-9){const d=Math.sqrt(d2),k=(r-d)/d;cx+=dx*k;cy+=dy*k;}else{const ex=cx-tx,ey=cy-ty;if(Math.abs(ex)>Math.abs(ey))cx=tx+Math.sign(ex||1)*(.5+r);else cy=ty+Math.sign(ey||1)*(.5+r);}mv=true;}}
+      const box=(X,Y,h)=>{const qx=Math.max(X-h,Math.min(X+h,cx)),qy=Math.max(Y-h,Math.min(Y+h,cy)),dx=cx-qx,dy=cy-qy,d2=dx*dx+dy*dy;
+        if(d2<r*r){if(d2>1e-9){const d=Math.sqrt(d2),k=(r-d)/d;cx+=dx*k;cy+=dy*k;}else{const ex=cx-X,ey=cy-Y;if(Math.abs(ex)>Math.abs(ey))cx=X+Math.sign(ex||1)*(h+r);else cy=Y+Math.sign(ey||1)*(h+r);}mv=true;}};
+      let sol=false;if(tx<0||ty<0||tx>=W||ty>=H)sol=true;else{const sg=G.sg?sgs(tx,ty):0;if(sg){const L=sgLife(sgC(tx,ty));for(let i=0;i<9;i++)if(sgN(sg,i)<L)box(sgX(tx,i),sgX(ty,i/3|0),1/6);}
+        if(G.grid[ty][tx]!==0)sol=!sg;else if(bombAt(tx,ty)&&!fOver(p.px,p.py,tx,ty,r))sol=true;}
+      if(sol)box(tx,ty,.5);}
     if(!mv)break;}
   return[cx,cy];}
 
@@ -11574,9 +11641,11 @@ function fsReach(x,y,ux,uy,n,at){at=at||fsAt;let X=Math.round(x),Y=Math.round(y)
    Entries keep their tile in x,y (fog, bots) and the exact middle in u,v. A wall between the middle and somebody keeps them safe */
 function rdIn(c,x,y,r){const dx=x-c[0],dy=y-c[1],d=Math.hypot(dx,dy);return d<=c[2]+r&&(d<.6||fsReach(c[0],c[1],dx/d,dy/d,d)>=d-.4);}
 function mnAt(m){return[m.fm&&m.px!==undefined?m.px:m.rx!==undefined&&Math.abs(m.rx-m.x)<1.5?m.rx:m.x,m.fm&&m.py!==undefined?m.py:m.ry!==undefined&&Math.abs(m.ry-m.y)<1.5?m.ry:m.y];}
-function flImp(f,v){return f.ln?hbSeg(v,...f.ln,HBW)>=0:f.cr?!(f.im&&f.o===v&&(f.t0-f.t<f.im||f.wt=='poison'&&v.crI>0))&&!(f.lv&&xLair(v.x,v.y))&&rdIn(f.cr,...hbPos(v),HBR):f.x==v.x&&f.y==v.y;}
-function flTile(f,x,y){return f.cr?Math.hypot(x-f.cr[0],y-f.cr[1])<=f.cr[2]+.15:f.x==x&&f.y==y;}
-function flMon(f,m){return f.cr?rdIn(f.cr,...mnAt(m),.34):f.x==m.x&&f.y==m.y;}
+function flImp(f,v){return f.rb?false:f.gr?blIn(f,...hbPos(v),HBR):f.ln?hbSeg(v,...f.ln,HBW)>=0:f.cr?!(f.im&&f.o===v&&(f.t0-f.t<f.im||f.wt=='poison'&&v.crI>0))&&!(f.lv&&xLair(v.x,v.y))&&rdIn(f.cr,...hbPos(v),HBR):f.x==v.x&&f.y==v.y;}
+function flTile(f,x,y){return f.gr?false:f.cr?Math.hypot(x-f.cr[0],y-f.cr[1])<=f.cr[2]+.15:f.x==x&&f.y==y;}
+/* a round blast burns on for longer than a creature is safe after a blow: each creature is hurt by it once (FLH: when it was; k: only asking) */
+const FLH=new WeakMap();
+function flMon(f,m,k){if(f.gr){const h=FLH.get(f),t=h&&h.get(m);if(t!==undefined&&!k)return t===f.t;if(!blIn(f,...mnAt(m),.34))return false;if(!k){if(h)h.set(m,f.t);else FLH.set(f,new Map([[m,f.t]]));}return true;}return f.rb?false:f.cr?rdIn(f.cr,...mnAt(m),.34):f.x==m.x&&f.y==m.y;}
 function flRound(u,v,r,q){const f=Object.assign({x:Math.round(u),y:Math.round(v),cr:[+u.toFixed(2),+v.toFixed(2),r],t0:q.t},q);G.fl.push(f);return f;}
 /* a round blow: everybody in it once (h: who had it already) */
 function rdHit(x,y,r,d,o,wt,h){const c=[x,y,r],no=e=>h&&(h.has(e)||(h.add(e),false));let n=0;if(wt=='fire'&&G.xs)for(const b of G.xs.beet.slice())if(rdIn(c,b.px,b.py,.2))bugDie(b,1);
@@ -12002,7 +12071,7 @@ const whirlOf=p=>{const l=G&&G.zw&&G.zw.ball;return l&&l.length?l.find(b=>b.o===
 /* Echo Bomb: marks every bomb this imp has out (ech); each of them blows up a second time ECT seconds after the first, on the same spot */
 const ECT=1.5;const echMine=p=>G.bombs.concat((G.thr||[]).map(q=>q.b)).filter(b=>b.o===p&&!b.ech&&!b.echo&&b.t>0);
 function zEcho(p){const l=echMine(p);if(!l.length){note(p.x,p.y,'No bombs to echo','#c9b8ff');return false;}zInit();for(const b of l){b.ech=1;nwRing(b.x+(b.ox||0),b.y+(b.oy||0),'170,140,255',1.1,.4);}sfx('echo',p.x,p.y,true);note(p.x,p.y,l.length>1?'Echo x'+l.length+'!':'Echo!','#c9b8ff');return true;}
-{const _e=explode;explode=function(b){const r=_e.apply(this,arguments);if(b&&b.ech&&!b.echo&&G&&!G.over)zInit().echo.push({o:b.o,x:b.x,y:b.y,ox:b.ox||0,oy:b.oy||0,t:ECT,r:b.r,d:b.d,pi:b.pi,sq:b.sq,bk:b.bk});return r;};}
+{const _e=explode;explode=function(b){const r=_e.apply(this,arguments);if(b&&b.ech&&!b.echo&&G&&!G.over)zInit().echo.push({o:b.o,x:b.x,y:b.y,ox:b.ox||0,oy:b.oy||0,t:ECT,r:b.r,d:b.d,pi:b.pi,bk:b.bk});return r;};}
 /* Spike Wave: it races out in a cone the way it was aimed, SPKV tiles a second. Whoever the front reaches is thrown to the side and stunned for .3 s */
 const SPKV=14,SPKN=12,SPKW=1.35;/* SPKW: half its width at the far end (coneIn adds .2) */
 function zSpike(p){if(!xDirOK(p))return false;const Z=zInit(),[x,y]=hbPos(p),[ux,uy]=fsUnit(p),rs=coneRays(x,y,ux,uy,SPKN,SPKW),D=Math.max(...rs);if(D<.6)return false;Z.spike.push({o:p,x0:+x.toFixed(2),y0:+y.toFixed(2),ux,uy,rs,d:.3,D,lt:.1,tr:[],id:(G.pbn=(G.pbn|0)+1)});sfx('spikes',p.x,p.y,true);return true;}
@@ -12224,7 +12293,7 @@ function zUpdate(dt){if(!G||G.over||!G.zw)return;const Z=G.zw;
     fsMons(o,(u,v,r)=>Math.hypot(u-x,v-y)<=BLR+r,(m,u,v,hurt)=>{if(!ok(m,.5))return;tdg(()=>hurt(25));thud(u,v);});
     /* the air howls once every turn */if((b.wt=(b.wt===undefined?.75:b.wt)-dt)<=0){b.wt=.75;/* and falls silent with the last one */if(b.t>.3)csfx('ballwhoosh',o.x,o.y,{v:.75,end:+Math.min(.95,b.t).toFixed(2)});}
     for(let v=Math.round(y)-1;v<=Math.round(y)+1;v++)for(let u=Math.round(x)-1;u<=Math.round(x)+1;u++){const c=fsAt(u,v);if(!(c>=2)||c===4||xLair(u,v)||Math.hypot(Math.max(0,Math.abs(u-x)-.5),Math.max(0,Math.abs(v-y)-.5))>BLR||!ok(u+','+v,.4))continue;hit(u,v,60,o);csfx('ballthud',u,v,{v:.8});}}
-  for(const e of Z.echo.slice()){e.t-=dt;if(e.t>0)continue;Z.echo=Z.echo.filter(q=>q!==e);if(fsAt(e.x,e.y)!==0)continue;const b={x:e.x,y:e.y,ox:e.ox,oy:e.oy,t:0,r:e.r,d:e.d,pi:e.pi,sq:e.sq,bk:e.bk,o:e.o,free:1,echo:1};nwRing(e.x+e.ox,e.y+e.oy,'170,140,255',1.6,.4);explode(b);}
+  for(const e of Z.echo.slice()){e.t-=dt;if(e.t>0)continue;Z.echo=Z.echo.filter(q=>q!==e);if(fsAt(e.x,e.y)!==0)continue;const b={x:e.x,y:e.y,ox:e.ox,oy:e.oy,t:0,r:e.r,d:e.d,pi:e.pi,bk:e.bk,o:e.o,free:1,echo:1};nwRing(e.x+e.ox,e.y+e.oy,'170,140,255',1.6,.4);explode(b);}
   for(const s of Z.spike.slice()){s.tr=s.tr.filter(q=>(q.t-=dt)>0);if(s.d>=s.D){if(!s.tr.length)Z.spike=Z.spike.filter(q=>q!==s);continue;}
     const d0=s.d,o=s.o;s.d=Math.min(s.D,s.d+SPKV*dt);const f=s.d,inn=(a,b,r)=>coneIn(s.x0,s.y0,s.ux,s.uy,SPKN,SPKW,s.rs,f,a,b,r)&&(a-s.x0)*s.ux+(b-s.y0)*s.uy>=d0-.45-r;
     /* the spikes: a row every .67 tiles, more of them side by side the wider it gets, none of them in line */while(s.lt+.8<=s.d){s.lt+=.8;const h=.2+SPKW*s.lt/SPKN,m=Math.max(1,Math.round(h*2/.9));for(let i=0;i<m;i++){const l=((i+.5)/m*2-1)*h*.8+(Math.random()-.5)*.22,e=s.lt+(Math.random()-.5)*.3,a=+(s.x0+s.ux*e-s.uy*l).toFixed(2),b=+(s.y0+s.uy*e+s.ux*l).toFixed(2);if(coneIn(s.x0,s.y0,s.ux,s.uy,SPKN,SPKW,s.rs,99,a,b,0))s.tr.push({x:a,y:b,t:.6,h:+(.75+Math.random()*.4).toFixed(2)});if(DUST.length<150&&!i)DUST.push({x:a,y:b,t:performance.now(),life:500,r:6,a:.5,c:'160,140,110'});}}
@@ -13176,19 +13245,27 @@ function onpStep(st,p,v,dt,tt){let ix=0,iy=0,mag=0;if(v&&v.m>0){const L=Math.hyp
   const cdm=(p.sp||.25)*(p.hearts&&p.hearts.length?2:1)*(wet?1.667:1)*(qsAt(tx,ty)&&!(gearLv(p,'sand_striders')>0)?2:1)*(p.spd>0?.72:1)*(p.frn>0?.5:1)*(p.gs>0||p.chl>0?1.5:p.fsl>0?4/3:1)*(p.sbt>0?1/1.3:1)*tarK(p)/(1-purseSlow(p))*(p.stk>0?3:1)*(whirlOf(p)?1/.9:1)*impSlow(),sp=.8/cdm;
   const a=1-Math.exp(-dt*(mag>0?15:20));st.vx+=(ix*mag*sp-st.vx)*a;st.vy+=(iy*mag*sp-st.vy)*a;
   const q={px:st.px,py:st.py},n=Math.max(1,Math.ceil(Math.hypot(st.vx,st.vy)*dt/.12)),sd=dt/n,pat=onpOpen(tt===undefined?performance.now():tt);
-  try{for(let i=0;i<n;i++){const r=fResolve(q,q.px+st.vx*sd,q.py+st.vy*sd),ax=(r[0]-q.px)/sd,ay=(r[1]-q.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(st.vx,st.vy)){st.vx=ax;st.vy=ay;}q.px=r[0];q.py=r[1];}}finally{for(const[x,y,c]of pat)G.grid[y][x]=c;}
+  try{for(let i=0;i<n;i++){const r=fResolve(q,q.px+st.vx*sd,q.py+st.vy*sd),ax=(r[0]-q.px)/sd,ay=(r[1]-q.py)/sd;if(Math.hypot(ax,ay)<Math.hypot(st.vx,st.vy)){st.vx=ax;st.vy=ay;}q.px=r[0];q.py=r[1];}}finally{onpBack(pat);}
   for(const m of G.mons||[]){if(!m||!m.alive||m.rx===undefined||(m.k=='mol'&&m.st!='up')||mAlly(p,m))continue;if(m.k!='chicken'&&Math.round(m.rx)==Math.round(q.px)&&Math.round(m.ry)==Math.round(q.py))continue;
     const dx=q.px-m.rx,dy=q.py-m.ry,d=Math.hypot(dx,dy),R=FR+.3;if(d<R&&d>.001){const nx=q.px+dx/d*(R-d),ny=q.py+dy/d*(R-d);if(!fBlocked(q,nx,q.py))q.px=nx;if(!fBlocked(q,q.px,ny))q.py=ny;}}
   st.px=q.px;st.py=q.py;st.ix=ix;st.iy=iy;st.mag=mag;}
 /* digging, predicted: count this page's own pick hits on a tile against its health, and treat the tile as open once they would break it.
    The guess lasts a round trip and a bit; by then the server's map has the real answer */
-function onpOpen(tt){const pat=[];if(!ONP.open.size)return pat;const now=performance.now();for(const[k,o]of ONP.open){if(o.u<now){ONP.open.delete(k);continue;}if(tt<o.f)continue;/* not broken yet at this moment of the replay */const[x,y]=k.split(',').map(Number);if(G.grid[y]&&G.grid[y][x]){pat.push([x,y,G.grid[y][x]]);G.grid[y][x]=0;}}return pat;}
-function onpDig(p,st,dt){ONP.dcd-=dt;if(!(st.mag>0)||ONP.dcd>0)return;const cs=[];if(Math.abs(st.ix)>.25)cs.push([Math.sign(st.ix),0,Math.abs(st.ix)]);if(Math.abs(st.iy)>.25)cs.push([0,Math.sign(st.iy),Math.abs(st.iy)]);cs.sort((a,b)=>b[2]-a[2]);
-  const tx=Math.round(st.px),ty=Math.round(st.py);
-  for(const[cx,cy]of cs){const a=tx+cx,b=ty+cy,c=G.grid[b]&&G.grid[b][a],k=a+','+b;if(!(c>=2)||ONP.open.has(k)||!fOver(st.px,st.py,a,b,FR+.14))continue;ONP.dcd=.2;
-    if(c==4&&!(G.own&&G.own[b]&&G.own[b][a]===p.i))break;if(p.chk>0||(G.mim&&typeof G.mim.has=='function'&&G.mim.has(k))||(G.klev&&G.klev.some(l=>l.x==a&&l.y==b)))break;
-    const now=performance.now();let h0=ONP.h0.get(k);if(!h0||now-h0.t>1500){h0={hp:G.hp&&G.hp[b]?G.hp[b][a]:999,tot:0,t:now};ONP.h0.set(k,h0);}/* the tile's health before our first hit: the server's later health already counts some of our hits */
-    h0.tot+=p.dig>0?80:40;h0.t=now;if(h0.tot>=h0.hp){ONP.open.set(k,{f:now,u:now+ONP.rtt+500});ONP.h0.delete(k);}break;}}
+/* ONP.open: tile -> { u: how long the guess holds, l: [{ f: from when, w: 1 a whole tile gone | n: how far each of its nine parts is gone, o: 1 open }] }. Puts the guesses into the map; onpBack takes them out again */
+function onpOpen(tt){const pat=[];if(!ONP.open.size)return pat;const now=performance.now();for(const[k,o]of ONP.open){if(o.u<now){ONP.open.delete(k);continue;}let e=null;for(const q of o.l)if(q.f<=tt)e=q;if(!e)continue;/* not broken yet at this moment of the replay */
+    const[x,y]=k.split(',').map(Number),c=G.grid[y]&&G.grid[y][x],A=sgGrid(),s0=c===undefined?0:sgs(x,y);if(c===undefined||c===0&&!s0)continue;pat.push([x,y,c,A[y][x],G.hp[y][x]]);if(e.w){G.grid[y][x]=0;A[y][x]=0;continue;}
+    const m=sgC(x,y),L=sgLife(m),n=e.n.map((v,i)=>Math.min(L,Math.max(v,sgN(s0,i)))),up=n.some(v=>v<L),op=c===0||e.o||!up;A[y][x]=up?sgPack(n)|(op?(m==2?1:m==3?2:3)<<27:0):0;if(op)G.grid[y][x]=0;else G.hp[y][x]=Math.min(G.hp[y][x],CHP[c]-sgSum(sgPack(n))*SGU);}
+  return pat;}
+function onpBack(pat){for(const[x,y,c,s,h]of pat){G.grid[y][x]=c;G.sg[y][x]=s;G.hp[y][x]=h;}}
+function onpDig(p,st,dt){ONP.dcd-=dt;if(!(st.mag>0)||ONP.dcd>0||p.chk>0)return;const A=sgAim(st.ix,st.iy);if(!A)return;const now=performance.now(),tx=Math.round(st.px),ty=Math.round(st.py),pat=onpOpen(now),cs=[];let P=[];
+  if(A[0])cs.push([Math.sign(A[0]),0,Math.abs(A[0])]);if(A[1])cs.push([0,Math.sign(A[1]),Math.abs(A[1])]);cs.sort((a,b)=>b[2]-a[2]);const put=(k,e)=>{let o=ONP.open.get(k);if(!o)ONP.open.set(k,o={l:[]});o.l.push(e);if(o.l.length>12)o.l.shift();o.u=now+ONP.rtt+500;};
+  try{for(const[cx,cy]of cs){const a=tx+cx,b=ty+cy,c=G.grid[b]&&G.grid[b][a],k=a+','+b;if(!(c>=2)||!fOver(st.px,st.py,a,b,FR+.14))continue;if(sgOK(a,b))break;ONP.dcd=.2;
+      if(c==4&&!(ownOK(p,a,b)&&lairIn({x:tx,y:ty},a,b))||(G.mim&&typeof G.mim.has=='function'&&G.mim.has(k))||(G.klev&&G.klev.some(l=>l.x==a&&l.y==b))||c==5)return;
+      let h0=ONP.h0.get(k);if(!h0||now-h0.t>1500){h0={hp:G.hp&&G.hp[b]?G.hp[b][a]:999,tot:0,t:now};ONP.h0.set(k,h0);}/* the tile's health before our first hit: the server's later health already counts some of our hits */
+      h0.tot+=p.dig>0?80:40;h0.t=now;if(h0.tot>=h0.hp){put(k,{f:now,w:1});ONP.h0.delete(k);}return;}
+    P=sgPick(st.px,st.py,A[0],A[1],p.frn>0?6:p.dig>0?2:1);if(P.length)ONP.dcd=p.frn>0?.02:.2;
+    for(const q of P){const s=sgs(q.x,q.y),L=sgLife(sgC(q.x,q.y)),n=q.u.map((v,i)=>Math.min(L,sgN(s,i)+(p.frn>0?9:v)));put(q.x+','+q.y,{f:now,n,o:G.grid[q.y][q.x]===0||n.filter(v=>v<L).length<=3?1:0});}
+  }finally{onpBack(pat);}}
 /* the server's spot is where it was after using input number `ack` for `age` ms: replay everything pressed since then, on this page's clock */
 function onpResim(S,p,ack,age,now){const ih=ONP.ih,i0=ih.findIndex(h=>h.s===ack);if(i0<0||typeof age!='number')return S;if(i0>0)ih.splice(0,i0);
   let t=Math.min(now,ih[0].t+age);
@@ -13200,7 +13277,7 @@ function onpWrite(p){const P=ONP.pr,s=P.st;p.px=s.px;p.py=s.py;p.vx=s.vx;p.vy=s.
 /* a snapshot arrived: correct the prediction */
 {const _ap=onmApply;onmApply=function(m){_ap.apply(this,arguments);
   if(!ONM.guest||!G||!m||!m.d)return;{const now=performance.now();
-    if(m.d.grid&&ONP.open.size)for(const k of[...ONP.open.keys()]){const[x,y]=k.split(',').map(Number);if(G.grid[y]&&G.grid[y][x]===0)ONP.open.delete(k);}}
+    if(m.d.grid&&ONP.open.size)for(const k of[...ONP.open.keys()]){const[x,y]=k.split(',').map(Number);if(G.grid[y]&&G.grid[y][x]===0&&!sgs(x,y))ONP.open.delete(k);}}
   if(!G.ps||!m.d.ps)return;const p=G.ps[ONM.me];
   if(p&&p.iack!==undefined&&p.iack!==ONP.lack){ONP.lack=p.iack;const e=ONP.ih.find(h=>h.s===p.iack);if(e&&typeof p.iage=='number'){const r=performance.now()-e.t-p.iage;if(r>0&&r<2000)ONP.rtt=ONP.rtt*.75+r*.25;}}
   if(!onpCan(p)){ONP.pr=null;return;}
@@ -13265,7 +13342,7 @@ if(!DED)(function(){
   const ghGlide=dt=>{if(!G||!ONM.guest)return;const id=ONM.ghost||ONM.kog;for(const h of G.ghosts||[]){if(h._tx===undefined)continue;let k=14;if(id&&h.pg==id&&!G.over){const v=onmVec();if(v.m>0){const s=Math.min(1,v.m)*PG_SP*dt,L=Math.hypot(v.x,v.y)||1;h.rx=Math.max(1,Math.min(W-2,h.rx+v.x/L*s));h.ry=Math.max(1,Math.min(H-2,h.ry+v.y/L*s));k=2.5;}else k=7;}const q=1-Math.exp(-dt*k);h.rx+=(h._tx-h.rx)*q;h.ry+=(h._ty-h.ry)*q;}};
   const _gt=onmGuestTick;onmGuestTick=function(dt){ghGlide(Math.min(dt,.05));_gt.apply(this,arguments);if(G){const kk=1-Math.exp(-Math.min(dt,.05)*20);for(const k of GLK)if(Array.isArray(G[k]))for(const o of G[k]){if(!o||o.rx===undefined)continue;if(o._gl){if(o.k=='bat'||o.k=='mol'){const q=Math.min(1,dt*(o.k=='bat'?20:11));o.rx+=(o.x-o.rx)*q;o.ry+=(o.y-o.ry)*q;}else try{glideTo(o,Math.min(dt,.05),o.gv||3);}catch(e){}}else if(o._tx!==undefined){o.rx+=(o._tx-o.rx)*kk;o.ry+=(o._ty-o.ry)*kk;}}
       const gk=G.gk;if(gk&&gk._tx!==undefined&&gk.fx!==undefined){const k2=1-Math.exp(-Math.min(dt,.05)*25);gk.fx+=(gk._tx-gk.fx)*k2;gk.fy+=(gk._ty-gk.fy)*k2;}}const c=!!(G&&G.camp);document.body.classList.toggle('incamp',c);if(!c)return;
-    const h=G.hold,a=h?({base:'b',drop:'b',kick:'b',cycle:'r',buff:'z',main:'c',sec:'f'}[h.cat]||(h.tap&&(h.hi||'').split(',').includes('main')?'c':'')):'';
+    const a=holdBtn(G.hold);
     if(a!==ONM.hlk){ONM.hlk=a;document.querySelectorAll('#tbtns .tb').forEach(b=>b.classList.toggle('hl',!!a&&b.dataset.a==a));}};
   /* pausing a campaign level pauses it on the server too */
   const pzTell=v=>{try{if(ONM.guest&&G&&G.camp){const hp=ONL.peers[0];if(hp)oSend(hp,{t:'pz',v},true);}}catch(e){}};
@@ -14334,8 +14411,9 @@ function dgDraw(c,x,y,i){const DG=dgOf(i),SZ=CHARS[CHR[i]].sz*VAR[i].sz,D=Math.r
 {const _fi=fire;fire=function(p){const w=p&&WEAPONS[p.w];if(!w||w.t!='buff')return _fi.apply(this,arguments);const s=()=>[p.ammo&&p.ammo[w.k],p.chg&&p.chg[w.k],p.cdw&&p.cdw[w.k]].join(),a=s(),r=_fi.apply(this,arguments);if(s()!==a)p.bfN=(p.bfN||0)+1;return r;};}
 {const _kl=kill;kill=function(p,by){const was=p&&p.alive&&!p.sd,r=_kl.apply(this,arguments);if(was&&!p.alive&&by&&by!==p&&by.alive&&by.i!==undefined)by.flN=(by.flN||0)+1;return r;};}
 {const _mk=monKill;monKill=function(m,by){const was=m&&m.alive,r=_mk.apply(this,arguments);if(was&&!m.alive&&by&&by.alive&&by.ammo)by.flN=(by.flN||0)+1;return r;};}
-{const _hit=hit;hit=function(x,y,d,o,dig){if(dig&&o&&o.i!==undefined){const n=performance.now(),gap=(n-(o.digT||0))/1000;if(n-(o.digT||0)>450)o.digS=n;else if(gap>.05)o.digI=(o.digI||gap)*.6+gap*.4;if(gap>.05)o.digN=(o.digN||0)+1;o.digT=n;o.digF=[x-o.x,y-o.y];
-  try{const cc=G.grid[y][x],col=cc==3?'150,150,158':cc==6?'214,178,70':'176,146,96';for(let q=0;q<2;q++)if(DUST.length<140)DUST.push({x:x-(o.x-x)*.0+(Math.random()-.5)*.7-(x-o.x)*.35,y:y+(Math.random()-.5)*.7-(y-o.y)*.35,t:n,life:380,r:4,a:.5,c:col});}catch(e){}}
+function digMark(x,y,o){const n=performance.now(),gap=(n-(o.digT||0))/1000;if(n-(o.digT||0)>450)o.digS=n;else if(gap>.05)o.digI=(o.digI||gap)*.6+gap*.4;if(gap>.05)o.digN=(o.digN||0)+1;o.digT=n;o.digF=x==o.x&&y==o.y?[o.fx||0,o.fy||0]:[x-o.x,y-o.y];
+  try{const cc=sgC(x,y),col=cc==3?'150,150,158':cc==6?'214,178,70':'176,146,96';for(let q=0;q<2;q++)if(DUST.length<140)DUST.push({x:x-(o.x-x)*.0+(Math.random()-.5)*.7-(x-o.x)*.35,y:y+(Math.random()-.5)*.7-(y-o.y)*.35,t:n,life:380,r:4,a:.5,c:col});}catch(e){}}
+{const _hit=hit;hit=function(x,y,d,o,dig){if(dig&&o&&o.i!==undefined)digMark(x,y,o);
   return _hit.apply(this,arguments);};}
 {const _kk=kick;kick=function(p){const r=_kk.apply(this,arguments);if(r&&p&&typeof p==='object')p.kickN=(p.kickN||0)+1;return r;};}/* counter (synced online) so every screen plays the bomb-kick animation */
 {const _di=drawImp;drawImp=function(c,x,y,i,fx,fy,tm,mv){const DG=dgOf(i);if(DG&&!DG.img&&!DED)dgLoad(DG);if(DG&&DG.ok){dgDraw(c,x,y,i,fx,fy,tm,mv);return;}if(DG&&!DG.bad&&!DED&&c!==g)return;/* icons and the logo are drawn again once the sheet is in: nothing until then, not the old flat imp */_di(c,x,y,i,fx,fy,tm,mv);};}
@@ -14577,6 +14655,8 @@ function exFinish(p){for(const k in p.carry)p.ammo[k]=p.carry[k];if(p.bsup!==und
 var TDMON=0;
 const TDM_T=[{n:'GOLD TEAM',c:'#ffd23f',d:'#8a6a10'},{n:'BLUE TEAM',c:'#5ab0ff',d:'#1d4f86'}];
 /* walls of your team's lair count as your own: you (and your teammates) may dig them */
+/* the user's rule (2026-12-29): your own lair walls can only be dug from inside the lair. Is p inside the lair that the wall at x,y belongs to? */
+function lairIn(p,x,y){const ch=(l,a,b)=>Math.max(Math.abs(a-l.x),Math.abs(b-l.y)),l=(G.tdm&&G.tdmLc||[]).find(c=>ch(c,x,y)===c.r)||(G.lairs||[]).find(c=>ch(c,x,y)===3);return !l||ch(l,p.x,p.y)<(l.r||3);}
 function ownOK(p,x,y){if(!p||!G.own||!G.own[y])return false;const o=G.own[y][x];if(o===p.i)return true;return !!(G.tdm&&o>=0&&p.team!==undefined&&G.ps[o]&&G.ps[o].team===p.team);}
 /* the lair (c: middle x, y; r: how far away its walls are; t: team) a tile is in */
 function tdmLair(x,y,m){return (G.tdmLc||[]).find(c=>Math.abs(x-c.x)<=c.r-1+(m||0)&&Math.abs(y-c.y)<=c.r-1+(m||0));}
@@ -15317,11 +15397,11 @@ function niTick(dt){if(!G||!G.ps||G.over||(ONM.active&&ONM.guest)||(G.camp&&G.ho
       const x=Math.round(q.x),y=Math.round(q.y);if(!nwOpen(x,y)){if(G.grid[y]&&G.grid[y][x]!==0){niOff(p,0,'Scraped off');continue;}}else{c.x=x;c.y=y;}
       niDrink(p,q,dt);if(!p.niC)continue;p.x=x;p.y=y;p.px=niMx(q);p.py=niMy(q);p.rx=q.rx===undefined?q.x:q.rx;p.ry=(q.ry===undefined?q.y:q.ry)+.02;if(c.wob>0){p.rx+=Math.sin(c.t*70)*.09;p.ry+=Math.cos(c.t*55)*.06;}p.vx=p.vy=0;p.dash=null;p.onHole=x+','+y;if(c.t<=0)niOff(p,0,'Hopped off');else if(!p.human&&c.t<LCH.t-4)niOff(p,1,'Tick tock!');}
     /* bots press the second time once somebody else stands in the blast and they do not */
-    if(!p.human&&p.niT>0&&p.alive&&p.niT<NI_TRIG-.5){let me=0,foe=0;for(const b of G.bombs)if(b.o===p&&niHeld(b))for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o,b.sq)){if(x==p.x&&y==p.y)me=1;else if(G.ps.some(q=>niFoe(p,q)&&q.x==x&&q.y==y))foe=1;}if(foe&&!me)niTrig(p);}}}
+    if(!p.human&&p.niT>0&&p.alive&&p.niT<NI_TRIG-.5){let me=0,foe=0;for(const b of G.bombs)if(b.o===p&&niHeld(b))for(const[x,y]of blastB(b)){if(x==p.x&&y==p.y)me=1;else if(G.ps.some(q=>niFoe(p,q)&&q.x==x&&q.y==y))foe=1;}if(foe&&!me)niTrig(p);}}}
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{niTick(dt);}catch(e){console.error(e);}return r;};}
 {const _c=pxCells;pxCells=function(p,k){if(!NIK.includes(k))return _c.apply(this,arguments);
   if(k=='swap'||k=='cling'){const q=k=='swap'?niSwapT(p):niClingT(p);return q?[[Math.round(q.x),Math.round(q.y),1]]:[];}if(k=='raise'){const b=niBoneT(p);return b?[[b.x,b.y,1]]:[];}
-  if(k=='trigger'){const s=new Map();for(const b of G.bombs)if(b.o===p&&!b.free)for(const[x,y]of blast(b.x,b.y,b.r,b.pi,b.o,b.sq,b.bk))s.set(x+','+y,[x,y,1]);return[...s.values()];}return[[p.x+(p.fx|0),p.y+(p.fy|0),1]];};}
+  if(k=='trigger'){const s=new Map();for(const b of G.bombs)if(b.o===p&&!b.free)for(const[x,y]of blastB(b))s.set(x+','+y,[x,y,1]);return[...s.values()];}return[[p.x+(p.fx|0),p.y+(p.fy|0),1]];};}
 /* § SANDBOX, last: these go round every other version of the same functions, so all of them treat a straw dummy as an imp */
 {const _u=update;update=function(dt){const r=ONM.active&&ONM.guest?_u(dt):sbxAs(()=>_u(dt));if(G&&G.sbx)try{sbxTick(dt);if(DED)sbxPeers();}catch(e){errBanner(e);}return r;};}
 {const _s=slot;slot=function(p,c){return sbxAs(()=>_s(p,c));};}
@@ -15420,7 +15500,7 @@ function bossUpdate(dt){const b=G.boss;if(!b)return;b.t+=dt;if(b.ban>0)b.ban-=dt
     for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-b.x)<=1&&Math.abs(p.y-b.y)<=1)slay(p);
     note(b.x,b.y,'THUD!','#ffd23f');b.mv=.5;}return;}
   b.inv=Math.max(0,b.inv-dt);
-  if(b.inv<=0){let f=null;for(const q of G.fl)if(flTile(q,b.x,b.y)&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){b.inv=.4;lnSpark(f,b.x,b.y);bossHurt(f.d||40,f.o);if(!b.alive)return;}}
+  if(b.inv<=0){let f=null;for(const q of G.fl)if(flMon(q,b)&&(!f||(q.d||40)>(f.d||40)))f=q;if(f){b.inv=.4;lnSpark(f,b.x,b.y);bossHurt(f.d||40,f.o);if(!b.alive)return;}}
   if(G.over)return;
   if(b.sw>0){b.sw-=dt;
     if(!b.hit&&b.sw<=.1){b.hit=true;knightSfx(11+Math.floor(Math.random()*4),b.x,b.y,true);
