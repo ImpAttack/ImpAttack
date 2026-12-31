@@ -27,7 +27,7 @@ let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : '
     await p.locator('#promoIn').scrollIntoViewIfNeeded(); const t0 = await p.evaluate(() => SRV.prof.tk | 0);
     await p.fill('#promoIn', 'pagetok'); await p.click('#promoGo'); ok('typing the code in Settings gives 5 tokens', await p.waitForFunction(n => (SRV.prof.tk | 0) == n + 5, t0, { timeout: 6000 }).then(() => 1, () => 0));
     ok('and says so', /5 wheel tokens/.test(await p.textContent('#promoMsg')), await p.textContent('#promoMsg')); if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, (PH ? 'ph-' : 'dk-') + 'promo.png') });
-    ok('the token count on the menu follows', await p.evaluate(n => (document.querySelector('#scrI .tkw') || {}).textContent == (n + 5) + ' tokens', t0), await p.evaluate(() => (document.querySelector('#scrI .tkw') || {}).textContent));
+    ok('the token count on the menu follows', await p.evaluate(n => (document.querySelector('#hudw .tkw') || {}).textContent == (n + 5) + ' tokens', t0), await p.evaluate(() => (document.querySelector('#hudw .tkw') || {}).textContent));
     await sleep(300); await p.fill('#promoIn', 'pagetok'); await p.click('#promoGo'); ok('a second try is refused', await p.waitForFunction(() => /already used/.test(document.getElementById('promoMsg').textContent), null, { timeout: 6000 }).then(() => 1, () => 0) && await p.evaluate(() => SRV.prof.tk | 0) == t0 + 5);
     ok('no page errors', !errs.length, errs);
   } catch (e) { ok('the page part ran', 0, String(e)); } finally { if (br) await br.close(); srv.kill(); }
