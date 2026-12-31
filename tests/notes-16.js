@@ -60,7 +60,7 @@ const T = {
     res(ph + 'lava pools: not over the parts of a wall that still stand', r.bad == 0 && r.small > 0, r); await p.waitForTimeout(700); await shot(p, ph, 'magma');
   },
   async magnet(p, ph) {
-    const r = await p.evaluate(() => { const go = spin => { wipe(); const e = foe(20, 18); e.stat = 0; const m = { x: 20, y: 18, u: 20, v: 18, t: 8, kind: 'bomb', stick: e, o: G.ps[0], id: 'mg' }; G.zw.mag = [m]; let t = 0; while (t < 10 && G.zw.mag.includes(m)) { const a = t * 9; put(e, 20, 18); e.px = e.rx = 20 + (spin ? .45 * Math.cos(a) : 0); e.py = e.ry = 18 + (spin ? .45 * Math.sin(a) : 0); update(1 / 60); t += 1 / 60; } return +t.toFixed(1); }; return [go(0), go(1)]; });
+    const r = await p.evaluate(() => { const go = spin => { wipe(); const e = foe(20, 18); e.stat = 0; const m = { x: 20, y: 18, u: 20, v: 18, t: 8, kind: 'bomb', stick: e, o: G.ps[0], id: 'mg' }; G.zw.mag = [m]; let t = 0; /* since 2026-12-31 it falls to the ground and lies there: the time is how long it holds on */ while (t < 10 && G.zw.mag.includes(m) && m.stick) { const a = t * 9; put(e, 20, 18); e.px = e.rx = 20 + (spin ? .45 * Math.cos(a) : 0); e.py = e.ry = 18 + (spin ? .45 * Math.sin(a) : 0); update(1 / 60); t += 1 / 60; } return +t.toFixed(1); }; return [go(0), go(1)]; });
     res(ph + 'Bomb Magnet: turning about shakes it off early', r[0] > 7 && r[1] < 5, r);
   },
   async icons(p, ph) {
