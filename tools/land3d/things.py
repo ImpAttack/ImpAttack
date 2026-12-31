@@ -23,7 +23,9 @@ DECO3 = dict(spire=['glb', 460, 200, 1, 0, 0, 1.2, 0.92, 0], obel=['glb', 360, 1
 # the gems of the lair levels and the altar they stand on (folder 'Gemstones')
 GEMS = dict(altar=['glb', 900, 400, .62, 0, 0, 1.7, .85, 0], amethyst=['glb', 700, 320, .30, 0, 0, 1.25, .95, 0], ice=['glb', 700, 320, .30, 0, 0, 1.15, .95, 0], emerald=['glb', 700, 320, .30, 0, 0, 1.3, .92, 0], fire=['glb', 700, 320, .30, 0, 0, 1.6, .85, 0], ruby=['glb', 900, 400, .33, 0, 0, 1.35, .92, 0], ember=['glb', 800, 380, .36, 0, 0, 1.5, .85, 0], sapphire=['glb', 620, 320, .33, 0, 0, 1.5, .95, 0])
 # the spring pad in three pieces (base, coil, top), so the coil can stretch; the crates of level 4, the boulders, slabs and fire mouths of 3-Secret, the powder kegs of the mine carts
-EXTRA = dict(padb=['glb', 260, 130, .43, 0, 0, 1.55, .85, 0], padc=['glb', 620, 300, .43, 0, 0, 1.7, .85, 0], padt=['glb', 320, 150, .43, 0, 0, 1.55, .85, 0], crate=['glb', 700, 320, .43, 0, 0, .78, 1, 0], boulder=['glb', 620, 280, .46, 0, 0, .5, 1, 0], slab=['glb', 420, 200, .52, 0, 0, .42, 1, 0],
+# bmf bmp bml bmi bmn: the bombs (fire, poison, lightning, frost, napalm), made from the art of their icons
+EXTRA = dict(bmf=['glb', 900, 420, .25, 0, 0, 1.15, .95, 0], bmp=['glb', 760, 360, .25, 0, 0, 1.15, .95, 0], bml=['glb', 900, 420, .25, 0, 0, 1.45, .9, 0], bmi=['glb', 900, 420, .25, 0, 0, 1.0, 1, 0], bmn=['glb', 900, 420, .25, 0, 0, 1.2, .95, 0],
+    padb=['glb', 260, 130, .43, 0, 0, 1.55, .85, 0], padc=['glb', 620, 300, .43, 0, 0, 1.7, .85, 0], padt=['glb', 320, 150, .43, 0, 0, 1.55, .85, 0], crate=['glb', 700, 320, .43, 0, 0, .78, 1, 0], boulder=['glb', 620, 280, .46, 0, 0, .5, 1, 0], slab=['glb', 420, 200, .52, 0, 0, .42, 1, 0],
     medal=['glb', 1100, 460, .36, 0, 0, 1.2, .92, 0], keg=['glb', 620, 260, .39, 0, 0, .85, 1, 0], grub=['glb', 520, 240, .40, 0, 0, 1.15, .95, 0], zhand=['glb', 760, 340, .50, 0, 0, 2.0, .85, 0], pansy=['glb', 1000, 420, .52, 0, 0, 2.1, .85, 0],
     fboul=['glb', 1500, 640, .52, 0, 0, 1.1, .95, 0], fvial=['glb', 900, 400, .27, 0, 0, 1.35, .92, 0])  # fboul: the boulder you push, cracked open round a fossil; fvial: the vial of Foam Blast, its amber turned yellow
 # 18-Secret, the Dragon Nursery: the sleeping dragon on her nest, the hatchlings, the egg, the cook's stove and pan
@@ -42,12 +44,12 @@ BOGG = dict(bub=['glb', 1200, 480, .48, 0, 0, 1.3, .92, 0], puff=['glb', 420, 22
 # Imp Camp: the gates, the Fortune Wheel in two pieces (it turns), the stalls and what stands round them, the crystals of the cave
 # (a phone tile holds about 380 triangles; the picture has 8 x 8 places, more than 64 make every place smaller)
 CAMP = dict(wheeld=['glb', 1900, 720, 1.05, 0, 0, 1.2, .95, 0], wheels=['glb', 420, 200, 1.05, 0, 0, 2.0, .85, 0], anvil=['glb', 900, 370, .62, 0, 0, 1.4, .88, 0], forge1=['glb', 8000, 3600, 1.3, 0, 0, 1.25, .95, 0], tent=['glb', 900, 370, 1.25, 0, 0, 1.25, .92, 0],
-    shaft=['glb', 1000, 370, 1.35, 0, 0, 1.35, .9, 0], wrack=['glb', 1300, 370, .78, 0, 0, 1.35, .88, 0], scare=['glb', 1000, 370, .80, 0, 0, 1.35, .92, 0], mirror=['glb', 1100, 370, .85, 0, 0, 1.3, .92, 0], orbp=['glb', 800, 360, .72, 0, 0, 1.4, .92, 0], keg=['glb', 520, 240, .39, 0, 0, .9, 1, 0],
+    shaft=['glb', 2600, 900, 1.35, 0, 0, 1.35, .9, 0], wrack=['glb', 1300, 370, .78, 0, 0, 1.35, .88, 0], scare=['glb', 1000, 370, .80, 0, 0, 1.35, .92, 0], mirror=['glb', 1100, 370, .85, 0, 0, 1.3, .92, 0], orbp=['glb', 800, 360, .72, 0, 0, 1.4, .92, 0], keg=['glb', 520, 240, .39, 0, 0, .9, 1, 0],
     bench=['glb', 260, 140, .62, 0, 0, 0.95, .95, 0], barrel=['glb', 420, 220, .36, 0, 0, 1.05, .92, 0],
     stairs=['glb', 1600, 370, 1.75, 0, 0, 1.7, .88, 0], board=['glb', 1500, 480, .95, 0, 0, 1.35, .92, 0], lskel=['glb', 1600, 370, .72, 0, 0, 1.45, .9, 0], sskel=['glb', 1600, 370, .45, 0, 0, 1.45, .9, 0], tchest=['glb', 900, 370, .46, 0, 0, 1.3, .9, 0],
-    igate=['glb', 4200, 1160, 1.4, 0, 0, 1.4, .9, 0], hermit=['glb', 2400, 1100, 1.2, 0, 0, 1.3, .92, 0], crypt=['glb', 5000, 2000, 1.35, 0, 0, .95, 1, 0],
+    igate=['glb', 6500, 2200, 1.4, 0, 0, 1.4, .9, 0], hermit=['glb', 4500, 1700, 1.2, 0, 0, 1.3, .92, 0], crypt=['glb', 9000, 3000, 1.35, 0, 0, .95, 1, 0],
     crates=['glb', 800, 370, .62, 0, 0, 0.95, .92, 0], lamp=['glb', 420, 220, .78, 0, 0, 1, .92, 0], logs=['glb', 600, 280, .55, 0, 0, 0.95, .92, 0], cartb=['glb', 1100, 370, .72, 0, 0, 1, .92, 0], pots=['glb', 700, 320, .5, 0, 0, 1.2, .92, 0], picks=['glb', 600, 300, .6, 0, 0, 1.1, .92, 0], table=['glb', 600, 300, .6, 0, 0, 0.95, .92, 0])  # the way out, the bulletin board, the dead at Battle Ground, the chests at Treasure Hunt
-BIG = dict(forge1=4, crypt=3, igate=2, hermit=2, wheeld=2, board=2)  # models that get more places of the picture (squared)
+BIG = dict(forge1=4, crypt=4, igate=3, hermit=3, shaft=2, stairs=2, wheeld=2, board=2)  # models that get more places of the picture (squared)
 FROM = dict(wheeld='wheel', wheels='wheel', kettle='cauldron', cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door', fvial='vial')  # a part of another model
 LEAF = lambda c: (abs(c[:, 0]) < .349) & (abs(c[:, 2]) < .085) & (c[:, 1] < .45 + .205 * np.sqrt(np.clip(1 - (c[:, 0] / .35) ** 2, 0, 1)))
 CLOTH = lambda c: (c[:, 0] < .195) & (c[:, 1] > -.5)
@@ -110,7 +112,7 @@ def make(a):
     return im, p, vn, uv
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor as E
-    for s, full, sfx in ((0, 2048, ''), (1, 1024, '-s')):  # the picture's sides must be a power of two
+    for s, full, sfx in ((0, 4096 if SET == 'camp' else 2048, ''), (1, 2048 if SET == 'camp' else 1024, '-s')):  # the picture's sides must be a power of two
         nm = list(THINGS); big = [BIG.get(n, 1) for n in nm] if SET == 'camp' else [1] * len(nm); g = int(np.ceil(np.sqrt(sum(b * b for b in big) + 1))); tile = full // g; used = np.zeros((g, g), bool); used[-1, -1] = 1; spot = {}
         for i in sorted(range(len(nm)), key=lambda i: -big[i]):  # the big ones first; the last tile is the strips'
             b = big[i]; spot[i] = next((y, x) for y in range(g - b + 1) for x in range(g - b + 1) if not used[y:y + b, x:x + b].any()); used[spot[i][0]:spot[i][0] + b, spot[i][1]:spot[i][1] + b] = 1
