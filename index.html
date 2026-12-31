@@ -15270,10 +15270,10 @@ var CMPON=0,CMPW=null;/* CMPW: the open window of a stall (camp.js); the world b
 function cmpHold(){return !!CMPW&&!!(G&&G.cmp);}
 const CMP_HOME=[[19,15],[25,15],[18,17],[26,17],[19,19],[25,19],[21,20],[23,20]];
 /* the stalls and gates: the tile to stand on. The gates stand in the north wall */
-const CMPS=[['cm_camp',22,14],['cm_ffa',16,5],['cm_brd',22,5],['cm_tdm',28,5],['cm_smith',7,15],['cm_gear',4,19],['cm_lair',13,25],['cm_sbx',4,26],['cm_gnt',38,15],['cm_whl',34,15]];
+const CMPS=[['cm_camp',22,14],['cm_ffa',16,5],['cm_brd',22,5],['cm_tdm',28,5],['cm_smith',7,15],['cm_gear',11,15],['cm_lair',13,25],['cm_sbx',4,26],['cm_gnt',38,15],['cm_whl',34,15]];
 Object.assign(SBXD,{cm_camp:{n:'STORY MODE',h:'choose a level',c:'255,255,255'},cm_ffa:{n:'TREASURE HUNT',h:'play',c:'255,214,50'},cm_tdm:{n:'BATTLE GROUND',h:'play',c:'255,60,50'},cm_sbx:{n:'SANDBOX',h:'play',c:'90,235,100'},
   cm_smith:{n:'WORKSHOP',h:'imps, weapons and loadouts',c:'255,190,80'},cm_gear:{n:'ARMOURER',h:'equipment, bombs and level points',c:'200,200,215'},cm_gnt:{n:'THE GAUNTLET',h:'weekly challenge',c:'60,140,255'},cm_brd:{n:'LEADERBOARD',h:'the best imps of the week',c:'200,140,255'},cm_lair:{n:'YOUR LAIR',h:'build your lair',c:'170,70,255'},cm_whl:{n:'FORTUNE WHEEL',h:'spin, challenges and daily gift',c:'255,226,122'}});
-/* the crypt: its middle, and a place seen from it (u: to its side, v: in front of it) */const CRY=[41.5,11.5],cryUV=(x,y)=>[(x-CRY[0]+y-CRY[1])*Math.SQRT1_2,(CRY[0]-x+y-CRY[1])*Math.SQRT1_2];/* the forge of the workshop stands the same way, 31 tiles further west */const FRG=[10.5,11.5],frgUV=(x,y)=>cryUV(x+31,y);
+/* the crypt: its middle, and a place seen from it (u: to its side, v: in front of it) */const CRY=[41.5,11.5],cryUV=(x,y)=>[(x-CRY[0]+y-CRY[1])*Math.SQRT1_2,(CRY[0]-x+y-CRY[1])*Math.SQRT1_2];/* the forge of the workshop, in the other corner of the camp, faces the south-east */const FRG=[4.4,12.4],frgUV=(x,y)=>[(x-FRG[0]-y+FRG[1])*Math.SQRT1_2,(x-FRG[0]+y-FRG[1])*Math.SQRT1_2];
 function cmpMap(){G.cmp=1;
   W=49;H=35;const z=v=>Array.from({length:H},()=>new Array(W).fill(v)),grid=z(1),hp=z(0),WT=z(0);
   /* round caves with a rough edge, joined by short passages */
@@ -15281,20 +15281,20 @@ function cmpMap(){G.cmp=1;
   C(22,17,8.5,5.5);C(22,7,14.6,3.7);R(17,9,20,13);R(24,9,27,13);C(8,17,5.6,4.7);R(12,14,15,20)/* the wide way to the workshop, the lair and the sandbox */;C(36,17,5.6,4.7);R(29,16,32,18);C(9,28,7.4,3.7);R(7,20,10,26);R(15,21,18,26);C(25,22,5.2,3.4);/* the pool at the bare south wall */{for(let y=22;y<27;y++)for(let x=20;x<31;x++)if(grid[y][x]===0&&((x-25.4)/3.7)**2+((y-24.4)/2)**2<=1)WT[y][x]=1;}
   for(const[,x,y]of CMPS)R(x-1,y,x+1,y+1);R(2,25,6,25);R(8,23,16,30);R(11,21,16,22);R(27,2,29,4)/* the skull gate stands in its own hollow */;for(let y=25;y<H;y++)for(let x=19;x<32;x++)grid[y][x]=1;
   /* the crypt of the Gauntlet fills the corner, turned to the south-west: floor under it, rock right up to its sides */for(let y=3;y<20;y++)for(let x=33;x<W-1;x++){const[u,v]=cryUV(x,y);if(Math.abs(u)<3.2&&v>-3.5&&v<4)grid[y][x]=0;else if(Math.abs(u)<5.2&&v<2.6&&v>-6)grid[y][x]=1;}for(const[x,y]of[[35,12],[36,12],[36,13],[41,16]])grid[y][x]=1;
-  /* the forge: the same, in the corner of the workshop's cave; the empty west end of the north cave behind it is rock */for(let y=4;y<20;y++)for(let x=2;x<18;x++){const[u,v]=frgUV(x,y);if(Math.abs(u)<3.2&&v>-3.2&&v<4)grid[y][x]=0;else if(x<12&&y<11||Math.abs(u)<4.3&&v<2.3&&v>-4.2)grid[y][x]=1;}
+  /* the forge: the same, in the corner of the workshop's cave; the empty west end of the north cave behind it is rock */for(let y=4;y<20;y++)for(let x=1;x<18;x++){const[u,v]=frgUV(x,y);if(Math.abs(u)<2.3&&v>-2.3&&v<3)grid[y][x]=0;else if(x<10&&y<11||Math.abs(u)<3.2&&v<1.7&&v>-3.2)grid[y][x]=1;}
   G.lairs=G.ps.map((p,i)=>({x:CMP_HOME[i][0],y:CMP_HOME[i][1],i}));
   G.ps.forEach((p,i)=>{p.x=CMP_HOME[i][0];p.y=CMP_HOME[i][1];if(p.rx!==undefined){p.rx=p.x;p.ry=p.y;}if(!p.human)sbxOff(i);});
   Object.assign(G,{grid,hp,own:z(-1),water:WT,dist:CMPS.map(([k,x,y])=>({x,y,k,o:null})),traps:[],tr:[],pu:[],chests:[],tch:null,holes:[],mines:[],drops:[],wards:null,lvlGold:0,sbx:1,cmp:1,hsd:0,fog:0,time:1e6,tmax:1e6,vis:z(0),exp:z(0),mc:grid.map(r=>r.slice()),mh:hp.map(r=>r.slice()),torches:[]});
   /* desert sand round the way to the sandbox: a patch with a wandering edge (drawn like a path, third-person.js) *//* your lair: a small castle of lair walls with a way in from the north, the west and the south, and its waypoint in the middle */for(let y=23;y<28;y++)for(let x=11;x<16;x++){const e=x==11||x==15||y==23||y==27,o=!e||x==13&&y!=25||x==11&&y==25;grid[y][x]=o?0:4;hp[y][x]=o?0:120;G.own[y][x]=o?-1:0;}G.mc=grid.map(r=>r.slice());G.mh=hp.map(r=>r.slice());
   G.kroad=z(0);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const a=Math.atan2(y-26.6,x-4.3);if(((x-4.3)/3.5)**2+((y-26.6)/2.7)**2<=1+.3*Math.sin(a*3+1)+.2*Math.sin(a*5))G.kroad[y][x]=1;}
   SBB=null;evInit();zInit();G.evPlan=[];G.subPlan=[];G.npcOn=0;G.kfire=[{x:22,y:17,k:'camp',r:7}];
-  for(let y=2;y<H-1;y++)for(let x=1;x<W-1;x++)if(grid[y][x]===0&&grid[y-1][x]===1&&!(x>33&&y<20&&cryUV(x,y)[1]<4&&Math.abs(cryUV(x,y)[0])<4)&&!(x<17&&y<20&&frgUV(x,y)[1]<4&&frgUV(x,y)[1]>-4.2&&Math.abs(frgUV(x,y)[0])<4.4)&&!CMPS.some(q=>Math.abs(q[1]-x)<4&&Math.abs(q[2]-y)<3))torchAdd(x,y-1,x,y,7,true);
+  for(let y=2;y<H-1;y++)for(let x=1;x<W-1;x++)if(grid[y][x]===0&&grid[y-1][x]===1&&!(x>33&&y<20&&cryUV(x,y)[1]<4&&Math.abs(cryUV(x,y)[0])<4)&&!(x<17&&y<20&&frgUV(x,y)[1]<3.2&&frgUV(x,y)[1]>-3.2&&Math.abs(frgUV(x,y)[0])<3.4)&&!CMPS.some(q=>Math.abs(q[1]-x)<4&&Math.abs(q[2]-y)<3))torchAdd(x,y-1,x,y,7,true);
   updateFog();follow(true);}
 function cmpTick(){G.tr=[];G.pu=[];G.chests=[];G.ghosts=[];G.steals=[];G.bombs=[];
   for(const p of G.ps){if(p.off)continue;p.cash=p.bag=p.xpe=0;p.hearts=[];p.rl=2;if(p.rt>.2)p.rt=.2;if(p.alive)p.hp=100;}}
 /* no weapons and no bombs in the camp, and nobody can be hurt or knocked out: health is full at every step (cmpTick) */
 /* the walls of the lair cannot be dug */{const _h=hit;hit=function(){if(G&&G.cmp)return;return _h.apply(this,arguments);};}
-/* nobody walks into the stairs: they are stone */{const _b=fBlocked;fBlocked=function(p,cx,cy){return !!(G.cmp&&(cy>10.4&&cy<13.2&&cx>20.4&&cx<23.6||cy<4.1&&cx>26.2&&cx<29.8||cx>33&&cy<20&&(([u,v])=>Math.abs(u)<3.7&&v<3.9&&v>-5)(cryUV(cx,cy))||cx<18&&cy<20&&(([u,v])=>Math.abs(u)<3.6&&v<3.7&&v>-5)(frgUV(cx,cy))))||_b.apply(this,arguments);};}
+/* nobody walks into the stairs: they are stone */{const _b=fBlocked;fBlocked=function(p,cx,cy){return !!(G.cmp&&(cy>10.4&&cy<13.2&&cx>20.4&&cx<23.6||cy<4.1&&cx>26.2&&cx<29.8||cx>33&&cy<20&&(([u,v])=>Math.abs(u)<3.7&&v<3.9&&v>-5)(cryUV(cx,cy))||cx<18&&cy<20&&(([u,v])=>Math.abs(u)<2.65&&v<2.75&&v>-3.6)(frgUV(cx,cy))))||_b.apply(this,arguments);};}
 {const _k=kill;kill=function(p){if(G&&G.cmp&&p)return void(p.hp=100);return _k.apply(this,arguments);};}
 {const _f=fire;fire=function(p){if(G&&G.cmp)return;return _f.apply(this,arguments);};}
 {const _p=place;place=function(p){if(G&&G.cmp)return false;return _p.apply(this,arguments);};}
