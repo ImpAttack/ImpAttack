@@ -7,6 +7,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { WebSocketServer } = require('ws');
 const A = require('./accounts');
 const W = require('./weekly');
+const FILES = require('./files.js');
 
 const PORT = +process.env.PORT || 8080;
 const ROOT = path.resolve(process.env.GAME_DIR || path.join(__dirname, '..'));
@@ -27,11 +28,7 @@ const server = http.createServer((req, res) => {
   if (/^\/(server|\.git)(\/|$)/.test(p)) { res.statusCode = 404; res.end('not found'); return; }
   const f = path.resolve(path.join(ROOT, p));
   if (!f.startsWith(ROOT + path.sep) && f !== ROOT) { res.statusCode = 403; res.end('no'); return; }
-  fs.readFile(f, (e, d) => {
-    if (e) { res.statusCode = 404; res.end('not found'); return; }
-    res.setHeader('Content-Type', MIME[path.extname(f).toLowerCase()] || 'application/octet-stream');
-    res.setHeader('Cache-Control', 'no-cache'); res.end(d);
-  });
+  FILES.send(req, res, f, MIME[path.extname(f).toLowerCase()] || 'application/octet-stream');
 });
 
 /* the public Imp Camps (camps.js). While you are in one you are in no room, so the shop works as in the menu */

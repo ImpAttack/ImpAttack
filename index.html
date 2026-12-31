@@ -35,7 +35,7 @@ canvas{width:100%;max-width:600px;margin:0 auto;display:block;border:3px solid #
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .item{width:138px;padding:8px;border-radius:8px;background:var(--panel);border:2px solid #2a2422;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.8rem}
 .item.eqd{border-color:var(--lamp);background:#17110d}
-.item img{width:48px;height:48px}img[src^="icons/"]{border-radius:16%;box-shadow:0 0 0 1px #5a4030}#sktip{position:fixed;z-index:60;pointer-events:none;max-width:290px;padding:9px 12px;background:rgba(16,9,6,.95);border:2px solid #c8752c;border-radius:9px;color:#efe2cd;font:13px/1.35 "Trebuchet MS",sans-serif;box-shadow:0 4px 18px #000a}#sktip b{color:#ffd23f;font-size:15px}#sktip i{float:right;margin-left:12px;color:#bfa78c;font-size:11px;line-height:20px}#sktip p{margin:4px 0 0}.item small{color:#a39a93;min-height:4.6em}
+.item img{width:48px;height:48px}img[src*="icons/"]{border-radius:16%;box-shadow:0 0 0 1px #5a4030}#sktip{position:fixed;z-index:60;pointer-events:none;max-width:290px;padding:9px 12px;background:rgba(16,9,6,.95);border:2px solid #c8752c;border-radius:9px;color:#efe2cd;font:13px/1.35 "Trebuchet MS",sans-serif;box-shadow:0 4px 18px #000a}#sktip b{color:#ffd23f;font-size:15px}#sktip i{float:right;margin-left:12px;color:#bfa78c;font-size:11px;line-height:20px}#sktip p{margin:4px 0 0}.item small{color:#a39a93;min-height:4.6em}
 .item button:disabled{opacity:.4;cursor:not-allowed}
 #legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:.85rem;color:#cfc6be;align-items:center}
 #legend span{display:flex;align-items:center;gap:4px}#legend img{width:32px;height:32px}
@@ -1353,14 +1353,21 @@ const ICO={};for(const k in ICD){const[cc,cx]=mk(48,48);ICD[k](cx);ICO[k]=cc.toD
 const ICI={};for(const k in ICO){const im=new Image();im.src=ICO[k];ICI[k]=im;}
 /* the painted icons (made in ChatGPT, cut up by tools/icons.py), one picture per skill in icons/. The drawn ones above stay until a picture has arrived, or if it is missing */
 const PICN='bomb_napalm foam_blast cave_in word_of_power boulder lava_trap lightning_strike pebble_toss charge flesh_mushroom cluster_slug silent_creeper frenzy burrow dragon_breath chicken disease spider_web slap minion rage greed haste stoneskin magnet sticky_fingers swap trigger cling raise call_to_arms armageddon drain_life meteor sight_of_evil spike_trap stalactite_rain bone_spear gargoyle_gaze wyrm_fang rotten_egg fungal_spores tar_pit banshee_wail soul_chain magma_maw bat_swarm cursed_idol quake_stomp blood_pact gloom_shroud crypt_spider thunder_hammer plague_cloud chain_ball wrecking_ball echo_bomb spike_wave bone_boomerang fireball_volley frost_nova drill_charge reverse_polarity magma_geyser bomb_magnet monster_magnet spring_pad mirror_shard hellfire_ring mirror_image ice_lance chain_lightning black_ice storm_totem static_dash bomb_fire bomb_poison bomb_lightning bomb_frost cooked_bombs bomb_leash bomb shield fat_leg lava_boots iron_hide ember_plate toxin_mail frost_guard storm_cloak stone_shell ring_mending ring_blast ring_vampire ring_echoes ring_miser ring_lair miners_mitts bombers_gloves stone_fists fire_gauntlets water_walkers sand_striders spring_boots spike_treads sprint_boots pitcher_gloves bowling_boots mole_boots spiked_knuckles'.split(' ');
-for(const k of PICN){if(!ICO[k])continue;const old=ICO[k];ICO[k]='icons/'+k+'.webp';ICI[k]._pk=k;ICI[k]._old=old;}
+/* they come in one file, icons/all.pak (tools/iconpak.py, format as sounds/effects.pak). Until it is in, a picture is one empty pixel that knows its name (#icons/<name>.webp); then every one on the page gets its own.
+   If the pack cannot be had, each comes from its own file as before */
+const PICV='bbfc28c1',PICW='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#icons/';var ICPK=0;/* 0 on its way, 1 there, 2 separate files */
+for(const k of PICN){if(!ICO[k])continue;const old=ICO[k];ICO[k]=PICW+k+'.webp';ICI[k]._pk=k;ICI[k]._old=old;}
+function icIn(url){for(const k of PICN)if(ICI[k]&&ICI[k]._pk){ICO[k]=url(k)||'icons/'+k+'.webp';const p=ICI[k]._pic;if(p&&p.wait){p.wait=0;p.src=ICO[k];}}
+  for(const i of document.querySelectorAll('img[src^="data:"][src*="#icons/"]')){const k=i.getAttribute('src').split('#icons/')[1].slice(0,-5);if(ICO[k])i.src=ICO[k];}}
+setTimeout(()=>{if(DED)return;fetch('icons/all.pak?v='+PICV).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>{const n=new DataView(b).getUint32(0,true),ix=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));ICPK=1;
+  icIn(k=>ix[k]&&URL.createObjectURL(new Blob([new Uint8Array(b,4+n+ix[k][0],ix[k][1])],{type:'image/webp'}))+'#icons/'+k+'.webp');}).catch(()=>{if(ICPK)return;ICPK=2;icIn(()=>'');});},0);
 /* the picture for the bar in a match: fetched the first time it is needed */
-function icPic(k){const o=ICI[k];if(!o||!o._pk)return o;if(!o._pic){const im=o._pic=new Image();im.pic=1;im.src='icons/'+k+'.webp';}return o._pic.complete&&!o._pic.naturalWidth?o:o._pic;}/* still on its way: nothing yet, never the old drawing first; only if it is missing the drawn one */
+function icPic(k){const o=ICI[k];if(!o||!o._pk)return o;if(!o._pic){const im=o._pic=new Image();im.pic=1;if(ICPK)im.src=ICO[k];else im.wait=1;}return !o._pic.wait&&o._pic.complete&&!o._pic.naturalWidth?o:o._pic;}/* still on its way: nothing yet, never the old drawing first; only if it is missing the drawn one */
 /* put skill k's picture on a button. While it is loading the button stays empty instead of showing the one before */
 function icSet(img,k,key){const p=icPic(k),o=ICI[k];if(o&&p===o._pic&&!(p.complete&&p.naturalWidth)){if(img.hasAttribute('src'))img.removeAttribute('src');img.dataset.k='';return;}img.decoding='sync';img.src=p===o&&o&&o._old?o._old:ICO[k];img.dataset.k=key||k;}
 /* all of them are fetched once a match has begun, a few at a time, so switching weapons and bombs shows the right picture at once */
 var ICW=0;function icWarm(){if(ICW||typeof DED!='undefined'&&DED)return;ICW=1;const l=[...PICN];const go=()=>{for(const k of l.splice(0,8))icPic(k);if(l.length)setTimeout(go,150);};go();}
-document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName=='IMG'){const m=/icons\/(\w+)\.webp$/.exec(i.getAttribute('src')||'');if(m&&ICI[m[1]]&&ICI[m[1]]._old)i.src=ICI[m[1]]._old;}},true);
+document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName=='IMG'){const m=/icons\/(\w+)\.webp$/.exec(i.getAttribute('src')||'');if(m&&/^blob:/.test(i.getAttribute('src')))i.src='icons/'+m[1]+'.webp';else if(m&&ICI[m[1]]&&ICI[m[1]]._old)i.src=ICI[m[1]]._old;}},true);
 /* ======== § LAIR TRAPS, DISTRICTS & MENU UI ======== */
 /* Mercenary Post: a district that hires one mercenary (its kind is part of the district's key, so the lair layout is all that has to be saved). Two posts at most. */
 const MERCD={merc_b:{k:'mbw',f:'bulwark',c:'70,130,255'},merc_m:{k:'mmt',f:'mortar',c:'255,130,50'},merc_n:{k:'mnb',f:'nightblade',c:'170,100,255'}},MERC_MAX=2;
@@ -15342,7 +15349,7 @@ var DGSIL={};function dgSilh(DG,t){if(DGSIL.d===DG&&t-DGSIL.t<.4&&t>=DGSIL.t)ret
 function dgMenu(t){
   let DG=dgOf(+spEl.value);if(!DG)return;const a=document.getElementById('impc');if(!a)return;if(SKP&&SKP.slice(0,-1)===DG.name)DG=dgOfName(DG.name,SKP);/* trying a look on */dgSilh(DG,t);dgModel(DG);
   if(DG.mt==1&&DGUI.on==2&&DGUI.cur&&DGUI.cur!==DG&&DGUI.cur.name==DG.name&&DGUI.cur.gl)DG=DGUI.cur;/* another look of the same imp: the old one stays until the new one has arrived */
-  if(DG.mt>1&&DGUI.pre!==DG){DGUI.pre=DG;const k=CHARS.findIndex(c=>c.n==DG.name),N=CHARS.length;for(const s of[1,-1,2,-2]){const d=dgOfName(CHARS[(k+s+N)%N].n);if(d)dgModel(d);}}
+  /* the imps next to it, so that the arrows show them at once: only while this imp is really on the screen, not behind the sign-in window or another tab */if(DG.mt>1&&DGUI.pre!==DG&&a.parentNode.offsetParent&&!document.body.classList.contains('gated')){DGUI.pre=DG;const k=CHARS.findIndex(c=>c.n==DG.name),N=CHARS.length;for(const s of[1,-1,2,-2]){const d=dgOfName(CHARS[(k+s+N)%N].n);if(d)dgModel(d);}}
   if(DG.mt!==2&&dgCtx()){
     if(DG.md&&!DG.gl){try{dgUp(DG);}catch(e){DG.mt=2;if(window.console)console.warn(DG.name+' 3D off',e);return;}}
     const c=DGGL.cv,gl=DGGL.gl;if(DGUI.on!==2||DGUI.cur!==DG){DGUI.on=2;DGUI.cur=DG;a.style.display='none';c.style.display='block';}
