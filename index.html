@@ -3366,7 +3366,7 @@ function monUpdate(dt){if(!G.mons)return;const DT0=dt;
     if(m.stn>0){m.stn-=dt;continue;}
     if((m.k=='rat'||m.k=='mol')&&m.at>(m._pa||0)+.2)npcSwing(m);m.mv-=dt*.5;if(m.k=='gol'&&(G.camp==22||G.camp==25))m.mv-=dt*.5;if(m.at>0)m.at-=dt;m._pa=m.at;
     const[tg,td]=monNear(m,m.k=='gol'?12:m.k=='bat'?14:m.k=='mol'?16:KHUM[m.k]?(m.kview||9):8);
-    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}if(G.o28&&m.thq8){o28Quee(m,dt);continue;}if(G.o33&&m.cb3){o33Beast(m,dt);continue;}if(G.o43){if(m.pq4){o43Queen(m,dt);continue;}if(m.le4){o43Leech(m,dt);continue;}}if(G.o38){if(m.sc3){o38Call(m,dt);continue;}if(m.fr3){o38Ram(m,dt);continue;}}
+    if(m.brood){c5Brood(m,dt);continue;}if(m.cho){s3Cho(m,dt);continue;}if(G.s8){if(m.prp)continue;if(m.gd){s8Guard(m,dt);continue;}if(m.cap){s8Cap(m,dt);continue;}}if(G.s13){if(m.aun){s13Silky(m,dt);continue;}if(m.gar){s13Gar(m,dt);continue;}}if(G.s18&&m.cuk){s18Cook(m,dt);continue;}if(G.s23&&m.frb){s23Fore(m,dt);continue;}if(G.o28&&m.thq8){o28Quee(m,dt);continue;}if(G.o33&&m.cb3){o33Beast(m,dt);continue;}if(G.o48&&m.ty4){o48Tyr(m,dt);continue;}if(G.o53&&m.rk5){o53King(m,dt);continue;}if(G.o58&&m.yk6){o58King(m,dt);continue;}if(G.o43){if(m.pq4){o43Queen(m,dt);continue;}if(m.le4){o43Leech(m,dt);continue;}}if(G.o38){if(m.sc3){o38Call(m,dt);continue;}if(m.fr3){o38Ram(m,dt);continue;}}
     if(KHUM[m.k]){kHumAI(m,tg,td,dt);continue;}
     if(m.k=='rat'){
       if(tg&&td<=1){if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;m.at=1.5;for(const p of G.ps)if(p.alive&&!p.ug&&Math.abs(p.x-m.x)<=1&&Math.abs(p.y-m.y)<=1){const dx=p.x-m.x,dy=p.y-m.y,l=Math.hypot(dx,dy)||1;if(m.fm){m.vx=(m.vx||0)+dx/l*3.5;m.vy=(m.vy||0)+dy/l*3.5;}else{m.rx+=dx/l*.35;m.ry+=dy/l*.35;m.gx=0;m.gy=0;}csfx('ratbite',m.x,m.y);npcBite(p,m.bt||5);if(p.free&&p.alive){const kx=p.px+dx/l*.3,ky=p.py+dy/l*.3;if(!fBlocked(p,kx,p.py))p.px=kx;if(!fBlocked(p,p.px,ky))p.py=ky;}break;}}}else if(m.at<=0){m.wu=.28;}if(m.fm)mSteer(m,dt,0,0,0);continue;}
@@ -5138,8 +5138,8 @@ function bubHud(){const o=hudRects().filter(Boolean),s=hudScale();if(G.cine)o.le
     for(const e of document.querySelectorAll(G.cine?'#cineS':'#cmsg,#phpz,#tpside,#touch .tb,#joy,#chold')){if(e.id=='joy'&&G.bub)continue;const r=e.getBoundingClientRect();if(r.width>4&&r.height>4&&getComputedStyle(e).visibility!='hidden'&&!(e.id=='chold'&&getComputedStyle(e).display=='none'))BHD.l.push([(r.left-c.left)/z-4,(r.top-c.top)/z-4,r.width/z+8,r.height/z+8]);}}
   if(!G.cine&&panOn())o.push(panBox());return o.concat(BHD.l,BUBR);}
 /* 43-Secret: the recipe of the kettle and the count of the baskets, on a panel under the clock */
-const panOn=()=>!!(G&&G.camp==1043&&G.o43&&G.o43.pn),panBox=()=>{const w=Math.min(330,VW*.46);return[VW/2-w/2-6,VH<460?76:96,w+12,16+G.o43.pn.length*(VH<460?14:16)];};
-function panDraw(){if(!panOn())return;const L=G.o43.pn,[x,y,w,h]=panBox(),lo=VH<460,f=lo?14:16;g.save();g.setTransform(KS,0,0,KS,0,0);g.fillStyle='rgba(16,12,10,.86)';g.strokeStyle='#7aa84a';g.lineWidth=2;g.beginPath();g.roundRect(x,y,w,h,8);g.fill();g.stroke();g.textAlign='center';g.textBaseline='alphabetic';
+const panOf=()=>G&&(G.camp==1043&&G.o43||G.camp==1048&&G.o48||G.camp==1053&&G.o53||G.camp==1058&&G.o58),panOn=()=>{const o=panOf();return !!(o&&o.pn);},panBox=()=>{const w=Math.min(330,VW*.46);const h=16+panOf().pn.length*(VH<460?14:16);/* on a phone at the bottom, between the thumbs: at the top it hid what lies in front of you */return[VW/2-w/2-6,VH<460?VH-h-8:G.thirst?134:96,w+12,h];};
+function panDraw(){if(!panOn())return;const L=panOf().pn,[x,y,w,h]=panBox(),lo=VH<460,f=lo?14:16;g.save();g.setTransform(KS,0,0,KS,0,0);g.fillStyle='rgba(16,12,10,.86)';g.strokeStyle='#7aa84a';g.lineWidth=2;g.beginPath();g.roundRect(x,y,w,h,8);g.fill();g.stroke();g.textAlign='center';g.textBaseline='alphabetic';
   L.forEach((t,i)=>{g.font=(i?'600 ':'bold ')+(lo?11:13)+'px sans-serif';g.fillStyle=i?'#efe6d2':'#9be07a';g.fillText(t,x+w/2,y+f+i*f,w-14);});g.restore();}
 /* what a bubble must not cover, in screen pixels: your own imp, and every bomb that is not yours */
 function bubObs(cx,cy){const o=[],me=(typeof MYP=='function'&&MYP())||G.ps[0],at=(x,y,r)=>o.push({x:(x*T+20-cx)*Z,y:(y*T+20-cy)*Z*TYS,r:r*Z});
@@ -6281,7 +6281,7 @@ function kAllyNew(x,y){const al=cImp(x,y,0,-1,{});Object.assign(al,{i:1,human:fa
 function kAllySet(nm){if(!nm)return cAllySet();const me=CHARS[CHR[0]]&&CHARS[CHR[0]].n;const an=cMateOf(nm==me?me=='Swoop'?'Diggler':'Swoop':nm);const gi=CHARS.findIndex(q=>q.n==an);if(gi<0)return cAllySet();
   CHR[1]=gi;BODY[1]=CHARS[gi].body;NAMES[1]=an;cChrSwap=1;try{IMP[1]=mkImpIcon(1);}catch(e){}CSPK.ally=[an.toUpperCase(),{Swoop:'#3d7a1c',Diggler:'#8a5a2b',Skrrt:'#4f7a36'}[an]||(WIMP.includes(an)?CHARS[gi].body:'#555')];}
 /* K: night (fog + dark), amb (darkness 0-1), gates, levers, plates */
-function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![1028,1033,1038,1043,30,35,40,45,50,55,60,65,70,75,80,85,90,92,95,100].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
+function kStart(lv,M,p,o,K){K=K||{};if(o.dist&&![1028,1033,1038,1043,1048,1053,1058,30,35,40,45,50,55,60,65,70,75,80,85,90,92,95,100].includes(lv))o.dist=o.dist.filter(d=>d.k!='heal');/* the Kingdom is full of berries: a Hatchery only in boss fights */if(o.exit){cSet(M,o.exit.x,o.exit.y,0);M.k1[o.exit.y][o.exit.x]=0;}cStart(lv,M,p,o);
   Object.assign(G,{kz:M.z,k1:M.k1,kroad:M.road,kdec:M.dec,kfire:M.fire,kber:M.ber,fog:(K.night||M.z=='i')?1:0,amb:K.amb!==undefined?K.amb:(K.night?.8:.06),night:!!K.night,torches:[],karw:[],kgate:K.gates||[],klev:K.levers||[]});
   if(K.plates){G.plates=K.plates;G.gates=[];G.pillars=[];}
   for(const q of G.kgate)if(!q.open){G.grid[q.y][q.x]=1;G.hp[q.y][q.x]=0;G.mc[q.y][q.x]=1;}
@@ -6482,7 +6482,7 @@ try{for(const k of JSON.parse(localStorage.getItem('ia_kseen')||'[]'))(S.kseen=S
 function kLogic(p,c){const L=KLV[G.camp];cWake(p,L.wake||6);
   if(!c.h0){c.h0=1;setTimedHold('',L.intro[0],L.intro[1]);return 1;}
   if(G.ps[1]&&G.ps[1].cally&&!G.ps[1].cpass&&allyTick(p,c))return 1;
-  for(const m of G.mons)if(KMT[m.k]&&!m.tn&&!m.fr3&&!m.le4&&!m.pq4&&!kMet(m.k)&&m.alive&&!m.sleep&&!m.calm&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=7){kMeet(m.k);setTimedHold('',KMT[m.k][0],KMT[m.k][1]);return 1;}
+  for(const m of G.mons)if(KMT[m.k]&&!m.tn&&!m.fr3&&!m.le4&&!m.pq4&&!m.ty4&&!m.rk5&&!m.yk6&&!kMet(m.k)&&m.alive&&!m.sleep&&!m.calm&&Math.max(Math.abs(m.x-p.x),Math.abs(m.y-p.y))<=7){kMeet(m.k);setTimedHold('',KMT[m.k][0],KMT[m.k][1]);return 1;}
   if(L.logic&&L.logic(p,c))return 1;
   kChat(p,c);}
 function kBuild(lv){KLV[lv].b();}
@@ -9682,7 +9682,7 @@ const SKIT=KK('pebble_toss',10);
 function lgInit(k,altars,gems){for(const[x,y]of altars){G.grid[y][x]=1;G.hp[y][x]=0;if(G.mc)G.mc[y][x]=1;}G.gem={k,a:altars.map(q=>q.slice()),l:gems.map(([x,y,s])=>({x,y,s:s?1:0})),n:0};}
 function lgShow(i,x,y){const q=G.gem.l[i];if(q.s)return;q.s=1;if(x!==undefined){q.x=x;q.y=y;}try{sfx('chime',q.x,q.y,true);}catch(e){}note(q.x,q.y-1,'A GEM!','#e08aff');}
 /* picks gems up and sets them on the altars. on(i): gem i was taken, set(n): gem number n is on its altar */
-function lgTick(p,on,set){const g=G.gem;if(!p.alive)return;g.l.forEach((q,i)=>{if(q.s===1&&Math.hypot(q.x-p.rx,q.y-p.ry)<.8){q.s=2;try{sfx('chime',p.x,p.y,true);}catch(e){}note(p.x,p.y-1,'GOT IT! Take it to an altar.','#e08aff');if(on)on(i);}});
+function lgTick(p,on,set){const g=G.gem;if(!p.alive)return;g.l.forEach((q,i)=>{if(q.s===1&&!(G.o58&&p.tun)&&Math.hypot(q.x-p.rx,q.y-p.ry)<.8){q.s=2;try{sfx('chime',p.x,p.y,true);}catch(e){}note(p.x,p.y-1,'GOT IT! Take it to an altar.','#e08aff');if(on)on(i);}});
   const q=g.l.find(q=>q.s===2);if(!q)return;const a=g.a.find(([x,y])=>!g.l.some(o=>o.s===3&&o.x===x&&o.y===y)&&Math.hypot(x-p.rx,y-p.ry)<1.6);
   if(a){q.s=3;q.x=a[0];q.y=a[1];g.n++;G.shake=Math.max(G.shake||0,.25);try{sfx('chime',a[0],a[1],true);}catch(e){}note(a[0],a[1]-1,g.n+' OF '+g.l.length,'#ffd23f');if(set)set(g.n);}}
 /* 3-Secret: the Glow-Worm Grotto. Four rooms in any order, then the Choirmaster */
@@ -10599,72 +10599,132 @@ function drawS48(){const s=G.s48;if(!s)return;const t=performance.now()/1000,p=G
   if(s.open&&vs(B.x,B.y)){const X=B.x*T,Y=B.y*T;g.save();g.fillStyle='#14100c';g.fillRect(X+4,Y+4,T-8,T-8);g.fillStyle='#4a3626';for(let k=0;k<4;k++)g.fillRect(X+6+k*2,Y+8+k*7,T-12-k*4,4);g.globalCompositeOperation='lighter';g.fillStyle='rgba(192,132,252,'+(.3+.2*Math.sin(t*3)).toFixed(2)+')';g.beginPath();g.arc(X+20,Y+20,24,0,7);g.fill();g.restore();}}
 {const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==48)drawS48();}catch(e){}};}
 
-/* ======== 48-SECRET: THE EMBER FORGE ========
-   The old dwarf forge under the siege camp, taken over by the Forge Tyrant. The Slag Run: waves of molten slag roll down the
-   hall, so dash from alcove to alcove. The Anvil Song: six anvils ring out a tune and you slap them back in the same order (4,
-   then 6, then 8 notes; a wrong note burns you and the round starts again). The Forge Tyrant: white-hot and unhurtable, he leaves
-   fire where he walks; lure him through a quench pool and he is QUENCHED for 5 seconds (the pool boils away and refills later). */
-const S1048={hall:[9,10,31,14],alc:[13,18,23,28],room:[33,14,43,23],arena:[33,2,44,11],anv:[[35,16],[38,16],[41,16],[35,21],[38,21],[41,21]],pools:[[35,4],[42,4],[35,9],[42,9],[38,6]]};
-function drawSec48(){const t=performance.now()/1000,S=G.s1048;if(!S)return;const Hh=S1048.hall;
-  /* the slag waves */
-  for(const w of S.waves){const X=w.x;for(let y=Hh[1];y<=Hh[3];y++)for(let k=0;k<3;k++){const x=Math.round(X)+k;if(x<Hh[0]||x>Hh[2]||!vs(x,y))continue;g.save();g.fillStyle='rgba(255,'+(90+k*40)+',20,'+(.85-k*.25).toFixed(2)+')';g.fillRect(x*T,y*T,T,T);g.fillStyle='rgba(255,230,120,'+(.5-k*.15).toFixed(2)+')';g.beginPath();g.arc(x*T+20+Math.sin(t*9+y)*6,y*T+20,6,0,7);g.fill();g.restore();}}
-  if(S.wT<1&&S.hallOn){const x=Hh[2];for(let y=Hh[1];y<=Hh[3];y++)if(vs(x,y)){g.save();g.fillStyle='rgba(255,120,30,'+(.25+.35*(1-S.wT)).toFixed(2)+')';g.fillRect(x*T,y*T,T,T);g.restore();}}
-  /* the anvils */
-  S1048.anv.forEach(([x,y],i)=>{if(!vs(x,y))return;const X=x*T+20,Y=y*T+22,lit=S.lit==i&&S.litT>0;g.save();g.fillStyle='#2a2f3a';g.fillRect(X-12,Y-2,24,10);g.fillStyle=lit?'#ffd27a':'#4b5563';g.beginPath();g.moveTo(X-16,Y-10);g.lineTo(X+14,Y-10);g.lineTo(X+18,Y-6);g.lineTo(X+10,Y-2);g.lineTo(X-12,Y-2);g.closePath();g.fill();
-    if(lit){g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,200,90,.45)';g.beginPath();g.arc(X,Y-6,26,0,7);g.fill();}g.fillStyle='#ffd27a';g.font='bold 11px sans-serif';g.textAlign='center';g.globalAlpha=.6;g.fillText(['I','II','III','IV','V','VI'][i],X,Y+18);g.restore();});
-  if(S.room&&!S.done){g.save();g.setTransform(1,0,0,1,0,0);const w=g.canvas.width;g.font='bold 18px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';const s=S.mode=='show'?'LISTEN...':'YOUR TURN: '+S.inp+' / '+S.seq.length;g.strokeText('ANVIL SONG '+(S.rnd+1)+'/3   '+s,w/2,84);g.fillStyle='#ffd27a';g.fillText('ANVIL SONG '+(S.rnd+1)+'/3   '+s,w/2,84);g.restore();}
-  /* the quench pools steam while they refill */
-  for(const q of S.pl)if(q.dry>0&&vs(q.x,q.y)){g.save();g.fillStyle='rgba(220,220,230,'+(.25+.15*Math.sin(t*6+q.x)).toFixed(2)+')';g.beginPath();g.arc(q.x*T+20,q.y*T+14-((t*20)%12),9,0,7);g.fill();g.restore();}
-  const m=G.styr;if(m&&m.alive&&vs(Math.round(m.x),Math.round(m.y))){const X=m.rx*T+20,Y=m.ry*T+16;g.save();g.globalCompositeOperation='lighter';if(S.q>0){g.fillStyle='rgba(120,180,255,.25)';g.beginPath();g.arc(X,Y,30,0,7);g.fill();}else{g.fillStyle='rgba(255,'+(140+Math.round(60*Math.sin(t*8)))+',60,.35)';g.beginPath();g.arc(X,Y,32,0,7);g.fill();}g.restore();}}
-{const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G&&G.camp==1048)drawSec48();}catch(e){}};}
-{const _sh=slapHit;slapHit=function(p){try{if(G&&G.camp==1048&&G.s1048&&p&&p.human&&(p.fx||p.fy)){const S=G.s1048,tx=p.x+p.fx,ty=p.y+p.fy,i=S1048.anv.findIndex(([x,y])=>x==tx&&y==ty);
-    if(i>=0){if(S.room&&!S.done&&S.mode=='in'){S.lit=i;S.litT=.35;if(i==S.seq[S.inp]){S.inp++;try{sfx('coin',tx,ty,true);}catch(e){}
-        if(S.inp>=S.seq.length){S.rnd++;S.inp=0;if(S.rnd>=3){S.done=1;note(38,14,'The gate grinds open!','#ffd27a');kOpenGates('S');try{sfx('gate',38,13,true);}catch(e){}cLive('sn0','THAT\'S the old forge song! Go on through, lad, and mind the Tyrant!',2.6);}
-          else{S.seq=sAnvSeq(S,[4,6,8][S.rnd]);S.mode='show';S.si=-1;S.sT=1.2;note(38,18,'Round '+(S.rnd+1)+'!','#ffd27a');}}}
-      else{S.inp=0;S.mode='show';S.si=-1;S.sT=1.4;note(tx,ty-1,'WRONG NOTE!','#ff6b4a');try{sfx('boom',tx,ty,true);}catch(e){}for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=p.x+dx,y=p.y+dy;if(G.grid[y]&&G.grid[y][x]===0)G.fl.push({x,y,t:.6,o:null,d:20,c:'rgba(255,120,30,.7)'});}}}
-      return true;}}}catch(e){}
-  return _sh.apply(this,arguments);};}
-function sAnvSeq(S,n){const r=S.r,a=[];for(let i=0;i<n;i++){let k;do{k=Math.floor(r()*6);}while(a.length&&k==a[a.length-1]);a.push(k);}return a;}
-
+/* ======== 48-SECRET: THE EMBER FORGE, the tenth lair level: the biggest so far, five rooms and five sapphires, in any order.
+   North-west: the slag run, walls of molten slag roll down the hall and the only gap in each one wanders as it comes. West: the anvil song, six
+   anvils ring a tune and you slap it back; the third tune goes backwards. South-west: the quench cellar, black ice: once you slide you slide until
+   something stops you, and the holes throw you back to the start. East: the casting floor, metal runs through a tree of sluices and every sluice
+   flips over once metal has passed it: set them first, then pour. North-east: the three hearths, all must burn at once; coal is carried by hand,
+   too little and they go out, too much and they burst. The Forge Tyrant is white-hot: only a quench pool cools him, and he only runs into one when he charges.
+   G.o48: sw the waves {x,g: middle of the gap,v}, st the seconds to the next one; an the song {r,seq,k,m: 0 rings 1 your turn,i,t}, li [anvil, time left];
+   sl the slide {x,y,u,v}; tr which side each sluice shows, fx the run {n,p: path,d}, mo the outlets (1 mould 2 keg), fi the filled moulds, rd round;
+   he the three fires, co 1 while you carry coal, ho seconds all three have burned; pl the pools {x,y,d: seconds dry}, em burning ground, gb thrown metal; pn lines for the panel */
+const S1048={hub:[22,36,34,45],lair:[28,50],altars:[[24,38],[32,38],[24,43],[32,43],[28,40]],gates:[[28,32,'X']],
+  slag:[4,23,21,30],slV:4.6,slT:2.5,slG:1.25,
+  song:[4,34,16,44],anv:[[6,36],[10,36],[14,36],[6,41],[10,42],[14,41]],songN:[5,7,6],
+  ice:[4,48],iceM:['......o##.......','.#...........#.S','....##.#........','#...#......o....','............#..o','#......#...#..o.','...#........o..#','#G....#.........','..............#.','...#..#..#......','..........o..#..','....#...o.......'],iceV:10,
+  cast:[40,34,54,46],pot:[47,34],flu:[[47,37],[43,39],[51,39],[41,42],[45,42],[49,42],[53,42]],outY:45,pours:[3,4,5],
+  hot:[37,20,53,31],hea:[[39,22],[51,22],[45,29]],coal:[45,24],heN:[.5,1],heT:12,heD:.021,heC:.3,
+  pit:[13,2,43,15],pools:[[17,4],[38,4],[17,11],[38,11],[27,7]],boss:720,cap:180,open:5};
+const o48Pool=q=>[[q[0],q[1]],[q[0]+1,q[1]],[q[0],q[1]+1],[q[0]+1,q[1]+1]];
+CSPK.tyr48=['THE FORGE TYRANT','#ff9a3c'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='tyr48'){const m=G&&(G.mons||[]).find(m=>m.ty4);return m?{x:m.rx,y:m.ry}:{x:28,y:6};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,k){if(!m||!G||!G.o48||!m.ty4)return _mh.apply(this,arguments);if(!m.alive)return;const T=G.o48.ck;if(!(m.opn>0)){if(T-(m.clk||-9)>.7){m.clk=T;note(m.x,m.y-1,'WHITE HOT! Cool him first.','#ff9a3c');try{csfx('hamclank',m.x,m.y,{v:.5});}catch(e){}}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+{const _sh=slapHit;slapHit=function(p){const r=_sh.apply(this,arguments);try{if(G&&G.o48&&p&&!p.cbot)o48Slap(p);}catch(e){}return r;};}
+function o48Say(t,n){G.cp.lt={t,n,w:2.7};}
+function o48Panel(S){const p=G.ps[0],c=G.cp,N=S1048,a=S.an;return !c.ad&&o43In(p,N.song)?['SONG '+(a.r+1)+' OF 3   '+(a.m?a.k+' / '+a.seq.length:'LISTEN...'),a.r==2?(a.m?'Now play it BACKWARDS.':'Remember this one BACKWARDS.'):a.m?'Slap it back in the same order.':'Watch the anvils.']
+    :!c.kd&&o43In(p,N.cast)?['CASTING '+(S.rd+1)+' OF 3   '+N.pours[S.rd]+' POURS','Fill every mould. No keg. Each sluice flips when metal passes.']
+    :!c.hd&&o43In(p,N.hot)?['ALL THREE HOT: '+Math.floor(S.ho)+' / '+N.heT+'s',S.co?'Carry the coal to a hearth.':'Fetch coal from the heap. Not too much each.']:0;}
+/* the slag run: the way in is at the east end, the slag comes from the west */
+function o48Gap(w){const b=S1048.slag,m=(b[1]+b[3])/2;return m+2.6*Math.sin(w.a+w.x*w.f);}
+function o48Slag(p,c,dt){const S=G.o48,N=S1048,b=N.slag;if(c.sd)return;const inR=o43In(p,b);S.st-=dt;if(S.st<=0){S.st=N.slT;S.sw.push({x:b[0]-.5,a:Math.random()*6.28,f:(.16+.1*Math.random())*(Math.random()<.5?-1:1)});}
+  for(const w of S.sw){w.x+=N.slV*dt;if(inR&&p.alive&&!p.tun&&Math.abs(p.rx-w.x)<.55&&Math.abs(p.ry-o48Gap(w))>N.slG&&!(p.inv>0)&&p.rx<20.4){kHit(p,24,'Slag');try{csfx('flame',p.x,p.y,{v:.7});}catch(e){}if(p.alive){zPush(p,1,0,3);if(!c.sayB){c.sayB=1;cLive('you','Hot! HOT! Is that my eyebrow or yours?!',1.7);}}}}
+  S.sw=S.sw.filter(w=>w.x<b[2]+.3);if(inR&&!c.sayS){c.sayS=1;evBanner('THE SLAG RUN','Every wall of slag has one gap, and the gap wanders. Run through it, never away from it.','#ff9a3c');o48Say('A river of melted dwarf plumbing. And somebody expects me to swim UPSTREAM.',2.4);}}
+/* the anvil song */
+function o48Tune(r){const a=[];while(a.length<S1048.songN[r]){const k=Math.floor(Math.random()*6);if(k!==a[a.length-1])a.push(k);}return a;}
+function o48Ring(i,v){const S=G.o48,[x,y]=S1048.anv[i];S.li=[i,.42];try{csfx('hamclank',x,y,{v:v||.9,p:[.75,.88,1,1.14,1.3,1.5][i]});}catch(e){}}
+function o48Song(p,c,dt){const S=G.o48,a=S.an;if(S.li){S.li[1]-=dt;if(S.li[1]<=0)S.li=0;}if(c.ad)return;if(!o43In(p,S1048.song)){a.m=0;a.i=0;a.k=0;a.t=1.4;return;}
+  if(!c.sayA){c.sayA=1;evBanner('THE ANVIL SONG','The anvils ring a tune. Slap them in the same order. A wrong note bites.','#ffd27a');o48Say('Six anvils, one tune. I only know songs about stealing. Let\'s improvise.',2.3);}
+  if(!a.m){a.t-=dt;if(a.t<=0){if(a.i>=a.seq.length){a.m=1;a.k=0;}else{o48Ring(a.seq[a.i]);a.i++;a.t=a.i>=a.seq.length?.6:.62-.07*a.r;}}}}
+function o48Hit(i){const S=G.o48,a=S.an,c=G.cp,p=G.ps[0],[x,y]=S1048.anv[i];if(c.ad){o48Ring(i,.6);return;}if(!a.m){note(x,y-1,'Listen first.','#c9b79a');return;}o48Ring(i);const L=a.seq.length,w=a.r==2?a.seq[L-1-a.k]:a.seq[a.k];
+  if(i===w){a.k++;if(a.k>=L){if(a.r>=2){c.ad=1;lgShow(1,10,39);evBanner('THE SONG IS OVER!','Nobody claps. The anvils have no hands.','#ffd27a');cLive('you','Thank you! I\'m here all week. Against my will.',2);}else{a.r++;a.seq=o48Tune(a.r);a.m=0;a.i=0;a.k=0;a.t=1.8;evBanner(a.r==2?'THE LAST SONG':'THE SECOND SONG',a.r==2?'This one is played BACKWARDS.':'Longer and faster.','#ffd27a');}}}
+  else{a.m=0;a.i=0;a.k=0;a.t=1.6;note(x,y-1,'WRONG NOTE!','#ff6b4a');G.shake=Math.max(G.shake||0,.3);try{csfx('fire',x,y,{v:.9});}catch(e){}S.fb=[x,y,.6];p.inv=0;kHit(p,16,'Burnt');}}
+/* the quench cellar */
+function o48Cell(x,y){const[a,b]=S1048.ice,r=S1048.iceM[y-b];return r?r[x-a]:undefined;}
+function o48Back(p){const S=G.o48,[a,b]=S1048.ice;S.sl=0;p.vx=p.vy=0;p.dash=null;p.x=p.px=p.rx=a+15;p.y=p.py=p.ry=b+1;}
+function o48Ice(p,c,dt){const S=G.o48,N=S1048,put=(x,y)=>{p.px=p.rx=x;p.py=p.ry=y;p.x=Math.round(x);p.y=Math.round(y);p.vx=p.vy=0;p.dash=null;},q=o48Cell(p.x,p.y);if(q===undefined){S.sl=0;S.ix=0;return;}
+  if(!c.sayI){c.sayI=1;evBanner('THE QUENCH CELLAR','Black ice. Once you slide, you slide until something stops you. The holes bring you back here.','#8fd8ff');o48Say('A floor with no brakes. Finally, somewhere that understands me.',2.2);}
+  if(p.tun||p.ug)return;let L=S.sl;if(!L){if(q=='S'||q=='G'){S.ix=[p.px===undefined?p.x:p.px,p.py===undefined?p.y:p.py];return;}/* off the stone, or off the place where it stopped: which way? */
+    const x=p.px===undefined?p.x:p.px,y=p.py===undefined?p.y:p.py,o=S.ix||[p.x,p.y],u=x-o[0],v=y-o[1];if(Math.max(Math.abs(u),Math.abs(v))<.1)return;L=S.sl=Math.abs(u)>=Math.abs(v)?{x:p.x,y:p.y,u:Math.sign(u),v:0}:{x:p.x,y:p.y,u:0,v:Math.sign(v)};const n=o48Cell(L.x+L.u,L.y+L.v);
+    if((n===undefined||n=='#')){S.sl=0;put(L.x,L.y);S.ix=[L.x,L.y];return;}try{csfx('iceslide',p.x,p.y,{v:.7});}catch(e){}}
+  let s=N.iceV*dt;while(s>0&&S.sl){const nx=L.u>0?Math.floor(L.x+1e-6)+1:L.u<0?Math.ceil(L.x-1e-6)-1:L.x,ny=L.v>0?Math.floor(L.y+1e-6)+1:L.v<0?Math.ceil(L.y-1e-6)-1:L.y,d=Math.abs(nx-L.x)+Math.abs(ny-L.y);if(d>s+1e-6){L.x+=L.u*s;L.y+=L.v*s;break;}s-=d;L.x=nx;L.y=ny;const h=o48Cell(nx,ny),n=o48Cell(nx+L.u,ny+L.v);
+    if(h=='o'){note(nx,ny-1,'Down the hole!','#8fd8ff');try{csfx('whoosh',nx,ny,{v:.8});}catch(e){}smokePuff(nx,ny,.5);o48Back(p);p.inv=0;kHit(p,8,'Bump');if(p.alive&&!c.sayJ){c.sayJ=1;cLive('you','Down a hole, out of a chimney. I\'ve had worse mornings.',2);}return;}
+    if(h=='S'||h=='G'||n===undefined||n=='#'){S.sl=0;put(nx,ny);S.ix=[nx,ny];if(n=='#'||n===undefined)try{csfx('thud',nx,ny,{v:.35});}catch(e){}return;}}
+  put(L.x,L.y);}
+/* the casting floor: sluice k leads to 2k+1 (left) or 2k+2 (right); 7 to 14 are the outlets */
+function o48Out(k){return 40+(k-7)*2;}
+function o48At(k){return k<7?S1048.flu[k]:[o48Out(k),S1048.outY];}
+function o48Runs(tr,n){const t=tr.slice(),P=[];for(let i=0;i<n;i++){const q=[0];let k=0;while(k<7){const s=t[k];t[k]=1-s;k=2*k+1+s;q.push(k);}P.push(q);}return P;}
+function o48Cast(r){const n=S1048.pours[r];for(;;){const a=Array.from({length:7},()=>Math.random()<.5?0:1),e=o48Runs(a,n).map(q=>q[q.length-1]),mo=Array.from({length:8},(_,i)=>e.includes(i+7)?1:2);/* some way off at the start, so nobody wins by pulling the lever */const b=Array.from({length:7},()=>Math.random()<.5?0:1);if(o48Runs(b,n).filter(q=>mo[q[q.length-1]-7]==2).length>=Math.min(2,n-1))return{mo,tr:b,sol:a};}}
+function o48New(r){const S=G.o48,q=o48Cast(r);S.rd=r;S.mo=q.mo;S.tr=q.tr;S.ans=q.sol;S.fi=[];S.fx=0;}
+function o48Pour(p,c,dt){const S=G.o48,N=S1048;if(S.bm&&(S.bm[2]-=dt)<=0)S.bm=0;if(c.kd)return;if(o43In(p,N.cast)&&!c.sayC){c.sayC=1;evBanner('THE CASTING FLOOR','Slap the sluices to set them, then slap the crucible. The metal runs by itself.','#ff9a3c');o48Say('Metal goes in the sword holes, not in the powder kegs. Whoever put them side by side was fun at parties.',2.8);}
+  const f=S.fx;if(!f)return;f.d+=6.5*dt;let d=f.d,i=1;const P=[N.pot,...f.P[f.n].map(o48At)];for(;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(d<l){f.x=P[i-1][0]+(P[i][0]-P[i-1][0])*d/l;f.y=P[i-1][1]+(P[i][1]-P[i-1][1])*d/l;break;}d-=l;}
+  /* the ones it has passed flip */const K=f.P[f.n];while(f.k<i-1&&f.k<K.length-1){const k=K[f.k];S.tr[k]=1-S.tr[k];f.k++;try{csfx('clack',...o48At(k),{v:.7});}catch(e){}}
+  if(i<P.length){if(p.alive&&!p.tun&&!(p.inv>0)&&Math.hypot(p.rx-f.x,p.ry-f.y)<.75)kHit(p,14,'Molten metal');return;}
+  const o=K[K.length-1],[x,y]=o48At(o);if(S.mo[o-7]==1&&!S.fi.includes(o)){S.fi.push(o);note(x,y-1,S.fi.length+' OF '+N.pours[S.rd],'#ffd27a');try{csfx('hiss',x,y,{v:.8});}catch(e){}f.n++;f.d=0;f.k=0;if(f.n>=f.P.length){S.fx=0;if(S.rd>=2){c.kd=1;lgShow(2,47,40);evBanner('EVERY SWORD IS CAST!','They came out a little crooked. So did the smiths.','#ffd27a');cLive('you','I made weapons! Nobody tell the weapons who I am.',2.1);}else{o48New(S.rd+1);evBanner('CASTING '+(S.rd+1)+' OF 3',N.pours[S.rd]+' pours this time. The moulds have moved. So have the kegs.','#ff9a3c');}}return;}
+  /* a keg */S.bm=[x,y,.7];S.tr=f.t0;S.fi=[];S.fx=0;G.shake=Math.max(G.shake||0,.45);smokePuff(x,y,1.8);try{csfx('boomhit',x,y,{v:1});csfx('boom',x,y,{v:.7});}catch(e){}note(x,y-1,'KEG! The sluices are back where you set them.','#ff6b4a');if(p.alive){p.inv=0;kHit(p,Math.hypot(p.rx-x,p.ry-y)<4?26:12,'Blast');}}
+/* the three hearths */
+function o48Hot(p,c,dt){const S=G.o48,N=S1048;if(S.hb)for(const q of S.hb)q[2]-=dt;S.hb=(S.hb||[]).filter(q=>q[2]>0);if(c.hd)return;if(!o43In(p,N.hot)){if(c.sayF){S.co=0;for(let i=0;i<3;i++)S.he[i]=Math.max(0,S.he[i]-N.heD*dt);S.ho=0;}return;}
+  if(!c.sayF){c.sayF=1;evBanner('THE THREE HEARTHS','Carry coal until all three glow gold at once, and keep them there. Overfeed one and it bursts.','#ff9a3c');o48Say('Feed three hungry mouths at once. This is why I never kept pets.',2.2);}
+  let n=0;for(let i=0;i<3;i++){S.he[i]=Math.max(0,S.he[i]-N.heD*dt);if(S.he[i]>=N.heN[0])n++;}
+  if(n==3){S.ho+=dt;if(S.ho>=N.heT){c.hd=1;S.co=0;S.he=[.9,.9,.9];lgShow(3,45,26);evBanner('THE FORGE IS AWAKE!','All three hearths roar. Something downstairs stops snoring.','#ffd27a');cLive('you','Toasty! Smells like victory. And hair. Mostly hair.',2);return;}}else S.ho=Math.max(0,S.ho-dt*1.5);
+  if(!S.co&&Math.hypot(p.rx-N.coal[0],p.ry-N.coal[1])<1.55){S.co=1;try{csfx('dirt',p.x,p.y,{v:.7});}catch(e){}}
+  if(S.co)for(let i=0;i<3;i++){const[x,y]=N.hea[i];if(Math.hypot(p.rx-x,p.ry-y)<1.55){S.co=0;S.he[i]+=N.heC;if(S.he[i]>N.heN[1]){S.he[i]=.12;S.hb.push([x,y,.7]);G.shake=Math.max(G.shake||0,.35);try{csfx('boomhit',x,y,{v:1});}catch(e){}smokePuff(x,y,1.5);note(x,y-1,'TOO MUCH! It burst.','#ff6b4a');p.inv=0;kHit(p,20,'Burst');}else{note(x,y-1,Math.round(S.he[i]*100)+'%',S.he[i]>=N.heN[0]?'#ffd27a':'#c9b79a');try{csfx('fire',x,y,{v:.8});}catch(e){}}break;}}
+  /* sparks jump off the hot ones */S.hs=(S.hs||2)-dt;if(S.hs<=0){S.hs=2.1;const L=[0,1,2].filter(i=>S.he[i]>.35);if(L.length){const[x,y]=N.hea[L[Math.floor(Math.random()*L.length)]],l=Math.hypot(p.rx-x,p.ry-y)||1;S.gb.push({x,y,sx:x,sy:y,ex:p.rx,ey:p.ry,t:0,T:.8+l*.07,r:.9,d:12});}}}
+/* thrown metal: it flies in an arc, the ring shows where it lands, and the ground burns after it */
+function o48Lobs(p,dt){const S=G.o48;for(const q of S.gb){q.t+=dt;const u=Math.min(1,q.t/q.T);q.x=q.sx+(q.ex-q.sx)*u;q.y=q.sy+(q.ey-q.sy)*u;if(u>=1){q.z=1;try{csfx('lavasplat',q.ex,q.ey,{v:.6});}catch(e){}if(p.alive&&!p.tun&&!(p.inv>0)&&Math.hypot(p.rx-q.ex,p.ry-q.ey)<q.r)kHit(p,q.d,'Molten metal');if(q.b)S.em.push({x:q.ex,y:q.ey,r:.75,t:q.b,z:q.b});}}S.gb=S.gb.filter(q=>!q.z);
+  let on=0;for(const q of S.em){q.t-=dt;if(Math.hypot(p.rx-q.x,p.ry-q.y)<q.r)on=1;}S.em=S.em.filter(q=>q.t>0);if(on&&p.alive&&!p.tun&&!(p.inv>0))kHit(p,9,'Embers');}
+function o48Slap(p){const S=G.o48,c=G.cp,N=S1048;if(S.ck<S.lk)return;const X=p.x+Math.sign(p.fx),Y=p.y+Math.sign(p.fy),i=N.anv.findIndex(q=>q[0]==X&&q[1]==Y);if(i>=0){S.lk=S.ck+.16;o48Hit(i);return;}if(c.kd||S.fx)return;
+  const k=N.flu.findIndex(q=>q[0]==X&&q[1]==Y);if(k>=0){S.lk=S.ck+.2;S.tr[k]=1-S.tr[k];try{csfx('clack',X,Y,{v:.9});}catch(e){}return;}
+  if(X==N.pot[0]&&Y==N.pot[1]){S.lk=S.ck+.5;S.fx={P:o48Runs(S.tr,N.pours[S.rd]),t0:S.tr.slice(),n:0,d:0,k:0,x:X,y:Y};S.fi=[];try{csfx('lavabub',X,Y,{v:1});}catch(e){}}}
+/* the Forge Tyrant */
+function o48Tyr(m,dt){const p=G.ps[0],c=G.cp,S=G.o48,N=S1048,A=N.pit;m.fm=0;if(m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=2.2;m.ch=0;m.wu=0;m.it=5;m.wv=6;}const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1,set=()=>{m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;},wet=(x,y)=>N.pools.findIndex((q,i)=>!(S.pl[i].d>0)&&x>q[0]-.62&&x<q[0]+1.62&&y>q[1]-.62&&y<q[1]+1.62),ok=(x,y)=>x>=A[0]+1&&x<=A[2]-1&&y>=A[1]+1&&y<=A[3]-1;
+  if(m.wk||m.opn>0){if(m.wk){m.wk=0;m.opn=0;m.ph=Math.min(3,m.ph+1);m.ch=0;m.wu=0;m.gt=1.6;m.it=3.2;m.wv=3;S.em=[];evBanner(['','HE SPITS METAL!','THE SLAG RISES!','THE TYRANT RAGES!'][m.ph],['','Rings show where it lands.','Walls of slag cross his hall. You know how they work.','He charges twice now. So does his banker.'][m.ph],'#ff9a3c');try{csfx('roar',m.x,m.y,{v:1});csfx('growl',m.x,m.y,{v:1});}catch(e){}G.shake=Math.max(G.shake||0,.4);for(let k=0;k<(m.ph==1?1:m.ph==3?2:0);k++){const X=k?36:20;G.mons.push(cMon('cbt',X,3,{hp:20,max:20}));smokePuff(X,3,1);}if(l<2.8)zPush(p,dx,dy,2);}
+    else{m.opn-=dt;if(m.opn<=0){m.opn=0;m.gt=1.2;m.it=2.6;note(m.x,m.y-1,'HE GLOWS AGAIN!','#ff9a3c');try{csfx('fire',m.x,m.y,{v:1});}catch(e){}}}set();return;}
+  if(m.ph>=2){m.wv-=dt;if(m.wv<=0){m.wv=m.ph==3?6:7.5;S.bw.push({x:A[0]-.5,a:Math.random()*6.28,f:(.1+.08*Math.random())*(Math.random()<.5?-1:1)});}}
+  if(m.ch>0){/* the charge: straight on, no brakes */const v=(9.5+.8*m.ph)*dt,x=m.px+m.ux*v,y=m.py+m.uy*v;m.fx=m.ux;m.fy=m.uy;m.ch-=v;S.tl=(S.tl||0)-dt;if(S.tl<=0){S.tl=.11;S.em.push({x:m.px,y:m.py,r:.6,t:2.6,z:2.6});}
+    if(l<1.35&&p.alive&&!p.tun&&!(p.inv>0)){kHit(p,26,'Trampled');if(p.alive)zPush(p,dx-m.ux*dx,dy||1,2);}
+    const w=wet(x,y);if(w>=0){m.ch=0;m.c2=0;S.pl[w].d=16;for(const[a,b]of o48Pool(N.pools[w]))G.water[b][a]=0;m.px=x;m.py=y;m.opn=N.open;m.flo=Math.max(0,m.max-N.cap*(m.ph+1));note(m.x,m.y-1,'QUENCHED!','#7ad0ff');G.shake=Math.max(G.shake||0,.4);for(let k=0;k<3;k++)smokePuff(m.x+k-1,m.y,1.6);try{csfx('hiss',m.x,m.y,{v:1});csfx('splash',m.x,m.y,{v:1});}catch(e){}if(!c.sayQ){c.sayQ=1;cLive('tyr48','MY FIRE! That was a WARM bath you just ruined!',1.9);}set();return;}
+    if(!ok(x,y)||m.ch<=0){if(!ok(x,y)){G.shake=Math.max(G.shake||0,.35);try{csfx('thud',m.x,m.y,{v:1});}catch(e){}}m.ch=0;if(m.ph==3&&!m.c2){m.c2=1;m.wu=.6;m.rg=2;m.ux=dx/l;m.uy=dy/l;m.at0=1;}else{m.c2=0;m.gt=1.7-.2*m.ph;m.it=6-.6*m.ph;}}else{m.px=x;m.py=y;}set();return;}
+  if(!(m.wu>0&&m.rg===2)){m.fx=dx/l;m.fy=dy/l;}
+  if(m.wu>0){m.wu-=dt;if(m.rg===2){if(m.wu>.4){m.ux=dx/l;m.uy=dy/l;}m.fx=m.ux;m.fy=m.uy;}if(m.wu<=0){m.wu=0;if(m.rg===1){if(l<2.6&&p.alive&&!(p.inv>0)&&!p.tun){kHit(p,22,'Hammered');if(p.alive)zPush(p,dx,dy,3);}G.shake=Math.max(G.shake||0,.35);m.sm=.35;try{csfx('bigstomp',m.x,m.y,{v:1});}catch(e){}m.gt=2.3-.3*m.ph;}
+      else if(m.rg===2){m.ch=13;try{csfx('rumble',m.x,m.y,{v:.8});}catch(e){}}
+      else{const n=1+m.ph;for(let k=0;k<n;k++){const a=k?Math.random()*6.28:0,r=k?1.2+Math.random()*1.6:0,ex=Math.max(A[0]+.5,Math.min(A[2]-.5,p.rx+Math.cos(a)*r)),ey=Math.max(A[1]+.5,Math.min(A[3]-.5,p.ry+Math.sin(a)*r)),d=Math.hypot(ex-m.px,ey-m.py);S.gb.push({x:m.px,y:m.py,sx:m.px,sy:m.py,ex,ey,t:0,T:.75+d*.05+k*.12,r:.95,d:13,b:4});}try{csfx('lavabub',m.x,m.y,{v:1});}catch(e){}m.gt=2.6-.25*m.ph;}m.rg=0;}}
+  else{if(m.sm>0)m.sm-=dt;m.it-=dt;m.gt-=dt;if(m.it<=0){m.wu=1.05-.1*m.ph;m.rg=2;m.ux=dx/l;m.uy=dy/l;m.c2=0;note(m.x,m.y-1,'HE LOWERS HIS HEAD!','#ff4d4d');try{csfx('growl',m.x,m.y,{v:1});}catch(e){}if(!c.sayI){c.sayI=1;cLive('you','He\'s going to charge! Put a pool between us!',1.8);}}
+    else if(l<2.1&&m.gt<1.4){m.wu=.8;m.rg=1;note(m.x,m.y-1,'!!','#ff4d4d');}else if(m.gt<=0&&m.ph>0){m.wu=.5;m.rg=3;}
+    else if(l>1.9){const v=(1.7+.2*m.ph)*dt;/* walking he keeps well clear of the water */const go=(a,b)=>{const x=m.px+a*v,y=m.py+b*v;if(ok(x,y)&&wet(x,y)<0){m.px=x;m.py=y;return 1;}};go(m.fx,m.fy)||go(-m.fy,m.fx)||go(m.fy,-m.fx);}}
+  set();}
+function o48Fight(p,dt){const S=G.o48,N=S1048,A=N.pit;S.pl.forEach((q,i)=>{if(q.d>0){q.d-=dt;if(q.d<=0){q.d=0;for(const[a,b]of o48Pool(N.pools[i]))G.water[b][a]=1;note(N.pools[i][0],N.pools[i][1]-1,'The pool fills again','#7ad0ff');}}});
+  for(const w of S.bw){w.x+=4.2*dt;if(p.alive&&!p.tun&&!(p.inv>0)&&Math.abs(p.rx-w.x)<.55&&Math.abs(p.ry-o48BGap(w))>1.6){kHit(p,18,'Slag');if(p.alive)zPush(p,1,0,1);}}S.bw=S.bw.filter(w=>w.x<A[2]+.4);}
+function o48BGap(w){const A=S1048.pit;return(A[1]+A[3])/2+4.2*Math.sin(w.a+w.x*w.f);}
 KLV[1048]={name:'The Ember Forge',wake:5,
-  intro:['48-SECRET: THE EMBER FORGE','Under the bonfire was a stairway into the old dwarf forge. The King\'s men never found it, but something worse did: the Forge Tyrant, a giant of living iron, white-hot and unhurtable. <b style="display:inline;color:#7ad0ff">Water is the only thing that cools him</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','It\'s hot as sin down here. And I\'d know. Who are you?'],['sn0','Brann, last smith of this forge. The Tyrant drove us out. Well, drove. Melted. You\'ve a drake\'s friendship; you might get past him.']],
-  steps:[['THE SMITH','Talk to Brann.'],['THE SLAG RUN','Cross the hall. Hide in the alcoves when the slag rolls.'],['THE ANVIL SONG','Slap the anvils back in the order they ring. Three rounds.'],['THE FORGE TYRANT','Lure the Tyrant into the quench pools, then hit him while he is cool.'],['THE EMBER CHEST','Open the chest in the forge.']],
-  adv:[(p,c)=>c.br,(p,c)=>p.x>=32,(p,c)=>G.s1048.done,(p,c)=>c.gB],
-  b(){const M=kMap(46,26,'i');kRectK(M,1,1,44,24,0);const Hh=S1048.hall,R=S1048.room,A=S1048.arena;
-    kOpen(M,2,9,7,15);kOpen(M,8,12,8,12);kOpen(M,Hh[0],Hh[1],Hh[2],Hh[3]);for(const x of S1048.alc){kOpen(M,x,Hh[1]-1,x,Hh[1]-1);kOpen(M,x,Hh[3]+1,x,Hh[3]+1);}
-    kOpen(M,32,14,32,14);kOpen(M,R[0],R[1],R[2],R[3]);kOpen(M,38,12,38,13);kOpen(M,A[0],A[1],A[2],A[3]);
-    for(const[x,y]of S1048.anv)k1Set(M,x,y,1);for(const[x,y]of S1048.pools)M.water[y][x]=1;
-    const p=cImp(3,12,1,0,KK('pebble_toss',10));
-    const ty=cMon('gol',39,6,{sleep:1,hp:700,max:700,sc:2,wade:1/* a golem keeps out of water; this one has to walk into the pools */,boss:'THE FORGE TYRANT'});
-    const mons=[ty,cMon('wsp',36,19,{sleep:1}),cMon('wsp',41,19,{sleep:1})];
-    const gates=[{x:38,y:13,g:'S',c:'A',bars:1}];
-    kStart(1048,M,p,{tr:[],bank:1,mons,dist:[{x:32,y:14,k:'supply',o:p}]},{gates,amb:.45});
-    G.kfire.push({x:4,y:9,k:'braz',r:3},{x:6,y:15,k:'braz',r:3},{x:33,y:2,k:'braz',r:3.5},{x:44,y:2,k:'braz',r:3.5});
-    G.styr=ty;G.s1048={r:cRng(1048*7919+11),waves:[],wT:2,hallOn:0,room:0,done:0,rnd:0,inp:0,seq:[],mode:'show',si:-1,sT:1,lit:-1,litT:0,q:0,pl:S1048.pools.map(([x,y])=>({x,y,dry:0}))};G.s1048.seq=sAnvSeq(G.s1048,4);
-    CSPK.boss=['THE FORGE TYRANT','#ff9a3c'];G.tw={cracks:[],nests:[],boss:ty};
-    sNpcSet([{x:5,y:11,ch:4,nm:'Brann',col:'#ff9a3c',stayLast:1,lines:['A drake led you here? Then the old fire trusts you. Listen well. I\'ve said this to eleven others.','The Slag Run: the furnace spills molten slag down the hall in waves. Duck into the alcoves top and bottom, and run between waves.','Then the Anvil Song. My anvils ring a tune; slap them back in the same order. A wrong note and the forge bites you. Three songs, each longer.','The Tyrant is white-hot: nothing hurts him. But drag him through a quench pool and he cools for a few heartbeats. Hit him THEN. Each pool boils away, and takes a while to fill again.'],on:(q,c)=>{c.br=1;}},
-      {x:4,y:14,ch:5,nm:'Cinder',col:'#ffd27a',lines:['Watch the far end of the hall: it glows just before the slag comes. So did the last apprentice.','The anvils have numbers on them. Say the song out loud: it helps!']},
-      {x:35,y:3,ch:4,nm:'Brann',col:'#ff9a3c',hide:1,lines:['The Tyrant\'s scrap! My forge is mine again! What\'s left of it! What\'s left of ME!','Take the Ember Plate from the chest. Forged in this very fire: flames will hardly scorch you.']}]);},
-  logic(p,c){sNpcTick(p,c);const dt=sDt(),S=G.s1048,Hh=S1048.hall,R=S1048.room;
-    /* the slag run */
-    S.hallOn=p.x>=8&&p.x<=32?1:0;
-    if(S.hallOn){S.wT-=dt;if(S.wT<=0){S.wT=3.2;S.waves.push({x:Hh[2]});try{sfx('dirt',Hh[2],12,true);}catch(e){}}}
-    for(const w of S.waves){w.x-=7*dt;const X=Math.round(w.x);for(let y=Hh[1];y<=Hh[3];y++)for(let k=0;k<2;k++){const x=X+k;if(x<Hh[0]||x>Hh[2])continue;if(p.alive&&p.x==x&&p.y==y&&!(c.sh>0)){c.sh=.6;kHit(p,40,'Molten slag');note(p.x,p.y-1,'SCORCHED!','#ff6b4a');}}if(w.x<Hh[0]-2)w.gone=1;}
-    S.waves=S.waves.filter(w=>!w.gone);if(c.sh>0)c.sh-=dt;
-    /* the anvil song */
-    S.room=p.x>=R[0]&&p.x<=R[2]&&p.y>=R[1]&&p.y<=R[3]?1:0;if(S.litT>0)S.litT-=dt;
-    if(S.room&&!S.done&&S.mode=='show'){S.sT-=dt;if(S.sT<=0){S.si++;if(S.si>=S.seq.length){S.mode='in';S.inp=0;S.lit=-1;}else{S.lit=S.seq[S.si];S.litT=.55;S.sT=.75-.06*S.rnd;const[x,y]=S1048.anv[S.lit];try{sfx('pick',x,y,true);}catch(e){}}}}
-    if(!S.room&&!S.done&&S.mode=='in'){S.mode='show';S.si=-1;S.sT=1;S.inp=0;}
-    /* the forge tyrant */
-    if(!c.ar&&p.y<=11&&p.x>=33){const g0=G.kgate.find(g=>g.g=='S');if(g0&&kGateSet(g0,false)){c.ar=1;G.styr.sleep=0;c.hp0=G.styr.hp;evBanner('THE FORGE TYRANT','Lure him into the quench pools, then strike!','#ff9a3c');cLive('boss','WHO DARES ENTER MY FORGE? I\'LL HAVE YOU AS A DOORKNOB!',2.6);try{sfx('roar',39,6,true);}catch(e){}}}
-    if(c.ar&&!c.gB){const m=G.styr,mx=Math.round(m.x),my=Math.round(m.y);
-      for(const q of S.pl)if(q.dry>0){q.dry-=dt;if(q.dry<=0){G.water[q.y][q.x]=1;note(q.x,q.y-1,'The pool fills again','#7ad0ff');}}
-      if(S.q>0){S.q-=dt;if(S.q>3.5)m.sleep=1;else m.sleep=0;if(S.q<=0)cLive('boss','I BURN AGAIN!',1.6);}
-      else{const pq=S.pl.find(q=>q.dry<=0&&q.x==mx&&q.y==my);if(pq){S.q=5;pq.dry=22;G.water[pq.y][pq.x]=0;try{sfx('boom',mx,my,true);smokePuff(mx,my,1);}catch(e){}note(mx,my-1,'QUENCHED!','#7ad0ff');}
-        else{c.ft=(c.ft||0)-dt;if(c.ft<=0&&G.grid[my]&&G.grid[my][mx]===0&&!G.water[my][mx]){c.ft=.25;G.fl.push({x:mx,y:my,t:2.5,o:null,d:14,c:'rgba(255,130,40,.65)'});}}}
-      if(!(S.q>0)&&m.alive&&m.hp<c.hp0){m.hp=c.hp0;const n=performance.now();if(n-(c.shT||0)>1500){c.shT=n;note(mx,my-1,'WHITE HOT!','#ff9a3c');}}c.hp0=m.hp;
-      if(!m.alive){c.gB=1;S.q=0;G.kdec.push({k:'chest',x:39,y:3,on:()=>{G.cp.sdone=1;}});const b=G.snpc[2];b.hide=0;sNpcSay(b,b.lines);evBanner('THE TYRANT FALLS!','The Forge Tyrant cools into a heap of scrap.','#ffd23f');return 0;}}
+  intro:['48-SECRET: THE EMBER FORGE','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>, and a big one. Five rooms in the old dwarf forge, five sapphires. Take them in any order and carry each one to an altar in the middle. When all five stand there, the way to the Forge Tyrant opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Stairs under a bonfire. It\'s hot as sin down here, and I\'d know.'],['sn0','A drake let you in? It let in eleven others. We buried what was left in a matchbox.']],
+  steps:[['FIVE SAPPHIRES','North-west: slag. West: the anvils. South-west: the ice cellar. East: the casting floor. North-east: the hearths. Any order.'],['THE FORGE TYRANT','Nothing hurts him while he glows. Let him charge into a quench pool, then hit him.'],['THE EMBER CHEST','The Tyrant is scrap. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1048,M=kMap(57,62,'i'),[lx,ly]=s.lair,sol=[],put=(x,y)=>{cSet(M,x,y,1);M.k1[y][x]=3;sol.push([x,y]);};kRectK(M,0,0,56,61,0);cLair(M,lx,ly,0,[0,-1]);const op=(...q)=>kOpen(M,...q),posts=(...L)=>{for(const[x,y]of L)k1Set(M,x,y,2);};
+    op(28,46,28,46);op(...s.hub);posts([22,36],[34,36],[22,45],[34,45]);
+    op(...s.slag);op(20,31,20,37);op(20,37,21,37);
+    op(...s.song);op(17,40,21,40);for(const q of s.anv)put(...q);posts([4,34],[16,34],[4,44],[16,44]);
+    {const[a,b]=s.ice;s.iceM.forEach((r,j)=>[...r].forEach((v,i)=>{if(v=='#')k1Set(M,a+i,b+j,0);else cSet(M,a+i,b+j,0),M.k1[b+j][a+i]=0;}));op(20,44,21,44);op(20,44,20,49);}
+    op(...s.cast);op(35,40,39,40);put(...s.pot);for(const q of s.flu)put(...q);for(let k=7;k<15;k++)put(...o48At(k));posts([40,34],[54,34]);
+    op(...s.hot);op(36,28,36,37);op(35,37,35,37);for(const q of s.hea)put(...q);put(...s.coal);posts([37,20],[53,20],[53,31],[37,31]);
+    op(...s.pit);op(28,16,28,35);posts([13,2],[43,2],[13,15],[43,15],[14,2],[42,2]);for(const q of s.pools)for(const[x,y]of o48Pool(q))M.water[y][x]=1;cSet(M,28,32,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);kStart(1048,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:26,y:50,k:'heal',o:p},{x:30,y:50,k:'supply',o:p}],mons:[]},{night:1,amb:.45});G.kswp=1;
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.karw=[];G.klev=[];
+    lgInit('sapphire',s.altars,[[5,26,1],[10,39,0],[47,40,0],[45,26,0],[s.ice[0]+1,s.ice[1]+7,1]]);
+    G.o48={sol,sw:[],st:.5,an:{r:0,seq:o48Tune(0),k:0,m:0,i:0,t:1.4},li:0,fb:0,sl:0,ix:0,tr:[],fx:0,mo:[],fi:[],rd:0,bm:0,he:[.35,.2,.1],co:0,ho:0,hb:[],hs:2,pl:s.pools.map(()=>({d:0})),em:[],gb:[],bw:[],tl:0,pn:0,ck:0,lk:0};o48New(0);
+    sNpcSet([{x:26,y:45,ch:4,nm:'Brann',col:'#ff9a3c',lines:['Last smith of this forge. The Tyrant took the rest. He keeps their beards on a hook, sorted by colour.','Five sapphires lock his door. We hid them where only a master could reach them. Then we ran out of masters.','He\'s white-hot. Swords melt, pebbles pop. But he never learned to stop once he runs. Stand behind WATER.']},
+      {x:31,y:37,ch:5,nm:'Cinder',col:'#ffd27a',lines:['On the casting floor every sluice flips after the metal goes by. So the second pour never goes where the first one went.','Count the pours before you slap the crucible. My last helper counted afterwards. We found one boot.']},
+      {x:24,y:36,ch:5,nm:'Soot',col:'#8fd8ff',lines:['The cellar floor is black ice. You stop when something stops you. Plan backwards, from the sapphire to the wall.','And in the hearth room: one lump too many and it goes off. I used to be taller.']},
+      {x:30,y:4,ch:4,nm:'Brann',col:'#ff9a3c',hide:1,lines:['Scrap! He\'s scrap! I\'ll make spoons of him. Angry little spoons.','Take the Ember Plate from the chest. Fire will hardly tickle you now. I can\'t promise the same for your friends.']}]);
+    G.snotes=[{x:19,y:31,txt:'SLAG LEAVES EVERY 2 AND A HALF SECONDS. Please stand in the gap.'},{x:18,y:41,txt:'SONG THREE IS PLAYED BACKWARDS. So was the wedding. It was a divorce.'},{x:36,y:41,txt:'NO SMOKING NEAR THE KEGS. (Signed: the hole in the roof)'},{x:27,y:17,txt:'HE CANNOT TURN WHEN HE RUNS. Water is right behind you, I hope.'}].filter(q=>1);for(const q of G.snotes)if(G.grid[q.y][q.x]!==0){G.grid[q.y][q.x]=0;G.hp[q.y][q.x]=0;G.k1[q.y][q.x]=0;if(G.mc[q.y])G.mc[q.y][q.x]=0;}},
+  logic(p,c){const dt=CDT,S=G.o48;S.ck+=dt;sNpcTick(p,c);if(c.lt&&(c.lt.w-=dt)<=0){const q=c.lt;c.lt=0;cLive('you',q.t,q.n);}if(!p.alive)return 0;sNoteTick(p);S.pn=o48Panel(S);if(S.fb&&(S.fb[2]-=dt)<=0)S.fb=0;
+    lgTick(p,i=>{if(i===0){c.sd=1;S.sw=[];evBanner('THE SLAG STOPS','Somebody took the plug out. It is blue and it is yours.','#ffd27a');}},n=>{const E=[[['cbt',24,40]],[['csm',28,37]],[['cbt',24,41],['cbt',32,41]],[['blb',28,37]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(cMon(k,x,y,k=='cbt'?0:{hp:70,max:70}));smokePuff(x,y,.8);}evBanner('THE FORGE NOTICES',['Something with wings and a temper.','A smith who never went home. There is not much left to go home.','Two at once. They share a brain. It is his turn next week.','This one eats coal. And helpers. It is very hungry.'][n-1],'#ff9a3c');}
+      else{c.all=1;openGate('X');evBanner('THE TYRANT\'S DOOR IS OPEN!','North. It is getting warmer. That is not a figure of speech.','#ff9a3c');}});
+    if(!c.met){const F=[o48Slag,o48Song,o48Ice,o48Pour,o48Hot];for(const f of F){f(p,c,dt);if(!p.alive)return 0;}o48Lobs(p,dt);}else{o48Fight(p,dt);if(p.alive)o48Lobs(p,dt);}if(!p.alive)return 0;
+    if(c.all&&!c.met&&p.y<=14){c.met=1;c3Gate('X',0);S.gb=[];S.em=[];const m=cMon('rat',28,4,{ty4:1,fixed:1,big:2.1,hp:S1048.boss,max:S1048.boss,nm:'The Forge Tyrant',boss:'THE FORGE TYRANT',ph:0,flo:S1048.boss-S1048.cap,fy:1,opn:0});G.mons.push(m);CSPK.boss=CSPK.tyr48;c.tq=[['tyr48','WHO LET THE COLD IN?!'],['you','Me. I brought a draught, five shiny rocks and a bad attitude.'],['tyr48','GOOD. I NEED A NEW DOORKNOB.']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.ty4);if(!m||!m.alive){c.bwon=1;S.gb=[];S.em=[];S.bw=[];for(const q of G.mons)if(q.alive&&q.k=='cbt')monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:28,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE TYRANT IS SCRAP!','He cools down for the last time. It takes a while. It smells like toast.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
 for(const n in SECL){const lv=1000+(+n),L=KLV[lv];if(!L)continue;CLOGIC[lv]=kLogic;CSTEPS[lv]=L.steps;CADV[lv]=L.adv;if(L.open&&L.open.length)CTALK_OPEN[lv]=L.open;CNAME[lv]=n+'-Secret: '+L.name;}
 /* ======== DESERT SECRET LEVELS (2026-12-20): 53, 58, 63, 68, 73 ========
@@ -10741,7 +10801,7 @@ function zsGuard(m,can){if(!m)return;if(m.zh0===undefined)m.zh0=m.hp;if(!can&&m.
 {const _t=kTick;kTick=function(dt){_t.apply(this,arguments);try{if(G&&G.zcr)zcTick(1/60);}catch(e){console.error(e);}};}
 {const _dn=drawNpcs;drawNpcs=function(){_dn.apply(this,arguments);try{if(G){zcDraw();zsStairDraw();zsSecDraw();}}catch(e){}};}
 /* the world-space drawing of each trigger and secret level */
-function zsSecDraw(){const f={53:d53,58:d58,63:d63,68:d68,73:d73,1053:d1053,1058:d1058,1063:d1063,1068:d1068,1073:d1073}[G.camp];if(f)f();}
+function zsSecDraw(){const f={53:d53,58:d58,63:d63,68:d68,73:d73,1063:d1063,1068:d1068,1073:d1073}[G.camp];if(f)f();}
 function zsHook(lv,fn,bfn){const L=KLV[lv];if(!L)return;const _lg=L.logic,_b=L.b;L.logic=function(p,c){if(zsStairTick(p))return 1;if(fn(p,c))return 1;return _lg?_lg.apply(this,arguments):0;};if(bfn)L.b=function(){const r=_b.apply(this,arguments);try{bfn();}catch(e){console.error(e);}return r;};}
 /* the farthest reachable dead end (one open neighbour) from (sx,sy), skipping some tiles */
 function zsDeadEnds(sx,sy,skip,mx){mx=mx||1;const D=zsDist(sx,sy,true),out=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const d=D[y*W+x];if(d<6)continue;let n=0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(zsOpen(x+dx,y+dy,true))n++;if(n>=1&&n<=mx&&!(skip&&skip(x,y)))out.push({x,y,d,n});}return out.sort((a,b)=>b.d-a.d);}
@@ -10862,97 +10922,260 @@ function zsTimerHud(){let v=null,lab='';if(G.camp==73&&G.s73&&G.s73.st==1){v=G.s
 /* ======================= THE SECRET LEVELS ======================= */
 const ZB_=(m)=>{G.zsb=m;return m;};
 
-/* ---- 53-Secret: The Rat King's Vault ----
-   The Flood Gallery: sewage waves roll down a long, wet hall; hide in the alcoves. The Valve Song: a messenger rat runs to the
-   valves in order; turn (slap) them the same way, three rounds. The Rat King dives into his pipes and bursts out of another:
-   watch for the bubbling pipe, and hit him while he is out. */
-const S1053={pipes:[[7,16],[7,25],[25,15],[25,26],[43,16],[43,25]],valves:[[40,3],[43,7],[40,11],[37,7]]};
+/* ======== 53-SECRET: THE RAT KING'S VAULT, the eleventh lair level: a burglary, five rooms and five topazes, in any order.
+   North-west: the night watch, four rats with lanterns walk their rounds; whoever stands in a beam for a moment is thrown out. West: the shell game, one chest
+   holds the stone, watch it through the shuffle. South-west: the floor of traps, the messenger rat runs the only safe way once, then it is your turn. East: the
+   scales, one bag is false and there are only so many weighings. North-east: the piper's room, carry the cheese and every rat follows you; lead them through
+   the cage and slap the lever behind them. The Rat King is too fat to hurt: only a giant rat trap holds him, and it snaps when you slap its lever.
+   G.o53: gu the guards {x,y,i: next corner,fx,fy}, al seconds you have been seen; sh the shell game {r,n,at: slot of each chest,gem,m: 0 shows 1 shuffles 2 choose 3 open,t,sw: [a,b,time],k,pk};
+   fl the floor {P: the safe way,on: lit tiles,m: 0 waits 1 the rat runs,d}, sc the scales {r,n,bad,hv,st: pan of each bag,left,lg: what the weighings said,tl: tilt}; pi the piper {rt: the rats,ch: 1 carrying,sh: seconds shut,n: caught}; tp the giant traps {d: seconds until it is set again}; gb and em as in 48-Secret */
+const S1053={hub:[24,38,38,48],lair:[31,54],altars:[[26,40],[36,40],[26,46],[36,46],[31,42]],gates:[[31,34,'X']],
+  wat:[4,20,24,32],watB:[[8,23,10,24],[14,23,16,24],[20,23,21,24],[8,28,10,29],[14,28,16,29],[20,28,21,29]],
+  way:[[[12,21],[6,21],[6,26],[12,26]],[[18,31],[12,31],[12,26],[18,26]],[[23,26],[18,26],[18,21],[23,21]],[[6,31],[6,26],[12,26],[12,31]]],watV:2.1,see:4.8,cos:.86,wIn:[23,32],
+  she:[4,36,17,46],slots:[[7,11,15],[6,9,12,15],[5,8,11,14,17]],sheY:40,shK:[7,10,13],shT:[.6,.46,.36],
+  flo:[4,50,16,62],floS:[17,51],
+  sca:[45,38,59,48],bal:[52,43],bags:[[47,41],[47,43.4],[48,46],[50,46],[52,46],[54,46],[56,46],[57,43.4],[57,41]],
+  pip:[42,20,59,33],cage:[54,20,59,26],cageW:[53,27],cGate:[[53,23],[57,27]],lev:[56,29],chz:[44,32],rats:12,ratV:3.7,
+  pit:[13,2,49,17],tr:[[20,6],[42,6],[20,13],[42,13]],po:[[25,6],[37,6],[25,13],[37,13]],pipe:[[31,4],[16,10],[46,10],[31,15]],boss:640,cap:160,open:6};
+CSPK.rkg53=['THE RAT KING','#c9a0ff'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='rkg53'){const m=G&&(G.mons||[]).find(m=>m.rk5);return m?{x:m.rx,y:m.ry}:{x:31,y:6};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,k){if(!m||!G||!G.o53||!m.rk5)return _mh.apply(this,arguments);if(!m.alive)return;const T=G.o53.ck;if(!(m.opn>0)){if(T-(m.clk||-9)>.7){m.clk=T;note(m.x,m.y-1,m.dv?'He is down the pipe!':'TOO FAT! It just wobbles.','#c9a0ff');try{csfx('thud',m.x,m.y,{v:.4});}catch(e){}}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+{const _sh=slapHit;slapHit=function(p){const r=_sh.apply(this,arguments);try{if(G&&G.o53&&p&&!p.cbot)o53Slap(p);}catch(e){}return r;};}
+function o53Say(t,n){G.cp.lt={t,n,w:2.7};}
+const o53L=i=>'ABCDEFGHI'[i];
+function o53Panel(S){const p=G.ps[0],c=G.cp,N=S1053,h=S.sh,q=S.sc;if(!c.hd&&o43In(p,N.she))return['SHELL GAME '+(h.r+1)+' OF 3',h.m==2?'Slap the chest with the topaz.':h.m==3?'...':'Watch the chest with the topaz.'];
+  if(!c.bd&&o43In(p,N.sca))return['ROUND '+(q.r+1)+' OF 2: one bag is '+(q.r?'too light OR too heavy.':'too LIGHT.'),q.left?q.left+' weighing'+(q.left>1?'s':'')+' left. Slap bags onto the pans, then the scales.':'No weighings left. SLAP THE FALSE BAG!',...q.lg];
+  if(!c.pd&&o43In(p,N.pip))return['RATS IN THE CAGE '+S.pi.n+' OF '+N.rats,S.pi.ch?'They follow the cheese. In at one door, out at the other, slap the lever.':'Take the cheese.'];
+  if(!c.td&&(o43In(p,N.flo)||p.x==17&&p.y==51))return['THE FLOOR OF TRAPS',S.fl.m?'Remember the way!':'Step on the rat\'s tiles only.'];return 0;}
+/* can (x,y) be seen from (a,b)? */
+function o53Clear(a,b,x,y){const l=Math.hypot(x-a,y-b),n=Math.ceil(l*4);for(let k=1;k<n;k++){const i=Math.round(a+(x-a)*k/n),j=Math.round(b+(y-b)*k/n);if(!G.grid[j]||G.grid[j][i]!==0)return false;}return true;}
+function o53Seen(g,x,y){const N=S1053,u=x-g.x,v=y-g.y,l=Math.hypot(u,v);return l<.95||l<N.see&&(u*g.fx+v*g.fy)/l>N.cos&&o53Clear(g.x,g.y,x,y);}
+function o53Watch(p,c,dt){const S=G.o53,N=S1053;for(const g of S.gu){const P=N.way[g.w],[x,y]=P[g.i],l=Math.hypot(x-g.x,y-g.y),s=N.watV*dt;if(g.w8>0){/* he looks where he is going to walk before he goes */g.w8-=dt;continue;}if(l<=s){g.x=x;g.y=y;g.i=(g.i+1)%P.length;const[a,b]=P[g.i],m=Math.hypot(a-x,b-y);g.fx=(a-x)/m;g.fy=(b-y)/m;g.w8=.45;}else{g.x+=(x-g.x)/l*s;g.y+=(y-g.y)/l*s;}}
+  if(c.wd||!o43In(p,N.wat)){S.al=0;return;}if(!c.sayW){c.sayW=1;evBanner('THE NIGHT WATCH','Stay out of the lantern light. Pillars hide you.','#ffd27a');o53Say('Four guards, four lanterns, one brain cell. And it\'s on holiday.',2.2);}
+  if(p.tun||p.ug){S.al=0;return;}if(S.gu.some(g=>o53Seen(g,p.rx,p.ry))){if(!S.al)try{csfx('ratpain',p.x,p.y,{v:.8});}catch(e){}S.al+=dt;}else S.al=Math.max(0,S.al-dt*.7);
+  if(S.al>.38){S.al=0;smokePuff(p.x,p.y,1);[p.x,p.y]=N.wIn;p.px=p.rx=p.x;p.py=p.ry=p.y;p.vx=p.vy=0;p.dash=null;p.inv=0;note(p.x,p.y-1,'CAUGHT!','#ff6b4a');kHit(p,14,'Thrown out');if(p.alive&&!c.sayX){c.sayX=1;cLive('you','I was just... inspecting your security. It\'s excellent. Ow.',2);}}}
+/* the shell game */
+function o53Deal(r){const n=3+r;return{r,n,at:Array.from({length:n},(_,i)=>i),gem:Math.floor(Math.random()*n),m:0,t:1.7,sw:0,k:0,pk:-1};}
+function o53Pos(h,i){const X=S1053.slots[h.r],w=h.sw;let x=X[h.at[i]],y=S1053.sheY;if(w&&(w[0]===i||w[1]===i)){const o=w[0]===i?w[1]:w[0],u=Math.min(1,w[2]/S1053.shT[h.r]),e=u*u*(3-2*u);x=X[h.at[i]]+(X[h.at[o]]-X[h.at[i]])*e;y+=Math.sin(e*3.1416)*(w[0]===i?1.1:-1.1);}return[x,y];}
+function o53Shell(p,c,dt){const S=G.o53,h=S.sh,N=S1053;if(c.hd)return;if(!o43In(p,N.she)){if(h.m)S.sh=o53Deal(h.r);else h.t=1.7;return;}if(!c.sayH){c.sayH=1;evBanner('THE SHELL GAME','One chest holds the topaz. Keep your eyes on it.','#ffd27a');o53Say('I invented this game. Nobody has ever won it. That\'s the secret.',2.2);}
+  h.t-=dt;if(h.m===0){if(h.t<=0){h.m=1;h.k=0;h.t=.5;}}
+  else if(h.m===1){if(h.sw){h.sw[2]+=dt;if(h.sw[2]>=N.shT[h.r]){const[a,b]=h.sw,q=h.at[a];h.at[a]=h.at[b];h.at[b]=q;h.sw=0;h.k++;h.t=.05;}}else if(h.t<=0){if(h.k>=N.shK[h.r]){h.m=2;return;}/* the topaz moves in most of the swaps */const o=[...Array(h.n).keys()],a=Math.random()<.6?h.gem:o[Math.floor(Math.random()*h.n)];let b;do b=o[Math.floor(Math.random()*h.n)];while(b===a||h.ls&&h.ls[0]===Math.min(a,b)&&h.ls[1]===Math.max(a,b)&&h.n>3);h.ls=[Math.min(a,b),Math.max(a,b)];h.sw=[a,b,0];try{csfx('whoosh',N.slots[h.r][h.at[a]],N.sheY,{v:.45});}catch(e){}}}
+  else if(h.m===3&&h.t<=0){if(h.pk===h.gem){if(h.r>=2){c.hd=1;const[x,y]=o53Pos(h,h.gem);lgShow(1,Math.round(x),y+2);evBanner('THE HOUSE LOSES!','The house is a rat. It is crying into its sleeve.','#ffd27a');cLive('you','I win! I should get out more. Of other people\'s houses.',2);}else{S.sh=o53Deal(h.r+1);evBanner('GAME '+(h.r+2)+' OF 3','One more chest, and faster paws.','#ffd27a');}}else S.sh=o53Deal(h.r);}}
+/* the floor of traps: the way in is the pad at the north-east corner, the stone lies in the south-west one */
+function o53Path(){const n=13;for(;;){const V=new Set(),P=[[12,1]];V.add('12,1');let bad=0;while(!bad){const[x,y]=P[P.length-1];if(x===0&&y===11)break;const L=[[-1,0],[0,1],[1,0],[0,-1]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>=0&&b>=0&&a<n&&b<n&&!V.has(a+','+b)&&/* it never runs beside itself, or it could not be told apart */[[1,0],[-1,0],[0,1],[0,-1]].filter(([i,j])=>V.has(a+i+','+(b+j))).length<2);if(!L.length){bad=1;break;}const pr=P[P.length-2],w=L.map(([a,b])=>{const st=pr&&a-x===x-pr[0]&&b-y===y-pr[1];return(st?1.7:1)*(a<x||b>y?1.25:.8);});let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while((r-=w[i])>0&&i<L.length-1)i++;P.push(L[i]);V.add(L[i]+'');}if(!bad&&P.length>=31&&P.length<=43)return P.map(([a,b])=>[a+4,b+50]);}}
+function o53Floor(p,c,dt){const S=G.o53,f=S.fl,N=S1053;if(f.sn&&(f.sn[2]-=dt)<=0)f.sn=0;if(c.td)return;const pad=p.x>=17&&p.x<=19&&p.y==51,on=o43In(p,N.flo);if(!pad&&!on){f.m=0;f.sd=0;return;}
+  if(!c.sayF){c.sayF=1;evBanner('THE FLOOR OF TRAPS','The messenger rat knows the only safe way. Watch, then walk it.','#ffd27a');o53Say('Under every tile there\'s a surprise. I hate surprises. They always have teeth.',2.3);}
+  if(pad&&!f.m&&!f.sd){f.m=1;f.d=-1.2;f.sd=1;}if(f.m){f.d+=dt*5.2;if(f.d>f.P.length+4)f.m=0;}
+  if(!on)return;const i=f.P.findIndex(q=>q[0]===p.x&&q[1]===p.y);if(i>=0){if(!f.on.includes(i)){f.on.push(i);try{csfx('clack',p.x,p.y,{v:.35});}catch(e){}}f.w=0;f.sd=0;return;}
+  /* a little mercy at the very edge of a tile, but nobody walks along the seams */const dp=Math.min(.5-Math.abs(p.rx-p.x),.5-Math.abs(p.ry-p.y));f.w=(f.w||0)+dt;if(p.tun||dp<.14&&f.w<.22)return;f.w=0;f.sd=0;f.m=0;f.sn=[p.x,p.y,.9];G.shake=Math.max(G.shake||0,.3);try{csfx('fangup',p.x,p.y,{v:1});csfx('hamclank',p.x,p.y,{v:.6});}catch(e){}[p.x,p.y]=N.floS;p.px=p.rx=p.x;p.py=p.ry=p.y;p.vx=p.vy=0;p.dash=null;p.inv=0;kHit(p,15,'SNAP!');if(p.alive&&!c.sayT){c.sayT=1;cLive('you','My toe! I had plans for that toe!',1.7);}}
+/* the scales */
+function o53Bags(r){const n=r?8:9;return{r,n,bad:Math.floor(Math.random()*n),hv:r&&Math.random()<.5?1:-1,st:Array(n).fill(0),left:r?3:2,lg:[],tl:0,tt:0};}
+function o53Weigh(){const S=G.o53,q=S.sc,A=[1,2].map(k=>q.st.map((v,i)=>v===k?i:-1).filter(i=>i>=0)),[x,y]=S1053.bal;if(!q.left)return;if(!A[0].length&&!A[1].length){note(x,y-1,'Put bags on the pans first.','#c9b79a');return;}const w=L=>L.length*10+(L.includes(q.bad)?q.hv:0),d=w(A[0])-w(A[1]);q.tl=Math.sign(d);q.left--;q.lg.push(A[0].map(o53L).join('')+(d>0?'  is HEAVIER than  ':d<0?'  is LIGHTER than  ':'  weighs the same as  ')+(A[1].map(o53L).join('')||'nothing'));try{csfx('hamclank',x,y,{v:.6});}catch(e){}note(x,y-1,d>0?'LEFT SINKS':d<0?'RIGHT SINKS':'LEVEL','#ffd27a');}
+function o53Scale(p,c,dt){const S=G.o53,q=S.sc,N=S1053;q.tt+=(q.tl-q.tt)*Math.min(1,dt*4);if(c.bd)return;if(!o43In(p,N.sca)){if(q.lg.length)S.sc=o53Bags(q.r);return;}if(!c.sayS){c.sayS=1;evBanner('THE SCALES','One bag is full of lies. Find it before the weighings run out.','#ffd27a');o53Say('Eight honest bags and one liar. Better odds than a dinner at Grudge\'s.',2.3);}}
+function o53Blame(i){const S=G.o53,q=S.sc,c=G.cp,p=G.ps[0],[x,y]=S1053.bags[i];if(i===q.bad){if(q.r>=1){c.bd=1;lgShow(3,52,45);evBanner('THE LIAR IS FOUND!','It was full of buttons. Painted buttons. The shame.','#ffd27a');cLive('you','I can smell a fake a mile away. Takes one to know one.',2);}else{S.sc=o53Bags(1);evBanner('ROUND 2 OF 2','Eight bags, three weighings. This time nobody knows if the false one is light or heavy.','#ffd27a');}}
+  else{note(x,y-1,'HONEST! The false one was '+o53L(q.bad)+'.','#ff6b4a');S.sc=o53Bags(q.r);G.shake=Math.max(G.shake||0,.3);try{csfx('ratbite',p.x,p.y,{v:.9});}catch(e){}p.inv=0;kHit(p,16,'Fined');}}
+/* the piper's room: every rat walks towards the cheese, round the walls */
+function o53Field(X,Y){const[a,b,x1,y1]=S1053.pip,S=G.o53,D=new Map(),Q=[[X,Y]];D.set(X+Y*99,0);while(Q.length){const[x,y]=Q.shift(),d=D.get(x+y*99);for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=x+i,v=y+j;if(u<a||u>x1||v<b||v>y1||D.has(u+v*99)||G.grid[v][u]!==0)continue;D.set(u+v*99,d+1);Q.push([u,v]);}}return D;}
+function o53Pipe(p,c,dt){const S=G.o53,N=S1053,q=S.pi;if(c.pd)return;const inR=o43In(p,N.pip);if(!inR){if(q.ch){q.ch=0;note(p.x,p.y-1,'The cheese rolls back.','#c9b79a');}return;}if(!c.sayP){c.sayP=1;evBanner('THE PIPER\'S ROOM','Take the cheese, lead the rats through the cage, slap the lever when they are inside and you are not.','#ffd27a');o53Say('Everybody loves me when I\'m holding cheese. It\'s not real love. I\'ll take it.',2.4);}
+  if(!q.ch&&Math.hypot(p.rx-N.chz[0],p.ry-N.chz[1])<1.4){q.ch=1;try{csfx('ratpain',p.x,p.y,{v:.6});}catch(e){}note(p.x,p.y-1,'CHEESE!','#ffd23f');}
+  if(q.sh>0){q.sh-=dt;if(q.sh<=0){q.sh=0;for(const[x,y]of N.cGate){G.grid[y][x]=0;G.hp[y][x]=0;if(G.mc[y])G.mc[y][x]=0;}}}
+  q.ft-=dt;if(q.ft<=0){q.ft=.2;q.D=q.ch?o53Field(p.x,p.y):0;}const D=q.D;
+  for(const r of q.rt){if(r.c){continue;}let u=0,v=0;if(D){const X=Math.round(r.x),Y=Math.round(r.y),d=D.get(X+Y*99);if(d===undefined)continue;if(d<=1||o53Clear(r.x,r.y,p.rx,p.ry)&&d<4){u=p.rx-r.x;v=p.ry-r.y;}else{let b=null;for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const e=D.get(X+i+(Y+j)*99);if(e!==undefined&&e<d&&(!b||e<b[2]))b=[X+i,Y+j,e];}if(b){u=b[0]-r.x;v=b[1]-r.y;}}}
+    else{r.w-=dt;if(r.w<=0){r.w=1+Math.random()*2;r.a=Math.random()*6.28;r.go=Math.random()<.5;}if(r.go){u=Math.cos(r.a);v=Math.sin(r.a);}}
+    const l=Math.hypot(u,v);if(l>.05){const s=(q.ch?N.ratV*r.v:1.2)*dt;u=u/l;v=v/l;for(const o of q.rt)if(o!==r&&!o.c){const a=r.x-o.x,b=r.y-o.y,e=Math.hypot(a,b);if(e<.62&&e>.01){u+=a/e*.7;v+=b/e*.7;}}const free=(x,y)=>{for(const[i,j]of[[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]]){const g=G.grid[Math.round(y+j)];if(!g||g[Math.round(x+i)]!==0)return false;}return true;};if(free(r.x+u*s,r.y))r.x+=u*s;if(free(r.x,r.y+v*s))r.y+=v*s;r.fx=u;r.fy=v;r.mv=1;}else r.mv=0;
+    if(q.ch&&p.alive&&!p.tun&&!(p.inv>0)&&!(q.nb>S.ck)&&Math.hypot(r.x-p.rx,r.y-p.ry)<.62){q.nb=S.ck+.95;/* one bite at a time, however many mouths */kHit(p,5,'Nibbled');try{csfx('ratbite',p.x,p.y,{v:.7});}catch(e){}if(!p.alive)return;}}
+  if(q.n>=N.rats){c.pd=1;q.ch=0;lgShow(4,51,30);evBanner('EVERY RAT IS CAGED!','They have the cheese, the cage and each other. It will not end well.','#ffd27a');cLive('you','Sleep tight! The cage is for YOUR protection. Mostly mine.',2);}}
+function o53Shut(){const S=G.o53,N=S1053,q=S.pi,p=G.ps[0],[a,b,x1,y1]=N.cage;if(q.sh>0||G.cp.pd)return;q.sh=2.4;for(const[x,y]of N.cGate){G.grid[y][x]=1;G.hp[y][x]=0;if(G.mc[y])G.mc[y][x]=1;}try{csfx('hamclank',N.lev[0],N.lev[1],{v:1});}catch(e){}let n=0;for(const r of q.rt){if(r.c)continue;/* in a doorway: the grating pushes it in */if(Math.round(r.y)===23&&Math.round(r.x)===53)r.x=54;else if(Math.round(r.x)===57&&Math.round(r.y)===27)r.y=26;if(r.x>=a-.45&&r.x<=x1+.5&&r.y<=y1+.45){r.c=1;q.n++;n++;}}note(N.lev[0],N.lev[1]-1,n?'+'+n+'   '+q.n+' OF '+N.rats:'Nobody inside!',n?'#7dffa8':'#ff6b4a');}
+function o53Slap(p){const S=G.o53,c=G.cp,N=S1053;if(S.ck<S.lk)return;const X=p.x+Math.sign(p.fx),Y=p.y+Math.sign(p.fy),l=Math.hypot(p.fx,p.fy)||1,ux=p.fx/l,uy=p.fy/l,near=(L,r)=>{let b=-1,d=r;L.forEach(([x,y],i)=>{const u=x-p.rx,v=y-p.ry,e=Math.hypot(u,v);if(e<d&&u*ux+v*uy>-.3){d=e;b=i;}});return b;};
+  if(X===N.lev[0]&&Y===N.lev[1]){S.lk=S.ck+.4;o53Shut();return;}const h=S.sh;if(!c.hd&&h.m===2&&o43In(p,N.she)){const i=near([...Array(h.n).keys()].map(i=>o53Pos(h,i)),1.6);if(i>=0){S.lk=S.ck+.4;h.pk=i;h.m=3;h.t=1.3;const[x,y]=o53Pos(h,i);try{csfx('boxopen',x,y,{v:.9});}catch(e){}if(i!==h.gem){note(x,y-1,'EMPTY!','#ff6b4a');p.inv=0;kHit(p,13,'Bitten');}else note(x,y-1,'THERE!','#7dffa8');}return;}
+  const q=S.sc;if(!c.bd&&o43In(p,N.sca)){if(X===N.bal[0]&&Y===N.bal[1]){S.lk=S.ck+.5;o53Weigh();return;}const i=near(N.bags.slice(0,q.n),1.5);if(i>=0){S.lk=S.ck+.22;if(!q.left)o53Blame(i);else{q.st[i]=(q.st[i]+1)%3;q.tl=0;try{csfx('toss',p.x,p.y,{v:.6});}catch(e){}}}return;}
+  if(!c.met||c.bwon)return;const k=N.po.findIndex(q=>q[0]===X&&q[1]===Y);if(k<0)return;S.lk=S.ck+.3;const t=S.tp[k],[x,y]=N.tr[k];if(t.d>0){note(X,Y-1,'Not set yet.','#c9b79a');return;}t.sn=.5;G.shake=Math.max(G.shake||0,.4);try{csfx('hamclank',x,y,{v:1});csfx('fangup',x,y,{v:1});}catch(e){}const m=G.mons.find(m=>m.rk5&&m.alive);
+  if(m&&!m.dv&&!(m.opn>0)&&Math.hypot(m.px-x,m.py-y)<1.8)o53Snap(m,k);else{t.d=5;note(x,y-1,'Too early!','#ff6b4a');if(p.alive&&Math.hypot(p.rx-x,p.ry-y)<1.3){p.inv=0;kHit(p,25,'SNAP!');}}}
+/* a giant trap holds him: somebody pulled the lever under him, or he threw himself on it */
+function o53Snap(m,k){const S=G.o53,c=G.cp,N=S1053,[x,y]=N.tr[k];S.tp[k].d=10;m.px=x;m.py=y;m.wu=0;m.rg=0;m.opn=N.open;m.flo=Math.max(0,m.max-N.cap*(m.ph+1));note(x,y-1,'SNAP!','#ffd23f');try{csfx('beasthurt',x,y,{v:1});}catch(e){}if(!c.sayQ){c.sayQ=1;cLive('rkg53','MY TAIL! MY BELLY! MY... everything touches it!',1.9);}}
+/* the gold he throws */
+function o53Lobs(p,dt){const S=G.o53;for(const q of S.gb){q.t+=dt;const u=Math.min(1,q.t/q.T);q.x=q.sx+(q.ex-q.sx)*u;q.y=q.sy+(q.ey-q.sy)*u;if(u>=1){q.z=1;try{csfx('clack',q.ex,q.ey,{v:.8});sfx('coin',q.ex,q.ey,true);}catch(e){}if(p.alive&&!p.tun&&!(p.inv>0)&&Math.hypot(p.rx-q.ex,p.ry-q.ey)<q.r)kHit(p,q.d,'A bag of gold');}}S.gb=S.gb.filter(q=>!q.z);}
+/* the Rat King */
+function o53King(m,dt){const p=G.ps[0],c=G.cp,S=G.o53,N=S1053,A=N.pit;m.fm=0;if(m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=2;m.wu=0;m.dt=7;m.rt=9;m.dv=0;}const dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1,set=()=>{m.x=Math.round(m.px);m.y=Math.round(m.py);m.rx=m.px;m.ry=m.py;},ok=(x,y)=>x>=A[0]+1&&x<=A[2]-1&&y>=A[1]+1&&y<=A[3]-1&&G.grid[Math.round(y)][Math.round(x)]===0;
+  if(m.wk||m.opn>0){if(m.wk){m.wk=0;m.opn=0;m.ph=Math.min(3,m.ph+1);m.wu=0;m.gt=1.5;m.dt=3.5;m.rt=4;S.em=[];evBanner(['','HE THROWS HIS GOLD!','HE CALLS THE COURT!','THE KING IS FURIOUS!'][m.ph],['','He dives down the pipes too. He comes up where you stand.','More rats. They work for crumbs.','Everything at once. He has skipped lunch.'][m.ph],'#c9a0ff');try{csfx('ratpain',m.x,m.y,{v:1,p:.55});}catch(e){}if(l<2.8)zPush(p,dx,dy,3);}
+    else{m.opn-=dt;if(m.opn<=0){m.opn=0;m.gt=1;note(m.x,m.y-1,'HE POPS OUT!','#c9a0ff');}}set();return;}
+  if(m.dv){m.dv-=dt;if(m.dv>1.05){m.px=p.rx;m.py=p.ry;m.tx=Math.max(A[0]+1.5,Math.min(A[2]-1.5,p.rx));m.ty=Math.max(A[1]+1.5,Math.min(A[3]-1.5,p.ry));}else{m.px=m.tx;m.py=m.ty;}if(m.dv<=0){m.dv=0;m.gt=1.3;m.dt=8-1.3*m.ph;const kt=N.tr.findIndex(([x,y],i)=>!(S.tp[i].d>0)&&Math.hypot(m.px-x,m.py-y)<1.7);if(kt>=0){o53Snap(m,kt);S.tp[kt].sn=.5;try{csfx('hamclank',m.px,m.py,{v:1});}catch(e){}}G.shake=Math.max(G.shake||0,.4);smokePuff(m.px,m.py,1.6);try{csfx('bigstomp',m.x,m.y,{v:1});csfx('splash',m.x,m.y,{v:.7});}catch(e){}if(p.alive&&!p.tun&&!(p.inv>0)&&Math.hypot(p.rx-m.px,p.ry-m.py)<1.75){kHit(p,20,'Squashed');if(p.alive)zPush(p,p.rx-m.px||1,p.ry-m.py,3);}}set();return;}
+  m.fx=dx/l;m.fy=dy/l;if(m.ph>=1)m.dt-=dt;if(m.ph>=2){m.rt-=dt;if(m.rt<=0){m.rt=m.ph==3?9:11;const L=G.mons.filter(q=>q.alive&&q.k=='rat'&&!q.rk5).length;for(let k=0;k<Math.min(2,3-L);k++){const[x,y]=N.pipe[Math.floor(Math.random()*4)];G.mons.push(cMon('rat',x,y));smokePuff(x,y,.8);}}}
+  if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;if(m.rg===1){m.sm=.35;if(l<2.7&&p.alive&&!(p.inv>0)&&!p.tun){kHit(p,15,'Belly flop');if(p.alive)zPush(p,dx,dy,3);}G.shake=Math.max(G.shake||0,.3);try{csfx('bigstomp',m.x,m.y,{v:.9});}catch(e){}m.gt=2.1-.25*m.ph;}else{const n=2+m.ph;for(let k=0;k<n;k++){const a=k?Math.random()*6.28:0,r=k?1.1+Math.random()*1.9:0,ex=Math.max(A[0]+.5,Math.min(A[2]-.5,p.rx+Math.cos(a)*r)),ey=Math.max(A[1]+.5,Math.min(A[3]-.5,p.ry+Math.sin(a)*r)),d=Math.hypot(ex-m.px,ey-m.py);S.gb.push({x:m.px,y:m.py,sx:m.px,sy:m.py,ex,ey,t:0,T:.8+d*.05+k*.1,r:.9,d:12});}try{csfx('toss',m.x,m.y,{v:1});}catch(e){}m.gt=2.5-.3*m.ph;}m.rg=0;}}
+  else{if(m.sm>0)m.sm-=dt;m.gt-=dt;if(m.ph>=1&&m.dt<=0){m.dv=2.3;smokePuff(m.px,m.py,1.6);note(m.x,m.y-1,'SPLOOSH!','#c9a0ff');try{csfx('splash',m.x,m.y,{v:1});}catch(e){}if(!c.sayD){c.sayD=1;cLive('you','He\'s under the floor! MOVE!',1.5);}set();return;}
+    if(l<2.2&&m.gt<1.3){m.wu=.95;m.rg=1;note(m.x,m.y-1,'!!','#ff4d4d');}else if(m.gt<=0&&m.ph>0&&l>3){m.wu=.5;m.rg=3;}
+    else if(l>1.7){const v=(2.1+.25*m.ph)*dt,go=(a,b)=>{const x=m.px+a*v,y=m.py+b*v;if(ok(x,y)){m.px=x;m.py=y;return 1;}};go(m.fx,m.fy)||go(Math.sign(m.fx)||1,0)||go(0,Math.sign(m.fy)||1);}}
+  set();}
 KLV[1053]={name:'The Rat King\'s Vault',wake:5,
-  intro:['53-SECRET: THE RAT KING\'S VAULT','Down the drain, past the end of the sewers, lies the old town vault. The rats took it long ago, and their king sleeps on a mountain of stolen gold. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','Ugh. Even the drains have drains.'],['sn0','Shh! You\'ll wake him. Name\'s Grubb. I used to keep these tunnels. Now they keep me. Come here, I\'ll tell you how it is.']],
-  steps:[['GRUBB','Talk to Grubb.'],['THE FLOOD GALLERY','Cross the gallery. Hide in the alcoves when the sewage rolls.'],['THE VALVE SONG','Turn the valves in the order the messenger rat runs. Three rounds.'],['THE RAT KING','Beat the Rat King. Hit him when he comes out of a pipe.'],['THE HOARD','Open the chest.']],
-  adv:[(p,c)=>c.gb,(p,c)=>p.x>=35,(p,c)=>G.s1053.vd,(p,c)=>c.kb],
-  b(){const M=kMap(46,30,'i');kRectK(M,1,1,44,28,0);
-    kOpen(M,2,3,8,9);kOpen(M,9,6,9,6);kOpen(M,10,4,34,8);for(const x of[14,19,24,29]){kOpen(M,x,3,x,3);kOpen(M,x,9,x,9);}for(let x=10;x<=34;x++)for(let y=5;y<=7;y++)M.water[y][x]=1;
-    kOpen(M,35,6,35,6);kOpen(M,36,2,44,12);for(const[x,y]of S1053.valves)k1Set(M,x,y,1);kOpen(M,40,13,40,13);kOpen(M,7,14,43,27);
-    for(const[x,y]of[[15,18],[15,23],[34,18],[34,23],[25,20]])cRect(M,x,y,x,y,3);
-    const p=cImp(4,6,1,0,KK('lava_trap',5,'pebble_toss',10));
-    const mons=[cMon('rat',38,4),cMon('rat',42,10),cMon('rat',12,20),cMon('rat',38,24)];
-    kStart(1053,M,p,{tr:[],bank:1,mons,dist:[{x:6,y:8,k:'supply',o:p}]},{gates:[{x:40,y:13,g:'S',c:'A',bars:1}],amb:.55});
-    G.kfire.push({x:3,y:3,k:'braz',r:3},{x:37,y:2,k:'braz',r:3},{x:43,y:12,k:'braz',r:3},{x:8,y:14,k:'braz',r:3.5},{x:42,y:14,k:'braz',r:3.5},{x:8,y:27,k:'braz',r:3.5},{x:42,y:27,k:'braz',r:3.5});
-    G.s1053={waves:[],wT:2,r:cRng(53111),rnd:0,seq:[],inp:0,mode:'wait',st:0};
-    sNpcSet([{x:5,y:4,ch:3,nm:'Grubb',col:'#9fd8ff',stayLast:1,lines:['The Rat King took the town vault and every coin in it. Fat old thing, big as a cart. He was a normal size before he found the mortuary.','First the Flood Gallery. The sewage comes in waves: duck into the little alcoves when you hear it. And shut your mouth.','Then the valve room. My old messenger rat still runs the valve pattern: watch where it goes, then turn them the same way.','Get it wrong and the pipes spit rats. Three rounds, and the vault door opens.','The King himself hides in his pipes. Watch for bubbles: that\'s where he comes out.'],on:(q,c)=>{c.gb=1;}},{x:24,y:20,ch:3,nm:'Grubb',col:'#9fd8ff',hide:1,lines:['You did it! Look at all this gold! The town will be rich again. Once I tell them. If I tell them.','Here, this ring was on top of the pile. Well, on a finger. It glints whenever treasure is near. Yours!']}]);},
-  logic(p,c){sNpcTick(p,c);const dt=sDt(),S=G.s1053;
-    /* the Flood Gallery: waves roll in from the east */
-    if(p.x>=9&&p.x<=35&&!S.vd){S.wT-=dt;if(S.wT<=0){S.wT=3.4;S.waves.push({x:34.5});}}
-    for(const w of S.waves){w.x-=dt*10;const f=Math.round(w.x);for(const q of G.ps)if(q.alive&&!q.ug&&q.y>=4&&q.y<=8&&q.x>=f&&q.x<=f+1&&q.x>=10&&!(q.zw>0)){q.zw=1;q.inv=0;kHit(q,25,'Sewage');}}
-    S.waves=S.waves.filter(w=>w.x>8);for(const q of G.ps)if(q.zw>0)q.zw-=dt;
-    /* the Valve Song */
-    if(S.mode=='wait'&&p.x>=36&&p.y<=12){S.mode='show';S.seq=s53Seq(S,4);S.si=-1;S.sT=1;cLive('sn0','Watch the little rat!',1.6);S.msg=zcNew({k:'rmsg',x:40,y:7,sp:.13,mode:'idle',fire:false,wat:true});}
-    if(S.mode=='show'){const m=S.msg;if(S.si<0){S.sT-=dt;if(S.sT<=0){S.si=0;}}else{const v=S1053.valves[S.seq[S.si]],gx=v[0]+(v[0]==43?-1:v[0]==37?1:0),gy=v[1]+(v[1]==3?1:v[1]==11?-1:0);m.mode='goto';m.gx=gx;m.gy=gy;
-      if(m.x==gx&&m.y==gy){S.sT=(S.sT||0)+dt;if(S.sT>.35){S.lit=S.seq[S.si];S.litT=.3;try{sfx('tick',v[0],v[1],true);}catch(e){}S.si++;S.sT=0;if(S.si>=S.seq.length){S.mode='in';S.inp=0;m.gx=40;m.gy=7;}}}else S.sT=0;}}
-    if(S.litT>0)S.litT-=dt;
-    if(!S.vd&&S.rnd>=3){S.vd=1;kOpenGates('S');note(40,13,'The vault door grinds open!','#c084fc');try{sfx('gate',40,13,true);}catch(e){}cLive('sn0','The vault! Mind the King!',2);if(S.msg)S.msg.alive=false;}
-    /* the Rat King */
-    if(S.vd&&!S.kg&&p.y>=15){S.kg=1;S.out=6;const rk=ZB_(cMon('rat',25,21,tnOpts('rkg',{hp:950,max:950,alert:1})));G.mons.push(rk);S.rk=rk;evBanner('THE RAT KING!','He dives into his pipes: watch for the bubbles!','#a070c8');}
-    if(S.kg&&!c.kb){const rk=S.rk;if(S.hid){S.ht-=dt;if(S.ht<=1.2&&!S.pipe){S.pipe=S1053.pipes[Math.floor(S.r()*6)];note(S.pipe[0],S.pipe[1]-1,'Bubble bubble...','#a070c8');}
-        if(S.ht<=0){S.hid=0;const[x,y]=S.pipe;rk.x=x;rk.y=y;rk.rx=x;rk.ry=y;rk.px=x;rk.py=y;rk.vx=0;rk.vy=0;G.mons.push(rk);S.out=rk.hp<rk.max/2?5:7;S.pipe=null;
-          for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=x+dx,b=y+dy;if(G.grid[b]&&G.grid[b][a]===0)G.fl.push({x:a,y:b,t:.5,o:null,d:22,c:'rgba(140,180,80,.75)',nv:1});}
-          try{sfx('boom',x,y,true);}catch(e){}const n=rk.hp<rk.max/2?3:2;for(let k=0;k<n;k++){const s=cTwAdj?cTwAdj(x,y):null;if(s){const m=cMon('rat',s[0],s[1]);m.alert=1;G.mons.push(m);}}}}
-      else if(rk.alive){S.out-=dt;if(S.out<=0){S.hid=1;S.ht=2.6;G.mons=G.mons.filter(m=>m!==rk);note(Math.round(rk.x),Math.round(rk.y)-1,'SPLOOSH!','#a070c8');try{sfx('dirt',rk.x,rk.y,true);}catch(e){}}}
-      if(!rk.alive&&!S.hid){c.kb=1;for(const m of G.mons)if(m.alive&&m.k=='rat'){m.alive=false;m.dead=.6;}G.kdec.push({k:'chest',x:25,y:21,on:()=>{G.cp.sdone=1;}});const b=G.snpc[1];b.hide=0;sNpcSay(b,b.lines);evBanner('THE RAT KING FALLS!','His hoard is yours... well, the town\'s.','#ffd23f');}}
+  intro:['53-SECRET: THE RAT KING\'S VAULT','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>, and a burglary. Five rooms full of locks, lies and rats, five topazes. Take them in any order and carry each one to an altar in the middle. When all five stand there, the way to the Rat King opens.<br><br><b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Even the drains have drains. And THIS drain has a doorman.'],['sn0','Shh! Grubb\'s the name. I used to keep these tunnels. Now they keep me. Wipe your feet.']],
+  steps:[['FIVE TOPAZES','North-west: the night watch. West: the shell game. South-west: the trap floor. East: the scales. North-east: the piper\'s room. Any order.'],['THE RAT KING','Lure him onto a giant trap and slap its lever, or make him belly-flop onto one. Hit him while he is stuck.'],['THE HOARD','The King is beaten. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1053,M=kMap(63,66,'i'),[lx,ly]=s.lair,sol=[],put=(x,y)=>{cSet(M,x,y,1);M.k1[y][x]=3;sol.push([x,y]);};kRectK(M,0,0,62,65,0);cLair(M,lx,ly,0,[0,-1]);const op=(...q)=>kOpen(M,...q),posts=(...L)=>{for(const[x,y]of L)k1Set(M,x,y,2);},wal=(a,b,x1,y1)=>{for(let y=b;y<=y1;y++)for(let x=a;x<=x1;x++)k1Set(M,x,y,2);};
+    op(31,49,31,50);op(...s.hub);posts([24,38],[38,38],[24,48],[38,48]);
+    op(...s.wat);for(const q of s.watB)wal(...q);op(23,33,23,39);
+    op(...s.she);op(18,43,23,43);posts([4,36],[17,36],[4,46],[17,46]);
+    op(...s.flo);op(23,47,23,47);op(20,47,23,47);op(20,47,20,51);op(17,51,20,51);
+    op(...s.sca);op(39,43,44,43);put(...s.bal);posts([45,38],[59,38],[45,48],[59,48]);
+    op(...s.pip);op(40,30,41,30);op(40,30,40,39);op(39,39,40,39);wal(53,20,53,27);wal(53,27,59,27);for(const[x,y]of s.cGate)op(x,y,x,y);put(...s.lev);
+    op(...s.pit);op(31,18,31,37);for(const q of s.po)put(...q);posts([13,2],[49,2],[13,17],[49,17],[14,2],[48,2]);cSet(M,31,34,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);kStart(1053,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:lx-2,y:ly,k:'heal',o:p},{x:lx+2,y:ly,k:'supply',o:p}],mons:[]},{night:1,amb:.45});G.kswp=1;
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.karw=[];G.klev=[];
+    lgInit('topaz',s.altars,[[4,20,1],[11,42,0],[4,61,1],[52,45,0],[51,30,0]]);
+    const R=[];while(R.length<s.rats){const x=43+Math.random()*9,y=21+Math.random()*9;if(G.grid[Math.round(y)][Math.round(x)]===0)R.push({x,y,w:Math.random()*2,a:0,go:0,fx:0,fy:1,v:.86+Math.random()*.22,c:0,mv:0});}
+    G.o53={sol,gu:s.way.map((P,w)=>{const[a,b]=P[0],[x,y]=P[1],l=Math.hypot(x-a,y-b);return{w,i:1,x:a,y:b,fx:(x-a)/l,fy:(y-b)/l,w8:0};}),al:0,sh:o53Deal(0),fl:{P:o53Path(),on:[],m:0,d:0,sd:0,sn:0,w:0},sc:o53Bags(0),pi:{rt:R,ch:0,sh:0,n:0,ft:0,D:0},tp:s.tr.map(()=>({d:0,sn:0})),gb:[],em:[],pn:0,ck:0,lk:0};
+    sNpcSet([{x:28,y:47,ch:4,nm:'Grubb',col:'#9fd8ff',lines:['The Rat King took the town vault and every coin in it. He was a normal size before he found the mortuary.','Five topazes lock his door. One is guarded, one is shuffled, one is trapped, one is weighed and one is... look, just bring the cheese.','He\'s all belly. You could throw a house at him. But he has four giant traps in there for burglars, and nobody told him he fits.']},
+      {x:35,y:39,ch:5,nm:'Tilda',col:'#ffd27a',lines:['On the scales: split the bags in THREE piles, not two. Weigh two piles. The scales tell you about the third for free.','Count your weighings. My accountant did not. He\'s in bag D.']},
+      {x:27,y:39,ch:5,nm:'Squint',col:'#a8f0c0',lines:['The watch turns at every corner and stares before it walks. Go when you see its back. Everybody has a back.','On the trap floor, follow the messenger. The tiles you got right stay lit. The toes you got wrong stay there.']},
+      {x:33,y:4,ch:4,nm:'Grubb',col:'#9fd8ff',hide:1,lines:['You did it! Look at all this gold! The town will be rich again. Once I tell them. IF I tell them.','Here, this ring was on top of the pile. Well, on a finger. It glints whenever treasure is near.']}]);
+    G.snotes=[{x:22,y:33,txt:'BURGLARS PLEASE REPORT TO THE LANTERN.'},{x:19,y:44,txt:'THE CHEST NEVER LIES. The rat behind it does.'},{x:21,y:48,txt:'LOST: one toe. Sentimental value.'},{x:41,y:44,txt:'THREE PILES. (The rest is chewed off)'},{x:30,y:20,txt:'WAIT UNTIL HE IS ON THE PLATE. Then wait a bit less than the last burglar did.'}];for(const q of G.snotes)if(G.grid[q.y][q.x]!==0){G.grid[q.y][q.x]=0;G.hp[q.y][q.x]=0;G.k1[q.y][q.x]=0;if(G.mc[q.y])G.mc[q.y][q.x]=0;}},
+  logic(p,c){const dt=CDT,S=G.o53;S.ck+=dt;sNpcTick(p,c);if(c.lt&&(c.lt.w-=dt)<=0){const q=c.lt;c.lt=0;cLive('you',q.t,q.n);}if(!p.alive)return 0;sNoteTick(p);S.pn=o53Panel(S);
+    lgTick(p,i=>{if(i===0){c.wd=1;evBanner('THE WATCH GOES HOME','Nothing left to guard. They look relieved.','#ffd27a');}if(i===2){c.td=1;S.fl.m=0;evBanner('THE FLOOR SLEEPS','Every trap under it goes click, one after the other.','#ffd27a');}},n=>{const E=[[['rat',26,43],['rat',36,43]],[['bat',31,39]],[['rat',25,42],['rat',37,42],['rat',31,39]],[['rat',26,44],['rat',36,44],['bat',28,40],['bat',34,40]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(cMon(k,x,y));smokePuff(x,y,.8);}evBanner('THE KING SENDS SOMEBODY',['Two of his tax collectors. Hungry ones.','A bat. It came for the free food.','Three this time. One of them brought a fork.','The whole table. One stone to go.'][n-1],'#c9a0ff');}
+      else{c.all=1;openGate('X');evBanner('THE VAULT IS OPEN!','North. Follow the smell of old crown.','#c9a0ff');}});
+    if(!c.met){for(const f of[o53Watch,o53Shell,o53Floor,o53Scale,o53Pipe]){f(p,c,dt);if(!p.alive)return 0;}}else{for(const t of S.tp){if(t.d>0)t.d=Math.max(0,t.d-dt);if(t.sn>0)t.sn-=dt;}o53Lobs(p,dt);}if(!p.alive)return 0;
+    if(c.all&&!c.met&&p.y<=16){c.met=1;c3Gate('X',0);S.gb=[];S.em=[];const m=cMon('rat',31,5,{rk5:1,fixed:1,big:2,hp:S1053.boss,max:S1053.boss,nm:'The Rat King',boss:'THE RAT KING',ph:0,flo:S1053.boss-S1053.cap,fy:1,opn:0});G.mons.push(m);CSPK.boss=CSPK.rkg53;c.tq=[['rkg53','A thief! In MY vault! Full of things I stole FIRST!'],['you','I\'m not a thief. I\'m a surprise audit.'],['rkg53','Guards! Fetch the big plate. And the small fork.']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.rk5);if(!m||!m.alive){c.bwon=1;S.gb=[];S.em=[];for(const q of G.mons)if(q.alive&&q.k=='rat')monKill(q,null);G.snpc[3].hide=0;G.kdec.push({k:'chest',x:31,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE RAT KING IS BEATEN!','The court eats him. It is what he would have wanted. For them.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
-function s53Seq(S,n){const a=[];for(let i=0;i<n;i++){let k;do{k=Math.floor(S.r()*4);}while(a.length&&k==a[a.length-1]);a.push(k);}return a;}
-{const _sh=slapHit;slapHit=function(pl){try{if(G&&G.camp==1053&&G.s1053&&pl&&pl.human&&(pl.fx||pl.fy)){const S=G.s1053,tx=pl.x+pl.fx,ty=pl.y+pl.fy,i=S1053.valves.findIndex(([x,y])=>x==tx&&y==ty);
-  if(i>=0){if(S.mode=='in'){S.lit=i;S.litT=.3;if(i==S.seq[S.inp]){S.inp++;try{sfx('coin',tx,ty,true);}catch(e){}if(S.inp>=S.seq.length){S.rnd++;if(S.rnd<3){S.seq=s53Seq(S,[4,6,8][S.rnd]);S.mode='show';S.si=-1;S.sT=1.2;note(40,7,'Round '+(S.rnd+1)+'!','#9fd8ff');}else S.mode='done';}}
-      else{S.mode='show';S.seq=s53Seq(S,[4,6,8][S.rnd]);S.si=-1;S.sT=1.4;note(tx,ty-1,'WRONG VALVE!','#ff6b4a');try{sfx('boom',tx,ty,true);}catch(e){}for(let k=0;k<3;k++){const s=cTwAdj(40,7);if(s){const m=cMon('rat',s[0],s[1]);m.alert=1;G.mons.push(m);}}}}
-    return true;}}}catch(e){}return _sh.apply(this,arguments);};}
-function d1053(){const S=G.s1053;if(!S)return;const t=performance.now()/1000;
-  for(const w of S.waves){const f=Math.round(w.x);for(let k=0;k<2;k++)for(let y=4;y<=8;y++){const x=f+k;if(x<10||x>34||!vs(x,y))continue;g.save();g.fillStyle='rgba(110,140,60,'+(.85-k*.3).toFixed(2)+')';g.fillRect(x*T,y*T,T,T);g.fillStyle='rgba(220,240,170,.5)';g.beginPath();g.arc(x*T+20+Math.sin(t*10+y)*6,y*T+14,6,0,7);g.fill();g.restore();}}
-  S1053.valves.forEach(([x,y],i)=>{if(!vs(x,y))return;const X=x*T+20,Y=y*T+20,lit=S.lit==i&&S.litT>0;g.save();g.strokeStyle=lit?'#ffe27a':'#8a9aa8';g.lineWidth=4;g.beginPath();g.arc(X,Y,12,0,7);g.stroke();g.save();g.translate(X,Y);g.rotate(t*(lit?8:.5)+i);g.fillStyle=lit?'#ffe27a':'#6a7a88';for(let k=0;k<4;k++){g.rotate(1.5708);g.fillRect(-2,-12,4,12);}g.restore();
-    if(lit){g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,220,100,.4)';g.beginPath();g.arc(X,Y,24,0,7);g.fill();}g.restore();});
-  if(S.mode=='show'||S.mode=='in'){g.save();g.setTransform(1,0,0,1,0,0);const w=g.canvas.width;g.font='bold 18px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';const s='VALVE SONG '+(S.rnd+1)+'/3   '+(S.mode=='show'?'WATCH THE RAT...':'YOUR TURN: '+S.inp+' / '+S.seq.length);g.strokeText(s,w/2,84);g.fillStyle='#9fd8ff';g.fillText(s,w/2,84);g.restore();}
-  if(S.pipe&&vs(S.pipe[0],S.pipe[1])){const X=S.pipe[0]*T+20,Y=S.pipe[1]*T+20;g.save();for(let k=0;k<6;k++){const ph=(t*2+k/6)%1;g.fillStyle='rgba(160,200,90,'+(.7*(1-ph)).toFixed(2)+')';g.beginPath();g.arc(X+Math.sin(k*2.1)*10,Y-ph*22,4+3*(1-ph),0,7);g.fill();}g.restore();}
-  for(const[x,y]of S1053.pipes)if(vs(x,y)){g.save();g.fillStyle='#1a1a14';g.beginPath();g.arc(x*T+20,y*T+20,11,0,7);g.fill();g.strokeStyle='#5a5a48';g.lineWidth=4;g.stroke();g.restore();}}
 
-/* ---- 58-Secret: The Frozen Summit ----
-   Warmth drains in the snow (stand by a fire to warm up). The Spike Slope: spike plates and falling rocks. The Beacons: carry an
-   ember from Old Rime's fire to the three beacons before it dies. The Yeti: his frost armour only cracks when his own ice
-   boulders land on him, so dodge them while he is close; once the armour is gone, hit him fast. */
+/* ======== 58-SECRET: THE FROZEN SUMMIT, the twelfth lair level: six rooms, six stones of ice, and the cold itself. Away from a fire you lose warmth all the time.
+   North-west: the thin ice, every tile breaks once you leave it, so step on each of them exactly once. West: the beacons, carry an ember through the gusts from rock
+   to rock. South-west: the mirror, your reflection does what you do the wrong way round and must not fall. North-east: the hot springs, a maze of geysers that throw you
+   from island to island. East: the long night, feed the fire until dawn while the wolves wait at the edge of the light. South-east: the avalanche, it starts when
+   you lift the stone. The Yeti King throws snowballs as big as himself: slap them back until he misses one.
+   G.o58: la the lake {r,C: the tiles,s: the way in,br: broken,cu: where you stand}, wi the wind {m: 0 calm 1 warns 2 blows,t,d}, bc beacons lit, em seconds the ember lasts; mi the mirror {r,ho: holes,P,Q: the two
+   plates,on,x,y,g: how it is drawn}; ge the springs {V: vents of each island [x,y,to],goal,at: island,w: seconds on it,t}; ni the night {on,f: fuel,t,L: logs,ca: carrying,W: wolves}; av the avalanche {on,s: how far it is,mx}; fi the fires {x,y,r}; ic falling ice; sb the snowball */
+const S1058={hub:[28,46,44,58],fire:[36,52],lair:[36,65],altars:[[31,48],[41,48],[31,52],[41,52],[31,56],[41,56]],gates:[[36,41,'X']],
+  lak:[4,22,24,38],laS:[[4,3,10],[5,4,17],[6,5,26]],shore:[14,37],
+  bea:[2,42,24,56],bcn:[[12,49],[3,43],[3,55]],rock:[[20,45],[20,49],[20,53],[16,43],[16,47],[16,51],[16,55],[12,45],[12,53],[8,43],[8,47],[8,51],[8,55],[5,46],[5,50],[5,53]],bFi:[23,46],emb:22,
+  mir:[2,60,26,74],mE:[[22,64],[22,70],[18,62],[18,67],[18,72],[20,69],[16,65],[24,72]],mW:[[6,65],[6,69],[9,62],[9,63],[9,72],[11,67],[5,71],[12,64],[8,68],[4,62]],mPad:[25,67],
+  spr:[48,22,71,38],gX:[50,55,60,65,70],gY:[37,31,25],sink:6.5,geT:2.4,
+  nig:[48,42,70,56],nFi:[59,49],dawn:60,
+  ava:[46,60,71,74],aGem:[47,73],
+  pit:[18,2,54,19],pFi:[[22,5],[50,5],[22,16],[50,16]],boss:720,cap:180,open:5.5};
+CSPK.yek58=['THE YETI KING','#cfe2ff'];
+{const _sa=cSpeakerAt;cSpeakerAt=function(who){if(who=='yek58'){const m=G&&(G.mons||[]).find(m=>m.yk6);return m?{x:m.rx,y:m.ry}:{x:36,y:7};}return _sa.apply(this,arguments);};}
+{const _mh=monHurt;monHurt=function(m,d,by,k){if(!m||!G||!G.o58||!m.yk6)return _mh.apply(this,arguments);if(!m.alive)return;const S=G.o58;if(!(m.opn>0)){if(S.ck-(m.clk||-9)>.7){m.clk=S.ck;note(m.x,m.y-1,'TOO MUCH FUR! Bury him first.','#cfe2ff');try{csfx('thud',m.x,m.y,{v:.4});}catch(e){}}return;}
+  const room=Math.max(0,m.hp-m.flo);if(d>=room&&m.flo>0){d=room;m.opn=0;m.wk=1;}if(d>0)return _mh.call(this,m,d,by,0);};}
+{const _sh=slapHit;slapHit=function(p){const r=_sh.apply(this,arguments);try{if(G&&G.o58&&p&&!p.cbot)o58Slap(p);}catch(e){}return r;};}
+function o58Say(t,n){G.cp.lt={t,n,w:2.7};}
+function o58Hop(p,x,y,d){p.tun={ax:p.rx,ay:p.ry,bx:x,by:y,t:0,d:d||.7,air:1};p.vx=p.vy=0;p.dash=null;}
+/* a mistake costs some health and warmth, and throws you back to where the room begins */
+function o58Oops(p,x,y,d,why,cold){G.shake=Math.max(G.shake||0,.3);note(p.x,p.y-1,why.toUpperCase()+'!','#ff6b4a');if(G.thirst)G.thirst.v=Math.max(0,G.thirst.v-(cold||0));p.inv=0;kHit(p,d,why);if(p.alive)o58Hop(p,x,y,.7);}
+function o58Panel(S){const p=G.ps[0],c=G.cp,N=S1058;if(!c.ld&&o43In(p,N.lak))return['THIN ICE '+(S.la.r+1)+' OF 3','Every tile breaks behind you. Step on ALL of them, each one once.  '+S.la.br.length+'/'+S.la.C.length];
+  if(!c.wd&&o43In(p,N.bea))return['BEACONS '+S.bc.filter(Boolean).length+' OF 3',S.wi.m?'WIND! Get a rock between you and it!':S.em>0?'Carry the ember to a beacon. Hide behind rocks when it blows.':'Take an ember from the fire.'];
+  if(!c.md&&o43In(p,N.mir))return['THE MIRROR '+(S.mi.r+1)+' OF 3',S.mi.on?'You on the gold plate AND it on the blue one, together.':'Step on the round plate by the door.'];
+  if(!c.sd&&o43In(p,N.spr))return['THE HOT SPRINGS','Stand on a vent when it blows. The arrow shows which way, not how far. Islands sink.'];
+  if(!c.nd&&o43In(p,N.nig))return S.ni.on?['DAWN IN '+Math.ceil(N.dawn-S.ni.t),'Bring wood to the fire. Stay in the light.']:['THE LONG NIGHT','Step up to the fire to begin.'];
+  if(!c.ad&&o43In(p,N.ava))return S.av.on?['RUN!','Back the way you came!']:['THE AVALANCHE','Remember the way. You will need it backwards.'];return 0;}
+function o58Fire(x,y,r,o){G.o58.fi.push({x,y,r});G.kfire.push({x,y,k:o||'fire',r:r+1});}
+/* warmth: G.thirst keeps the meter and the damage, the fires are ours */
+function o58Warm(p,c,dt){const S=G.o58,N=S1058,t=G.thirst;if(!t||!p.alive)return;const l=N.lair,ok=S.fi.some(f=>Math.hypot(f.x-p.rx,f.y-p.ry)<f.r)||Math.max(Math.abs(p.x-l[0]),Math.abs(p.y-l[1]))<=3||o43In(p,N.spr);t.rate=ok||c.bwon?0:1.25;if(ok)t.v=Math.min(100,t.v+dt*32);if(t.v<30&&!c.sayC){c.sayC=1;cLive('you','I can\'t feel my tail. If it snaps off, I\'m selling it.',2);}}
+/* the thin ice */
+function o58Lake(r){const[w,h,n]=S1058.laS[r],x0=14-(w>>1),y0=34-h;for(;;){const sx=Math.floor(Math.random()*w),P=[[sx,h-1]],V=new Set([sx+','+(h-1)]);while(P.length<n){const[x,y]=P[P.length-1],L=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>=0&&b>=0&&a<w&&b<h&&!V.has(a+','+b));if(!L.length)break;const q=L[Math.floor(Math.random()*L.length)];P.push(q);V.add(q+'');}if(P.length===n)return{r,C:P.map(([a,b])=>[a+x0,b+y0]),s:sx+x0,br:[],cu:-1,w:0};}}
+function o58Ice(p,c,dt){const S=G.o58,N=S1058,a=S.la;if(c.ld||!o43In(p,N.lak)||p.tun||p.ug)return;if(!c.sayL){c.sayL=1;evBanner('THIN ICE','Every tile breaks behind you. Step on all of them, each one exactly once.','#9fe0ff');o58Say('It holds me ONCE. That\'s more than most people do.',2);}
+  if(p.y>=36){if(a.br.length||a.cu>=0){a.br=[];a.cu=-1;}a.w=0;return;}const i=a.C.findIndex(q=>q[0]===p.x&&q[1]===p.y),brg=p.x===a.s&&(p.y===34||p.y===35),mid=Math.max(Math.abs(p.rx-p.x),Math.abs(p.ry-p.y)),bad=i<0?!brg:a.br.includes(i);
+  if(bad){a.w+=dt;if(mid>.38&&a.w<.25)return;a.w=0;a.br=[];a.cu=-1;smokePuff(p.x,p.y,.8);try{csfx('splash',p.x,p.y,{v:1});}catch(e){}o58Oops(p,...N.shore,12,'Ice bath',24);if(!c.sayLb){c.sayLb=1;o58Say('Refreshing! In the way that drowning is refreshing.',1.8);}return;}a.w=0;
+  if(i===a.cu||mid>.4)return;if(a.cu>=0){a.br.push(a.cu);try{csfx('clack',p.x,p.y,{v:.5,p:.8+a.br.length*.03});}catch(e){}}a.cu=i;
+  if(a.br.length===a.C.length-1&&i>=0){o58Hop(p,...N.shore,.9);if(a.r>=2){c.ld=1;lgShow(0,16,37);evBanner('THE LAKE GIVES UP!','It has nothing left to stand on. Neither do you, so mind the edge.','#9fe0ff');}else{S.la=o58Lake(a.r+1);evBanner('LAKE '+(a.r+2)+' OF 3','A bigger one. Look for the corners first: they only have one way out.','#9fe0ff');}}}
+/* the beacons: is there a rock on the side the wind comes from? */
+function o58Lee(p,d){for(let k=.7;k<2.3;k+=.4){const r=G.grid[Math.round(p.ry-d[1]*k)];if(!r||r[Math.round(p.rx-d[0]*k)]!==0)return true;}return false;}
+function o58Wind(p,c,dt){const S=G.o58,N=S1058,w=S.wi;if(c.wd)return;if(!o43In(p,N.bea)){w.m=0;w.t=2;S.em=0;return;}if(!c.sayB){c.sayB=1;evBanner('THE BEACONS','Carry fire to all three. The wind wants it too. Rocks do not mind the wind.','#ffb03a');o58Say('Me, fire, and a strong wind. What could possibly go right?',2);}
+  w.t-=dt;if(w.t<=0){if(w.m===0){w.m=1;w.t=1.15;w.d=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(Math.random()*4)];try{csfx('whoosh',p.x,p.y,{v:.6,p:.7});}catch(e){}}else if(w.m===1){w.m=2;w.t=1.2;try{csfx('whoosh',p.x,p.y,{v:1});}catch(e){}}else{w.m=0;w.t=1.7+Math.random()*1.1;}}
+  if(w.m===2&&!p.tun&&!o58Lee(p,w.d)){const v=2.4*dt,q=fResolve(p,p.px+w.d[0]*v,p.py+w.d[1]*v);p.px=p.rx=q[0];p.py=p.ry=q[1];p.x=Math.round(p.px);p.y=Math.round(p.py);G.thirst.v=Math.max(0,G.thirst.v-dt*9);if(S.em>0){S.em=0;note(p.x,p.y-1,'BLOWN OUT!','#9fb4c8');smokePuff(p.x,p.y,.5);if(!c.sayBo){c.sayBo=1;o58Say('That was MY fire! I grew it from an ember!',1.6);}}}
+  if(S.em>0){S.em-=dt;if(S.em<=0){S.em=0;note(p.x,p.y-1,'The ember died.','#9fb4c8');}}else if(Math.hypot(p.rx-N.bFi[0],p.ry-N.bFi[1])<1.6){S.em=N.emb;note(p.x,p.y-1,'AN EMBER!','#ffb03a');try{csfx('flame',p.x,p.y,{v:.7});}catch(e){}}
+  if(S.em>0)N.bcn.forEach(([x,y],i)=>{if(S.bc[i]||S.em<=0||Math.hypot(p.rx-x,p.ry-y)>1.5)return;S.bc[i]=1;S.em=0;o58Fire(x,y,2.6,'braz');note(x,y-1,'IT BURNS!','#ffb03a');try{csfx('flame',x,y,{v:1});}catch(e){}if(S.bc.every(Boolean)){c.wd=1;w.m=0;lgShow(1,14,49);evBanner('ALL THREE BURN!','Down in the valley somebody looks up and makes a wish. Poor thing.','#ffb03a');}});}
+/* the mirror: x becomes 28 - x. What it stands on is worked out beforehand, so that there is always a way */
+function o58MirF(x,y){return y>=60&&y<=74&&x>=2&&x<=26&&x!==14&&G.grid[y][x]===0;}
+function o58MirW(ho){/* every pair of places you and it can reach: from the pad, one tile at a time */const N=S1058,H=new Set(ho.map(q=>q+'')),K=(a,b,x,y)=>((a*80+b)*30+x)*80+y,[sx,sy]=N.mPad,D=new Map([[K(sx,sy,28-sx,sy),[0,0]]]),Q=[[sx,sy,28-sx,sy]];for(let h=0;h<Q.length;h++){const[a,b,x,y]=Q[h],k=K(a,b,x,y),d=D.get(k)[0];for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=a+i,v=b+j;if(u<15||!o58MirF(u,v))continue;let X=x-i,Y=y+j;if(X>13||!o58MirF(X,Y)){X=x;Y=y;}if(H.has(X+','+Y))continue;const z=K(u,v,X,Y);if(D.has(z))continue;D.set(z,[d+1,k]);Q.push([u,v,X,Y]);}}return{D,Q,K};}
+function o58Mir(r){const N=S1058;for(;;){const ho=[];while(ho.length<4+r*3){const x=2+Math.floor(Math.random()*12),y=60+Math.floor(Math.random()*15);if(o58MirF(x,y)&&!ho.some(q=>q[0]===x&&q[1]===y)&&Math.hypot(x-3,y-67)>2.2)ho.push([x,y]);}const{D,Q,K}=o58MirW(ho),L=Q.filter(q=>{const d=D.get(K(...q))[0];return d>=13+r*5&&d<=24+r*7&&Math.abs(28-q[0]-q[2])+Math.abs(q[1]-q[3])>=2+r&&Math.hypot(q[0]-25,q[1]-67)>2;});if(!L.length)continue;const q=L[Math.floor(Math.random()*L.length)];return{r,ho,P:[q[0],q[1]],Q:[q[2],q[3]],on:0,x:3,y:67,lx:0,ly:0,g:0};}}
+/* the ice is clear: in front of the mirror you see its other side, without fog */
+{const _uf=updateFog;updateFog=function(){_uf.apply(this,arguments);try{const p=G&&G.o58&&G.fogOn&&!G.cp.md&&G.ps[0];if(!p||!o43In(p,S1058.mir)||p.x<14)return;for(let y=S1058.mir[1];y<=S1058.mir[3];y++)for(let x=S1058.mir[0];x<=14;x++)G.vis[y][x]=G.exp[y][x]=1;}catch(e){}};}
+function o58Glass(p,c,dt){const S=G.o58,N=S1058,m=S.mi;if(c.md||p.tun)return;if(!o43In(p,N.mir)||p.x<15){m.on=0;m.g=0;return;}if(!c.sayM){c.sayM=1;evBanner('THE MIRROR OF ICE','Your reflection does what you do, the wrong way round. Watch ITS feet, not yours.','#9fe0ff');o58Say('Finally! Somebody good-looking up here!',1.8);}
+  if(!m.on){if(Math.hypot(p.rx-N.mPad[0],p.ry-N.mPad[1])<.5){m.on=1;m.x=28-p.rx;m.y=p.ry;m.lx=p.rx;m.ly=p.ry;m.g={o:p,x:3,y:67,px:m.x,py:m.y,fx:-1,fy:0,id:5858};try{csfx('chime',p.x,p.y,{v:.6});}catch(e){}note(3,66,'!','#9fe0ff');}return;}
+  const dx=-(p.rx-m.lx),dy=p.ry-m.ly;m.lx=p.rx;m.ly=p.ry;const wall=(x,y)=>x>13||!o58MirF(x,y),go=(v,o,d,ax)=>{const n=v+d,c0=Math.round(v),s=Math.sign(d);if(!s)return v;const cs=new Set([Math.round(o-.3),Math.round(o+.3)]);let bl=0;for(const q of cs)if(ax?wall(q,c0+s):wall(c0+s,q))bl=1;return bl&&(n-c0)*s>0?(v-c0)*s>0?v:c0:n;};m.x=go(m.x,m.y,dx,0);m.y=go(m.y,m.x,dy,1);
+  const g=m.g,l=Math.hypot(dx,dy);g.px=m.x;g.py=m.y;g.x=Math.round(m.x);g.y=Math.round(m.y);if(l>.004){g.fx=dx/l;g.fy=dy/l;}
+  if(m.ho.some(q=>Math.max(Math.abs(q[0]-m.x),Math.abs(q[1]-m.y))<.42)){m.on=0;smokePuff(g.x,g.y,1.2);m.g=0;try{csfx('splash',g.x,g.y,{v:1});}catch(e){}p.inv=0;kHit(p,11,'Broken reflection');if(p.alive){note(p.x,p.y-1,'IT FELL IN!','#ff6b4a');if(!c.sayMb){c.sayMb=1;o58Say('I just watched myself drown. I looked good doing it.',1.8);}}return;}
+  if(Math.hypot(p.rx-m.P[0],p.ry-m.P[1])<.55&&Math.hypot(m.x-m.Q[0],m.y-m.Q[1])<.55){try{csfx('chime',p.x,p.y,{v:1});}catch(e){}if(m.r>=2){c.md=1;lgShow(2,p.x>22?p.x-2:p.x+2,p.y);const q=G.gem.l[2];if(!o58MirF(q.x,q.y)||q.x<15){q.x=N.mPad[0];q.y=N.mPad[1]-1;}m.g=0;evBanner('THE MIRROR CRACKS!','Your reflection bows, takes the blame and leaves.','#9fe0ff');}else{S.mi=o58Mir(m.r+1);evBanner('MIRROR '+(m.r+2)+' OF 3','New plates, more holes. Back to the round plate.','#9fe0ff');}}}
+/* the hot springs: fifteen islands, two vents on each, and no dead ends */
+function o58Isl(i){const N=S1058;return[N.gX[i%5],N.gY[i/5|0]];}
+function o58Spr(){for(;;){const E=Array.from({length:15},(_,i)=>{const L=[];for(let j=0;j<15;j++)if(j!==i&&(j%5===i%5||(j/5|0)===(i/5|0)))L.push(j);const a=L.splice(Math.floor(Math.random()*L.length),1)[0];return[a,L[Math.floor(Math.random()*L.length)]];}),bfs=(s,f)=>{const D=Array(15).fill(-1),Q=[s];D[s]=0;while(Q.length){const i=Q.shift();for(let j=0;j<15;j++)if(D[j]<0&&f(i,j)){D[j]=D[i]+1;Q.push(j);}}return D;},A=bfs(0,(i,j)=>E[i].includes(j)),g=A.map((d,i)=>d>=5?i:-1).filter(i=>i>=0);if(!g.length)continue;const goal=g[Math.floor(Math.random()*g.length)],B=bfs(goal,(i,j)=>E[j].includes(i));if(A.some((d,i)=>d>=0&&B[i]<0))continue;
+  return{V:E.map((e,i)=>{const[x,y]=o58Isl(i);return e.map((to,k)=>[x+(k?1:-1),y-1+(i<5?0:0),to]);}),goal,at:0,w:0,t:S1058.geT,f:0,b:0};}}
+function o58Geys(p,c,dt){const S=G.o58,N=S1058,q=S.ge;q.t-=dt;q.b=Math.max(0,q.b-dt);let blow=0;if(q.t<=0){q.t=N.geT;q.b=.55;blow=1;}if(c.sd||!o43In(p,N.spr))return;if(!c.sayS){c.sayS=1;evBanner('THE HOT SPRINGS','Vents throw you from island to island. One of them has the stone. The others have opinions.','#ffd27a');o58Say('A free bath! And a free flight! There\'s always a catch.',2);}
+  if(p.tun)return;let i=-1;for(let k=0;k<15;k++){const[x,y]=o58Isl(k);if(Math.abs(p.rx-x)<1.62&&Math.abs(p.ry-y)<1.62)i=k;}if(i<0){q.f+=dt;if(q.f>.16){q.f=0;q.w=0;try{csfx('splash',p.x,p.y,{v:1});csfx('fuse',p.x,p.y,{v:.5});}catch(e){}smokePuff(p.x,p.y,1);o58Oops(p,...o58Isl(0),12,'Boiled',0);if(!c.sayS2){c.sayS2=1;o58Say('I smell soup. Oh no. I\'M the soup.',1.7);}}return;}q.f=0;
+  if(i!==q.at){q.at=i;q.w=0;}if(i&&i!==q.goal){q.w+=dt;if(q.w>N.sink){q.w=0;smokePuff(...o58Isl(i),1.4);o58Oops(p,...o58Isl(0),12,'Sunk',0);return;}}
+  if(blow){const v=q.V[i].find(v=>Math.hypot(v[0]-p.rx,v[1]-p.ry)<.72);if(v){const[x,y]=o58Isl(v[2]);p.inv=Math.max(p.inv||0,.2);o58Hop(p,x,y,.55+.04*Math.hypot(x-p.rx,y-p.ry));q.w=0;try{csfx('whoosh',p.x,p.y,{v:1});csfx('splash',p.x,p.y,{v:.5});}catch(e){}}}}
+/* the long night */
+function o58Rad(q){return q.f>0?1.9+q.f/100*4.3:0;}
+function o58Log(){const N=S1058,q=G.o58.ni,[a,b,x1,y1]=N.nig;for(let k=0;k<60;k++){const x=a+1+Math.floor(Math.random()*(x1-a-1)),y=b+1+Math.floor(Math.random()*(y1-b-1));if(G.grid[y][x]===0&&Math.hypot(x-N.nFi[0],y-N.nFi[1])>5&&!q.L.some(l=>Math.hypot(l[0]-x,l[1]-y)<3)){q.L.push([x,y]);return;}}}
+function o58Night(p,c,dt){const S=G.o58,N=S1058,q=S.ni,[X,Y]=N.nFi,A=N.nig;if(c.nd)return;const l=Math.hypot(p.rx-X,p.ry-Y);if(!o43In(p,A)){if(q.on){q.on=0;note(p.x,p.y-1,'The fire dies behind you.','#9fb4c8');}q.ca=0;return;}
+  if(!q.on){if(l<2.4){q.on=1;q.f=55;q.t=0;q.L=[];q.ca=0;q.o=0;q.W.forEach((w,i)=>{w.a=i*6.283/5;w.m=0;w.t=0;w.x=X+Math.cos(w.a)*9;w.y=Y+Math.sin(w.a)*6;});for(let i=0;i<4;i++)o58Log();evBanner('THE LONG NIGHT','Keep the fire burning until dawn. They only bite in the dark.','#ffb03a');if(!c.sayN){c.sayN=1;o58Say('Nice doggies. Hungry doggies. Can we go back to nice?',2);}try{csfx('howl',p.x,p.y,{v:1});}catch(e){}}return;}
+  q.t+=dt;if(q.t>=N.dawn){c.nd=1;q.on=0;q.f=100;S.fi.push({x:X,y:Y,r:4});lgShow(4,X,Y+2);evBanner('DAWN!','The wolves go home. One of them leaves you its number.','#ffd27a');cLive('you','I kept a fire alive ALL NIGHT. I can\'t even keep a plant.',2);return;}
+  q.f=Math.max(0,q.f-dt*(4.6+q.t*.045));const R=o58Rad(q),r=S.fi.find(f=>f.x===X&&f.y===Y);if(r)r.r=Math.max(.5,R*.8);
+  if(!q.ca){const i=q.L.findIndex(z=>Math.hypot(z[0]-p.rx,z[1]-p.ry)<.85);if(i>=0){q.L.splice(i,1);q.ca=1;note(p.x,p.y-1,'WOOD!','#ffd27a');try{csfx('clack',p.x,p.y,{v:.6});}catch(e){}o58Log();}}else if(l<1.7){q.ca=0;q.f=Math.min(100,q.f+25);note(X,Y-1,'+25','#ffb03a');try{csfx('flame',X,Y,{v:1});}catch(e){}}
+  if(q.f<=0){q.z=(q.z||0)+dt;if(q.z>3.5){q.z=0;q.on=0;note(X,Y-1,'The fire went out. Start again.','#ff6b4a');return;}}else q.z=0;
+  if(l>R+.25)q.o+=dt;else q.o=Math.max(0,q.o-dt*2);let free=1;for(const w of q.W)if(w.m===1)free=0;
+  if(q.o>.85&&free){let b=null;for(const w of q.W){const d=Math.hypot(w.x-p.rx,w.y-p.ry);if(w.m===0&&(!b||d<b[1]))b=[w,d];}if(b){b[0].m=1;b[0].t=1.5;q.o=.25;try{csfx('snarl',b[0].x,b[0].y,{v:.8});}catch(e){}}}
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));for(const w of q.W){let tx,ty,v;if(w.m===1){tx=p.rx;ty=p.ry;v=5.6;w.t-=dt;if(Math.hypot(w.x-X,w.y-Y)<R-.2||w.t<=0)w.m=2;else if(Math.hypot(w.x-tx,w.y-ty)<.8){w.m=2;if(!p.tun&&!(p.inv>0)){kHit(p,13,'Wolf');try{csfx('ratbite',p.x,p.y,{v:1,p:.7});}catch(e){}if(!p.alive)return;}}if(w.m===2)w.t=1.1;}
+    if(w.m!==1){w.a+=dt*.42;const e=R+1.7+(w.m===2?2:0);tx=cl(X+Math.cos(w.a)*e*1.15,A[0]+.4,A[2]-.4);ty=cl(Y+Math.sin(w.a)*e,A[1]+.4,A[3]-.4);v=w.m===2?5:3.4;if(w.m===2&&(w.t-=dt)<=0)w.m=0;}
+    const a=tx-w.x,b=ty-w.y,d=Math.hypot(a,b);if(d>.05){const s=Math.min(d,v*dt);w.x+=a/d*s;w.y+=b/d*s;w.fx=a/d;w.fy=b/d;}}}
+/* the avalanche: it follows the way out, tile by tile, a little slower than you can run */
+function o58AvD(){const N=S1058,[a,b,x1,y1]=N.ava,D={},Q=[N.aGem.slice()];D[N.aGem]=0;for(let h=0;h<Q.length;h++){const[x,y]=Q[h];for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=x+i,v=y+j,k=u+','+v;if(u<a||v<b||u>x1||v>y1||D[k]!==undefined||G.grid[v][u]!==0)continue;D[k]=D[x+','+y]+1;Q.push([u,v]);}}return D;}
+function o58Fall(x,y,t,d){G.o58.ic.push({x,y,t,T:t,r:.85,d});}
+function o58Falls(p,dt){const S=G.o58;for(const q of S.ic){q.t-=dt;if(q.t>0||q.z)continue;if(!q.hit){q.hit=1;try{csfx('clack',q.x,q.y,{v:.9,p:.7});sfx('stone',q.x,q.y,true);}catch(e){}smokePuff(q.x,q.y,.5);if(p.alive&&!p.tun&&!(p.inv>0)&&Math.hypot(p.rx-q.x,p.ry-q.y)<q.r)kHit(p,q.d,'Icicle');}if(q.t<-.6)q.z=1;}S.ic=S.ic.filter(q=>!q.z);}
+function o58Ava(p,c,dt){const S=G.o58,N=S1058,a=S.av;if(c.ad)return;const inR=o43In(p,N.ava);if(!a.on){if(a.wt>0){a.wt-=dt;if(a.wt<=0&&G.gem.l[5].s===0)G.gem.l[5].s=1;}if(!inR)return;if(!c.sayA){c.sayA=1;evBanner('THE AVALANCHE','The stone at the end holds up the whole mountain. Take it anyway.','#cfe2ff');o58Say('One loud sneeze up here, and I\'m a snowman.',1.8);}
+    a.q+=dt;if(!a.lx||a.q>=.3){if(a.lx&&!p.tun&&!p.dash){const v=Math.hypot(p.rx-a.lx,p.ry-a.ly)/a.q;if(v<7)a.mx=Math.max(a.mx,v);}a.lx=p.rx;a.ly=p.ry;a.q=0;}return;}
+  if(!inR&&p.x<=45){a.on=0;c.ad=1;S.ic=[];G.shake=.6;evBanner('THE MOUNTAIN MISSED!','It would like a word with you. It is still looking for the word.','#cfe2ff');cLive('you','HA! Too slow! ...Why is my heart in my mouth? It tastes awful.',2);return;}
+  a.s+=dt*a.mx*(.77+.08*Math.min(1,a.s/90));G.shake=Math.max(G.shake||0,.12);a.r=(a.r||0)-dt;if(a.r<=0){a.r=.55;try{csfx('stone',p.x,p.y,{v:.5,p:.55});}catch(e){}}const D=a.D,d=D[p.x+','+p.y];
+  a.i-=dt;if(a.i<=0&&d!==undefined){a.i=1.15;let x=p.x,y=p.y,n=4+Math.floor(Math.random()*3);while(n--){const L=[[1,0],[-1,0],[0,1],[0,-1]].map(([i,j])=>[x+i,y+j]).filter(q=>D[q]>D[x+','+y]);if(!L.length)break;[x,y]=L[Math.floor(Math.random()*L.length)];}o58Fall(x,y,.85,9);}
+  if(d!==undefined&&a.s>=d&&!p.tun){a.on=0;S.ic=[];const q=G.gem.l[5];q.s=0;q.x=N.aGem[0];q.y=N.aGem[1];/* back in its place once you have been thrown out, not while you still lie beside it */a.wt=1.6;smokePuff(p.x,p.y,2);o58Oops(p,46,61,24,'Buried',25);if(!c.sayA2){c.sayA2=1;o58Say('Spit it out, mountain! I\'m not a snack!',1.7);}}}
+/* the snowball goes back to him */
+function o58Slap(p){const S=G.o58,b=S.sb,m=G.mons.find(m=>m.yk6&&m.alive);if(!b||b.w!=='p'||!m)return;const u=b.x-p.rx,v=b.y-p.ry,l=Math.hypot(u,v),f=Math.hypot(p.fx,p.fy)||1;if(l>2.1||l>.7&&(u*p.fx+v*p.fy)/f/l<.1)return;b.w='y';b.v=Math.min(11,b.v+.8);b.gr=0;try{csfx('thud',b.x,b.y,{v:1});csfx('whoosh',b.x,b.y,{v:.7});}catch(e){}note(p.x,p.y-1,'BACK TO SENDER!','#9fe0ff');}
+function o58Ball(m,p,dt){const S=G.o58,N=S1058,b=S.sb;if(!b)return;const x=b.w==='p'?p.rx:m.px,y=b.w==='p'?p.ry:m.py;/* towards you it only bends a little: you can also just step aside */if(b.w==='p'){const l=Math.hypot(x-b.x,y-b.y)||1,k=Math.min(1,dt*1.1);b.fx+=((x-b.x)/l-b.fx)*k;b.fy+=((y-b.y)/l-b.fy)*k;}else{const l=Math.hypot(x-b.x,y-b.y)||1;b.fx=(x-b.x)/l;b.fy=(y-b.y)/l;}const n=Math.hypot(b.fx,b.fy)||1;b.fx/=n;b.fy/=n;b.x+=b.fx*b.v*dt;b.y+=b.fy*b.v*dt;b.gr+=b.v*dt;
+  if(b.w==='p'){if(p.alive&&!p.tun&&!(p.inv>0)&&Math.hypot(p.rx-b.x,p.ry-b.y)<.78){S.sb=0;smokePuff(p.x,p.y,1.4);G.thirst.v=Math.max(0,G.thirst.v-10);kHit(p,16,'Snowball');if(p.alive)zPush(p,b.fx,b.fy,2);return;}}
+  else if(Math.hypot(m.px-b.x,m.py-b.y)<1.5){if(b.n>=m.ph+1){S.sb=0;m.opn=N.open;m.wu=0;m.rg=0;m.flo=Math.max(0,m.max-N.cap*(m.ph+1));smokePuff(m.px,m.py,2.4);G.shake=Math.max(G.shake||0,.5);note(m.x,m.y-1,'BURIED!','#ffd23f');try{csfx('bigstomp',m.x,m.y,{v:1});csfx('beasthurt',m.x,m.y,{v:1});}catch(e){}if(!G.cp.sayQ){G.cp.sayQ=1;cLive('yek58','SNOW! In my EARS! In my OTHER ears!',1.8);}}
+    else{b.n++;b.w='p';b.v=Math.min(10.5,b.v+.55);const l=Math.hypot(p.rx-m.px,p.ry-m.py)||1;b.fx=(p.rx-m.px)/l;b.fy=(p.ry-m.py)/l;m.sm=.35;try{csfx('thud',m.x,m.y,{v:1,p:.7});}catch(e){}note(m.x,m.y-1,'HA!','#cfe2ff');}return;}
+  if(b.x<N.pit[0]-.3||b.x>N.pit[2]+.3||b.y<N.pit[1]-.3||b.y>N.pit[3]+.3){smokePuff(b.x,b.y,1.2);S.sb=0;}}
+/* the Yeti King */
+function o58King(m,dt){const p=G.ps[0],c=G.cp,S=G.o58,N=S1058,A=N.pit;m.fm=0;if(m.gt===undefined){m.px=m.x;m.py=m.y;m.gt=1.6;m.it=3;}const set=()=>{m.x=m.rx=m.px;m.y=m.ry=m.py;m.rx=m.px;m.ry=m.py;m.x=Math.round(m.px);m.y=Math.round(m.py);},dx=p.rx-m.px,dy=p.ry-m.py,l=Math.hypot(dx,dy)||1;
+  if(m.wk){/* a quarter of him is gone: he shakes off the snow and roars a fire out */m.wk=0;m.ph++;m.opn=0;m.gt=1.8;m.sm=.35;m.it=2.5;if(m.hp>0){const i=[0,3,1][m.ph-1],q=N.pFi[i];if(q){S.fi=S.fi.filter(f=>f.x!==q[0]||f.y!==q[1]);G.kfire=G.kfire.filter(f=>f.x!==q[0]||f.y!==q[1]);smokePuff(...q,1.4);}evBanner(['','HE ROARS A FIRE OUT!','ANOTHER FIRE GONE!','ONE FIRE LEFT!'][m.ph]||'',['','He swats the ball back twice now. Icicles come down when he stamps.','Three times now, and faster. Stay warm between throws.','Four times. The last rally. Do not blink.'][m.ph]||'','#cfe2ff');try{csfx('roar',m.x,m.y,{v:1});}catch(e){}if(p.alive&&l<4)zPush(p,dx,dy,3);}set();return;}
+  if(m.opn>0){m.opn-=dt;if(m.opn<=0){m.gt=1.2;note(m.x,m.y-1,'He digs himself out!','#cfe2ff');}set();return;}m.fx=dx/l;m.fy=dy/l;o58Ball(m,p,dt);if(m.opn>0||!p.alive){set();return;}
+  if(m.ph>=1){m.it-=dt;if(m.it<=0){m.it=3.6-.5*m.ph;m.sm=.35;const n=m.ph;for(let k=0;k<n;k++){const a=Math.random()*6.283,r=k?1.4+Math.random()*2:.2;o58Fall(Math.max(A[0]+.5,Math.min(A[2]-.5,p.rx+Math.cos(a)*r)),Math.max(A[1]+.5,Math.min(A[3]-.5,p.ry+Math.sin(a)*r)),1.05+k*.12,11);}try{csfx('bigstomp',m.x,m.y,{v:.5});}catch(e){}}}
+  if(m.wu>0){m.wu-=dt;if(m.wu<=0){m.wu=0;if(m.rg===1){m.sm=.35;if(l<2.7&&!(p.inv>0)&&!p.tun){kHit(p,17,'Yeti fist');if(p.alive)zPush(p,dx,dy,4);}G.shake=Math.max(G.shake||0,.3);try{csfx('bigstomp',m.x,m.y,{v:.9});}catch(e){}m.gt=Math.max(m.gt,1.2);}else{S.sb={x:m.px+m.fx*1.2,y:m.py+m.fy*1.2,fx:m.fx,fy:m.fy,v:5+.45*m.ph,w:'p',n:0,gr:0};m.sm=.35;m.gt=2.6-.25*m.ph;try{csfx('toss',m.x,m.y,{v:1});}catch(e){}}m.rg=0;}}
+  else{if(m.sm>0)m.sm-=dt;if(!S.sb)m.gt-=dt;if(l<2.3){m.wu=.95;m.rg=1;note(m.x,m.y-1,'!!','#ff4d4d');}else if(m.gt<=0&&!S.sb){m.wu=.75;m.rg=3;note(m.x,m.y-1,'!','#9fe0ff');}
+    else if(l>6.5&&!S.sb){const v=1.9*dt;m.px=Math.max(A[0]+2,Math.min(A[2]-2,m.px+m.fx*v));m.py=Math.max(A[1]+1.5,Math.min(A[3]-2,m.py+m.fy*v));}}
+  set();}
 KLV[1058]={name:'The Frozen Summit',wake:6,
-  intro:['58-SECRET: THE FROZEN SUMMIT','The ice cave climbs right up through the mountain and out onto the summit, where the old signal beacons have gone dark. Something big and white lives up here. <b style="display:inline;color:#cfe2ff">Stay warm: stand near a fire</b>. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
-  open:[['you','I can\'t feel my tail. If it snaps off, I\'m selling it.'],['you','There\'s a fire up the slope. And a lot of spikes. With hats on them.']],
-  steps:[['THE SPIKE SLOPE','Climb the slope. Watch the spike plates and falling rocks.'],['OLD RIME','Talk to Old Rime.'],['THE BEACONS','Carry embers from Old Rime\'s fire to the three beacons.'],['THE YETI','Crack the Yeti\'s armour with his own boulders, then hit him!'],['THE SUMMIT CHEST','Open the chest.']],
-  adv:[(p,c)=>p.y<=27,(p,c)=>c.rm,(p,c)=>G.s1058.lit.every(Boolean),(p,c)=>c.yb],
-  b(){zField(1058,{zt:'mtn',w:40,h:46,s:[20,43],ex:null,amb:.5,trees:10,shrubs:0,ber:0,rocks:6,heal:0,kit:KK('lava_trap',5,'pebble_toss',10),
-    pre(M){kOpen(M,3,1,36,9,1);for(let x=1;x<=38;x++)k1Set(M,x,10,2);/* right to the map's edge: the ragged edge used to leave a way round the summit gate */kOpen(M,20,10,20,10);kOpen(M,3,11,36,42,1);},
-    post(M){for(const[x,y]of[[5,21],[34,21],[20,13]])kOpen(M,x-1,y-1,x+1,y+1);kOpen(M,17,26,23,30);kOpen(M,19,31,21,42);for(let x=4;x<=36;x+=5)for(const y of[24,33])cSet(M,x,y,0);},
-    gates:[{x:20,y:10,g:'S',c:'A',bars:1}],
-    mons:[['wlf',10,36,'frz'],['wlf',30,36,'frz'],['wlf',8,24,'frz'],['wlf',32,24,'frz'],['wlf',20,18,'frz'],['bat',12,15],['bat',28,15]],
-    done(M,p){const S=G.s1058={lit:[0,0,0],B:[[5,21],[34,21],[20,13]],emb:0,ice:[],r:cRng(58111)};G.thirst={v:100,rate:1.5,lab:'WARMTH',ok:'Warm!',bad:'Freezing!',col:'#ff9a3c'};
-      G.wells=[{x:20,y:28,f:1},{x:20,y:42,f:1}];G.kfire.push({x:20,y:28,k:'fire',r:4},{x:20,y:42,k:'fire',r:3.5});
-      const sp=[];for(let y=31;y<=41;y+=2)for(let x=4;x<=36;x++)if(G.grid[y][x]===0&&(x+y)%3)sp.push([x,y]);const gr=[[],[],[],[]];sp.forEach(([x,y],i)=>gr[(x+Math.floor(y/2))%4].push([x,y]));
-      kSpikes(gr.filter(q=>q.length));if(G.kspike)G.kspike.on=1;G.zrock={on:1,t:2,gap:1.3,f:[],box:[2,29,37,42]};
-      sNpcSet([{x:21,y:27,ch:2,nm:'Old Rime',col:'#cfe2ff',stayLast:1,lines:['A visitor! Up here! Warm your paws, little one. Don\'t mind the others. They stopped to rest.','The three beacons went out when the Yeti came. He hates the light. It shows what he\'s eating.','Take an ember from my fire: stand by it and it jumps into your paws. But it dies in the cold, so run!','When all three beacons burn, the summit gate opens. And then... the Yeti.','His frost armour is hard as stone. Only his own boulders crack it. Make him throw them at you while he\'s close!'],on:(q,c)=>{c.rm=1;}},{x:20,y:4,ch:2,nm:'Old Rime',col:'#cfe2ff',hide:1,lines:['The summit\'s ours again! Listen... no more growling. No more chewing.','Take my old Spike Treads. Spikes won\'t even notice you in them.']}]);}});},
-  logic(p,c){sNpcTick(p,c);const dt=sDt(),S=G.s1058;
-    if(c.rm){if(!S.emb&&Math.max(Math.abs(p.x-20),Math.abs(p.y-28))<=1){S.emb=14;note(p.x,p.y-1,'You carry an ember!','#ff9a3c');}}
-    if(S.emb>0){S.emb-=dt;S.B.forEach(([x,y],i)=>{if(!S.lit[i]&&Math.max(Math.abs(p.x-x),Math.abs(p.y-y))<=1){S.lit[i]=1;S.emb=0;G.kfire.push({x,y,k:'braz',r:4.5});G.wells.push({x,y,f:1});note(x,y-1,'The beacon blazes! '+S.lit.filter(Boolean).length+'/3','#ffb03a');try{sfx('flame',x,y,true);}catch(e){}}});
-      if(S.emb>0&&S.emb<=dt*1.5)note(p.x,p.y-1,'The ember went out!','#9aa4b2');if(!p.alive)S.emb=0;}
-    if(!S.open&&S.lit.every(Boolean)){S.open=1;kOpenGates('S');G.zrock.on=0;note(20,10,'The summit gate opens!','#cfe2ff');cLive('you','All three! Now for the big one.',2);}
-    if(S.open&&!S.yg&&p.y<=9){S.yg=1;const y=ZB_(cMon('gol',20,4,tnOpts('yti',{hp:1100,max:1100,alert:1})));y.zarm=3;G.mons.push(y);S.y=y;S.iT=1.5;evBanner('THE YETI!','His frost armour cracks only under his own boulders!','#cfe2ff');}
-    if(S.yg&&!c.yb){const y=S.y;zsGuard(y,!(y.zarm>0));y.zimmT='The frost armour holds!';
-      if(y.alive){S.iT-=dt;if(S.iT<=0){S.iT=y.zarm>0?2.2:3;S.ice.push({x:p.x,y:p.y,t:1.1});try{sfx('roar',y.x,y.y,true);}catch(e){}}
-        if(y.zarm<=0){S.vT-=dt;if(S.vT<=0){y.zarm=3;note(Math.round(y.x),Math.round(y.y)-1,'The frost armour grows back!','#cfe2ff');}}}
-      for(const f of S.ice){f.t-=dt;if(f.t<=0&&!f.done){f.done=1;try{sfx('stone',f.x,f.y,true);}catch(e){}for(const q of G.ps)if(q.alive&&!q.ug&&q.x==f.x&&q.y==f.y){q.inv=0;kHit(q,25,'Ice');}
-        if(y.alive&&y.zarm>0&&Math.max(Math.abs(Math.round(y.x)-f.x),Math.abs(Math.round(y.y)-f.y))<=1){y.zarm--;note(Math.round(y.x),Math.round(y.y)-1,y.zarm>0?'CRACK! ('+y.zarm+' left)':'THE ARMOUR SHATTERS!','#7ad0ff');if(y.zarm<=0)S.vT=7;try{sfx('boom',y.x,y.y,true);}catch(e){}}}}
-      S.ice=S.ice.filter(f=>f.t>-.3);
-      if(!y.alive){c.yb=1;G.kdec.push({k:'chest',x:20,y:3,on:()=>{G.cp.sdone=1;}});const b=G.snpc[1];b.hide=0;sNpcSay(b,b.lines);evBanner('THE YETI FALLS!','The summit is quiet at last.','#ffd23f');}}
+  intro:['58-SECRET: THE FROZEN SUMMIT','This is a <b style="display:inline;color:#e08aff">LAIR LEVEL</b>, on top of the world, where nobody can hear you shiver. Six rooms, six stones of ice. Take them in any order and carry each one to an altar round the big fire.<br><br><b style="display:inline;color:#ff9a3c">THE COLD EATS YOU.</b> Away from a fire your warmth runs out, and then your health does. <b style="display:inline;color:#ff8a6b">You have ONE LIFE.</b> The Hatchery in your lair heals you. <b style="display:inline;color:#c084fc">No gold or XP here</b>: the prize is a special unlock.'],
+  open:[['you','Up here even my shadow is wearing a coat.'],['sn0','A visitor! With all his toes! That will not last. Come to the fire, little one. Mind the others. They stopped to rest.']],
+  steps:[['SIX STONES OF ICE','North-west: thin ice. West: beacons. South-west: the mirror. North-east: hot springs. East: the long night. South-east: the avalanche. Any order. Stay warm!'],['THE YETI KING','Slap his snowballs back until he misses one, then hit him while he is buried.'],['THE SUMMIT CHEST','The King is beaten. Open the chest.']],
+  adv:[(p,c)=>c.all,(p,c)=>c.bwon],
+  b(){const s=S1058,M=kMap(74,77,'o'),[lx,ly]=s.lair,sol=[],put=(x,y)=>{cSet(M,x,y,1);M.k1[y][x]=3;sol.push([x,y]);};kRectK(M,0,0,73,76,2);cLair(M,lx,ly,0,[0,-1]);const op=(...q)=>kOpen(M,...q),posts=(...L)=>{for(const[x,y]of L)k1Set(M,x,y,2);};
+    op(36,59,36,61);op(...s.hub);posts([28,46],[44,46],[28,58],[44,58]);put(...s.fire);
+    op(...s.lak);op(22,39,22,40);op(22,40,30,40);op(30,40,30,45);put(23,37);
+    op(...s.bea);op(25,50,27,50);posts(...s.rock);for(const q of s.bcn)put(...q);put(...s.bFi);
+    op(...s.mir);op(27,67,30,67);op(30,59,30,67);posts(...s.mE,...s.mW);for(let y=60;y<=74;y++)put(14,y);put(26,65);
+    op(...s.spr);op(50,39,50,40);op(42,40,50,40);op(42,40,42,45);
+    op(...s.nig);op(45,50,47,50);put(...s.nFi);
+    op(...s.ava);op(42,59,42,61);op(42,61,45,61);for(const y of[63,67,71])for(let x=46;x<=71;x++)if(y===67?x>48:x<69)k1Set(M,x,y,2);[60,64,68,72].forEach((y,r)=>[51,55,59,63,67].forEach((x,i)=>{for(const k of(i+r)%2?[0,1]:[1,2])k1Set(M,x-(r===1||r===3?1:0),y+k,2);}));
+    op(...s.pit);op(36,20,36,45);posts([18,2],[54,2],[18,19],[54,19],[19,2],[53,2]);for(const q of s.pFi)put(...q);cSet(M,36,41,1);
+    const p=cImp(lx,ly-1,0,-1,SKIT);kStart(1058,M,p,{tr:[],bank:1,lairs:[{x:lx,y:ly,i:0}],dist:[{x:lx-2,y:ly,k:'heal',o:p},{x:lx+2,y:ly,k:'supply',o:p}],mons:[]},{night:1,amb:.42});G.kzt='mtn';
+    G.gates=s.gates.map(([x,y,g])=>({x,y,g}));G.plates=[];G.karw=[];G.klev=[];G.kfire=G.kfire||[];G.thirst={v:100,rate:0,lab:'WARMTH',ok:'Warm!',bad:'Freezing!',col:'#ff9a3c'};
+    const ge=o58Spr(),go=o58Isl(ge.goal);lgInit('ice',s.altars,[[16,37,0],[14,49,0],[24,66,0],[go[0],go[1],1],[59,51,0],[...s.aGem,1]]);
+    G.o58={sol,ck:0,la:o58Lake(0),wi:{m:0,t:2,d:[1,0]},bc:[0,0,0],em:0,mi:o58Mir(0),ge,ni:{on:0,f:55,t:0,L:[],ca:0,o:0,W:Array.from({length:5},(_,i)=>({a:i*1.2566,x:52+i*3,y:44,fx:0,fy:1,m:0,t:0}))},av:{on:0,s:0,mx:3.4,D:o58AvD(),i:1,q:0},fi:[],ic:[],sb:0,pn:0};
+    o58Fire(...s.fire,5);o58Fire(23,37,2.4);o58Fire(...s.bFi,2.3);o58Fire(26,65,2.4);o58Fire(46,74,2.6);o58Fire(...s.nFi,2.5);for(const q of s.pFi)o58Fire(...q,2.6,'braz');
+    sNpcSet([{x:33,y:55,ch:4,nm:'Old Rime',col:'#cfe2ff',lines:['The Yeti King moved in and put the beacons out. He says light shows what he is eating. He is right.','Six stones of ice hold his gate shut. Set them round my fire, and it opens. Then you are his problem. Or lunch.','His fur is too thick to hurt. But he LOVES snowball fights, and he is a very bad loser. Slap them back.']},
+      {x:39,y:55,ch:5,nm:'Drift',col:'#ffd27a',lines:['On the lake, look which tiles have only one neighbour. Those are the ends. You cannot visit an end and come back.','In the springs, count: every vent always throws you to the same island. Scratch it on your arm. Or on somebody else\'s.']},
+      {x:33,y:49,ch:5,nm:'Flint',col:'#a8f0c0',lines:['The reflection stops when a rock stops it, and you do not. That is how you bring the two of you out of step. It is also how marriages end.','Walk the avalanche path slowly on the way in. You will not get to do it slowly on the way out.']},
+      {x:38,y:5,ch:4,nm:'Old Rime',col:'#cfe2ff',hide:1,lines:['The summit is ours again! Listen! No growling. No chewing. Just the wind, and my knees.','Take my old Spike Treads from the chest. Spikes will not even notice you in them.']}]);
+    G.snotes=[{x:22,y:38,txt:'THIN ICE. MAX LOAD: 1 IMP, 1 TIME.'},{x:24,y:51,txt:'WIND FROM: everywhere. MOOD: bad.'},{x:26,y:69,txt:'DO NOT ARGUE WITH THE REFLECTION. It argues back, backwards.'},{x:49,y:51,txt:'THE WOLVES ARE NOT HUNGRY. (somebody chewed the word NOT)'},{x:46,y:62,txt:'QUIET PLEASE. The mountain is sleeping.'},{x:35,y:21,txt:'HE ALWAYS HITS IT BACK. Until he does not.'}];for(const q of G.snotes)if(G.grid[q.y][q.x]!==0){G.grid[q.y][q.x]=0;G.hp[q.y][q.x]=0;G.k1[q.y][q.x]=0;if(G.mc[q.y])G.mc[q.y][q.x]=0;}},
+  logic(p,c){const dt=CDT,S=G.o58;S.ck+=dt;sNpcTick(p,c);if(c.lt&&(c.lt.w-=dt)<=0){const q=c.lt;c.lt=0;cLive('you',q.t,q.n);}if(!p.alive)return 0;sNoteTick(p);S.pn=c.met?0:o58Panel(S);o58Warm(p,c,dt);
+    lgTick(p,i=>{if(i===3){c.sd=1;evBanner('THE SPRINGS FREEZE OVER','Every drop, at once. You can walk home.','#9fe0ff');}if(i===5&&!c.ad){const a=S.av;a.on=1;a.s=-3.6;a.i=1.6;a.mx=Math.max(2.8,Math.min(6,a.mx));evBanner('AVALANCHE!','RUN! Back the way you came!','#ff8a6b');try{csfx('roar',p.x,p.y,{v:1});}catch(e){}}},n=>{const E=[[['wlf',31,46],['wlf',41,46]],[['bat',36,47],['bat',30,57]],[['stl',36,47]],[['wlf',30,47],['wlf',42,47],['bat',36,47]],[['stl',31,47],['stl',41,47],['bat',36,47]]][n-1];if(E){for(const[k,x,y]of E){G.mons.push(k==='wlf'?cMon('wlf',x,y,tnOpts('frz',{})):cMon(k,x,y));smokePuff(x,y,.8);}evBanner('SOMETHING SMELLS THE FIRE',['Two wolves. They brought their own forks.','Bats, frozen stiff. Still angry.','A big one. It walked here just for you.','The whole pack, and a bat that thinks it is a wolf.','Two big ones. One stone to go.'][n-1],'#cfe2ff');}
+      else{c.all=1;openGate('X');evBanner('THE SUMMIT IS OPEN!','North. Bring a scarf, and somebody to leave it to.','#cfe2ff');}});
+    if(!c.met){for(const f of[o58Ice,o58Wind,o58Glass,o58Geys,o58Night,o58Ava]){f(p,c,dt);if(!p.alive)return 0;}}o58Falls(p,dt);if(!p.alive)return 0;
+    if(c.all&&!c.met&&p.y<=17){c.met=1;c3Gate('X',0);S.ic=[];const m=cMon('rat',36,6,{yk6:1,fixed:1,big:2,hp:S1058.boss,max:S1058.boss,nm:'The Yeti King',boss:'THE YETI KING',ph:0,flo:S1058.boss-S1058.cap,fy:1,opn:0});G.mons.push(m);CSPK.boss=CSPK.yek58;c.tq=[['yek58','WHO IS IN MY SNOW? I JUST PUT IT DOWN!'],['you','It\'s lovely. A bit yellow over there.'],['yek58','THAT IS THE LAST ONE WHO SAID THAT. CATCH!']];return 1;}
+    if(c.met&&!c.bwon){const m=G.mons.find(q=>q.yk6);if(!m||!m.alive){c.bwon=1;S.sb=0;S.ic=[];G.snpc[3].hide=0;G.kdec.push({k:'chest',x:36,y:4,on:()=>{G.cp.sdone=1;}});evBanner('THE YETI KING IS BEATEN!','He demands a rematch. In spring. When there is no snow.','#7dffa8');}}
     if(c.sdone&&!G.over){campWin();return 1;}}};
-function d1058(){const S=G.s1058;if(!S)return;const t=performance.now()/1000,p=G.ps[0];
-  S.B.forEach(([x,y],i)=>{if(S.lit[i]||!vs(x,y))return;const X=x*T+20,Y=y*T+24;g.save();g.fillStyle='#3a3a44';g.fillRect(X-4,Y-2,8,12);g.fillStyle='#55555f';g.beginPath();g.moveTo(X-14,Y-8);g.lineTo(X+14,Y-8);g.lineTo(X+9,Y+1);g.lineTo(X-9,Y+1);g.fill();if(S.emb>0){g.strokeStyle='rgba(255,170,80,'+(.35+.3*Math.sin(t*5+i)).toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(X,Y-2,28,0,7);g.stroke();}g.restore();});
-  if(S.emb>0){const X=p.rx*T+20,Y=p.ry*T-12;g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,140,40,'+(.3+.4*S.emb/14).toFixed(2)+')';g.beginPath();g.arc(X,Y,9+Math.sin(t*12)*1.5,0,7);g.fill();g.fillStyle='#ffd27a';g.beginPath();g.arc(X,Y,3.5,0,7);g.fill();g.restore();
-    g.save();g.fillStyle='#000';g.fillRect(X-16,Y-16,32,4);g.fillStyle=S.emb<4?'#ff6b4a':'#ffb03a';g.fillRect(X-16,Y-16,32*S.emb/14,4);g.restore();}
-  for(const f of S.ice){if(f.t<=0||!vs(f.x,f.y))continue;const X=f.x*T+20,Y=f.y*T+20,k=1-f.t/1.1;g.save();g.fillStyle='rgba(0,0,0,'+(.15+.35*k).toFixed(2)+')';g.beginPath();g.ellipse(X,Y+4,6+12*k,4+7*k,0,0,7);g.fill();g.fillStyle='#dff0ff';g.beginPath();g.arc(X,Y-100*f.t,8+3*k,0,7);g.fill();g.strokeStyle='#8ab0d0';g.stroke();g.restore();}}
 
 /* ---- 63-Secret: The Sunken Pyramid ----
    The Sinking Hall: quicksand and spike plates, guarded by mummies. The Hall of Suns: light the four sun braziers in the order of
