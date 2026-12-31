@@ -94,7 +94,7 @@ var PODON = false, PODT = {}, podShow = null;
   let VPOD = null, LPOD = null; setInterval(() => { try { if (!live()) return; if (!VPOD && (G.time < 20 || G.ps.filter(inGame).length < 3)) { VPOD = vicAud(); LPOD = lostAud(); } } catch (e) { } }, 500);
   /* whoever is not on the podium hears another track of the user's instead (music/podium-lose.m4a), over and over until the menu, the room or a new match. It measures 1.4 dB louder than the victory track: 2.545 plays it just as loud. */
   const missed = top => { return ONM.guest && ONM.ghost || !G.ps.some(p => bubMine(p) && top.includes(p.i)); }, lostAud = () => { const a = new Audio('music/podium-lose.m4a'); a.preload = 'auto'; return a; };
-  function lostMusic() { if (MUS) { MUS.onended = null; MUS.pause(); } const m = MUS = LPOD && !LPOD.error ? LPOD : lostAud(); m._pod = 1; m._g = 2.545; m.loop = true; m.volume = Math.min(1, .3 * m._g * S.vol.m * S.vol.mu); m.muted = muted; const go = () => { if (MUS === m && m.paused) m.play().catch(() => { }); }; m.play().catch(() => { for (const e of ['pointerup', 'keydown']) addEventListener(e, go, { once: true, capture: true }); }); }
+  function lostMusic() { if (MUS) { MUS.onended = null; MUS.pause(); } const m = MUS = LPOD && !LPOD.error ? LPOD : lostAud(); m._pod = 1; m._g = 2.545; m.loop = true; m.volume = Math.min(1, .3 * m._g * S.vol.m * S.vol.mu); m.muted = muted || musOff(); const go = () => { if (MUS === m && m.paused) m.play().catch(() => { }); }; m.play().catch(() => { for (const e of ['pointerup', 'keydown']) addEventListener(e, go, { once: true, capture: true }); }); }
   function close() { P = null; bg = null; PODON = false; el.classList.remove('on'); }
   window.podClose = close;
   function layout() {
