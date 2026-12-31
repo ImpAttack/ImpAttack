@@ -3,7 +3,7 @@
    - Every file carries a mark of its contents (ETag): a browser that still has the same file gets a short "not changed" (304) instead of the file.
    The page and the scripts are asked about on every visit, so a release is seen at once. Pictures and sounds are used for 10 minutes without asking, the same as on impattack.com. */
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
-const TEXT = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt', '.glb', '.wav']), ASK = new Set(['.html', '.js', '.css', '.json', '.txt']), MINZ = 1000, KEEP = 40e6 /* bytes of compressed files kept */;
+const TEXT = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt', '.glb', '.wav', '.webmanifest']), ASK = new Set(['.html', '.js', '.css', '.json', '.txt', '.webmanifest']), MINZ = 1000, KEEP = 40e6 /* bytes of compressed files kept */;
 const F = new Map(); let kept = 0; /* file -> { m, s: time and size on the disk, tag, z: { br, gzip } } */
 const zip = { br: (d, cb) => zlib.brotliCompress(d, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: d.length } }, cb), gzip: (d, cb) => zlib.gzip(d, { level: 8 }, cb) };
 function drop(f) { const o = F.get(f); if (!o) return; for (const k in o.z) if (o.z[k].length) kept -= o.z[k].length; F.delete(f); }
