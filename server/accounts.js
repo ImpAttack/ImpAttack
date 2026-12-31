@@ -71,7 +71,7 @@ const secGearMsg = k => SEC_P[SEC_GEAR[k]] === k ? 'find and beat ' + SEC_GEAR[k
 /* keep these in step with CUNL, CAMP_W and MINION_STARS in index.html, and CHAR_NAMES with the order of CHARS */
 const CUNL_W = { pebble_toss: 1, boulder: 10, spider_web: 15, cave_in: 20, quake_stomp: 25, stalactite_rain: 30, call_to_arms: 35, charge: 40, disease: 45, word_of_power: 50, gargoyle_gaze: 70, magma_maw: 85, meteor: 95, soul_chain: 110, armageddon: 120 };
 const CUNL_C = { Swoop: 15, Skrrt: 30, Sett: 70, Panzer: 90, Grudge: 110, Glutt: 120, Galvic: 125 };
-const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'spider_web', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease']), MINION_STARS = 75;
+const CAMP_W = new Set(['lightning_strike', 'pebble_toss', 'boulder', 'cave_in', 'spider_web', 'quake_stomp', 'stalactite_rain', 'call_to_arms', 'charge', 'word_of_power', 'disease', 'gargoyle_gaze', 'magma_maw', 'meteor']), MINION_STARS = 75;
 const CHAR_NAMES = ['Diggler', 'Skrrt', 'Glutt', 'Grudge', 'Sett', 'Swoop', 'Panzer', 'Galvic', 'Pinch', 'Switch', 'Wick', 'Latch', 'Morbid'];
 const CSOON = new Set(['Pinch', 'Switch', 'Wick', 'Latch', 'Morbid']); /* 2026-12-23 imps: locked for every account ('soon' in CHARS) until won on the Fortune Wheel */
 const campMax = p => { let m = 0; for (const k in (p.camp && p.camp.done) || {}) m = Math.max(m, +k); return m; };
@@ -82,7 +82,7 @@ const WNEW = new Set(['foam_blast','ice_lance','chain_lightning','black_ice','st
 function weaponLock(p, k) { /* a reason string when a new account may not unlock, buy or equip this weapon yet */
   if (p.won && p.won[k]) return ''; /* won on the Fortune Wheel or with a challenge */
   if (!p.all && wheelKs.has(k) && (WNEW.has(k) || p.newc) && !(k == 'lava_trap' && p.lt15)) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is locked: win it on the Fortune Wheel' + (chalOf(k) ? ' or with the ' + chalOf(k).n + ' challenge.' : '.'); }
-  if (WNEW.has(k) && !p.all && (WIMP.some(q => q.b == k) || chalOf(k))) { const t0 = ITEM.get(k), q = WIMP.find(q => q.b == k); return ((t0 && t0.n) || k) + ' is locked: ' + (q ? 'win ' + q.n + ' on the Fortune Wheel.' : 'finish tiers of the ' + chalOf(k).n + ' challenge.'); }
+  if ((WNEW.has(k) || p.newc) && !p.all && (WIMP.some(q => q.b == k) || chalOf(k))) { const t0 = ITEM.get(k), q = WIMP.find(q => q.b == k); return ((t0 && t0.n) || k) + ' is locked: ' + (q ? 'win ' + q.n + ' on the Fortune Wheel.' : 'finish tiers of the ' + chalOf(k).n + ' challenge.'); }
   if (SEC_W[k] && WNEW.has(k) && !p.all) { const t0 = ITEM.get(k); return p.sunl && p.sunl[k] ? '' : ((t0 && t0.n) || k) + ' is locked: find and beat ' + SEC_W[k] + '-Secret.'; } /* newer weapons a secret level unlocks: locked for older accounts too */
   if (WNEW.has(k) && !p.all) { const t0 = ITEM.get(k); return ((t0 && t0.n) || k) + ' is coming soon.'; } /* a tester code (all) opens the coming-soon weapons too */
   if (!p.newc || p.all) return ''; const t = ITEM.get(k); if (!t || (t.t != 'main' && t.t != 'sec')) return '';
@@ -99,11 +99,11 @@ const bombOpen = (p, k) => Object.hasOwn(BOMBN, k) && (!BOMBN[k] || !!p.all || (
    econ.json carries the lists (CHAL, CHR_R, WHEEL, WPOOL and WIMP in index.html). bst counts what an account did in PUBLIC matches; chc[id] = tiers already claimed;
    tk = wheel tokens (challenges, campaign stars and the daily gift, never sold); cpt = level points won; won[k] = weapons and gear won, won['imp:Name'] = imps won. The server counts, pays and picks every prize. */
 const CHAL = ECON.chal || [], CHR_R = ECON.chr || { t: [], p: [], g: 0, own: 0 }, WHEEL = ECON.wheel || [], WPOOL = ECON.wpool || {}, WIMP = ECON.wimp || [];
-const BST = ['p', 's', 'w', 'e', 'k', 'h', 'b', 'ep', 'el', 'ef', 'fz', 't'], wheelKs = new Set([].concat(...Object.values(WPOOL))), wonKs = new Set([...wheelKs, ...CHAL.flatMap(c => [c.r1, c.r3, c.r4]).filter(k => ITEM.has(k)), ...WIMP.flatMap(q => ['imp:' + q.n, q.b])]);
+const BST = ['p', 's', 'w', 'e', 'k', 'h', 'b', 'ep', 'el', 'ef', 'fz', 't', 'tm', 'tp', 't2', 'ti', 'td', 'tl'], wheelKs = new Set([].concat(...Object.values(WPOOL))), wonKs = new Set([...wheelKs, ...CHAL.flatMap(c => [c.r1, c.r3, c.r4]).filter(k => ITEM.has(k)), ...WIMP.flatMap(q => ['imp:' + q.n, q.b])]);
 const chalOf = k => CHAL.find(c => c.r1 == k || c.r3 == k || c.r4 == k), chRw = (c, i) => [c.r1, null, c.r3, c.r4][i] || null; /* the extra reward of tier i (from 0) */
-/* one public match counted: r.pl played, r.sv survived, r.wn won, r.t a Team Deathmatch win, r.ch what the imp did (e escaped with the gold, k knock-outs, h hearts, b with bombs, ep/el/ef by element, fz hit by frost) */
-function matchStat(id, r) { const p = profile(id), b = p.bst; if (r.pl) b.p++; if (r.sv) b.s++; if (r.wn) b.w++; if (r.wn && r.t) b.t++;
-  if (r.pl && r.ch && typeof r.ch == 'object') { const c = r.ch; if (c.e) b.e++; if (c.fz && r.sv) b.fz++; for (const k of ['k', 'h', 'b', 'ep', 'el', 'ef']) b[k] += int(c[k], 0, 60, 0); }
+/* one public match counted: r.pl played, r.sv survived, r.wn won, r.t a Team Deathmatch win, r.ch what the imp did (e escaped with the gold, k knock-outs, h hearts, b with bombs, ep/el/ef by element, fz hit by frost; Battle Ground only: tm played, tp with poison, t2 two within 10 s, ti in their lair, td in your own, tl won with 3 or more lives) */
+function matchStat(id, r) { const p = profile(id), b = p.bst; if (r.pl) b.p++; if (r.sv) b.s++; if (r.wn) b.w++; if (r.wn && r.t) b.t++; if (r.pl && r.t) b.tm++;
+  if (r.pl && r.ch && typeof r.ch == 'object') { const c = r.ch; if (c.e) b.e++; if (c.fz && r.sv) b.fz++; if (c.tl && r.t && r.wn) b.tl++; for (const k of ['k', 'h', 'b', 'ep', 'el', 'ef', ...(r.t ? ['tp', 't2', 'ti', 'td'] : [])]) b[k] += int(c[k], 0, 60, 0); }
   if (r.pl || r.sv || r.wn) saveProfile(id, p); return p; }
 const chalVal = (p, c) => c.s == 'el3' ? Math.min(p.bst.ep, p.bst.el, p.bst.ef) : p.bst[c.s] | 0;
 const ownsK = (p, k) => { const t = ITEM.get(k); return isWeapon(t) ? !weaponLock(p, k) : !!(p.all || (p.won && p.won[k])); };
@@ -372,7 +372,7 @@ function cleanSet(s) {
   const names = (x, n, ok) => { const o = {}; if (x && typeof x == 'object' && !Array.isArray(x)) for (const k of Object.keys(x).slice(0, n)) if (/^[a-z][a-z0-9]{0,7}$/.test(k) && ok(x[k])) o[k] = x[k]; return o; };
   const btn = v => Number.isInteger(v) && v >= -1 && v < 40, code = v => typeof v == 'string' && /^[A-Za-z0-9]{0,24}$/.test(v) && !/^N\d/.test(v);
   const dev = x => { const o = pick(x, { zoom: [.2, 2], tz: [.5, 2], lh: [0, 1], touch: [0, 1] }); if (x && ['fit', 'fill', 'std'].includes(x.mode)) o.mode = x.mode; return o; };
-  const o = { vol: pick(s.vol, { m: [0, 1], mu: [0, 2], fx: [0, 1.5], am: [0, 2] }), view: pick(s.view, { oct: [0, 1], lwwalk: [0, 1], tips: [0, 1], nomus: [0, 1], pxh: [0, 1], pxs: [0, 1], pxv: [0, 9], mate: [0, 20] }) };
+  const o = { vol: pick(s.vol, { m: [0, 1], mu: [0, 2], fx: [0, 1.5], am: [0, 2] }), view: pick(s.view, { oct: [0, 1], lwwalk: [0, 1], tips: [0, 1], nomus: [0, 1], pxh: [0, 1], pxs: [0, 1], pxv: [0, 9], pxc: [0, 100], pxa: [0, 100], mate: [0, 20] }) };
   if (s.pad && typeof s.pad == 'object') { o.pad = pick(s.pad, { on: [0, 1], dz: [0, 1], sens: [0, 4], vib: [0, 1], inv: [0, 1], v: [0, 99] }); o.pad.map = names(s.pad.map, 24, btn); if (s.pad.own) o.pad.own = names(s.pad.own, 24, btn); }
   if (Array.isArray(s.keys)) o.keys = s.keys.slice(0, 2).map(k => names(k, 32, code));
   for (const k of ['p', 'd']) if (s[k] && typeof s[k] == 'object') o[k] = dev(s[k]);

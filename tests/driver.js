@@ -5,7 +5,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
 const ANY = 'KeyJ'; /* not bound to anything: the "press any key" key (Space and Enter drop bombs) */
 
-async function open(page, url) {
+/* a key of KEYS can be a mouse button or a turn of the wheel now, which playwright's keyboard does not know: those go to the page as the game itself hands them on */
+function keys(page) { const k = page.keyboard; if (k._w) return; k._w = 1; const snd = (t, c) => page.evaluate(([t, c]) => { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent(t, { code: c, key: c, bubbles: true, cancelable: true })); }, [t, c]), mo = c => /^(Wheel|Mouse)/.test(c), d = k.down.bind(k), u = k.up.bind(k), r = k.press.bind(k);
+  k.down = c => mo(c) ? snd('keydown', c) : d(c); k.up = c => mo(c) ? snd('keyup', c) : u(c); k.press = async (c, o) => { if (!mo(c)) return r(c, o); await snd('keydown', c); await sleep(40); await snd('keyup', c); }; }
+async function open(page, url) { keys(page);
   await page.goto(url);
   await page.waitForFunction(() => typeof G !== 'undefined' && typeof startCampaign0 === 'function' && document.body.classList.contains('mready'), null, { timeout: 30000 });
   /* tests never write the player's save; a win is recorded where the test can see it */
@@ -136,4 +139,4 @@ async function waitFor(page, fn, arg, ms, what) {
   catch (e) { throw new Error('timed out waiting for ' + (what || 'condition')); }
 }
 const reset = () => BAD.clear();
-module.exports = { reset, open, startLevel, settle, god, goTo, step, face, push, aim, fireFrom, st, waitFor, sleep, pathTo, ANY };
+module.exports = { keys, reset, open, startLevel, settle, god, goTo, step, face, push, aim, fireFrom, st, waitFor, sleep, pathTo, ANY };
