@@ -44,7 +44,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
     /* nobody votes: when the timer is up the match starts by itself, in a land picked at random */
     await enter(true); await sleep(500); const nv = await E.evaluate(() => { const v = ONL.peers.filter(q => q.prof).map(q => q.vote || ''); if (Date.now() + 1500 < DLB.until) { DLB.base = Date.now() + 1500; dedLob(); } return v; });
     await E.waitForFunction(() => ONM.active && G, null, { timeout: 20000 }); const nb = await E.evaluate(() => ({ bio: S.bio, n: G.ps.length, bots: G.ps.filter(p => !p.human).map(p => ({ m: G.dist.filter(d => d.o === p && MERCD[d.k]).length, a: G.dist.filter(d => d.o === p && d.k == 'armoury').length, lo: p.blo ? p.blo.length : 0 })) }));
-    ok('nobody voted: the match starts anyway, in a random land', nv.every(v => !v) && 'ckd'.includes(nb.bio), [nv, nb.bio]);
+    ok('nobody voted: the match starts anyway, in a random land', nv.every(v => !v) && 'ckdl'.includes(nb.bio), [nv, nb.bio]);
     ok('every bot has one mercenary, an Armoury and two loadouts', nb.bots.length > 0 && nb.bots.every(q => q.m == 1 && q.a == 1 && q.lo == 2), nb.bots);
     await A.waitForFunction(() => ONM.active && G); ok('a public match shows no room code', await A.evaluate(() => { pauseOpen(); const r = !document.querySelector('.pzcode'); pauseClose(); return r; })); await A.evaluate(() => onlAct('leave')); await sleep(1500);
     /* a private match: the pause menu shows its code */

@@ -8,6 +8,7 @@
   const css = document.createElement('style'); css.textContent = `
 body.cmpw #menu.ph{position:fixed;inset:0;z-index:53;box-sizing:border-box;height:100vh!important;height:100dvh!important;max-width:none;margin:0;padding:58px max(12px,calc(50vw - 460px)) 10px;background:rgba(10,6,5,.93)}
 body.cmpw #menu.ph #phbar{display:none!important}body.cmpw:not(.mapset) #phtabs{display:none!important}/* a stall opens one window: no way over to the other */body.tocmp #menu{display:none!important}body.tocmpl #loadp{display:block!important}body.cmpw:not(.mapset) #acctbar{display:none!important}
+#cmpin{position:fixed;left:50%;top:24%;z-index:52;transform:translate(-50%,-50%);--mw:60px;--mo:17px;box-sizing:border-box;padding:12px 44px 14px;border:14px solid transparent;background:#100c0a padding-box;border-image:url(hud/m-window.webp) 172 fill/var(--mw)/var(--mo) stretch;color:#ffd27a;font:400 clamp(26px,7vh,46px)/1.15 Rocker,serif;letter-spacing:3px;text-align:center;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}#cmpin.on{opacity:1;visibility:visible;transition:opacity .15s}#cmpin::before{content:'';display:block;width:58px;height:35px;margin:-38px auto 4px;background:url(hud/m-gem.webp) center/contain no-repeat}
 #cmpx{display:none;position:fixed;right:30px;top:84px;z-index:54;width:40px;height:40px}body.cmpw #cmpx{display:block}
 #hudw{position:fixed;right:10px;top:8px;z-index:54;display:none;box-sizing:border-box;min-width:128px;padding:1px 10px 2px 6px;border:9px solid transparent;border-image:url(hud/m-card.webp) 24 fill/9px stretch;background:#17100c padding-box;font:bold 16px/1.35 "Trebuchet MS",sans-serif;color:#ffd23f;text-align:left;pointer-events:none}#hudw.on{display:block}
 body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
@@ -21,6 +22,10 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   const xb = document.createElement('button'); xb.id = 'xgb'; xb.style.display = 'none'; document.body.appendChild(xb);/* holds the news of the public sandbox (lobSay) */
   const pg = document.createElement('div'); pg.id = 'cmpg'; pg.innerHTML = '<div class="pl"></div>'; document.body.appendChild(pg);
   const hw = document.createElement('div'); hw.id = 'hudw'; hw.className = 'walv'; document.body.appendChild(hw);/* gold and wheel tokens, at the top right of the camp and the menu */
+  /* coming into the camp: its name for two seconds, then it fades */
+  const nm = document.createElement('div'); nm.id = 'cmpin'; nm.textContent = 'IMP CAMP'; document.body.appendChild(nm); let nmT = 0;
+  const title = () => { cancelAnimationFrame(nmT); nm.classList.add('on'); let ms = 0, was = 0; /* two seconds that were really seen: a long frame, while the camp is still being built, counts as 50 ms */
+    const f = t => { if (was) ms += Math.min(50, t - was); was = t; if (ms < 2000) nmT = requestAnimationFrame(f); else nm.classList.remove('on'); }; nmT = requestAnimationFrame(f); };
   const inCamp = () => !!(G && G.cmp && !ONM.active), up = () => !!(SRV.acct && SRV.prof && SRV.ws && SRV.ws.readyState == 1);
   /* has this account beaten the level */
   const beat = lv => { const p = SRV.prof; return !!(p && (p.all || p.camp && p.camp.done && p.camp.done[lv] !== undefined)); };
@@ -56,7 +61,7 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
     if (m.ctl == 'cin') {
       if (!want && !inCamp() || SRV.room || ONM.active) { want = 0; srvSend({ ctl: 'cl' }); return; }
       const was = inCamp(); want = 0; stay = 0; went = 1; cid = m.id; sock = SRV.ws; last = ''; seat.clear(); if (was) for (let i = 1; i < HOLD; i++) blank(i); else { try { build(); } catch (e) { errBanner(e); } const p = G.ps[0]; p.vx = p.vy = 0; p.x = p.rx = p.px = Math.round(m.x); p.y = p.ry = p.py = Math.round(m.y); menu.classList.add('hide'); map.classList.remove('on'); onl.classList.remove('on'); cv.style.display = ''; resizeView(); touchUpdate(); try { musicNext(); } catch (e) { } }
-      G.cmpN = m.c; for (const w of m.l) sit(w); loadShow(0); if (m.mv) srvToast('That camp got stuck, so you moved to Imp Camp ' + m.c + '.', true); return;
+      G.cmpN = m.c; for (const w of m.l) sit(w); loadShow(0); if (!was) title(); if (m.mv) srvToast('That camp got stuck, so you moved to Imp Camp ' + m.c + '.', true); return;
     }
     if (!inCamp() || !cid) return;
     if (m.ctl == 'cnew') { if (m.w.id !== cid) sit(m.w); return; }
@@ -92,7 +97,10 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   /* what the imp in the camp carries: the loadout and the bomb as they are set now, so the bar at the bottom shows them */
   function kit() { const p = G.ps[0]; p.lo = loOf(0).map(l => ({ main: eqSN(0, l, 'main'), sec: eqSN(0, l, 'sec'), buff: eqS(0, l, 'buff') })); p.lc = S.lc[0] | 0; p.sel = p.lo[p.lc]; p.bm = bmOpen((S.bm || [])[0]) ? S.bm[0] : 'fire'; for (const c in p.sel) { const k = p.sel[c]; if (k) p.ammo[k] = c == 'buff' ? capP(0, k) : Math.min(capP(0, k), S.inv[0][k] || 0); } }
   /* the wallet, and the red X in the corner of the open window */
-  let hk = ''; setInterval(() => {
+  let hk = '', tb = null; const OV = '.modal.on,#gwp.on,#onl.on,#camp.on,#cmpg.on,#opt.on'; setInterval(() => {
+    document.body.classList.toggle('wov', innerHeight <= 520 && !!document.querySelector(OV));
+    /* on a phone the tabs keep clear of the account name and the wallet */
+    if (innerHeight <= 520 && menu.classList.contains('ph') && !menu.classList.contains('hide') && !document.body.classList.contains('wov')) { tb = tb || $('phtabs'); const r = tb && tb.getBoundingClientRect(), a = $('acctbar'), l = a && a.getClientRects().length ? a.firstElementChild.getBoundingClientRect().right : 0, w = hw.classList.contains('on') ? hw.getBoundingClientRect().left : innerWidth - 52; if (r && r.width) { const L = Math.max(0, Math.round(l + 8 - r.left)) + 'px', R = Math.max(0, Math.round(r.right - w + 8)) + 'px'; if (tb.dataset.p !== L + R) { tb.dataset.p = L + R; tb.style.setProperty('--tl', L); tb.style.setProperty('--tr', R); } } }
     const m = !menu.classList.contains('hide'), on = (inCamp() || m) && !map.classList.contains('on') && !document.body.classList.contains('tocmp') && !(G && G.cine); hw.classList.toggle('on', on);
     if (on) { const k = [S.w[0], SRV.acct && SRV.acct.name, SRV.prof && SRV.prof.tk].join(); if (k !== hk) { hk = k; walletUpd(); } }
     if (inCamp()) kit();
@@ -152,5 +160,7 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
     if (home && SRV.room && SRV.solo && !solo && !ONM.active && SRV.started && !menu.classList.contains('hide') && !resEl.classList.contains('on') && !document.querySelector('#pod.on') && !cwEl.classList.contains('on')) { if (++idle > 3) { idle = 0; onl.classList.remove('on'); srvSend({ ctl: 'leave' }); srvToLobby(); } } else idle = 0;
     look = home && !want && !inCamp() && !busy() ? look + 1 : 0; if (look > 1) { look = 0; go(); }
   }, 300);
+  /* level 3 is beaten: its hole leads straight into the camp */
+  window.cmpHome = () => { if (!up() || !beat(3)) return false; went = 1; stay = 0; left = Date.now(); loadShow(1); onl.classList.remove('on'); if (SRV.room) { srvSend({ ctl: 'leave' }); srvToLobby(); } setTimeout(() => { if (!want && !inCamp()) loadShow(0); }, 6000); return true; };
   window.cmpGo = go; window.cmpSt = () => ({ cid, stay, want, n: seat.size, camp: G && G.cmpN });
 })();

@@ -44,7 +44,7 @@ const T = {
   async cycle(p, ph) {
     const r = await p.evaluate(() => { const q = G.ps[0], o = {}; hall(); G.dist = [{ x: 20, y: 18, k: 'armoury', o: q }]; q.lo = [0, 1, 2].map(() => Object.assign({}, q.sel)); q.lc = 0; const key = c => { dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); return q.lc; }; o.key = [key(KEYS[0].v), key(KEYS[0].v), key(KEYS[0].w)]; o.name = [KEYS[0].v, ACTS.some(a => a[0] == 'v'), PADACTS.includes('v'), S.pad.map.v];
       put(q, 23, 18); q.base = 'bomb'; key(KEYS[0].v); o.base = q.base; return o; });
-    res(ph + 'the key to go back: loadout 1, 3, 2, then forward to 3', r.key.join() == '2,1,2' && r.name[0] == 'Digit1' && r.name[1] && r.name[2] && r.name[3] == 15 && r.base == 'bomb' /* it never switches between bomb and slap */, r);
+    res(ph + 'the key to go back: loadout 1, 3, 2, then forward to 3', r.key.join() == '2,1,2' && r.name[0] == 'KeyQ' && r.name[1] && r.name[2] && r.name[3] == 15 && r.base == 'bomb' /* it never switches between bomb and slap */, r);
   },
   async levels(p, ph) {
     const r = await p.evaluate(() => { const o = {}, run = (t, f) => { for (let i = 0; i < t * 60; i++) { update(1 / 60); if (f) f(i); } }; o.name = KLV[78].name; S.camp = S.camp || {};

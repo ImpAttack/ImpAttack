@@ -1,22 +1,22 @@
 /* Team Deathmatch: its three maps (Twin Lairs, Four Corners, Scattered), the stations in every lair, 5 lives, weapons and bombs that never run out, and the events and creatures of each map.
-   node tests/tdm.js [twin|corner|far]   (PHONE=1 for a phone screen, SHOT=<folder> for pictures) */
+   node tests/tdm.js [twin|yard|corner|far]   (PHONE=1 for a phone screen, SHOT=<folder> for pictures) */
 require('./gpu.js');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), pw = require(path.join(ROOT, 'server/node_modules/playwright')), D = require('./driver.js');
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.avif': 'image/avif', '.json': 'application/json' }, ph = process.env.PHONE ? 'phone ' : '', SHOT = process.env.SHOT;
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + ph + n + (c ? '' : '  ' + JSON.stringify(v))); };
-const EV = { twin: null, corner: ['ss', 'qsd', 'ava', 'worm', 'gas', 'wsp'], far: ['gey', 'ovf', 'ava'] };
+const EV = { twin: null, yard: null, corner: ['ss', 'qsd', 'ava', 'worm', 'gas', 'wsp'], far: ['gey', 'ovf', 'ava'] };
 (async () => {
   const s = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; } fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => s.listen(0, '127.0.0.1', r)); const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] });
-  await Promise.all((process.argv[2] ? [process.argv[2]] : ['twin', 'corner', 'far']).map(async k => {
+  await Promise.all((process.argv[2] ? [process.argv[2]] : ['twin', 'yard', 'corner', 'far']).map(async k => {
     const c = await b.newContext(process.env.PHONE ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true } : { viewport: { width: 1100, height: 740 } }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/^tp |online/.test(m.text())) errs.push(m.text().slice(0, 200)); });
     try {
       await D.open(p, 'http://127.0.0.1:' + s.address().port + '/index.html?nogate=1'); await p.waitForFunction(() => window.TP);
       const m = await p.evaluate(k => { S.kseen = S.kseen || {}; for (const q in MON) S.kseen[q] = 1; const out = []; window.go = () => { TDMON = 1; TDMAP = k; newGame(8, 1); document.getElementById('menu').classList.add('hide'); cv.style.display = ''; };
         /* the map is random: look at ten of them */
         for (let n = 0; n < 10; n++) { go(); if (!G.npcOn) npcInit(); const e = [], L = G.tdmLc, bad = (t, v) => e.push([t, v]);
-          if (!G.tdm || G.tdmk != k) bad('map', G.tdmk); if (G.ps.some(p => p.rl != 4)) bad('lives', G.ps.map(p => p.rl)); if (L.length != { twin: 2, corner: 4, far: 8 }[k]) bad('lairs', L.length);
+          if (!G.tdm || G.tdmk != k) bad('map', G.tdmk); if (G.ps.some(p => p.rl != 4)) bad('lives', G.ps.map(p => p.rl)); if (L.length != { twin: 2, yard: 4, corner: 4, far: 8 }[k]) bad('lairs', L.length);
           for (const p of G.ps) { const l = tdmLair(p.x, p.y); if (!l || l.t != p.team || G.grid[p.y][p.x] !== 0 || G.lairs[p.i].x != p.x || G.lairs[p.i].y != p.y) bad('starts at home', p.i); }
           for (const l of L) { const ds = G.dist.filter(d => tdmLair(d.x, d.y) == l), n = G.ps.filter(p => tdmLair(p.x, p.y) == l); if (n.length != 8 / L.length) bad('imps in a lair', n.length); for (const q of ['heal', 'armoury', 'supply', 'powder', 'sb_rack', 'sb_table']) if (!ds.some(d => d.k == q)) bad('station', q); if (ds.some(d => d.o.team != l.t)) bad('station of the wrong team', 0); if (new Set(ds.map(d => d.x + ',' + d.y).concat(n.map(p => p.x + ',' + p.y))).size != ds.length + n.length) bad('two things on one tile', ds.map(d => [d.k, d.x - l.x, d.y - l.y]).concat(n.map(p => [p.x - l.x, p.y - l.y]))); }
           if (k == 'corner') { const at = (a, b) => (L.find(l => (l.x < W / 2) == a && (l.y < H / 2) == b) || {}).t; if (at(true, true) !== at(false, false) || at(true, false) !== at(false, true) || at(true, true) === at(true, false)) bad('opposite corners', L); }
@@ -29,7 +29,7 @@ const EV = { twin: null, corner: ['ss', 'qsd', 'ava', 'worm', 'gas', 'wsp'], far
           out.push({ e, bio: bioNow(), kzt: G.kzt || '', ev: (G.evPlan || []).map(e => e.k || e[0] || e), mons: [...new Set(G.mons.map(m => m.k))], W, H, t: G.time, lv: (G.lv || []).length }); }
         return out; }, k);
       ok(k + ': lairs, teams, stations, 5 lives and a way to everybody, on ten maps', m.every(q => !q.e.length), m.find(q => q.e.length));
-      ok(k + ': its own land', k == 'twin' ? m.every(q => q.bio == 'c' && !q.kzt) : k == 'corner' ? m.every(q => q.bio == 'd') && new Set(m.map(q => q.kzt)).size > 1 : m.every(q => q.kzt == 'lav' && q.lv > 15 && q.W * q.H > 3500), m.map(q => [q.bio, q.kzt, q.W, q.H, q.lv]));
+      ok(k + ': its own land', k == 'twin' ? m.every(q => q.bio == 'c' && !q.kzt) : k == 'yard' ? m.every(q => q.bio == 'k' && q.W + 'x' + q.H == '51x39') : k == 'corner' ? m.every(q => q.bio == 'd') && new Set(m.map(q => q.kzt)).size > 1 : m.every(q => q.kzt == 'lav' && q.lv > 15 && q.W * q.H > 3500), m.map(q => [q.bio, q.kzt, q.W, q.H, q.lv]));
       console.log('     ', k, JSON.stringify(m.slice(0, 3).map(q => [q.kzt, q.ev, q.mons.join(), q.W + 'x' + q.H])));
       if (SHOT) { await p.evaluate(() => { go(); G.evPlan = []; for (const v of G.ps) if (v.i) v.stn = 1e6; }); await p.waitForTimeout(3500); await p.screenshot({ path: SHOT + '/' + ph.trim() + k + '.png' });
         await p.evaluate(() => { TP.hd = 34; Object.defineProperty(G, 'fogOn', { get: () => false, set() { }, configurable: true }); }); await p.waitForTimeout(1500); await p.screenshot({ path: SHOT + '/' + ph.trim() + k + '-wide.png' }); }
@@ -48,6 +48,13 @@ const EV = { twin: null, corner: ['ss', 'qsd', 'ava', 'worm', 'gas', 'wsp'], far
       const g = await p.evaluate(async () => { go(); G.ps[0].human = false; const T0 = performance.now(), l0 = 40; let n = 0, home = 0, out = 0; const w = {}; while (!G.over && n < 60 * 700 && performance.now() - T0 < 45000) { update(1 / 60); n++; if (n % 60 == 0) { let h = 0; for (const p of G.ps) if (p.alive) { if (tdmLair(p.x, p.y)) h++; out++; } home += h; } if (n % 3000 == 0) await new Promise(r => setTimeout(r)); }
         return { over: !!G.over, sec: Math.round(n / 60), left: G.ps.map(p => [p.team, p.alive ? 1 : 0, p.rl]), home: +(home / out).toFixed(2), t: Math.round(G.time), sd: G.sd, ms: +((performance.now() - T0) / n).toFixed(2) }; });
       ok(k + ': bots fight a match to the end', g.over && g.left.filter(q => q[1] || q[2] > 0).every((q, i, a) => q[0] == a[0][0]), g); console.log('     ', k, JSON.stringify(g));
+      /* what the Battle Ground challenges count: whose lair, with poison, two within 10 seconds, and never a teammate */
+      const cn = await p.evaluate(() => { go(); G.mons = []; const me = G.ps[0], foe = G.ps.filter(q => q.team != me.team), mate = G.ps.find(q => q != me && q.team == me.team), mine = G.tdmLc.find(l => l.t == me.team), out = (() => { for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!tdmLair(x, y, 2)) return [x, y]; })(), o = [], c = chOf(me), at = (q, x, y) => { q.x = q.px = x; q.y = q.py = y; q.alive = true; q.hp = 0; }, snap = () => [c.tp, c.t2, c.ti, c.td].join('');
+        me.human = true; G.tdmC = 100; at(foe[0], ...out); kill(foe[0], me); o.push(snap()); G.tdmC = 109; const L = G.tdmLc.find(l => l.t == foe[1].team); at(foe[1], L.x, L.y); setWt(foe[1], 'poison'); kill(foe[1], me); o.push(snap()); G.tdmC = 111; at(foe[2], mine.x, mine.y); kill(foe[2], me); o.push(snap()); G.tdmC = 130; at(foe[3], ...out); kill(foe[3], me); o.push(snap()); at(mate, mine.x, mine.y); kill(mate, me); o.push(snap()); return o; });
+      ok(k + ': the challenges count lairs, poison and two in a row', cn.join() == '0000,1110,1111,1111,1111', cn);
+      /* the five tracks of the Battle Ground: a random order, none twice in a row, and all of them come round */
+      const bg = await p.evaluate(() => { go(); musicNext(); const src = MUS.src, l = [bgLast]; let rep = 0; for (let i = 0; i < 300; i++) { const a = bgLast; if (bgNext() === a) rep++; l.push(bgLast); } return { src, rep, all: new Set(l).size, five: [...Array(60).keys()].every(i => new Set(l.slice(1 + i * 5, 6 + i * 5)).size >= 4) }; });
+      ok(k + ': plays its own five tracks, never the same twice in a row', /music\/bg[1-5]\./.test(bg.src) && !bg.rep && bg.all == 5 && bg.five, bg);
       const eb = await p.evaluate(() => { const e = document.getElementById('errb'); return e ? e.textContent.slice(0, 300) : ''; }); ok(k + ': no errors', !errs.length && !eb, [errs.slice(0, 3), eb]);
     } catch (e) { ok(k + ': ran', 0, String(e.stack || e).slice(0, 500)); } await c.close(); }));
   await b.close(); s.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
