@@ -1892,12 +1892,12 @@ var OPUSOK=(function(){try{return !!document.createElement('audio').canPlayType(
 function aurl(u){return OPUSOK?u.replace(/\.(wav|mp3)$/,'.ogg'):u;}
 (function(){const f0=window.fetch;window.fetch=function(u,o){if(OPUSOK&&typeof u==='string'&&/^[A-Za-z0-9_]+\/[A-Za-z0-9_]+\.(wav|mp3)$/.test(u))return f0.call(window,aurl(u),o).then(r=>r.ok?r:f0.call(window,u,o),()=>f0.call(window,u,o));return f0.apply(window,arguments);};})();
 function mkAudio(u){const a=new Audio(aurl(u));if(aurl(u)!==u){let fb=0;a.addEventListener('error',()=>{if(!fb){fb=1;a.src=u;}});}return a;}
-function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const real=AC.destination;REALD=real;FXG=AC.createGain();{const c=AC.createDynamicsCompressor(),q=AC.createGain();c.threshold.value=-3;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.12;q.gain.value=Math.pow(10,-3*(1-1/20)*.6/20);FXG.connect(c);c.connect(q);q.connect(real);}/* a limiter: many blasts at once no longer crackle. The browser's own lift is taken back after it */Object.defineProperty(AC,'destination',{get:()=>FXG});applyVol();}if(AC.state=='suspended')AC.resume();loadSteps();loadCoins();loadHurt();loadDie();loadDigs();loadStones();loadHeart();loadResp();loadWets();loadMush();loadSlap();loadBub();loadCave();loadBomb();loadZap();loadCreep();loadChick();loadWork();loadGas();loadGold();loadLava();loadKnight();loadChest();loadArm();loadCsmp();spkLoad();voxLoad();}catch(e){}return AC;}
+function audio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const real=AC.destination;REALD=real;FXG=AC.createGain();{const c=AC.createDynamicsCompressor(),q=AC.createGain();c.threshold.value=-3;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.12;q.gain.value=Math.pow(10,-3*(1-1/20)*.6/20);FXG.connect(c);c.connect(q);q.connect(real);}/* a limiter: many blasts at once no longer crackle. The browser's own lift is taken back after it */Object.defineProperty(AC,'destination',{get:()=>FXG});applyVol();}if(AC.state=='suspended')AC.resume();loadSteps();loadCoins();loadDigs();loadStones();loadHeart();loadResp();loadWets();loadMush();loadSlap();loadBub();loadCave();loadBomb();loadZap();loadCreep();loadWork();loadGas();loadGold();loadLava();loadKnight();loadChest();loadArm();loadCsmp();spkLoad();voxLoad();}catch(e){}return AC;}
 /* start the sound effects loading at the first tap or key press (the sign-in screen), not when a match starts, so decoding never competes with the first frames */
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{audio();}catch(e){}},{once:true,capture:true}));
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{try{if(typeof SRV!='undefined'&&SRV.away)SRV.away=0;}catch(e){}},{capture:true,passive:true}));/* using a window that another one signed out lets it reconnect */
 const IMPIMG=[];const impImg=i=>{const m=IMPIMG[i];if(m&&m.k===IMP[i])return m;/* a sheet that arrives after the match began gives a new picture */const n=new Image();n.k=IMP[i];n.src=IMP[i];return IMPIMG[i]=n;};/* per-imp icon image, kept outside the player object so it is never sent over the network or wiped by a snapshot */
-let STEPS=[],COINS=[],HURT=[],DIE=[],DIGS=[],STONES=[];
+let STEPS=[],COINS=[],DIGS=[],STONES=[];
 let RESP=null;
 function loadResp(){if(RESP||!AC)return;RESP=0;fetch('spawn/resurrect.mp3')/* the user's own recording (2026-12-29) */.then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{RESP=d;}).catch(()=>{});}
 function respSfx(p){
@@ -1930,8 +1930,8 @@ const BUBS={};/* looping heal bubbles per imp, kept out of the player object; on
 function bubMine(p){return ONM.guest?p.i===ONM.me:ONM.active?(p.i===0&&p.human):!!p.human;}
 function bubStart(p){if(BUBS[p.i]||!bubMine(p)||muted||!AC||!BUBW)return;const s=AC.createBufferSource(),e=AC.createGain();s.buffer=BUBW;s.loop=true;e.gain.value=.8;s.connect(e);e.connect(AC.destination);s.start();BUBS[p.i]={s,e};}
 function bubStop(p){const b=BUBS[p.i];if(!b)return;delete BUBS[p.i];try{b.e.gain.setTargetAtTime(0,AC.currentTime,.03);b.s.stop(AC.currentTime+.12);}catch(e){}}
-let SLAPW;function loadSlap(){if(SLAPW||!AC)return;SLAPW=0;fetch('slap/slap.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{SLAPW=d;}).catch(()=>{});}
-function slapPlay(x,y,big){if(!SLAPW)return false;if(muted||!AC||!G)return true;const f=listener(),v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2);if(v<.015)return true;const s=AC.createBufferSource(),e=AC.createGain();s.buffer=SLAPW;s.playbackRate.value=.95+Math.random()*.1;e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();return true;}
+let SLAPW;/* two slaps, picked at random */function loadSlap(){if(SLAPW||!AC)return;SLAPW=[];['slap','slap2'].forEach(n=>fetch('slap/'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{SLAPW.push(d);}).catch(()=>{}));}
+function slapPlay(x,y,big){if(!SLAPW||!SLAPW.length)return false;if(muted||!AC||!G)return true;const f=listener(),v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2);if(v<.015)return true;const s=AC.createBufferSource(),e=AC.createGain();s.buffer=SLAPW[Math.floor(Math.random()*SLAPW.length)];s.playbackRate.value=.95+Math.random()*.1;e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();return true;}
 function loadMush(){if(MUSH||!AC)return;MUSH=0;fetch('mush/use.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{MUSH=d;}).catch(()=>{});}
 function mushSfx(p){
   if(muted||!AC||!G)return;
@@ -1973,31 +1973,16 @@ function loadStones(){if(STONES.length||!AC)return;STONES=[null,null];
   [2,4].forEach((n,i)=>fetch('dig/dig'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{STONES[i]=d;}).catch(()=>{}));}
 function loadDigs(){if(DIGS.length||!AC)return;DIGS=[null,null];
   [1,3].forEach((n,i)=>fetch('dig/dig'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{DIGS[i]=d;}).catch(()=>{}));}
-function loadDie(){if(DIE.length||!AC)return;DIE=[null,null];
-  [1,2].forEach((n,i)=>fetch('die/die'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{DIE[i]=d;}).catch(()=>{}));}
 function dieSfx(p,x,y,by){
   if(p&&bubMine(p))padRumble(1,1,500);
   const nr=by&&by!==p&&bubMine(by)?.6:0;if(voxPlay(p,'death',x===undefined?null:[x,y,nr]))return;
   if(muted||!AC||!G)return;
-  const b=DIE[Math.floor(Math.random()*2)]||DIE.find(Boolean);if(!b)return;
-  const f=listener();
-  const v=p&&bubMine(p)?1:Math.max(nr,Math.pow(Math.max(0,1-Math.hypot(f.x-(x===undefined?p.x:x),f.y-(y===undefined?p.y:y))/16),2));
-  if(v<.015)return;
-  const s=AC.createBufferSource(),e=AC.createGain();s.buffer=b;s.playbackRate.value=.95+(p.i%4)*.035+Math.random()*.03;
-  e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
-function loadHurt(){if(HURT.length||!AC)return;HURT=[null,null,null];
-  [1,2,3].forEach((n,i)=>fetch('hits/hit'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{HURT[i]=d;}).catch(()=>{}));}
+  if(p)spkPlay('thud',x===undefined?p.x:x,y===undefined?p.y:y,{v:1});}/* every imp has its own recordings: a thud only while they are still loading */
 function hurtSfx(p){
   if(p&&bubMine(p))padRumble(.45,.7,170);
   if(voxPlay(p,'hit'))return;
   if(muted||!AC||!G)return;
-  const ok=HURT.map((b,i)=>b?i:-1).filter(i=>i>=0&&i!==p.lh);if(!ok.length)return;
-  const f=listener();
-  const v=Math.pow(Math.max(0,1-Math.hypot(f.x-p.x,f.y-p.y)/16),2);
-  if(v<.015)return;
-  p.lh=ok[Math.floor(Math.random()*ok.length)];
-  const s=AC.createBufferSource(),e=AC.createGain();s.buffer=HURT[p.lh];s.playbackRate.value=.95+(p.i%4)*.04+Math.random()*.04;
-  e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
+  spkPlay('thud',p.x,p.y,{v:.7});}/* a chicken, or recordings still loading */
 function loadCoins(){if(COINS.length||!AC)return;COINS=[null,null,null];
   [1,2,3].forEach((n,i)=>fetch('coins/pay'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{COINS[i]=d;}).catch(()=>{}));}
 function coinSfx(val,x,y){
@@ -2029,7 +2014,7 @@ function stepSfx(p,wet){
   const s=AC.createBufferSource(),e=AC.createGain();s.buffer=pool[q.i];s.playbackRate.value=.92+Math.random()*.16;
   e.gain.value=v*.8;s.connect(e);e.connect(AC.destination);s.start(t);return true;}
 /* ======== § IMP VOICES: recordings of the imps themselves, three takes each of hit, death, gold and laugh. sounds/voices.pak, built by tools/sounds/voices.py, same format as the pack below.
-   An imp without recordings keeps the common hurt and death sounds and says nothing for gold or a kill. One voice at a time for each imp: a more important line cuts off the one that is still going. */
+   Until they are loaded a hurt or fallen imp makes a thud. One voice at a time for each imp: a more important line cuts off the one that is still going. */
 const VOX={ix:null,at:0,buf:null,dec:{},st:0,last:{},cur:new Map(),pri:{'*walking':.5,gold:1,laugh:2,hit:3,'*transform':3.5,death:4,'*death':4}};/* *: the chicken an imp turns into, by the hex */
 function voxLoad(){if(VOX.st||!AC||DED)return;VOX.st=1;fetch('sounds/voices'+(OPUSOK?'':'-mp3')+'.pak').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>{const n=new DataView(b).getUint32(0,true);VOX.ix=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));VOX.at=4+n;VOX.buf=b;}).catch(()=>{VOX.st=0;VOX.no=(VOX.no|0)+1;if(VOX.no>3)VOX.st=2;});}
 const voxName=(p,k)=>{if(k[0]=='*')return p&&VOX.ix&&VOX.ix['chicken_'+k.slice(1)]?'chicken_'+k.slice(1):'';const c=p&&!(p.chk>0)&&CHARS[CHR[p.i]],n=c?String(c.n).toLowerCase()+'_'+k:'';return VOX.ix&&VOX.ix[n]?n:'';};
@@ -2514,14 +2499,11 @@ function armSfx(x,y){
   const f=listener(),v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2);
   if(v<.015)return;
   const s=AC.createBufferSource(),e=AC.createGain();s.buffer=ARS;e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
-let CHK=[];
-function loadChick(){if(CHK.length||!AC)return;CHK=[0,0,0,0,0];[1,2,3,4,5].forEach((n,i)=>{fetch('chick/c'+n+'.wav').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).then(d=>{CHK[i]=d;}).catch(()=>{});});}
+/* a cluck: a piece of the chicken's own recordings (sounds/voices.pak) */
 function chickSfx(x,y){
-  if(muted||!AC||!G)return;
-  const ok=CHK.filter(Boolean);if(!ok.length){sfx('tele',x,y,false);return;}
-  const f=listener(),v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2);
-  if(v<.015)return;
-  const s=AC.createBufferSource(),e=AC.createGain();s.buffer=ok[Math.floor(Math.random()*ok.length)];s.playbackRate.value=.95+Math.random()*.1;e.gain.value=v;s.connect(e);e.connect(AC.destination);s.start();}
+  if(muted||!AC||!G||!VOX.ix||!VOX.ix.chicken_walking)return;
+  const f=listener(),v=Math.pow(Math.max(0,1-Math.hypot(f.x-x,f.y-y)/16),2),t=AC.currentTime;if(v<.015)return;
+  voxDec('chicken_walking',Math.floor(Math.random()*VOX.ix.chicken_walking.length)).then(b=>{if(!b||muted||AC.currentTime-t>.5)return;const s=AC.createBufferSource(),e=AC.createGain(),n=AC.currentTime,d=Math.min(b.duration,.9);s.buffer=b;e.gain.setValueAtTime(v,n+d-.12);e.gain.linearRampToValueAtTime(0,n+d);s.connect(e);e.connect(AC.destination);s.start();s.stop(n+d);});}
 /* ======== § KNIGHT BOSS (old version, overridden later) ======== */
 function slay(p){p.rl=0;note(p.x,p.y,'Slain by the Knight!','#ff4d4d');kill(p,null);}
 function bossZone(b){if(b.fx&&b.fy)return[[b.fx,b.fy],[b.fx,0],[0,b.fy],[b.fx,-b.fy],[-b.fx,b.fy]].map(([a,c])=>[b.x+a,b.y+c]);const px=-b.fy,py=b.fx;return[[b.fx,b.fy],[b.fx+px,b.fy+py],[b.fx-px,b.fy-py],[px,py],[-px,-py]].map(([a,c])=>[b.x+a,b.y+c]);}

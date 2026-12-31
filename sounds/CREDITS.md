@@ -68,3 +68,23 @@ Two recordings are from Wikimedia Commons, both in the public domain:
 |---|---|---|
 | [Turkey Vulture](https://commons.wikimedia.org/wiki/File:Turkey_Vulture.ogg) | G. McGrane | Turkey_Vulture.ogg → a_vulture, vult, vulthurt |
 | [Bald Eagle, Yellowstone National Park](https://commons.wikimedia.org/wiki/File:Bald_Eagle_Yellowstone_National_Park.ogg) | National Park Service | Bald_Eagle_Yellowstone.ogg → eagle |
+
+## Sounds outside this folder
+
+Picked by ear for Imp Attack on 2026-12-31, all CC0, cut and set to the loudness of the sound they replaced.
+
+| Page | By | File → sound in the game |
+|---|---|---|
+| [20-sword-sound-effects-attacks-and-clashes](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | StarNinjas | sword.8 → knight/atk1 |
+| [rpg-sound-pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | sword-unsheathe → knight/atk2; sword-unsheathe2 → knight/atk4 |
+| [death-sounds-0](https://opengameart.org/content/death-sounds-0) | Exewin | 5 → knight/die1; 6 → knight/die2 |
+| [goblins-sound-pack](https://opengameart.org/content/goblins-sound-pack) | artisticdude | goblin-10, goblin-14, goblin-1 → knight/hit1–3 |
+| [40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | splash_05 → wet/wet1; splash_02 → wet/wet2; splash_14 + splash_11 → wet/wet4 |
+| [fantozzis-footsteps-grasssand-stone](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | Fantozzi | SandL2 → dig/dig1; StoneL1 → dig/dig3 |
+| [100-cc0-metal-and-wood-sfx](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | wood_slam_02 → dig/dig1 |
+| [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | stones_04 → dig/dig2; stones_01 → dig/dig4; item_coins_01–04 → coins/pay1–3 |
+| [150-combat-sound-effects](https://opengameart.org/content/150-combat-sound-effects) | untamedpixels | Fire Spell Impact 2 → lava/l1; Fire Spell Impact 5 → lava/l2 |
+| [battle-at-sea](https://opengameart.org/content/battle-at-sea) | Thimras | cannon_fire_1 → lava/l3 |
+| [electricity-game-sound-pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | death_1 → zap/zap |
+| [37-hitspunches](https://opengameart.org/content/37-hitspunches) | qubodup | hit26 → slap/slap; hit33 → slap/slap2 |
+| [thwack-sounds](https://opengameart.org/content/thwack-sounds) | AntumDeluge | thwack-07 → slap/slap |
