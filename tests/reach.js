@@ -9,6 +9,7 @@ const ALLOW = {
      Only empty pockets go here: an area with a character, chest, monster or treasure in it is always reported. */
   38: [[42, 26, 43, 29, 'an empty pocket in the rock at the map edge'], [35, 29, 38, 30, 'an empty pocket in the rock at the map edge']],
   1028: [[8, 18, 20, 28, 'the bramble maze: its root plates open the way']],
+  1058: [[2, 60, 13, 74, 'the far side of the ice mirror: only the reflection walks there']],
   1033: [[8, 18, 20, 28, 'the islands of the sinking slabs: the slabs between them are the way']],
 };
 module.exports = async (run, only) => {
