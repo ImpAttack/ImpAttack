@@ -9,8 +9,9 @@
 body.cmpw #menu.ph{position:fixed;inset:0;z-index:53;box-sizing:border-box;height:100vh!important;height:100dvh!important;max-width:none;margin:0;padding:58px max(12px,calc(50vw - 460px)) 10px;background:rgba(10,6,5,.93)}
 body.cmpw #menu.ph #phbar{display:none!important}body.cmpw:not(.mapset) #phtabs{display:none!important}/* a stall opens one window: no way over to the other */body.tocmp #menu{display:none!important}body.tocmpl #loadp{display:block!important}body.cmpw:not(.mapset) #acctbar{display:none!important}
 #cmpx{display:none;position:fixed;right:30px;top:84px;z-index:54;width:40px;height:40px}body.cmpw #cmpx{display:block}
-#hudw{position:fixed;left:10px;top:8px;z-index:54;display:none;box-sizing:border-box;min-width:128px;padding:1px 10px 2px 6px;border:9px solid transparent;border-image:url(hud/m-card.webp) 24 fill/9px stretch;background:#17100c padding-box;font:bold 16px/1.35 "Trebuchet MS",sans-serif;color:#ffd23f;text-align:left;pointer-events:none}#hudw.on{display:block}
-#menu.ph #phtabs{padding-left:max(0px,min(140px,calc(620px - 50vw)))}
+#hudw{position:fixed;right:10px;top:8px;z-index:54;display:none;box-sizing:border-box;min-width:128px;padding:1px 10px 2px 6px;border:9px solid transparent;border-image:url(hud/m-card.webp) 24 fill/9px stretch;background:#17100c padding-box;font:bold 16px/1.35 "Trebuchet MS",sans-serif;color:#ffd23f;text-align:left;pointer-events:none}#hudw.on{display:block}
+body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
+#menu.ph #phtabs{padding-right:max(0px,min(190px,calc(670px - 50vw)))}
 #cmpg{position:fixed;inset:0;z-index:56;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);font-family:"Trebuchet MS",sans-serif}#cmpg.on{display:flex}
 #cmpg .pl{width:min(360px,92vw);max-height:92vh;overflow:auto;box-sizing:border-box;padding:16px 18px;text-align:center;color:#f3ece2;border:2px solid #050303;border-radius:10px;box-shadow:inset 0 0 0 1px var(--gc,#e8832f),0 10px 40px rgba(0,0,0,.7);background:linear-gradient(#33211a,#170d0a)}
 #cmpg h3{margin:0 0 10px;font-size:19px;letter-spacing:1px;color:var(--gc,#ffd27a)}#cmpg button{display:block;width:100%;margin:8px 0 0;padding:12px;font:bold 15px "Trebuchet MS",sans-serif;color:#f3ece2;background:linear-gradient(#4a2a20,#22120d);border:1px solid #85705f;border-radius:7px;cursor:var(--cur,pointer)}
@@ -19,7 +20,7 @@ body.cmpw #menu.ph #phbar{display:none!important}body.cmpw:not(.mapset) #phtabs{
   const bx = document.createElement('button'); bx.id = 'cmpx'; bx.textContent = '\u2715'; bx.title = 'Back to the camp'; document.body.appendChild(bx);
   const xb = document.createElement('button'); xb.id = 'xgb'; xb.style.display = 'none'; document.body.appendChild(xb);/* holds the news of the public sandbox (lobSay) */
   const pg = document.createElement('div'); pg.id = 'cmpg'; pg.innerHTML = '<div class="pl"></div>'; document.body.appendChild(pg);
-  const hw = document.createElement('div'); hw.id = 'hudw'; hw.className = 'walv'; document.body.appendChild(hw);/* gold and wheel tokens, at the top left of the camp and the menu */
+  const hw = document.createElement('div'); hw.id = 'hudw'; hw.className = 'walv'; document.body.appendChild(hw);/* gold and wheel tokens, at the top right of the camp and the menu */
   const inCamp = () => !!(G && G.cmp && !ONM.active), up = () => !!(SRV.acct && SRV.prof && SRV.ws && SRV.ws.readyState == 1);
   /* has this account beaten the level */
   const beat = lv => { const p = SRV.prof; return !!(p && (p.all || p.camp && p.camp.done && p.camp.done[lv] !== undefined)); };

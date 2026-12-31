@@ -25,7 +25,7 @@ GEMS = dict(altar=['glb', 900, 400, .62, 0, 0, 1.7, .85, 0], amethyst=['glb', 70
 # the spring pad in three pieces (base, coil, top), so the coil can stretch; the crates of level 4, the boulders, slabs and fire mouths of 3-Secret, the powder kegs of the mine carts
 EXTRA = dict(padb=['glb', 260, 130, .43, 0, 0, 1.55, .85, 0], padc=['glb', 620, 300, .43, 0, 0, 1.7, .85, 0], padt=['glb', 320, 150, .43, 0, 0, 1.55, .85, 0], crate=['glb', 700, 320, .43, 0, 0, .78, 1, 0], boulder=['glb', 620, 280, .46, 0, 0, .5, 1, 0], slab=['glb', 420, 200, .52, 0, 0, .42, 1, 0],
     medal=['glb', 1100, 460, .36, 0, 0, 1.2, .92, 0], keg=['glb', 620, 260, .39, 0, 0, .85, 1, 0], grub=['glb', 520, 240, .40, 0, 0, 1.15, .95, 0], zhand=['glb', 760, 340, .50, 0, 0, 2.0, .85, 0], pansy=['glb', 1000, 420, .52, 0, 0, 2.1, .85, 0],
-    fboul=['glb', 1500, 640, .52, 0, 0, 1.1, .95, 0])  # fboul: the boulder you push, cracked open round a fossil
+    fboul=['glb', 1500, 640, .52, 0, 0, 1.1, .95, 0], fvial=['glb', 900, 400, .27, 0, 0, 1.35, .92, 0])  # fboul: the boulder you push, cracked open round a fossil; fvial: the vial of Foam Blast, its amber turned yellow
 # 18-Secret, the Dragon Nursery: the sleeping dragon on her nest, the hatchlings, the egg, the cook's stove and pan
 NURS = dict(egg=['glb', 700, 320, .40, 0, 0, 1.5, .85, 0], hatch=['glb', 1500, 560, .45, 0, 0, 1.35, .9, 0], stove=['glb', 1100, 460, .55, 0, 0, 1.7, .85, 0], dragon=['glb', 5200, 1900, 1.5, 0, 0, 1.3, .92, 0], pan=['glb', 420, 200, .42, 0, 0, 2.2, .8, 0])
 # 23-Secret, the Rusty Forge: a piece of pipe (lies down), the boiler, the trip hammer (head down), cogs, the crane's magnet and its anvil
@@ -48,14 +48,16 @@ CAMP = dict(wheeld=['glb', 1900, 720, 1.05, 0, 0, 1.2, .95, 0], wheels=['glb', 4
     igate=['glb', 4200, 1160, 1.4, 0, 0, 1.4, .9, 0], hermit=['glb', 2400, 1100, 1.2, 0, 0, 1.3, .92, 0], crypt=['glb', 5000, 2000, 1.35, 0, 0, .95, 1, 0],
     crates=['glb', 800, 370, .62, 0, 0, 0.95, .92, 0], lamp=['glb', 420, 220, .78, 0, 0, 1, .92, 0], logs=['glb', 600, 280, .55, 0, 0, 0.95, .92, 0], cartb=['glb', 1100, 370, .72, 0, 0, 1, .92, 0], pots=['glb', 700, 320, .5, 0, 0, 1.2, .92, 0], picks=['glb', 600, 300, .6, 0, 0, 1.1, .92, 0], table=['glb', 600, 300, .6, 0, 0, 0.95, .92, 0])  # the way out, the bulletin board, the dead at Battle Ground, the chests at Treasure Hunt
 BIG = dict(forge1=4, crypt=3, igate=2, hermit=2, wheeld=2, board=2)  # models that get more places of the picture (squared)
-FROM = dict(wheeld='wheel', wheels='wheel', kettle='cauldron', cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door')  # a part of another model
+FROM = dict(wheeld='wheel', wheels='wheel', kettle='cauldron', cogf='cog', padb='pad', padc='pad', padt='pad', medal='medallion', cageo='cage', wban='banner', gban='banner', pole='banner', roof='house', arch='door', leaf='door', fvial='vial')  # a part of another model
 LEAF = lambda c: (abs(c[:, 0]) < .349) & (abs(c[:, 2]) < .085) & (c[:, 1] < .45 + .205 * np.sqrt(np.clip(1 - (c[:, 0] / .35) ** 2, 0, 1)))
 CLOTH = lambda c: (c[:, 0] < .195) & (c[:, 1] > -.5)
 def ROOF(c): h = c[:, 1] + 1.05 * abs(c[:, 0] + .11); return (h > .77) & ~((h > .87) & (abs(c[:, 2] + .12) < .115) & (c[:, 0] > -.06))
 def pale(t): l = t.reshape(-1, 3).astype(np.float32) @ [.45, .4, .15]; return np.clip(l * 1.7, 0, 235).astype(np.uint8)[:, None].repeat(3, 1)
 def grey(t):  # the red cloth turned white, so the game can give it any colour
     t = t.reshape(-1, 3).astype(np.float32); r, g, b = t.T; m = np.clip((r - 2.2 * g) / 40, 0, 1)[:, None]; return (t * (1 - m) + np.clip(r, 0, 255)[:, None] * [.9, .9, .9] * m).astype(np.uint8)
-RECOL = dict(gban=grey, roof=pale)
+def yellow(t):  # amber turned into a bright yellow, dark wood and string stay
+    t = t.reshape(-1, 3).astype(np.float32); r, g, b = t.T; m = (np.clip((r - b - 45) / 50, 0, 1) * np.clip((r - 95) / 50, 0, 1))[:, None]; l = np.clip(r * 1.18, 0, 255)[:, None]; return (t * (1 - m) + l * [1, .82, .16] * m).astype(np.uint8)
+RECOL = dict(gban=grey, roof=pale, fvial=yellow)
 DISC = lambda c: (np.hypot(c[:, 0], c[:, 1] - .105) < .795) & (abs(c[:, 2]) < .37)
 CUT = dict(wheeld=DISC, wheels=lambda c: ~DISC(c), padb=lambda c: c[:, 1] < -.70, padc=lambda c: (c[:, 1] >= -.70) & (c[:, 1] < .68), padt=lambda c: c[:, 1] >= .68, medal=lambda c: c[:, 1] > -9, dragon=lambda c: c[:, 1] > -.79, anvil2=lambda c: (c[:, 1] > .1) & (abs(c[:, 0]) < .47) & (abs(c[:, 2]) < .17), cageo=lambda c: ~((c[:, 2] > .45) & (abs(c[:, 0]) < .62) & (c[:, 1] > -.72) & (c[:, 1] < .74)), wban=CLOTH, gban=CLOTH, pole=lambda c: ~CLOTH(c), house=lambda c: ~ROOF(c), roof=ROOF, leaf=LEAF, arch=lambda c: ~LEAF(c))  # the middles of the triangles that stay: the cage without its front bars, the cloth without its post, the stone arch and the leaf that swings in it
 SET = 'things'
