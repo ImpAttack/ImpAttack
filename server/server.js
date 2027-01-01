@@ -106,7 +106,7 @@ const wagerSave = () => { try { const o = []; for (const r of rooms.values()) if
 try { const o = JSON.parse(fs.readFileSync(WFILE, 'utf8')); if (Array.isArray(o)) for (const w of o) { A.wagerGive(w.id, w.a); LOG('wager refunded after restart: account', w.id, w.a); } fs.writeFileSync(WFILE, '[]'); } catch (e) {}
 function wagerHold(room, teams) {
   wagerSettle(room, null); if (!room.pub) return; /* wagers are for public matches only */ room.wag = new Map();
-  for (const [cid, ws] of room.clients) { const t = teams[cid]; if (t !== 0 && t !== 1 || !ws.acct || !(ws.wager > 0)) continue;
+  for (const [cid, ws] of room.clients) { const t = teams[cid]; if (!(Number.isInteger(t) && t >= 0 && t < 4) || !ws.acct || !(ws.wager > 0)) continue;
     const r = A.wagerTake(ws.acct.id, ws.wager); ws.wager = 0; if (!r.a) continue;
     room.wag.set(cid, { id: ws.acct.id, a: r.a, t }); LOG('room', room.code, 'wager held: account', ws.acct.id, r.a, 'team', t); ctl(ws, { ctl: 'prof', prof: r.p }); ctl(ws, { ctl: 'wager', v: 0, held: r.a }); toHost(room, cid, 2, JSON.stringify({ wheld: cid, a: r.a })); /* for the match results */ }
   wagerSave();
