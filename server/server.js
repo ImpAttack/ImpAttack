@@ -51,7 +51,7 @@ async function getBrowser() {
   if (!browserP) browserP = (async () => {
     const { chromium } = require('playwright');
     const b = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--no-sandbox', '--disable-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required'] });
-    b.on('disconnected', () => { browserP = null; LOG('browser closed'); for (const r of rooms.values()) closeRoom(r, 'The game engine restarted. Please create the room again.'); });
+    b.on('disconnected', () => { browserP = null; LOG('browser closed'); for (const r of rooms.values()) gwBack(r); for (const r of rooms.values()) closeRoom(r, 'The game engine restarted. Please create the room again.'); });
     return b;
   })();
   return browserP;
@@ -63,7 +63,7 @@ async function launchHostPage(room) {
     const page = await ctx.newPage(); room.page = page; room.ctx = ctx;
     page.on('pageerror', e => LOG('[' + room.code + '] page error:', String(e).slice(0, 200)));
     page.on('console', m => { if (process.env.DEBUG_PAGE && m.type() !== 'debug') LOG('[' + room.code + '] page:', m.text().slice(0, 200)); });
-    page.on('close', () => { if (rooms.get(room.code) === room) closeRoom(room, 'The match engine stopped.'); });
+    page.on('close', () => { if (rooms.get(room.code) === room) { gwBack(room); closeRoom(room, 'The match engine stopped.'); } });
     await page.goto('http://127.0.0.1:' + PORT + '/index.html?dedicated=' + room.code + '&key=' + HOST_KEY + (process.env.FAST_END ? '&fastend=1' : '') + (process.env.NO_STICKS ? '&nosticks=1' : ''));
   } catch (e) { LOG('launch failed', e.message); closeRoom(room, 'The server could not start the match engine.'); }
 }
@@ -177,7 +177,7 @@ function lobbyMsg(ws, m) {
     if (open.length) { joinRoom(ws, open[0].code); return; } makeRoom(ws, { pub: true, gm: m.gm }); return;
   }
   /* the Gauntlet (weekly challenge): what this week holds, and starting the next level of this account's run */
-  if (m.ctl === 'gw') { if (!need()) return; const i = A.gwInfo(ws.acct.id); ctl(ws, { ctl: 'gw', w: i.w, k: i.k, own: i.own, left: W.nextReset(Date.now()) - Date.now(), prof: A.profile(ws.acct.id) }); return; }
+  if (m.ctl === 'gw') { if (!need()) return; const i = A.gwInfo(ws.acct.id); ctl(ws, { ctl: 'gw', w: i.w, k: i.k, own: i.own, b: i.b, left: W.nextReset(Date.now()) - Date.now(), prof: A.profile(ws.acct.id) }); return; }
   if (m.ctl === 'gaunt') { if (!need() || ws.room) return; const r = A.gwNext(ws.acct.id); if (r.err) { ctl(ws, { ctl: 'err', msg: r.err }); return; } makeRoom(ws, { solo: true, camp: r.lv }); return; }
   if (m.ctl === 'lb') { ctl(ws, W.view()); return; }
   if (m.ctl === 'prof') { if (need()) ctl(ws, { ctl: 'prof', prof: A.profile(ws.acct.id) }); return; }
@@ -220,7 +220,7 @@ function onHost(ws, code) {
     const buf = Buffer.isBuffer(d) ? d : Buffer.from(d), cid = buf.readUInt16BE(0), kind = buf.readUInt8(2), payload = buf.subarray(3);
     if (kind === 3) {
       try {
-        const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; room.sbx = !!(c.busy && c.sbx); if (c.busy && !was) { room.pubM = room.pub; if (gwRoom(room)) for (const [cid, id] of room.accts) { room.gwLife = id; const p = A.gwBegin(id, room.camp), w = room.clients.get(cid); LOG('room', room.code, 'gauntlet level', room.camp - 900, 'account', id, 'lives left', p.gw.h); if (w) ctl(w, { ctl: 'prof', prof: p }); } } if (was && !c.busy) room.gwLife = null;  /* public from start to end: only those matches count for the Bomb Belt */ /* a sandbox runs: nothing is paid, and the room stays private */ if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
+        const c = JSON.parse(payload.toString()); if (typeof c.busy === 'boolean') { const was = room.busy; room.busy = c.busy; room.sbx = !!(c.busy && c.sbx); if (c.busy && !was) { room.pubM = room.pub; if (gwRoom(room)) for (const [cid, id] of room.accts) { room.gwLife = id; const p = A.gwBegin(id, room.camp), w = room.clients.get(cid); LOG('room', room.code, 'gauntlet level', room.camp, 'account', id, 'lives left', p.gw.h); if (w) ctl(w, { ctl: 'prof', prof: p }); } } if (was && !c.busy) room.gwLife = null;  /* public from start to end: only those matches count for the Bomb Belt */ /* a sandbox runs: nothing is paid, and the room stays private */ if (was && !c.busy && room.solo) setTimeout(() => closeRoom(room, ''), 500); }
         if (c.tdm && typeof c.tdm == 'object') wagerHold(room, c.tdm);
         if (c.tdmwin !== undefined) wagerSettle(room, c.tdmwin);
         if (c.busy === false) wagerSettle(room, null);
@@ -228,7 +228,7 @@ function onHost(ws, code) {
         if (c.err) LOG('room', room.code, 'ENGINE ERROR', String(c.err).slice(0, 400));
         if (c.diag) LOG('room', room.code, 'ENGINE STATE', JSON.stringify(c.diag).slice(0, 400));
         if (c.kick) { const w = room.clients.get(c.kick); if (w) w.close(); }
-        if (c.campres && gwRoom(room)) { const id = room.accts.get(c.campres.cid); if (id && c.campres.won && room.gwLife) { room.gwLife = null; const r = A.gwWin(id, room.camp), w = room.clients.get(c.campres.cid); LOG('room', room.code, 'gauntlet level', room.camp - 900, 'won by account', id, r.msg || ''); if (w) ctl(w, { ctl: 'prof', prof: r.p, msg: r.msg || undefined }); } }
+        if (c.campres && gwRoom(room)) { const id = room.accts.get(c.campres.cid); if (id && c.campres.won && room.gwLife) { room.gwLife = null; const r = A.gwWin(id, room.camp), w = room.clients.get(c.campres.cid); LOG('room', room.code, 'gauntlet level', room.camp, 'won by account', id, r.msg || ''); if (w) ctl(w, { ctl: 'prof', prof: r.p, msg: r.msg || undefined }); } }
         else if (c.campres && room.camp) { const r = c.campres, id = room.accts.get(r.cid); if (id) { const p = A.applyCamp(id, room.camp, r); LOG('room', room.code, 'campaign level', room.camp, r.won ? 'won' : 'lost', 'account', id, 'paid', r.paid | 0); const w = room.clients.get(r.cid); if (w) ctl(w, { ctl: 'prof', prof: p }); } }
         if (Array.isArray(c.bmw) && pubMatch(room)) for (const cid of c.bmw) { const id = room.accts.get(cid); if (!id) continue; const p = A.matchStat(id, { wn: 1, t: 1 }), w = room.clients.get(cid); toHost(room, cid, 2, JSON.stringify({ prof: cid, p })); if (w) ctl(w, { ctl: 'prof', prof: p }); }
         if (Array.isArray(c.result) && !room.sbx) for (const r of c.result) { // match finished: pay the accounts
@@ -246,9 +246,9 @@ function onHost(ws, code) {
   });
   ws.on('close', () => { if (room.host === ws) { room.host = null; if (!room.closed) gwBack(room); closeRoom(room, 'The match engine stopped.'); } });
 }
-const gwRoom = room => room.camp > 900 && room.camp <= 910;
+const gwRoom = room => room.camp > 900 && room.camp < 1000;
 /* a Gauntlet level that ended through no fault of the player: give the life back */
-function gwBack(room) { if (!room.gwLife) return; const id = room.gwLife; room.gwLife = null; try { A.gwRefund(id); LOG('room', room.code, 'gauntlet life given back to account', id); } catch (e) {} }
+function gwBack(room) { if (!room.gwLife) return; const id = room.gwLife; room.gwLife = null; try { const p = A.gwRefund(id); for (const w of room.clients.values()) if (w.acct && w.acct.id === id) ctl(w, { ctl: 'prof', prof: p }); LOG('room', room.code, 'gauntlet life given back to account', id); } catch (e) {} }
 const pubMatch = room => !!(room.pub && room.pubM && !room.camp && !room.solo && !room.sbx);
 function onClient(ws) {
   ws.isAlive = true; ws.lastPong = ws.lastMsg = Date.now(); ws.on('pong', () => { ws.isAlive = true; ws.lastPong = Date.now(); }); ws.msgs = 0;
