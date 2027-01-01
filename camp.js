@@ -6,6 +6,7 @@
   if (DED) return;
   const $ = id => document.getElementById(id), menu = $('menu'), onl = $('onl'), map = $('camp'), HOLD = 32/* as in server/camps.js */;
   const css = document.createElement('style'); css.textContent = `
+#cmpv{position:fixed;inset:0;z-index:99000;display:none;background:#0d0907 url(art/signin-wide.webp) center/cover}@media (max-aspect-ratio:1000/900){#cmpv{background-image:url(art/signin-tall.webp)}}body.campin #cmpv{display:block}body.campin #loadp{display:block!important;z-index:99001!important}
 body.cmpw #menu.ph{position:fixed;inset:0;z-index:53;box-sizing:border-box;height:100vh!important;height:100dvh!important;max-width:none;margin:0;padding:58px max(12px,calc(50vw - 460px)) 10px;background:rgba(10,6,5,.93)}
 body.cmpw #menu.ph #phbar{display:none!important}body.cmpw:not(.mapset) #phtabs{display:none!important}/* a stall opens one window: no way over to the other */body.tocmp #menu{display:none!important}body.tocmpl #loadp{display:block!important}body.cmpw:not(.mapset) #acctbar{display:none!important}
 #cmpin{position:fixed;left:50%;top:24%;z-index:52;transform:translate(-50%,-50%);--mw:60px;--mo:17px;box-sizing:border-box;padding:12px 44px 14px;border:14px solid transparent;background:#100c0a padding-box;border-image:url(hud/m-window.webp) 172 fill/var(--mw)/var(--mo) stretch;color:#ffd27a;font:400 clamp(26px,7vh,46px)/1.15 Rocker,serif;letter-spacing:3px;text-align:center;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}#cmpin.on{opacity:1;visibility:visible;transition:opacity .15s}#cmpin::before{content:'';display:block;width:58px;height:35px;margin:-38px auto 4px;background:url(hud/m-gem.webp) center/contain no-repeat}
@@ -26,6 +27,8 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   const nm = document.createElement('div'); nm.id = 'cmpin'; nm.textContent = 'IMP CAMP'; document.body.appendChild(nm); let nmT = 0;
   const title = () => { cancelAnimationFrame(nmT); nm.classList.add('on'); let ms = 0, was = 0; /* two seconds that were really seen: a long frame, while the camp is still being built, counts as 50 ms */
     const f = t => { if (was) ms += Math.min(50, t - was); was = t; if (ms < 2000) nmT = requestAnimationFrame(f); else nm.classList.remove('on'); }; nmT = requestAnimationFrame(f); };
+  /* the loading picture: from signing in until the camp (or whatever opens instead) is really there to be seen, with its ground, stalls and imps */
+  const cov = document.createElement('div'); cov.id = 'cmpv'; document.body.appendChild(cov); let inV = 0/* came into the camp, not all there yet: since when */, calm = 0, logV = 0/* signed in, nothing opened yet: since when */;
   const inCamp = () => !!(G && G.cmp && !ONM.active), up = () => !!(SRV.acct && SRV.prof && SRV.ws && SRV.ws.readyState == 1);
   /* has this account beaten the level */
   const beat = lv => { const p = SRV.prof; return !!(p && (p.all || p.camp && p.camp.done && p.camp.done[lv] !== undefined)); };
@@ -61,11 +64,12 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
     if (m.ctl == 'cin') {
       if (!want && !inCamp() || SRV.room || ONM.active) { want = 0; srvSend({ ctl: 'cl' }); return; }
       const was = inCamp(); want = 0; stay = 0; went = 1; cid = m.id; sock = SRV.ws; last = ''; seat.clear(); if (was) for (let i = 1; i < HOLD; i++) blank(i); else { try { build(); } catch (e) { errBanner(e); } const p = G.ps[0]; p.vx = p.vy = 0; p.x = p.rx = p.px = Math.round(m.x); p.y = p.ry = p.py = Math.round(m.y); menu.classList.add('hide'); map.classList.remove('on'); onl.classList.remove('on'); cv.style.display = ''; resizeView(); touchUpdate(); try { musicNext(); } catch (e) { } }
-      G.cmpN = m.c; for (const w of m.l) sit(w); loadShow(0); if (!was) title(); if (m.mv) srvToast('That camp got stuck, so you moved to Imp Camp ' + m.c + '.', true); return;
+      G.cmpN = m.c; for (const w of m.l) sit(w); loadShow(0); if (!was) { inV = Date.now(); calm = 0; cover(); } if (m.mv) srvToast('That camp got stuck, so you moved to Imp Camp ' + m.c + '.', true); return;
     }
     if (!inCamp() || !cid) return;
     if (m.ctl == 'cnew') { if (m.w.id !== cid) sit(m.w); return; }
     for (const [id, x, y, f, g] of m.p || []) { const p = G.ps[seat.get(id) || 0]; if (!seat.has(id)) continue; p.fx = f; p.fy = g; if (Math.hypot(x - p.rx, y - p.ry) > 4) { p.tw = null; p.rx = p.px = x; p.ry = p.py = y; p.x = Math.round(x); p.y = Math.round(y); } else p.tw = { x0: p.rx, y0: p.ry, x, y, t: 0 }; }
+    for (const [id, k] of m.e || []) if (seat.has(id) && window.EMO) EMO.show(G.ps[seat.get(id)], k);
     for (const id of m.a || []) if (seat.has(id)) { const p = G.ps[seat.get(id)], t = performance.now(); p.lg = { x: p.fx, y: p.fy, t }; (G.slaps = G.slaps || []).push({ cells: [], t, ox: p.rx, oy: p.ry, an: Math.atan2(p.fy, p.fx), hit: false, p }); }
     for (const id of m.o || []) if (seat.has(id)) { const p = G.ps[seat.get(id)]; seat.delete(id); p.tw = null; p.exT = p.exM = 1.7; }
   }
@@ -83,7 +87,7 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   const join = gm => { shut(); setTimeout(() => mpFind(gm), 0)/* not in the middle of a step of the game */; };
   /* through a gate: the imp stands still and flexes first */
   let fxt = 0; const FLEX = { cm_ffa: 1, cm_tdm: 1, cm_sbx: 1, cm_camp: 1, cm_gnt: 1 };
-  window.cmpOpen = k => { if (!GATE[k] || !inCamp() || CMPW || fxt) return; if (!FLEX[k]) { show(k, GATE[k]); return; } const g0 = G, p = G.ps[0]; p.vx = p.vy = 0; p.flN = (p.flN | 0) + 1; fxt = setTimeout(() => { fxt = 0; if (G === g0 && inCamp()) show(k, GATE[k]); }, 1200); };
+  window.cmpOpen = k => { if (!GATE[k] || !inCamp() || CMPW || fxt || inV) return; if (!FLEX[k]) { show(k, GATE[k]); return; } const g0 = G, p = G.ps[0]; p.vx = p.vy = 0; p.flN = (p.flN | 0) + 1; fxt = setTimeout(() => { fxt = 0; if (G === g0 && inCamp()) show(k, GATE[k]); }, 1200); };
   /* the gates lead to public games; a match with friends or against bots is started here, from the pause menu in the camp */
   function gate(gm) {
     const e = pg.firstChild; e.style.setProperty('--gc', 'rgb(' + (gm ? '255,60,50' : '255,214,50') + ')');
@@ -118,8 +122,13 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   { const f = showMenu; showMenu = function () { cmEl.style.display = 'none'; const r = f.apply(this, arguments); veil(); return r; }; }
   /* on the way back to the camp there is only the loading window, never the menu screen behind it. It shows when the player asked for it (Main menu), when there is no camp to go to, or when they shop while a room waits */
   const winOn = () => !!(PK || MPF || G && G.cine || cwEl.classList.contains('on') || document.querySelector('#pod.on') || ['camp', 'onl', 'mpf', 'res', 'gwp', 'lbw'].some(i => { const e = $(i); return e && e.classList.contains('on'); }));
+  function cover() {
+    const n = Date.now(); if (inV) { if (!inCamp()) inV = 0; else { let c = false; try { c = !window.TP || !TP.calm || TP.calm(); } catch (e) { } calm = c ? calm + 1 : 0; if (calm > 4 || n - inV > 15000) { inV = 0; title(); } } }
+    if (logV && (n - logV > 20000 || !SRV.acct || inCamp() || SRV.room || ONM.active || stay || winOn() || G && !G.cmp && menu.classList.contains('hide'))) logV = 0;
+    document.body.classList.toggle('campin', !!(inV || logV || document.body.classList.contains('tocmpl')));
+  }
   let left = 0;/* when a match was left */
-  function veil() { const w = winOn(), on = (AUTO || went) && !stay && up() && beat(3) && !inCamp() && !menu.classList.contains('hide') && !(SRV.room && !SRV.solo && !ONM.active && !w && Date.now() - left > 3000); document.body.classList.toggle('tocmp', on); document.body.classList.toggle('tocmpl', on && !w); }
+  function veil() { const w = winOn(), on = (AUTO || went) && !stay && up() && beat(3) && !inCamp() && !menu.classList.contains('hide') && !(SRV.room && !SRV.solo && !ONM.active && !w && Date.now() - left > 3000); document.body.classList.toggle('tocmp', on); document.body.classList.toggle('tocmpl', on && !w); cover(); }
 
   /* the pause menu: from the camp to the main menu; and leaving a match means leaving its room as well */
   { const f = pzRender; pzRender = function () { const r = f.apply(this, arguments), b = $('pzl'); if (!b) return r; if (inCamp()) { b.textContent = 'Main menu'; if (!$('pzpm')) { const m = b.cloneNode(false); m.id = 'pzpm'; m.textContent = 'Private match'; m.onclick = () => { pauseClose(); setTimeout(() => { if (inCamp()) show('pm', () => gate(S.gm == 'tdm' ? 'tdm' : '')); }, 0); }; b.before(m); } b.onclick = () => { pauseClose(); stay = 1; cid = 0; srvSend({ ctl: 'cl' }); G = null; showMenu(''); }; }
@@ -134,7 +143,7 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   const AUTO = /[?&]go=1/.test(location.search) || !/[?&](server|nogate)=/.test(location.search); let first = 1, look = 0, idle = 0, idle2 = 0;
   { const f = srvMsg; srvMsg = function (m) {
     if (m && /^c(in|new|s|full)$/.test(m.ctl)) { camp(m); return; } const r = f.apply(this, arguments);
-    if (m && m.ctl == 'auth') { if (!m.name && !m.quiet) { first = 1; begun = went = stay = 0; mset(0); map.classList.remove('on'); if (inCamp()) { G = null; showMenu(''); } } else if (m.name && first) { first = 0; if (AUTO) begin(); } }
+    if (m && m.ctl == 'auth') { if (!m.name && !m.quiet) { first = 1; begun = went = stay = 0; mset(0); map.classList.remove('on'); if (inCamp()) { G = null; showMenu(''); } } else if (m.name && first) { first = 0; if (AUTO) { logV = Date.now(); cover(); begin(); } } }
     if (m && m.ctl == 'room') stay = 0;
     return r; }; }
   /* what signing in opens */
@@ -162,5 +171,5 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   }, 300);
   /* level 3 is beaten: its hole leads straight into the camp */
   window.cmpHome = () => { if (!up() || !beat(3)) return false; went = 1; stay = 0; left = Date.now(); loadShow(1); onl.classList.remove('on'); if (SRV.room) { srvSend({ ctl: 'leave' }); srvToLobby(); } setTimeout(() => { if (!want && !inCamp()) loadShow(0); }, 6000); return true; };
-  window.cmpGo = go; window.cmpSt = () => ({ cid, stay, want, n: seat.size, camp: G && G.cmpN });
+  window.cmpGo = go; window.cmpSt = () => ({ cid, stay, want, n: seat.size, camp: G && G.cmpN, cover: !!(inV || logV) });
 })();
