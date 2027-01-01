@@ -7,6 +7,8 @@ require('./gpu.js');
 const cp = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..'), PW = path.join(R, 'server/node_modules/playwright'), pw = require(PW), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (n, c, v) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(v)); };
+/* the bomb is on the right mouse button: here it gets a key as well (as its second one) */
+const BK = async p => { await p.evaluate(() => { KEYS[0].b2 = 'KeyB'; }); await p.keyboard.press('KeyB'); };
 (async () => {
   const port = 8600 + Math.floor(Math.random() * 800), dbg = port + 1000, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'imprj-')), log = fs.openSync(path.join(tmp, 'server.log'), 'w'), hook = path.join(tmp, 'hook.js'), errs = [];
   fs.writeFileSync(hook, `const c=require(${JSON.stringify(PW)}).chromium,l=c.launch;let b;c.launch=async function(o){return b=await l.call(c,o);};
@@ -31,7 +33,7 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
       ok(how + ': the friend sees them go', await A.waitForFunction(() => !G.ps[1].human, null, { timeout: 4000 }).then(() => 1, () => 0), await at(A)); errs.length = 0;
       if (/Join/.test(how)) { await win(); await C.click('[data-o=sbjoin]'); } else await join();
       ok(how + ': the whole world is back', await live(C), await C.evaluate(() => ({ act: ONM.active, G: !!G, no: G ? ['fl', 'mines', 'bombs', 'ps'].filter(k => !G[k]) : 0 }))); await sleep(700);
-      const p0 = await eng(), q0 = await C.evaluate(() => ONM.maxQ); await C.keyboard.down('KeyD'); await sleep(600); await C.keyboard.up('KeyD'); await C.keyboard.press('Space'); await sleep(700); const p1 = await eng(), c1 = await at(C), a1 = await A.evaluate(() => [G.ps[1].x, G.ps[1].y, G.ps[1].human]);
+      const p0 = await eng(), q0 = await C.evaluate(() => ONM.maxQ); await C.keyboard.down('KeyD'); await sleep(600); await C.keyboard.up('KeyD'); await BK(C); await sleep(700); const p1 = await eng(), c1 = await at(C), a1 = await A.evaluate(() => [G.ps[1].x, G.ps[1].y, G.ps[1].human]);
       ok(how + ': walking and dropping a bomb with its key work', p0 && p1 && p1[0] > p0[0] && p1[2] == 'bomb' && c1 && c1[0] == p1[0], [p0, p1, c1]); ok(how + ': the friend sees them walk, and updates go on', p1 && a1[0] == p1[0] && a1[2] && await C.evaluate(() => ONM.maxQ) > q0 + 20, [a1, p1]);
       const rf = await E(() => { const lost = onmPackKeys().map(q => q[0]); return [G.fl.every(f => !f.o || G.ps.includes(f.o)), G.mines.every(f => !f.o || G.ps.includes(f.o)), lost.includes('ps') && lost.includes('fl') && lost.includes('mines')]; }); ok(how + ': all that was left behind belongs to an imp in the match', rf.every(Boolean), rf);
       await E(() => { G.fl = []; G.mines = []; return 1; }); ok(how + ': no errors', !errs.length, errs.slice(0, 3));

@@ -245,7 +245,7 @@
   const cam = { u: 1, ppu: 60, w: 0, h: 0, vp: null, eye: [0, 0, 0], d: 10, f: [0, 0, 0] };
   const mul = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
   function look() {
-    const { w, h } = cam; cam.ppu = Math.min(w / 7.6, Math.max(62, h / 13)); cam.d = h / (2 * Math.tan(FOV / 2) * cam.ppu); const z = zOf(cam.u), y = hRoad(clamp(cam.u, UMIN, 100.6)) + .2, x = roadX(cam.u) * .10; cam.f = [x, y, z]; const e = cam.eye = [x, y + SP * cam.d, z + CP * cam.d], n = Math.max(.5, cam.d * .3), f = cam.d * 4 + 30, t = 1 / Math.tan(FOV / 2);
+    const { w, h } = cam; cam.ppu = Math.min(w / 7.6, Math.max(h < 520 ? 44 : 62/* a phone held sideways: further away, so more of the road is seen */, h / 13)); cam.d = h / (2 * Math.tan(FOV / 2) * cam.ppu); const z = zOf(cam.u), y = hRoad(clamp(cam.u, UMIN, 100.6)) + .2, x = roadX(cam.u) * .10; cam.f = [x, y, z]; const e = cam.eye = [x, y + SP * cam.d, z + CP * cam.d], n = Math.max(.5, cam.d * .3), f = cam.d * 4 + 30, t = 1 / Math.tan(FOV / 2);
     cam.vp = mul(new Float32Array([t * h / w, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]), new Float32Array([1, 0, 0, 0, 0, CP, SP, 0, 0, -SP, CP, 0, -e[0], -(CP * e[1] - SP * e[2]), -(SP * e[1] + CP * e[2]), 1]));
   }
   /* where a point of the land is on the screen: [x, y, how big one tile is there] */
