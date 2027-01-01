@@ -104,7 +104,8 @@ var TP = { view: 'tp', hp: 1, hd: 12.5, mx: 0, my: 0, turn: 0, ft: 0, fn: 0, fps
   const wallF = () => (!LOW && gl.getExtension('OES_standard_derivatives') ? '#extension GL_OES_standard_derivatives : enable\n#define RELIEF\n' : '') + FSW;
   function ctx() {
     if (gl) return true; glc = document.createElement('canvas'); glc.id = 'tpc'; glc.style.cssText = 'position:fixed;left:0;top:0;z-index:0;display:none;max-width:none;border:0;border-radius:0;margin:0'; cv.parentNode.insertBefore(glc, cv);
-    gl = glc.getContext('webgl', { alpha: false, antialias: true });
+    /* smoothed edges cost a phone on its low steps too much; they can only be chosen when the picture is made, so what was learned counts from the next visit */
+    const pf = LOW && perfGet(); TP.aa = pf && (pf.m == 's' || pf.m == 'a' && pf.lv >= 4) ? 0 : 1; gl = glc.getContext('webgl', { alpha: false, antialias: !!TP.aa });
     /* a device that draws it without a graphics chip: few pixels, no shadows, no glow */
     if (gl) { const x = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(n)) { TP.soft = 1; TP.q = 0; TP.pr = .6; } }
     if (!gl) { glc.remove(); glc = null; return false; } VA = gl.getExtension('OES_vertex_array_object'); MDX = gl.getExtension('WEBGL_multi_draw');
@@ -2614,7 +2615,7 @@ const hk = clamp(1 - (now - (a.ht || -999)) / 200, 0, 1); if (TP.ilog && !emo) T
   TP.perfNow = () => PQ;
   function perf(dt) {
     if (!PQ) TP.perf(); if (PQ.g !== G) { PQ.g = G; PQ.skip = 3; PQ.a = []; PQ.s = 0; } if (paused || pzSoft || G.over || G.cine || document.hidden || !(dt > 0) || dt > .25) return; if (PQ.skip > 0) { /* everything is being made ready */ PQ.skip -= dt; return; }
-    PQ.a.push(dt); PQ.s += dt; if (PQ.s < 1.5) return; const a = PQ.a.sort((x, y) => x - y), n = Math.max(1, Math.floor(a.length * .9)); let s = 0; for (let i = 0; i < n; i++) s += a[i]; const f = n / s; PQ.a = []; PQ.s = 0; TP.fps = Math.round(f); if (PQ.m == 'a') perfStep(f);
+    PQ.a.push(dt); PQ.s += dt; if (PQ.s < 1.5) return; const a = PQ.a.sort((x, y) => x - y), n = Math.max(1, Math.floor(a.length * .9)); let s = 0; for (let i = 0; i < n; i++) s += a[i]; const f = n / s; PQ.a = []; PQ.s = 0; TP.fps = Math.round(f); if (PQ.m == 'a' && !SPM.hold) perfStep(f);
   }
   /* f: pictures a second over the last second and a half, the slowest tenth left out */
   TP.perfStep = perfStep; function perfStep(f) {
