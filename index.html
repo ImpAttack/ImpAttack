@@ -2,6 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Imp Attack</title>
+<script>/* installed on a phone that cannot hold the screen sideways (iPhone): the game runs in a frame that is turned, see app/sideways.html */
+var SHELLED=(function(){try{return window!==top&&!!parent.SIDE;}catch(e){return false;}})();
+if(SHELLED)try{/* full screen would lay the frame down again, and the installed game has the whole screen already */Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined,configurable:true});}catch(e){}
+(function(){try{if(window!==top||Math.min(screen.width,screen.height)>=600||!matchMedia('(pointer:coarse)').matches)return;const go=()=>location.replace('app/sideways.html'+location.search);
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]side=1/.test(location.search)||navigator.standalone===true){go();return;}
+  /* Android holds an installed game sideways by itself. Where it does not, the same frame helps */
+  const app=()=>!document.fullscreenElement&&matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches,up=()=>innerHeight>innerWidth*1.05;if(!app()||!up())return;try{const r=screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{});}catch(e){}setTimeout(()=>{if(app()&&up())go();},1500);}catch(e){}})();</script>
+<link rel="preload" as="image" href="art/signin-wide.webp" media="(min-aspect-ratio:1001/900)"><link rel="preload" as="image" href="art/signin-tall.webp" media="(max-aspect-ratio:1000/900)">
 <link rel="preload" href="fonts/rocker.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#050404">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" type="image/png" href="app/icon-192.png"><link rel="apple-touch-icon" href="app/icon-180.png"><meta name="apple-mobile-web-app-title" content="Imp Attack">
@@ -15,7 +23,7 @@
 :root{--cur0:url(cursor/imp1.png) 2 2,default;--cur:url(cursor/imp1.png) 2 2,pointer}
 @supports (cursor:image-set(url(a.png) 1x) 1 1,auto){:root{--cur0:image-set(url(cursor/imp1.png) 1x,url(cursor/imp2.png) 2x,url(cursor/imp3.png) 3x) 2 2,default;--cur:image-set(url(cursor/imp1.png) 1x,url(cursor/imp2.png) 2x,url(cursor/imp3.png) 3x) 2 2,pointer}}
 html{cursor:var(--cur0)}:where(button,select,input[type=range],input[type=checkbox],input[type=radio],input[type=color],summary){cursor:var(--cur)}
-:root{color-scheme:dark;--bg:#040404;--panel:#0d0c0c;--ink:#ece5de;--lamp:#e8692b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--bg:#040404;--panel:#0d0c0c;--ink:#ece5de;--lamp:#e8692b;box-sizing:border-box;padding-top:var(--st,env(safe-area-inset-top,0px));padding-bottom:var(--sb,env(safe-area-inset-bottom,0px))}
 html{background:var(--bg)}html,body{margin:0;color:var(--ink);font-family:"Trebuchet MS",Verdana,sans-serif}
 body{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px}
 #wrap{position:relative;width:100%;max-width:920px}
@@ -97,7 +105,7 @@ button.slot{cursor:var(--cur,pointer);color:var(--ink);font:inherit;font-size:.8
 .slot{width:124px;padding:8px;border-radius:8px;background:var(--panel);border:2px solid #2a2422;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.8rem}.slot img{width:44px;height:44px}.slot small{color:#a39a93}
 .ups{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:.8rem;color:#cfc6be;margin:6px 0}
 .csoon{position:relative;opacity:.8}.csoon .soonb{position:absolute;left:50%;top:34px;transform:translateX(-50%) rotate(-8deg);background:#2a0f0c;border:2px solid #ff7a2e;color:#ffd9b0;font-weight:900;font-size:.85rem;letter-spacing:.08em;padding:4px 10px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
-#phpz{display:none;position:fixed;top:calc(94px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));z-index:40;width:44px;height:44px;padding:0;align-items:center;justify-content:center;gap:6px;background:rgba(20,16,14,.6);border:2px solid #6a5a50;border-radius:10px;touch-action:manipulation}#phpz i{width:5px;height:18px;background:#e8dccb;border-radius:1px}body.touch #phpz{display:flex}@media(orientation:portrait){#phpz{top:calc(108px + env(safe-area-inset-top,0px))}}
+#phpz{display:none;position:fixed;top:calc(94px + var(--st,env(safe-area-inset-top,0px)));left:calc(8px + var(--sl,env(safe-area-inset-left,0px)));z-index:40;width:44px;height:44px;padding:0;align-items:center;justify-content:center;gap:6px;background:rgba(20,16,14,.6);border:2px solid #6a5a50;border-radius:10px;touch-action:manipulation}#phpz i{width:5px;height:18px;background:#e8dccb;border-radius:1px}body.touch #phpz{display:flex}@media(orientation:portrait){#phpz{top:calc(108px + var(--st,env(safe-area-inset-top,0px)))}}
 .pzws{display:flex;justify-content:center;gap:6px;margin:2px 0 8px}#pz .pzw.pzw:not(#x#y){position:relative;flex:1 1 0;max-width:140px;min-width:0;display:grid;justify-items:center;align-content:start;gap:1px;padding:2px 4px!important}.pzw img{width:34px;height:34px;object-fit:contain}.pzw b{font-size:.76rem;line-height:1.05;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:center}.pzw small{font-size:.68rem;opacity:.75}.pzw i{position:absolute;right:8px;top:3px;font:bold 13px sans-serif;color:#ffd23f;font-style:normal}.pztabs{display:flex;gap:6px;margin:4px 0 10px}.pztab{flex:1;padding:8px 6px;font-weight:800;letter-spacing:.05em;background:#14100e;border:2px solid #3b3431;color:#cfc6be;border-radius:8px;cursor:var(--cur,pointer)}.pztab.on{border-color:#f0a04a;color:#ffcf8a;background:linear-gradient(#2a1c12,#170f0a)}.pzctl{max-height:46vh;overflow-y:auto}.clu{text-align:left;font-size:.95rem;line-height:1.35}.clu h3{margin:10px 0 4px;font-size:.95rem;letter-spacing:.04em;color:#ffcf8a}.clu p{margin:0 0 6px}.clu .cgo b{display:block;color:#ffd23f}.clu .cgo{padding-bottom:8px;border-bottom:1px solid #2a2422}.clu .cnt{background:#efe0b4;color:#2a1608;border-radius:4px;padding:6px 9px;font-family:Georgia,serif}.clu .cno{color:#a39a93}
 .campct{display:flex;gap:12px;align-items:center;justify-content:flex-end;font-weight:800;color:#ffe3b0;white-space:nowrap}.campct .cc{display:flex;align-items:center;gap:4px}.campct .cwal{color:#ffd23f;text-shadow:0 0 6px rgba(255,190,40,.45);border-left:1px solid #4a3a2a;padding-left:10px}.cmx{font-style:normal}@media (max-width:480px){.cmx{display:none}}.campct .cwal i{font-style:normal;font-size:.72em;color:#c9a24a;letter-spacing:.06em;text-transform:uppercase;margin-right:2px}@media (max-width:480px){.campct .cwal i{display:none}.campct .cwal{padding-left:6px}}.campct svg{width:20px;height:20px}@media (max-width:420px){.campct{gap:7px;font-size:.85rem}.campct svg{width:16px;height:16px}}
 .eqbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:470px;margin:10px auto 2px;padding:12px 16px;font-size:1.25rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffcf8a;background:linear-gradient(#2a1c12,#170f0a);border:2px solid #f0a04a;border-radius:10px;cursor:var(--cur,pointer);box-shadow:0 0 0 1px #050303,0 0 14px rgba(240,160,74,.35);animation:eqglow 2.4s ease-in-out infinite}
@@ -133,13 +141,13 @@ body.touch.land #joy.on{opacity:.95}
 body.touch.land #knob{width:calc(54px*var(--tz,1));height:calc(54px*var(--tz,1));margin:calc(-27px*var(--tz,1)) 0 0 calc(-27px*var(--tz,1))}
 body.touch.land #tbtns{display:block;position:fixed;right:0;bottom:0;width:0;height:0;z-index:6}
 body.touch.land .tb{position:absolute;pointer-events:auto;width:calc(var(--b)*var(--tz,1));height:calc(var(--b)*var(--tz,1));--b:60px}
-body.touch.land .tb.big{--b:84px;right:16px;bottom:16px}
-body.touch.land .tb[data-a=c]{right:calc(112px*var(--tz,1));bottom:20px}
-body.touch.land .tb[data-a=f]{right:calc(92px*var(--tz,1));bottom:calc(94px*var(--tz,1))}
-body.touch.land .tb[data-a=z]{right:20px;bottom:calc(116px*var(--tz,1))}
-body.touch.land .tb[data-a=s]{right:calc(182px*var(--tz,1));bottom:20px}
-body.touch.land .tb.mini{--b:46px;right:calc(168px*var(--tz,1));bottom:calc(96px*var(--tz,1))}
-body.touch.land .tb.mini[data-a=v]{right:calc(222px*var(--tz,1))}
+body.touch.land .tb.big{--b:100px;right:12px;bottom:12px}
+body.touch.land .tb[data-a=c]{right:calc(124px*var(--tz,1));bottom:18px}
+body.touch.land .tb[data-a=f]{right:calc(102px*var(--tz,1));bottom:calc(102px*var(--tz,1))}
+body.touch.land .tb[data-a=z]{right:22px;bottom:calc(128px*var(--tz,1))}
+body.touch.land .tb[data-a=s]{right:calc(194px*var(--tz,1));bottom:18px}
+body.touch.land .tb.mini{--b:46px;right:calc(178px*var(--tz,1));bottom:calc(98px*var(--tz,1))}
+body.touch.land .tb.mini[data-a=v]{right:calc(232px*var(--tz,1))}
 #touch{display:none;width:100%;max-width:600px;margin:8px auto 0;justify-content:space-between;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
 #joy{position:relative;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid #3b3431;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,176,32,.5);border:2px solid var(--lamp);pointer-events:none}
@@ -371,7 +379,7 @@ body{caret-color:transparent}button,.card,.row,#cw,#pz{user-select:none;-webkit-
 @media(max-height:520px){
 #menu.ph{max-width:min(920px,100%)}
 #menu.ph #phtabs:not(#x){padding-left:var(--tl,0px);padding-right:var(--tr,0px)}#menu.ph #phtabs button{min-height:38px;white-space:nowrap}
-#acctbar#acctbar{top:9px;left:max(8px,env(safe-area-inset-left));right:auto}#acctbar .acn{max-width:104px;padding:6px 8px;font-size:12px}#menu.ph .walv{margin-top:0!important}
+#acctbar#acctbar{top:9px;left:max(8px,var(--sl,env(safe-area-inset-left,0px)));right:auto}#acctbar .acn{max-width:104px;padding:6px 8px;font-size:12px}#menu.ph .walv{margin-top:0!important}
 #hudw#hudw{top:6px;right:52px;min-width:0;border-width:7px;border-image-width:7px;padding:1px 4px 1px 2px;font-size:14px;line-height:20px;white-space:nowrap}#hudw.on#hudw{display:flex;align-items:center;gap:8px}#hudw .tkw{margin:0;font-size:13px;line-height:20px}#hudw img,#hudw svg{max-width:17px;max-height:17px}
 body.wov #hudw,body.wov #acctbar{display:none!important}
 #menu.ph #scrI:not(#x){display:grid!important;grid-template-columns:minmax(0,40fr) minmax(0,60fr);align-items:start;column-gap:10px;padding:2px 6px}#menu.ph[data-tab=lair] #scrI:not(#x){display:none!important}#menu.ph #scrI .shd,#menu.ph #scrL .shd{display:none}
@@ -386,7 +394,11 @@ body.cmpw #menu.ph #scrI:not(#x),body.cmpw #menu.ph #scrL:not(#x){padding-right:
 }
 @media(max-height:520px) and (max-width:760px){.gear .ghead{gap:5px;padding:5px 6px}.gear .ghead .gbi{width:24px;height:24px;flex:none}.gear .ghead span{font-size:10.5px;letter-spacing:0}.gear .ghead i{font-size:11px;min-width:0}body.incmp:not(.cmpw) #hudw#hudw{left:8px;right:auto}}/* there the camp's own sign hangs at the right */
 @media (max-width:700px) and (orientation:landscape){.gear{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr)}.gear .gimp canvas,#gimpc{max-width:100%;height:auto}}
+/* the picture of the sign-in screen, there from the first moment until the game or the sign-in is ready */
+#boot{position:fixed;inset:0;z-index:94;background:#0d0907;pointer-events:none;overflow:hidden}body.mready #boot{display:none}body:not(.mready) #loadp{top:84%}#boot::before,#boot::after{content:"";position:absolute;inset:0;background:url(art/signin-wide.webp) center/cover no-repeat}#boot::before{filter:blur(18px) brightness(.4)}#boot::after{background-size:contain;background-position:center top}
+@media (max-aspect-ratio:1000/900){#boot::before,#boot::after{background-image:url(art/signin-tall.webp)}}@media (max-height:520px) and (min-aspect-ratio:1001/900){#boot::after{background-position:left center}}
 </style></head><body>
+<div id="boot"></div><script>if(/[?&]dedicated=/.test(location.search))document.getElementById('boot').remove();</script>
 <div id="loadp" class="on">LOADING<i>.</i><i>.</i><i>.</i></div>
 <div id="bgfx"></div>
 <div id="wrap"><canvas id="c" width="600" height="520" style="display:none"></canvas>
@@ -1689,7 +1701,7 @@ for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>
 (function(){const co=()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}},land=()=>innerWidth>innerHeight*1.05,play=()=>document.body.classList.contains('cine')||document.getElementById('menu').classList.contains('hide'),ph=()=>co()&&Math.min(screen.width||innerWidth,screen.height||innerHeight)<600,/* started from the home screen it already is full screen */APPF=!document.fullscreenElement&&(()=>{try{return matchMedia('(display-mode: fullscreen)').matches;}catch(e){return false;}})(),want=()=>!APPF&&(ph()||land()||play());let off=0;
   /* a phone always plays sideways (the user's rule, 2026-12-29): full screen, held in landscape, also with the phone's own rotation switched off. A phone that does not let a page do that (iPhone) is asked to be turned */
   const hold=()=>{try{if(ph()&&screen.orientation&&screen.orientation.lock){const r=screen.orientation.lock('landscape');if(r&&r.catch)r.catch(()=>{});}}catch(e){}};
-  const re=document.createElement('div');re.id='rot';re.innerHTML='<i></i><b>Turn your phone sideways</b><small>If the picture stays upright, tap here, or switch off your phone\'s rotation lock.</small>';document.body.appendChild(re);const up=()=>{re.style.display=ph()&&innerHeight>innerWidth*1.05?'flex':'none';};up();addEventListener('resize',up);addEventListener('orientationchange',()=>setTimeout(up,250));
+  const re=document.createElement('div');re.id='rot';re.innerHTML='<i></i><b>Turn your phone sideways</b><small>If the picture stays upright, tap here, or switch off your phone\'s rotation lock.</small>';document.body.appendChild(re);const up=()=>{re.style.display=!SHELLED&&ph()&&innerHeight>innerWidth*1.05?'flex':'none';};up();addEventListener('resize',up);addEventListener('orientationchange',()=>setTimeout(up,250));
   const d=document.documentElement;
   const sync=()=>{up();if(!co())return;if(!want()){off=0;if(document.fullscreenElement&&document.exitFullscreen){try{document.exitFullscreen();}catch(e){}}}};
   addEventListener('resize',sync);/* Chrome on Android lets a page enter full screen straight from the rotation event itself, no tap needed; other browsers fall back to the first tap below. */
@@ -1709,7 +1721,11 @@ const KEYHELP='Click a box, then press a key, a mouse button (also the ones at t
 function optShow(){const sl=(k,l,mx)=>'<label class="sl"><b>'+l+'</b><input type="range" min="0" max="'+mx+'" value="'+Math.round(S.vol[k]*100)+'" data-v="'+k+'"><span>'+Math.round(S.vol[k]*100)+'%</span></label>';
   const row=(a,l)=>'<tr><td>'+l+'</td>'+[a,a+'2'].map(k=>{const on=binding&&binding[0]==0&&binding[1]==k;return '<td><button class="kb" data-p="0" data-a="'+k+'"'+(on?' style="border-color:#ffb020"':'')+'>'+(on?'Press a key...':keyName(KEYS[0][k]))+'</button></td>';}).join('')+'</tr>';
   const kb='<table class="kt"><tr><th></th><th>Key</th><th>Second key</th></tr>'+keysOnly(()=>ACTS.map(([a,l])=>row(a,l)).join(''))+'</table><small>'+KEYHELP+'</small><div class="row" style="margin-top:8px"><button data-o="reset">Reset controls</button></div>',tc=TCHONLY();
-  optEl.innerHTML='<div class="card"><h2>Options</h2>'+(tc?'':'<h3>Controls</h3>'+kb+padHtml())+'<h3>Sound</h3>'+sl('m','Master volume',100)+sl('mu','Music',200)+sl('fx','Sound effects',150)+sl('am','Ambience',200)+'<h3>Display</h3><div class="row"><button data-o="fs">'+(document.fullscreenElement?'Exit full screen (F)':'Full screen (F)')+'</button>'+APPB()+'<label><input type="checkbox" data-o="touch"'+(tchOn()?' checked':'')+'> On-screen touch controls (Player 1)</label><label><input type="checkbox" data-o="lh"'+(S.view.lh?' checked':'')+'> Left-handed layout</label><label><input type="checkbox" data-o="tips"'+(tipsOn()?' checked':'')+'> Tips: hover notes and the boxes that explain things</label><label><input type="checkbox" data-o="oct"'+(OCT()?' checked':'')+'> Octagon tiles: move diagonally</label><label><input type="checkbox" data-o="lwwalk"'+(S.view.lwwalk!==0?' checked':'')+'> Dig your own lair walls by walking into them (off: Slap them to dig)</label></div>'+pxBar()+sv('zoom','Map zoom',.35,1,.05)+sv('tz','Touch control size',.7,1.4,.1)+(tc?padHtml():'')+'<h3>Save data</h3><small>'+(DESK?'Your progress is saved to a file on this computer.':'Your progress is saved in this browser, which can be cleared. Export a backup file to keep it safe.')+'</small><div class="row" style="margin-top:8px"><button data-o="exp">Export save file</button><button data-o="imp">Import save file</button></div><small id="svmsg"></small><div class="row" style="margin-top:12px"><button data-o="x">Close</button></div></div>';}
+  optEl.innerHTML='<div class="card"><h2>Options</h2>'+(tc?'':'<h3>Controls</h3>'+kb+padHtml())+'<h3>Sound</h3>'+sl('m','Master volume',100)+sl('mu','Music',200)+sl('fx','Sound effects',150)+sl('am','Ambience',200)+'<h3>Display</h3><div class="row"><button data-o="fs">'+(document.fullscreenElement?'Exit full screen (F)':'Full screen (F)')+'</button>'+APPB()+'<label><input type="checkbox" data-o="touch"'+(tchOn()?' checked':'')+'> On-screen touch controls (Player 1)</label><label><input type="checkbox" data-o="lh"'+(S.view.lh?' checked':'')+'> Left-handed layout</label><label><input type="checkbox" data-o="tips"'+(tipsOn()?' checked':'')+'> Tips: hover notes and the boxes that explain things</label><label><input type="checkbox" data-o="oct"'+(OCT()?' checked':'')+'> Octagon tiles: move diagonally</label><label><input type="checkbox" data-o="lwwalk"'+(S.view.lwwalk!==0?' checked':'')+'> Dig your own lair walls by walking into them (off: Slap them to dig)</label></div>'+(tc?'<label>Picture on this phone <select data-o="qual">'+[['a','Auto'],['s','Smooth'],['h','Sharp']].map(([k,n])=>'<option value="'+k+'"'+(perfGet().m==k?' selected':'')+'>'+n+'</option>').join('')+'</select></label>':'')+pxBar()+sv('zoom','Map zoom',.35,1,.05)+sv('tz','Touch control size',.7,1.4,.1)+(tc?padHtml():'')+'<h3>Save data</h3><small>'+(DESK?'Your progress is saved to a file on this computer.':'Your progress is saved in this browser, which can be cleared. Export a backup file to keep it safe.')+'</small><div class="row" style="margin-top:8px"><button data-o="exp">Export save file</button><button data-o="imp">Import save file</button></div><small id="svmsg"></small><div class="row" style="margin-top:12px"><button data-o="x">Close</button></div></div>';}
+/* how sharp the picture is on this phone (not part of the account: every phone has its own). m: a Auto, s Smooth, h Sharp; lv: the step that suited it last; f: how often a sharper step was too much; t: when that was learned */
+function perfGet(){let o={};try{o=JSON.parse(localStorage.getItem('ia_perf')||'{}')||{};}catch(e){}const n=Math.round(+o.lv),r={m:o.m=='s'||o.m=='h'?o.m:'a',lv:n>=0&&n<=6?n:1,f:{},t:+o.t||0};if(o.f&&Date.now()-r.t<12096e5)for(const k in o.f)if(+o.f[k]>0)r.f[k]=Math.min(9,+o.f[k]);return r;}
+function perfSet(o){try{localStorage.setItem('ia_perf',JSON.stringify(Object.assign(perfGet(),o)));}catch(e){}}
+optEl.addEventListener('change',e=>{if(e.target.dataset.o=='qual'){perfSet({m:e.target.value});if(window.TP&&TP.perf)TP.perf();}});
 optEl.onclick=e=>{const b=e.target;
   if(b===optEl||b.dataset.o=='x'){binding=null;optEl.classList.remove('on');return;}
   if(b.dataset.a!==undefined){binding=[+b.dataset.p,b.dataset.a];optShow();return;}
@@ -1768,12 +1784,14 @@ function resizeView(){S.view.mode='fill';const tc=document.body.classList.contai
   VW=Math.round(iw/sc);VH=Math.round(ih/sc);Z=S.view.zoom*(tc?(land?1.3:1):Math.max(1,Math.min(VW,VH)/520));
   cv.width=VW;cv.height=VH;cv.style.width=iw+'px';cv.style.height=ih+'px';cv.style.maxWidth='none';
   document.body.classList.add('fill');applyFit();hiDpi();if(G)follow(true);}
-var QL=0;let LAND=false,TCH=true;let KS=1;function hiDpi(){const cw=cv.clientWidth;if(!cw)return;let k=Math.min(3,Math.max(1,Math.round(cw/VW*(window.devicePixelRatio||1)*4)/4));k=Math.min(k,Math.sqrt((QL>=2?2.2e6:QL>=1?3.8e6:5.5e6)/(VW*VH)));k=Math.max(1,k);const tw=Math.round(VW*k),th=Math.round(VH*k);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}KS=cv.width/VW;}
+var QL=0,QLAD=0;/* QLAD: the 3D view sets QL itself (phones, see PERF in third-person.js) */let LAND=false,TCH=true;let KS=1;function hiDpi(){const cw=cv.clientWidth;if(!cw)return;let k=Math.min(3,Math.max(1,Math.round(cw/VW*(window.devicePixelRatio||1)*4)/4));k=Math.min(k,Math.sqrt((QL>=2?2.2e6:QL>=1?3.8e6:5.5e6)/(VW*VH)));k=Math.max(1,k);const tw=Math.round(VW*k),th=Math.round(VH*k);if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}KS=cv.width/VW;}
 addEventListener('resize',resizeView);addEventListener('orientationchange',()=>setTimeout(resizeView,250));
 const PLUS_ICO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 12v24M12 24h24" stroke="#e3d3bb" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/></svg>');
+/* the circle in the camp this player stands on: on a phone the bomb button works it */
+function cmpGate(){if(!G||!G.cmp)return null;const q=G.ps[0];return q&&(G.dist||[]).find(o=>o.x==q.x&&o.y==q.y&&SBXD[o.k]&&/^cm_/.test(o.k))||null;}
 function touchRefresh(){if(G)icWarm();if(ghMe()){/* a ghost only kicks bombs */touchEl.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.a=='b',i=b.querySelector('img'),s=b.querySelector('span');b.style.opacity=k?1:.15;if(k&&i&&s){if(i.dataset.k!='bomb_fire')icSet(i,'bomb_fire');s.textContent='kick';b.querySelector('u').textContent='';}b.classList.toggle('on',false);});return;}const p=MYP();if(!p||!p.human||!p.sel)return;
   const sw=swapHere(p);touchEl.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a,img=b.querySelector('img'),sp=b.querySelector('span'),cdn=b.querySelector('u'),cdS=v=>{const s=v>0?v<10?v.toFixed(1):''+Math.ceil(v):'';if(cdn.textContent!==s)cdn.textContent=s;img.style.opacity=s?.42:1;};
-    if(a=='r'||a=='v'){b.classList.toggle('on',sw);return;}
+    if(a=='r'||a=='v'){b.classList.toggle('on',sw&&!G.cmp);return;}if(G&&G.cmp&&a=='b')b.classList.toggle('hl',!!cmpGate());
     if(a=='b'||a=='s'){const k=a=='s'?'slap':'bomb',ik=a=='s'?k:'bomb_'+(BOMBT[p.bm]?p.bm:'fire'),w=a=='s'?p.sc:p.bcd;if(img.dataset.k!==ik)icSet(img,ik);sp.textContent=a=='s'||G&&(G.camp||G.sbx&&!G.cmp)?'':bleft(p);b.classList.toggle('lk',a=='b'&&sbxLk('b',ik.slice(5)));cdS(w);b.style.opacity=p.alive?1:.4;}
     else{const k=p.sel[a=='c'?'main':a=='f'?'sec':'buff'];b.classList.toggle('lk',(a=='c'||a=='f')&&sbxLk('w',k));
       /* primary/secondary with nothing equipped (or no charges given in this level): an empty button with a + */
@@ -7436,7 +7454,7 @@ function cAutoEquip(lv){const a=CAUTO[lv];if(!a||acctOn())return;try{const lo=lo
   return r;};}
 /* the loadout bar along the bottom of the campaign map: pick which loadout the next level starts with */
 (function(){const cp=document.getElementById('camp');if(!cp)return;const bar=document.createElement('div');bar.id='campld';cp.appendChild(bar);
-  const st=document.createElement('style');st.textContent='#campld{display:flex;gap:8px;justify-content:center;align-items:stretch;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#17110e;border-top:2px solid #5a3a20;flex-wrap:wrap}'+
+  const st=document.createElement('style');st.textContent='#campld{display:flex;gap:8px;justify-content:center;align-items:stretch;padding:8px 10px calc(8px + var(--sb,env(safe-area-inset-bottom,0px)));background:#17110e;border-top:2px solid #5a3a20;flex-wrap:wrap}'+
     '#campld .lh{color:#e8832f;font-weight:bold;font-size:.8rem;align-self:center;text-align:center;max-width:110px;line-height:1.15}'+
     '#campld button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:96px;padding:6px 8px;background:#241913;border:2px solid #5a3a20;border-radius:10px;color:#e9dcc8;cursor:var(--cur,pointer);font:600 12px system-ui,sans-serif}'+
     '#campld button.on{border-color:#ffd23f;background:#3a2a12;box-shadow:0 0 10px #ffd23f55}#campld .ic{display:flex;gap:4px}#campld img,#campld .no{width:30px;height:30px;border-radius:6px;background:#120c09}'+
@@ -14504,35 +14522,12 @@ if(!NOGATE){(function(){
     '#gate.art::before{animation:none;opacity:1;background:center/cover no-repeat;filter:blur(18px) brightness(.4)}'+
     '#gate.art::after{content:"";position:absolute;inset:0;background:center top/contain no-repeat;pointer-events:none}#gate.art .gc h1{display:none}'+
     pic('art/signin-wide.webp','@media (min-aspect-ratio:1001/900)')+pic('art/signin-tall.webp','@media (max-aspect-ratio:1000/900)')+
-    '@media (max-height:520px) and (min-aspect-ratio:1001/900){#gate.art{align-items:center;justify-content:flex-end;padding:8px max(12px,env(safe-area-inset-right)) 8px 12px}#gate.art::after{background-position:left center}#gate.art .gc{width:min(330px,44vw);max-height:calc(100vh - 16px);overflow-y:auto}}';
+    '@media (max-height:520px) and (min-aspect-ratio:1001/900){#gate.art{align-items:center;justify-content:flex-end;padding:8px max(12px,var(--sr,env(safe-area-inset-right,0px))) 8px 12px}#gate.art::after{background-position:left center}#gate.art .gc{width:min(330px,44vw);max-height:calc(100vh - 16px);overflow-y:auto}}';
    document.head.appendChild(s2);}
-  const gate=document.createElement('div');gate.id='gate';document.body.appendChild(gate);
+  const gate=document.createElement('div');gate.id='gate';gate.className='art';document.body.appendChild(gate);
   const bar=document.createElement('div');bar.id='acctbar';document.getElementById('hero').after(bar);
   let gkey='',bkey='',lastTry=0;
   const go=document.getElementById('go'),cb=document.getElementById('campb'),msgEl=document.getElementById('msg');
-  /* cave backdrop + HUD-style iron plate for the sign-in card */
-  let gbgKey='';
-  {const art=new Image();art.onload=()=>{gate.classList.add('art');gate.style.backgroundImage='';};art.src='art/signin-'+(innerWidth/innerHeight>1.111?'wide':'tall')+'.webp';}
-  function caveBg(){const W=Math.min(1100,innerWidth),H=Math.round(W*innerHeight/innerWidth),c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
-    let sd=1234567;const rnd=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),1|sd);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
-    k.fillStyle='#0b0706';k.fillRect(0,0,W,H);
-    /* rock masses */
-    for(let i=0;i<W*H/900;i++){const x=rnd()*W,y=rnd()*H,r=14+rnd()*46,v=rnd();k.fillStyle='rgba('+(30+v*34|0)+','+(22+v*24|0)+','+(18+v*18|0)+','+(.35+rnd()*.35)+')';k.beginPath();k.ellipse(x,y,r,r*(.5+rnd()*.5),rnd()*3,0,7);k.fill();}
-    for(let i=0;i<W*H/260;i++){const x=rnd()*W,y=rnd()*H,v=rnd();k.fillStyle=v>.6?'rgba(255,210,160,'+(.03+rnd()*.05)+')':'rgba(0,0,0,'+(.12+rnd()*.2)+')';k.fillRect(x,y,1+rnd()*3,1+rnd()*2);}
-    /* lava cracks */
-    for(let n=0;n<9;n++){let x=rnd()*W,y=H*(.55+rnd()*.45),a=-Math.PI/2+(rnd()-.5)*2;const pts=[[x,y]];for(let s2=0;s2<9;s2++){a+=(rnd()-.5)*1.4;x+=Math.cos(a)*(10+rnd()*22);y+=Math.sin(a)*(10+rnd()*22);pts.push([x,y]);}
-      for(const[lw,col,bl]of[[5,'rgba(255,60,10,.22)',12],[2,'#ff7a22',5],[.8,'#ffd88a',0]]){k.save();k.shadowColor='#ff4a10';k.shadowBlur=bl;k.strokeStyle=col;k.lineWidth=lw;k.lineJoin='round';k.lineCap='round';k.beginPath();pts.forEach((p,i)=>i?k.lineTo(p[0],p[1]):k.moveTo(p[0],p[1]));k.stroke();k.restore();}}
-    /* stalactites and stalagmites */
-    const spike=(x,y0,dir,w,h)=>{const gr=k.createLinearGradient(0,y0,0,y0+dir*h);gr.addColorStop(0,'#2a1e18');gr.addColorStop(1,'#0a0605');k.fillStyle=gr;k.beginPath();k.moveTo(x-w,y0);k.lineTo(x+(rnd()-.5)*w*.6,y0+dir*h);k.lineTo(x+w,y0);k.closePath();k.fill();k.strokeStyle='rgba(255,190,130,.12)';k.lineWidth=1;k.beginPath();k.moveTo(x-w,y0);k.lineTo(x,y0+dir*h);k.stroke();};
-    for(let x=-10;x<W+20;x+=16+rnd()*30)spike(x,0,1,10+rnd()*18,26+rnd()*H*.16);
-    for(let x=-10;x<W+20;x+=22+rnd()*40)spike(x,H,-1,12+rnd()*22,22+rnd()*H*.12);
-    /* wall torches */
-    for(const tx of[W*.07,W*.93]){const ty=H*.52;k.fillStyle='#2b1c12';k.fillRect(tx-3,ty,6,H*.1);k.fillStyle='#4a3626';k.fillRect(tx-7,ty-2,14,6);
-      const fg=k.createRadialGradient(tx,ty-12,0,tx,ty-12,16);fg.addColorStop(0,'#fff7c0');fg.addColorStop(.35,'#ffb030');fg.addColorStop(1,'rgba(255,60,10,0)');k.fillStyle=fg;k.beginPath();k.moveTo(tx-8,ty-2);k.quadraticCurveTo(tx-9,ty-18,tx,ty-34);k.quadraticCurveTo(tx+9,ty-18,tx+8,ty-2);k.closePath();k.fill();}
-    /* vignette */
-    const vg=k.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.8)');k.fillStyle=vg;k.fillRect(0,0,W,H);
-    gate.style.backgroundImage='url('+c.toDataURL('image/jpeg',.82)+')';}
-  function gateFx(){const k=innerWidth+'x'+innerHeight;if(k!=gbgKey&&gate.style.display!=='none'&&!gate.classList.contains('art')){gbgKey=k;try{caveBg();}catch(e){}}}
   function gateHtml(){
     const conn=SRV.ws&&SRV.ws.readyState==1;
     let h='<div class="gc"><h1 style="margin:0 0 4px;color:#ffb21a">Imp Attack</h1><div style="color:#c8b49a;margin-bottom:10px">Sign in to play. Your money and items are saved on your account.</div>';
@@ -14620,7 +14615,7 @@ body:has(#menu.hide) #acctbar{display:none!important}
     mirror();if(SRV.acct&&!window.__fsTried){window.__fsTried=1;autoFS();}const gated=!SRV.acct&&!ONM.active,_gd=gated?'flex':'none';if(gate.style.display!==_gd){gate.style.display=_gd;try{window.fitMenu&&window.fitMenu();}catch(e){}}
     if(!SRV.ws&&!SRV.busy&&!SRV.away&&Date.now()-lastTry>4000){lastTry=Date.now();srvConnect(null);}/* signed out by another window: wait until the player uses this one again */
     else if(!SRV.ws&&SRV.busy&&Date.now()-lastTry>9000){SRV.busy=0;}
-    if(gated){const k=[SRV.ws&&SRV.ws.readyState,SRV.busy,SRV.err].join('|');if(k!=gkey){gkey=k;const u=(document.getElementById('gu')||{}).value,p=(document.getElementById('gp')||{}).value;gate.innerHTML=gateHtml();const a=document.getElementById('gu'),b=document.getElementById('gp');if(a&&u)a.value=u;if(b&&p)b.value=p;}gateFx();}
+    if(gated){const k=[SRV.ws&&SRV.ws.readyState,SRV.busy,SRV.err].join('|');if(k!=gkey){gkey=k;const u=(document.getElementById('gu')||{}).value,p=(document.getElementById('gp')||{}).value;gate.innerHTML=gateHtml();const a=document.getElementById('gu'),b=document.getElementById('gp');if(a&&u)a.value=u;if(b&&p)b.value=p;}}
     const k2=SRV.acct?SRV.acct.name+'|'+(SRV.prof?SRV.prof.w:''):'';if(k2!=bkey){bkey=k2;bar.innerHTML=barHtml();bar.style.display=k2?'flex':'none';try{window.fitMenu&&window.fitMenu();}catch(e){}}
     if(SRV.err&&!document.getElementById('menu').classList.contains('hide')&&SRV.acct&&!SRV.room){msgEl.textContent=SRV.err;go.disabled=false;}
   }catch(e){}},400);
@@ -14825,7 +14820,7 @@ var TEETH={};
 /* ---- automatic quality: if frames run slow for a few seconds, drop glow/smoke and lower the render resolution ---- */
 var QS={n:0,sum:0,t0:0,good:0};
 (function(){let last=performance.now();function f(now){const dt=now-last;last=now;
-  if(!document.hidden&&typeof G!=='undefined'&&G&&!G.over&&dt<250){QS.n++;QS.sum+=dt;
+  if(!QLAD&&!document.hidden&&typeof G!=='undefined'&&G&&!G.over&&dt<250){QS.n++;QS.sum+=dt;
     if(now-QS.t0>2500){if(QS.t0){const avg=QS.sum/Math.max(1,QS.n);
       if(avg>27&&QL<2){QL++;QS.good=0;try{hiDpi();}catch(e){}}
       else if(avg<18){if(++QS.good>=8&&QL>0){QL--;QS.good=0;try{hiDpi();}catch(e){}}}else QS.good=0;}

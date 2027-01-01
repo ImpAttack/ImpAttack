@@ -2,7 +2,7 @@
    and a new version taken up when the player comes back to a game that was left open. It is the same online game: nothing here works without the internet. */
 var APP = (function () {
   const none = { can: () => '', go() {}, stale: async () => false }; if (typeof DED != 'undefined' && DED) return none;
-  const mm = q => { try { return matchMedia(q).matches; } catch (e) { return false; } }, inApp = navigator.standalone === true || !document.fullscreenElement && mm('(display-mode: fullscreen),(display-mode: standalone)');
+  const mm = q => { try { return matchMedia(q).matches; } catch (e) { return false; } }, inApp = SHELLED || navigator.standalone === true || !document.fullscreenElement && mm('(display-mode: fullscreen),(display-mode: standalone)');
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1; let ask = null;
   const can = () => inApp ? '' : ask ? 'ask' : ios ? 'ios' : '', paint = () => { for (const b of document.querySelectorAll('.appb')) b.style.display = can() ? '' : 'none'; };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; paint(); }); addEventListener('appinstalled', () => { ask = null; paint(); });
