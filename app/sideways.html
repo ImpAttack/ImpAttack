@@ -4,22 +4,27 @@
 <title>Imp Attack</title>
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#050404">
 <link rel="manifest" href="../app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Imp Attack">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#050404}iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#050404}#in{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style></head><body>
-<div id="in"></div><iframe id="f" allow="autoplay; gamepad; screen-wake-lock; clipboard-write"></iframe>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#050404}iframe,#sp{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#050404}#sp{background:#0d0907 url(../art/signin-wide.webp) center top/cover no-repeat;transition:opacity .2s;pointer-events:none}#sp.up{background-image:url(../art/signin-tall.webp);background-size:contain}#in{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style></head><body>
+<div id="in"></div><iframe id="f" allow="autoplay; gamepad; screen-wake-lock; clipboard-write"></iframe><div id="sp"></div>
 <script>
 /* THE GAME ON THE HOME SCREEN OF A PHONE, ALWAYS SIDEWAYS. An iPhone does not let a page hold the screen sideways. So there the whole game runs in this frame, and the frame is turned:
    the game itself sees a window that is wider than tall, and its touches arrive turned too. Before the sign-in it stays upright, because the keyboard always comes up the way the phone is held.
+   #sp is the picture of the loading screen (#boot in index.html), there until the game has put up its own: the same picture in the same place.
    index.html sends an installed app here; the game tells by window.parent.SIDE that it is in the frame. */
 var SIDE = { on: 0 };
 (function () {
-  var f = document.getElementById('f'), q = document.getElementById('in'), t0 = Date.now(), last = '';
+  var f = document.getElementById('f'), q = document.getElementById('in'), sp = document.getElementById('sp'), t0 = Date.now(), last = '';
   function signedIn() { try { var d = f.contentDocument, g = d.getElementById('gate'); if (g ? g.style.display === 'none' : d.body && d.body.classList.contains('mready')) return true; return Date.now() - t0 < 6000 && !!localStorage.getItem('impTok'); } catch (e) { return false; } }
   function fit() {
     var w = innerWidth, h = innerHeight, c = getComputedStyle(q), s = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft], a = document.activeElement, turn = h > w && signedIn(), k = [w, h, turn, s].join(); SIDE.on = turn ? 1 : 0;
     /* the notch at the top of an upright phone is at the left of the turned picture */ if (turn) s = [s[1], s[2], s[3], s[0]];
     try { var r = f.contentDocument.documentElement.style; ['--st', '--sr', '--sb', '--sl'].forEach(function (n, i) { if (r.getPropertyValue(n) !== s[i]) r.setProperty(n, s[i]); }); } catch (e) { }
-    if (k === last) return; last = k; f.style.width = (turn ? h : w) + 'px'; f.style.height = (turn ? w : h) + 'px'; f.style.transform = turn ? 'translateX(' + w + 'px) rotate(90deg)' : 'none';
+    if (k === last) return; last = k; f.style.width = (turn ? h : w) + 'px'; f.style.height = (turn ? w : h) + 'px'; f.style.transform = turn ? 'translateX(' + w + 'px) rotate(90deg)' : 'none'; if (sp) { ['width', 'height', 'transform'].forEach(function (n) { sp.style[n] = f.style[n]; }); sp.className = !turn && h > w * .9 ? 'up' : ''; }
   }
   f.src = '../' + location.search; fit(); addEventListener('resize', fit); setInterval(fit, 200);
+  /* the game's own loading screen is painted: this one goes */
+  var iv = setInterval(function () { var ok = Date.now() - t0 > 8000; try { ok = ok || f.contentWindow.BOOTED === 1; } catch (e) { } if (!ok) return; clearInterval(iv); sp.style.opacity = 0; setTimeout(function () { sp.remove(); sp = null; }, 300); }, 50);
+  /* an installed game on an iPhone can start with a window that is as much shorter than the screen as the status bar is high, until the phone is turned once. Writing the viewport line anew makes it measure again */
+  var vp = document.querySelector('meta[name=viewport]'), vc = vp.content, tries = 0, vt = setInterval(function () { if (!navigator.standalone || ++tries > 4 || innerWidth > innerHeight || screen.height - innerHeight < 20) { clearInterval(vt); vp.content = vc; return; } vp.content = vc.replace(', viewport-fit=cover', ''); setTimeout(function () { vp.content = vc; }, 60); }, 500);
 })();
 </script></body></html>

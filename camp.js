@@ -6,9 +6,8 @@
   if (DED) return;
   const $ = id => document.getElementById(id), menu = $('menu'), onl = $('onl'), map = $('camp'), HOLD = 32/* as in server/camps.js */;
   const css = document.createElement('style'); css.textContent = `
-#cmpv{position:fixed;inset:0;z-index:99000;display:none;background:#0d0907 url(art/signin-wide.webp) center/cover}@media (max-aspect-ratio:1000/900){#cmpv{background-image:url(art/signin-tall.webp)}}body.campin #cmpv{display:block}body.campin #loadp{display:block!important;z-index:99001!important}
 body.cmpw #menu.ph{position:fixed;inset:0;z-index:53;box-sizing:border-box;height:100vh!important;height:100dvh!important;max-width:none;margin:0;padding:58px max(12px,calc(50vw - 460px)) 10px;background:rgba(10,6,5,.93)}
-body.cmpw #menu.ph #phbar{display:none!important}body.cmpw:not(.mapset) #phtabs{display:none!important}/* a stall opens one window: no way over to the other */body.tocmp #menu{display:none!important}body.tocmpl #loadp{display:block!important}body.cmpw:not(.mapset) #acctbar{display:none!important}
+body.cmpw #menu.ph #phbar{display:none!important}body.cmpw:not(.mapset) #phtabs{display:none!important}/* a stall opens one window: no way over to the other */body.tocmp #menu{display:none!important}body.cmpw:not(.mapset) #acctbar{display:none!important}
 #cmpin{position:fixed;left:50%;top:24%;z-index:52;transform:translate(-50%,-50%);--mw:60px;--mo:17px;box-sizing:border-box;padding:12px 44px 14px;border:14px solid transparent;background:#100c0a padding-box;border-image:url(hud/m-window.webp) 172 fill/var(--mw)/var(--mo) stretch;color:#ffd27a;font:400 clamp(26px,7vh,46px)/1.15 Rocker,serif;letter-spacing:3px;text-align:center;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}#cmpin.on{opacity:1;visibility:visible;transition:opacity .15s}#cmpin::before{content:'';display:block;width:58px;height:35px;margin:-38px auto 4px;background:url(hud/m-gem.webp) center/contain no-repeat}
 #cmpx{display:none;position:fixed;right:30px;top:84px;z-index:54;width:40px;height:40px}body.cmpw #cmpx{display:block}
 #hudw{position:fixed;right:10px;top:8px;z-index:54;display:none;box-sizing:border-box;min-width:128px;padding:1px 10px 2px 6px;border:9px solid transparent;border-image:url(hud/m-card.webp) 24 fill/9px stretch;background:#17100c padding-box;font:bold 16px/1.35 "Trebuchet MS",sans-serif;color:#ffd23f;text-align:left;pointer-events:none}#hudw.on{display:block}
@@ -28,7 +27,7 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   const title = () => { cancelAnimationFrame(nmT); nm.classList.add('on'); let ms = 0, was = 0; /* two seconds that were really seen: a long frame, while the camp is still being built, counts as 50 ms */
     const f = t => { if (was) ms += Math.min(50, t - was); was = t; if (ms < 2000) nmT = requestAnimationFrame(f); else nm.classList.remove('on'); }; nmT = requestAnimationFrame(f); };
   /* the loading picture: from signing in until the camp (or whatever opens instead) is really there to be seen, with its ground, stalls and imps */
-  const cov = document.createElement('div'); cov.id = 'cmpv'; document.body.appendChild(cov); let inV = 0/* came into the camp, not all there yet: since when */, calm = 0, logV = 0/* signed in, nothing opened yet: since when */;
+  /* (the picture is #boot in index.html, body.campin puts it up) */ let inV = 0/* came into the camp, not all there yet: since when */, calm = 0, logV = 0/* signed in, nothing opened yet: since when */;
   const inCamp = () => !!(G && G.cmp && !ONM.active), up = () => !!(SRV.acct && SRV.prof && SRV.ws && SRV.ws.readyState == 1);
   /* has this account beaten the level */
   const beat = lv => { const p = SRV.prof; return !!(p && (p.all || p.camp && p.camp.done && p.camp.done[lv] !== undefined)); };
@@ -123,7 +122,7 @@ body:has(#menu:not(.hide)) #hudw{right:56px}/* beside the music button */
   /* on the way back to the camp there is only the loading window, never the menu screen behind it. It shows when the player asked for it (Main menu), when there is no camp to go to, or when they shop while a room waits */
   const winOn = () => !!(PK || MPF || G && G.cine || cwEl.classList.contains('on') || document.querySelector('#pod.on') || ['camp', 'onl', 'mpf', 'res', 'gwp', 'lbw'].some(i => { const e = $(i); return e && e.classList.contains('on'); }));
   function cover() {
-    const n = Date.now(); if (inV) { if (!inCamp()) inV = 0; else { let c = false; try { c = !window.TP || !TP.calm || TP.calm(); } catch (e) { } calm = c ? calm + 1 : 0; if (calm > 4 || n - inV > 15000) { inV = 0; title(); } } }
+    const n = Date.now(); if (inV) { if (!inCamp()) inV = 0; else { let c = false; try { c = !window.TP || !TP.calm || TP.calm(); } catch (e) { } calm = c ? calm + 1 : 0; if (calm > 2 || n - inV > 15000) { inV = 0; title(); } } }
     if (logV && (n - logV > 20000 || !SRV.acct || inCamp() || SRV.room || ONM.active || stay || winOn() || G && !G.cmp && menu.classList.contains('hide'))) logV = 0;
     document.body.classList.toggle('campin', !!(inV || logV || document.body.classList.contains('tocmpl')));
   }
