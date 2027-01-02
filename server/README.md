@@ -34,7 +34,7 @@ Push the change to GitHub, wait a minute for the site to update, then on the ser
 
 ## Accounts and public rooms
 
-- Players make an account in the game (Online play, Open the server lobby, Create account): a name and a password, no email.
+- Players make an account in the game (Online play, Open the server lobby, Create account): a name and a password. An email is optional, only for password recovery (below).
 - Accounts, money and items live in one file, `/opt/impattack/data/impattack.db`. A copy is made every night in `/opt/impattack/data/backups` (14 kept).
 - Only the server changes money and items. Purchases are checked against `econ.json` (prices and limits, made from the game by `mkecon.js`; `update.sh` remakes it every update). Match earnings come from matches the server ran itself, including Solo vs bots, so they cannot be faked.
 - Your lair (traps and districts) is part of the account too: the server checks every placement, refund and the limits (4 traps, one ward).
@@ -44,11 +44,21 @@ Admin (run on the server, from `/opt/impattack/site/server`, as the `impattack` 
 
     sudo -u impattack bash -c 'set -a; . /etc/impattack.env; set +a; node admin.js list'
     ... node admin.js password <name> <newpassword>   (a forgotten password is reset here)
+    ... node admin.js email <name> [off]   (shows the recovery email shortened, or removes it)
     ... node admin.js ban <name>   /   unban <name>
     ... node admin.js offline <name> on|off   (offline test play: only the owner's account and the ones approved here)
     ... node admin.js give <name> <amount>
 
 Back up `/opt/impattack/data` somewhere off the server now and then: if the server is lost, so are the accounts.
+
+## Password recovery by email
+Off until the mail service is set up. Nothing about email shows in the game before that.
+1. Make an account at Resend (or Brevo) and add the domain impattack.com there. It lists a few DNS records: add them where the domain is managed, and wait until the service says "verified".
+2. Make a key there that may only send. Put these lines in `/etc/impattack.env` on the server (never in the repository or a chat), then `systemctl restart impattack`:
+   `MAIL_KEY=the key`, `MAIL_FROM=noreply@impattack.com`, `MAIL_KIND=resend` (or `brevo`), `MAIL_DAY=90` (most emails in a day: keep it under the limit of the plan).
+3. Try it: Settings, Password recovery.
+
+An address is stored in the accounts file only after it was confirmed, is never part of the profile that matches and other players get, and is deleted when its owner removes it (the nightly copies forget it after 14 days).
 
 ## Automatic updates
 The live server follows the GitHub branch `live` (not `main`). Every 5 minutes a cron job (`autoupdate.sh`) checks whether `live` moved and, if no match is running, runs `update.sh`. Log: `/var/log/impattack-update.log`. To release a change: move `live` to the commit you want (`git push origin main:live`). To roll back: point `live` at an older commit.

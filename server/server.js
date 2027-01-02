@@ -145,8 +145,10 @@ function signedIn(ws, who, token) {
     ctl(ws, { ctl: 'auth', name: null, err: 'You are in a match in another window. Finish or leave it there first.' }); return; }
   if (old && old !== ws) { LOG('lobby', who.name, 'signed in somewhere else: the older connection is signed out'); ctl(old, { ctl: 'err', msg: 'You signed in somewhere else.' }); try { old.close(); } catch (e) {} }
   ws.acct = who; online.set(who.id, ws);
-  ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id), day: A.mtDay(), off: A.offlineOk(who) ? 1 : 0 });
+  ctl(ws, { ctl: 'auth', name: who.name, token, prof: A.profile(who.id), day: A.mtDay(), off: A.offlineOk(who) ? 1 : 0, mail: MAIL.info(who.id) });
 }
+/* password recovery by email (mail.js). into: a new password was set with a code: whoever was signed in to the account is sent out, also out of a match, and this socket is signed in */
+const MAIL = require('./mail'), mailMsg = MAIL.init({ LOG, ctl, take, into: (ws, who) => { const old = online.get(who.id); if (old && old !== ws) { online.delete(who.id); ctl(old, { ctl: 'err', msg: 'The password of this account was changed.' }); try { old.close(); } catch (e) {} } if (ws.acct && ws.acct.id !== who.id && online.get(ws.acct.id) === ws) online.delete(ws.acct.id); signedIn(ws, who, A.newToken(who.id)); } });
 async function authMsg(ws, m) {
   const key = 'n|' + String(m.name || '').toLowerCase().slice(0, 40);
   if (m.ctl === 'logout') { A.logout(m.token); CAMPS.leave(ws); if (ws.acct && online.get(ws.acct.id) === ws) online.delete(ws.acct.id); ws.acct = null; ctl(ws, { ctl: 'auth', name: null }); return; }
@@ -252,6 +254,7 @@ function gwBack(room) { if (!room.gwLife) return; const id = room.gwLife; room.g
 const pubMatch = room => !!(room.pub && room.pubM && !room.camp && !room.solo && !room.sbx);
 function onClient(ws) {
   ws.isAlive = true; ws.lastPong = ws.lastMsg = Date.now(); ws.on('pong', () => { ws.isAlive = true; ws.lastPong = Date.now(); }); ws.msgs = 0;
+  if (MAIL.on) ctl(ws, { ctl: 'mail', on: 1 }); /* the sign-in window may offer recovery */
   const rl = setInterval(() => { ws.msgs = 0; }, 1000);
   ws.on('message', (d, bin) => {
     ws.lastMsg = Date.now();
@@ -263,6 +266,7 @@ function onClient(ws) {
       if (!m || typeof m.ctl !== 'string') return;
       if (m.ctl === 'cerr') { if ((ws.cerrN = (ws.cerrN || 0) + 1) <= 12) { const r = ws.room; LOG(r ? 'room ' + r.code : 'lobby', 'player', ws.acct ? ws.acct.id : '-', 'CLIENT ERROR', String(m.b || '').slice(0, 20), String(m.m || '').slice(0, 300), r ? '| engine last sent ' + (r.hostT ? Date.now() - r.hostT : '?') + ' ms ago, waiting to send to this player ' + (ws.bufferedAmount | 0) + ' bytes' : '');
         if (r && /^stall/.test(String(m.m || ''))) toHost(r, 0, 2, JSON.stringify({ diag: 1 })); } return; }
+      if (/^(mset|mok|mdel|mforgot|mreset)$/.test(m.ctl)) { if (ws.mailT) return; ws.mailT = 1; mailMsg(ws, m).catch(e => LOG('mail error', e.message)).finally(() => { ws.mailT = 0; }); return; }
       if (!ws.room && CAMPS.msg(ws, m)) return;
       if (m.ctl === 'set') { if (ws.acct) A.setSettings(ws.acct.id, m.set); return; } /* the account's settings: allowed at any time, also during a match */
       if (ws.room && m.ctl === 'met') { if (ws.acct && ws.room.camp) A.met(ws.acct.id, String(m.k)); return; }
