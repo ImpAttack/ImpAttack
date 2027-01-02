@@ -4391,7 +4391,7 @@ function hudFadeRun(p,cx,cy,fn){
   g0.restore();}
 /* the mouse rests on a skill for one second: a note above it says what it does */
 const SKTIP={r:[],mx:-1,my:-1,k:'',t:0,el:null};
-{addEventListener('mousemove',e=>{SKTIP.mx=e.clientX;SKTIP.my=e.clientY;},true);setInterval(()=>{if(DED)return;const T_=SKTIP,b=cv.getBoundingClientRect(),on=G&&!G.over&&!G.cine&&cv.style.display!='none'&&!document.body.classList.contains('touch')&&!(PAD.active&&PAD.gp),h=on&&T_.r.find(q=>T_.mx>=b.left+q[0]&&T_.mx<b.left+q[0]+q[2]&&T_.my>=b.top+q[1]&&T_.my<b.top+q[1]+q[3]);
+{addEventListener('mousemove',e=>{SKTIP.mx=e.clientX;SKTIP.my=e.clientY;},true);setInterval(()=>{if(DED)return;const T_=SKTIP,on=G&&!G.over&&!G.cine&&cv.style.display!='none'&&!document.body.classList.contains('touch')&&!(PAD.active&&PAD.gp),b=on&&cv.getBoundingClientRect(),h=on&&T_.r.find(q=>T_.mx>=b.left+q[0]&&T_.mx<b.left+q[0]+q[2]&&T_.my>=b.top+q[1]&&T_.my<b.top+q[1]+q[3]);
   if(!h){T_.k='';if(T_.el)T_.el.style.display='none';return;}if(h[4]!==T_.k){T_.k=h[4];T_.t=performance.now();if(T_.el)T_.el.style.display='none';return;}if(performance.now()-T_.t<1000||T_.el&&T_.el.style.display=='block')return;
   const B=h[4].slice(0,5)=='bomb_'&&BOMBT[h[4].slice(5)],w=B?{n:B.n,d:B.pk,t:'base'}:WEAPONS.find(x=>x.k==h[4]);if(!w)return;if(!T_.el){T_.el=document.createElement('div');T_.el.id='sktip';document.body.appendChild(T_.el);}
   T_.el.innerHTML='<b>'+w.n+'</b><i>'+(B?'Bomb':{main:'Primary',sec:'Secondary',buff:'Buff',base:'Base'}[w.t]||'')+(CH[h[4]]?' - '+CH[h[4]]+' charges':'')+'</i><p>'+(w.d||'')+'</p>';T_.el.style.display='block';const r=T_.el.getBoundingClientRect();T_.el.style.left=Math.max(6,Math.min(innerWidth-r.width-6,b.left+h[0]+h[2]/2-r.width/2))+'px';T_.el.style.top=Math.max(6,b.top+h[1]-r.height-14)+'px';},100);}
@@ -4713,7 +4713,7 @@ function errBanner(e){try{console.error(e);ERRN++;let b=document.getElementById(
 /* A late frame (slow machine, or the server's headless match engine) is split into steps of at most .05s, so game time keeps pace with real time instead of slowing down. A frame on time is one step, as before. Capped at .25s so a long stall cannot freeze the page. */
 /* SPEED of a phone. A screen of 120 or 144 pictures a second would make it draw twice as much as it needs, and a hot phone slows itself down: there every second one is left out (60 and 90 stay as they are).
    The speed meter (Settings, phones only) shows what a match really does; a tap on it goes to the drawing of before 2027-01-01 (PFOLD: big layer, no limit) and back, with the quality step held, to compare the two. */
-var PFOLD=0,SPM={on:0,hold:0,el:null,st:null,raf:[],lr:0,t:0,wait:0};
+var PFOLD=0,SPM={on:0,hold:0,el:null,st:null,raf:[],lr:0,t:0,wait:0,net:0};
 function spmGet(){try{return localStorage.getItem('ia_spm')==='1';}catch(e){return false;}}
 function spmSet(v){try{localStorage.setItem('ia_spm',v?'1':'0');}catch(e){}spmOff();SPM.on=v?1:0;}
 function spmOff(){if(SPM.el)SPM.el.remove();SPM.el=null;SPM.st=null;SPM.hold=0;if(PFOLD){PFOLD=0;try{hiDpi();}catch(e){}}}
@@ -4721,9 +4721,9 @@ function spmMake(){const e=SPM.el=document.createElement('button');e.id='spm';e.
 function spmDraw(){const e=SPM.el,c=document.getElementById('tpc');if(!e)return;const r=SPM.raf.slice().sort((a,b)=>a-b),hz=r.length?Math.round(1000/r[r.length>>1]):0,M=n=>(n/1e6).toFixed(2)+'M',q=window.TP&&TP.perfNow&&TP.perfNow();
   const L=(s,n)=>n+(s&&s.n>20?' '+Math.round(1000*s.n/s.ms)+' fps, slow '+Math.round(100*s.slow/s.n)+'%, work '+(s.js/s.n).toFixed(1)+' ms':' ...'),s=SPM.st[PFOLD],f=s&&s.n>20?1000*s.n/s.ms:0;
   const why=!f?'':f>=54?'Runs well':s.js/s.n>.65*s.ms/s.n?'Limit: processor':'Limit: graphics or battery saver';
-  e.textContent=(PFOLD?'  ':'> ')+L(SPM.st[0],'NEW')+'\n'+(PFOLD?'> ':'  ')+L(SPM.st[1],'OLD')+'\nStep '+((q?q.lv:0)+1)+' of 7'+(SPM.hold?' (held)':'')+', screen '+hz+(hz>105?', stops at '+Math.round(hz/Math.ceil(9.5*hz/1000)):'')+'\n3D '+(c?M(c.width*c.height):'-')+', layer '+M(cv.width*cv.height)+'\n'+(why?why+'. ':'')+(window.TP&&TP.aa===0?'No edge smoothing. ':'')+'Tap to compare';}
+  e.textContent=(PFOLD?'  ':'> ')+L(SPM.st[0],'NEW')+'\n'+(PFOLD?'> ':'  ')+L(SPM.st[1],'OLD')+(f?'\n3D '+(s.d3/s.n).toFixed(1)+', game '+((s.js-s.d3)/s.n).toFixed(1)+', server '+(s.net/s.n).toFixed(1)+', worst '+Math.round(s.mx)+' ms':'')+'\nStep '+((q?q.lv:0)+1)+' of 7'+(SPM.hold?' (held)':'')+', screen '+hz+(hz>105?', stops at '+Math.round(hz/Math.ceil(9.5*hz/1000)):'')+'\n3D '+(c?M(c.width*c.height):'-')+', layer '+M(cv.width*cv.height)+'\n'+(why?why+'. ':'')+(window.TP&&TP.aa===0?'No edge smoothing. ':'')+'Tap to compare';}
 function spmTick(t,js){const live=G&&!paused&&!G.over&&!G.cine&&cv.style.display!='none'&&!document.hidden;if(!live){if(SPM.el)SPM.el.style.display='none';SPM.lt=0;return;}if(SPM.g!==G){SPM.g=G;spmOff();SPM.lv=-1;}/* a new match starts with the new drawing */if(!SPM.el)spmMake();SPM.el.style.display='';{const q=window.TP&&TP.perfNow&&TP.perfNow(),v=q?q.lv:0;if(v!==SPM.lv){SPM.lv=v;SPM.st=[null,null];}/* each step has its own numbers */}
-  if(SPM.lt){const d=t-SPM.lt;if(d<250&&performance.now()>SPM.wait){const s=SPM.st[PFOLD]||(SPM.st[PFOLD]={n:0,ms:0,slow:0,js:0});s.n++;s.ms+=d;s.js+=js;if(d>34)s.slow++;if(s.ms>3e4){/* about the last half minute */s.n/=2;s.ms/=2;s.js/=2;s.slow/=2;}}}SPM.lt=t;if(performance.now()>SPM.t){SPM.t=performance.now()+500;spmDraw();}}
+  if(SPM.lt){const d=t-SPM.lt;if(d<250&&performance.now()>SPM.wait){const s=SPM.st[PFOLD]||(SPM.st[PFOLD]={n:0,ms:0,slow:0,js:0,d3:0,net:0,mx:0});s.n++;s.ms+=d;s.js+=js;s.d3+=(window.TP&&TP.ms3)||0;s.net+=SPM.net;s.mx=Math.max(s.mx*.997,js);if(d>34)s.slow++;if(s.ms>3e4){/* about the last half minute */s.n/=2;s.ms/=2;s.js/=2;s.slow/=2;s.d3/=2;s.net/=2;}}}SPM.lt=t;SPM.net=0;if(window.TP)TP.ms3=0;if(performance.now()>SPM.t){SPM.t=performance.now()+500;spmDraw();}}
 SPM.on=spmGet()?1:0;
 function loop(t){requestAnimationFrame(loop);if(SPM.on&&QLAD){if(SPM.lr){SPM.raf.push(t-SPM.lr);if(SPM.raf.length>90)SPM.raf.shift();}SPM.lr=t;}
   if(QLAD&&!PFOLD&&t-last<9.5&&t>=last)return;if(!(SPM.on&&QLAD)){loopGo(t);return;}const a=performance.now();loopGo(t);spmTick(t,performance.now()-a);}
@@ -13993,6 +13993,8 @@ function onzDiff(zc,k,s,v,kind,els){const c=zc.k[k];if(!c||c.kind!==kind)return 
   c.els=els.slice();fs.length=els.length;
   const out='{"n":'+els.length+',"e":['+ent.join(',')+'],"f":['+full.join(',')+']}';return out.length>s.length*.8?null:out;}
 /* guest: apply a patch to the held copy; false = it does not fit, ask for a full copy */
+/* a copy of plain data (it came as JSON): quicker than structuredClone, most of all for the map's rows of numbers */
+function onzCopy(v){if(!v||typeof v!='object')return v;if(Array.isArray(v)){const n=v.length,o=v.slice();for(let i=0;i<n;i++){const x=o[i];if(x&&typeof x=='object')o[i]=onzCopy(x);}return o;}const o={};for(const k in v){const x=v[k];o[k]=x&&typeof x=='object'?onzCopy(x):x;}return o;}
 function onzPatch(k,p){const b=ONM.zbase[k];if(b==null||!p)return false;
   if(p.c){if(!Array.isArray(b))return false;const c=p.c;for(let j=0;j<c.length;j+=2){const i=c[j],r=b[(i/W)|0];if(!r)return false;r[i%W]=c[j+1];}return true;}
   if(!Array.isArray(b)||typeof p.n!='number')return false;b.length=p.n;
@@ -14043,7 +14045,7 @@ function onmGuestStart(m){
   buildLairSpr();G=null;
   document.getElementById('menu').classList.add('hide');cv.style.display='';document.getElementById('onl').classList.remove('on');try{pnavOff();(document.scrollingElement||document.documentElement).scrollTo(0,0);}catch(e){}resizeView();musicNext();touchUpdate();}
 /* turns {$p:n} back into imp n. An object already gone through (seen), such as an imp that is linked already, is left alone: imps can point at each other, and following that never ended */
-function onmRes(v,seen){if(v&&typeof v=='object'){if(seen.has(v))return v;seen.add(v);if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(x&&typeof x=='object')v[i]=onmRes(x,seen);}return v;}
+function onmRes(v,seen){if(v&&typeof v=='object'){if(seen.has(v))return v;seen.add(v);if(Array.isArray(v)){if(v.length===W&&W>20&&typeof v[0]=='number'&&typeof v[W-1]=='number')return v;/* a row of the map */for(let i=0;i<v.length;i++){const x=v[i];if(x&&typeof x=='object')v[i]=onmRes(x,seen);}return v;}
     if(v.$p!==undefined&&Object.keys(v).length==1)return G.ps[v.$p]||null;for(const k in v){const x=v[k];if(x&&typeof x=='object')v[k]=onmRes(x,seen);}}return v;}
 function onmApply(m){
   const d=m.d||(m.d={});ONM.sN=(ONM.sN||0)+1;
@@ -14051,13 +14053,13 @@ function onmApply(m){
   for(const k in d)ONM.zb[k]=undefined;/* a field sent whole the old way: its held copy is out of date */
   if(m.z){let bad=0;for(const k in m.z){const e=m.z[k];if(!Array.isArray(e))continue;const b=e[0],v=e[1],pt=e[2];let ok=false;
       if(b===-1){ONM.zbase[k]=pt;ok=true;}else if(ONM.zb[k]===b){try{ok=onzPatch(k,pt);}catch(x){ok=false;}}
-      if(ok){ONM.zb[k]=v;d[k]=structuredClone(ONM.zbase[k]);}else{ONM.zb[k]=undefined;ONM.zbase[k]=undefined;bad=1;}}
+      if(ok){ONM.zb[k]=v;d[k]=onzCopy(ONM.zbase[k]);}else{ONM.zb[k]=undefined;ONM.zbase[k]=undefined;bad=1;}}
     if(bad){ONM.zbad=(ONM.zbad||0)+1;const nw=performance.now(),hp=ONL.peers[0];if(hp&&nw-(ONM.zrT||0)>500){ONM.zrT=nw;oSend(hp,{t:'zr'},true);}}}
   /* each field keeps the newest update number it took, and older ones are skipped (updates can be applied out of order). If the numbers ever went back,
      every field but the players' positions was skipped from then on: the world froze while your own imp still walked. Start fresh instead. */
   if(typeof m.q=='number'){if(m.q<(ONM.maxQ||0)-60){onErrRep('update numbers went back from '+ONM.maxQ+' to '+m.q,'q');ONM.kq={};ONM.maxQ=m.q;}else if(m.q>(ONM.maxQ||0))ONM.maxQ=m.q;}
   if(!G){if(!d.grid||!d.ps)return;G={cam:{x:0,y:0},spec:-1,ps:[]};}
-  if(d.ps){const ps=G.ps;d.ps.forEach((pd,i)=>{let o=ps[i];if(!o)o=ps[i]={};const ox=o.rx,oy=o.ry;for(const k in o)delete o[k];Object.assign(o,pd);
+  if(d.ps){const ps=G.ps;d.ps.forEach((pd,i)=>{let o=ps[i];if(!o)o=ps[i]={};const ox=o.rx,oy=o.ry;for(const k in o)if(!(k in pd))o[k]=undefined;/* not delete: an object with fields taken out is slow to read from then on, and the imps are read all the time */Object.assign(o,pd);
     /* snapshots arrive 15-30 times a second: glide the drawn position toward the new one every frame instead of jumping (see onmGuestTick) */
     if(ONM.guest&&pd.rx!==undefined&&ox!==undefined&&Math.abs(pd.rx-ox)<2.5&&Math.abs(pd.ry-oy)<2.5){o._tx=pd.rx;o._ty=pd.ry;o.rx=ox;o.ry=oy;}});ps.length=d.ps.length;}
   for(const k in d){if(k=='ps'||ONSKIP[k])continue;if((ONM.kq[k]||0)>m.q){ONM.skN=(ONM.skN||0)+1;continue;}ONM.kq[k]=m.q;G[k]=d[k];}
@@ -14140,7 +14142,7 @@ function srvConnect(first){
   const ch={readyState:'open',send:d=>{try{if(ws.readyState==1)ws.send(d);}catch(e){}}};peer.u=ch;peer.r=ch;ONL.peers=[peer];
   let opened=false;
   ws.onopen=()=>{opened=true;const t=srvTok();if(t)ws.send(JSON.stringify({ctl:'resume',token:t}));else SRV.busy=0;if(first)ws.send(JSON.stringify(first));ws.send(JSON.stringify({ctl:'list'}));onlRender();};
-  ws.onmessage=e=>{ONM.rawN=(ONM.rawN||0)+1;if(typeof e.data!='string'){let t=null;try{t=unzNow(e.data);}catch(x){}if(t!==null){let m;try{m=JSON.parse(t);}catch(x){onErrRep(x,'msg');return;}srvMsg(m);return;}onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(x=>onErrRep(x,'msg'));return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
+  ws.onmessage=e=>{const a=performance.now();got(e);SPM.net+=performance.now()-a;};const got=e=>{ONM.rawN=(ONM.rawN||0)+1;if(typeof e.data!='string'){let t=null;try{t=unzNow(e.data);}catch(x){}if(t!==null){let m;try{m=JSON.parse(t);}catch(x){onErrRep(x,'msg');return;}srvMsg(m);return;}onUnzip(e.data).then(t=>srvMsg(JSON.parse(t))).catch(x=>onErrRep(x,'msg'));return;}let m;try{m=JSON.parse(e.data);}catch(x){return;}srvMsg(m);};
   ws.onerror=()=>{if(!opened)SRV.err='Could not reach the server. Check your internet, or try again later.';};
   ws.onclose=()=>{if(SRV.ws!==ws)return;SRV.ws=null;SRV.busy=0;peer.st='closed';
     if(ONM.active&&ONM.guest&&!resEl.classList.contains('on')){showMenuSoft('Lost the connection to the server.');}
@@ -14634,7 +14636,7 @@ function onpResim(S,p,ack,age,now){const ih=ONP.ih,i0=ih.findIndex(h=>h.s===ack)
   let t=Math.min(now,ih[0].t+age);
   for(let i=0;i<ih.length;i++){const end=i+1<ih.length?ih[i+1].t:now;let t0=Math.max(t,ih[i].t);while(t0<end-.5){const d=Math.min(1000/60,end-t0);onpStep(S,p,ih[i].v,d/1000,t0+d);t0+=d;}t=Math.max(t,end);}
   return S;}
-function onpWrite(p){const P=ONP.pr,s=P.st;p.px=s.px;p.py=s.py;p.vx=s.vx;p.vy=s.vy;p.rx=s.px+P.ox;p.ry=s.py+P.oy;p.x=Math.round(s.px);p.y=Math.round(s.py);delete p._tx;delete p._ty;
+function onpWrite(p){const P=ONP.pr,s=P.st;p.px=s.px;p.py=s.py;p.vx=s.vx;p.vy=s.vy;p.rx=s.px+P.ox;p.ry=s.py+P.oy;p.x=Math.round(s.px);p.y=Math.round(s.py);p._tx=p._ty=undefined;
   if(s.mag>0){const ax=Math.abs(s.ix),ay=Math.abs(s.iy);if(OCT()&&Math.min(ax,ay)>.4*Math.max(ax,ay)){p.fx=Math.sign(s.ix);p.fy=Math.sign(s.iy);}else if(ax>=ay){p.fx=Math.sign(s.ix);p.fy=0;}else{p.fx=0;p.fy=Math.sign(s.iy);}p.fvx=s.ix;p.fvy=s.iy;p.dv=null;
     if(Math.hypot(s.vx,s.vy)>.05)p.mt=performance.now()/1000;}}
 /* a snapshot arrived: correct the prediction */
