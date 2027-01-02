@@ -40,10 +40,10 @@ let bad = 0; const res = (n, ok, i) => { if (!ok) bad++; console.log((ok ? 'PASS
           else if (k == 'wrecking_ball') { const s2 = new Set(); for (let i = 0; i < 95; i++) { step(1); Z.ball.forEach(q => { const a = Math.round(q.bx), b = Math.round(q.by); if (q.bx !== undefined && G.grid[b] && G.grid[b][a] != 1) s2.add(a + ',' + b); }); } got = [...s2]; sub = 5; }
           else if (k == 'chain_ball') { got = Z.wb.length ? pre : []; }
           else if (k == 'bat_swarm') { const s2 = new Set(); for (let i = 0; i < 160; i++) { step(1); X.bats.forEach(q => { if (!(q.dly > 0)) s2.add(Math.round(q.x) + ',' + Math.round(q.y)); }); } s2.delete(cx + ',' + cy); got = [...s2]; sub = 3; }
-          else if (k == 'fireball_volley') { const l = Z.fb.slice(); step(60); got = l.map(f => { const n = [f.x + f.dx, f.y + f.dy].join(); return [f.x, f.y].join(); }).filter(q => q != cx + ',' + cy); }
+          else if (k == 'fireball_volley') { const l = Z.fb.slice(); step(60); got = l.map(f => { const n = [f.x + f.dx, f.y + f.dy].join(); return [f.x, f.y].join(); }).filter(q => q != cx + ',' + cy); sub = 5; /* it flies at any angle: at a corner it may round to the tile beside */ }
           /* secondaries */
-          else if (k == 'word_of_power') got = f1(G.bombs); else if (k == 'cluster_slug') got = f1(G.slugs); else if (k == 'lava_trap') got = f1(G.mines); else if (k == 'spike_trap') got = f1(G.spk); else if (k == 'spider_web') { got = f1(G.webs); sub = 5; }
-          else if (['silent_creeper', 'sight_of_evil', 'reverse_polarity', 'mirror_shard', 'mirror_image', 'blood_pact'].includes(k)) got = P.ammo[k] < 9 || (k == 'blood_pact' && P.cdw[k] > 0) ? [cx + ',' + cy] : [];
+          else if (k == 'word_of_power') got = f1(G.bombs); else if (k == 'cluster_slug') got = f1(G.slugs); else if (k == 'lava_trap') { step(24); /* laid in .3 s */ got = f1(G.mines); } else if (k == 'spike_trap') { step(24); got = f1(G.spk); } else if (k == 'spider_web') { got = f1(G.webs); sub = 5; }
+          else if (['silent_creeper', 'sight_of_evil', 'reverse_polarity', 'mirror_shard', 'mirror_image', 'blood_pact'].includes(k)) got = (k == 'silent_creeper' && step(24), 0) || P.ammo[k] < 9 || (k == 'blood_pact' && P.cdw[k] > 0) ? [cx + ',' + cy] : [];
           else if (k == 'crypt_spider') { const q = xEnemy(P, cx, cy, 18); got = [q ? q.x + ',' + q.y : cx + ',' + cy]; }
           else if (k == 'cursed_idol') got = f1(X.idol); else if (k == 'tar_pit') got = X.tar.length ? ks(X.tar[0].tiles) : [];
           else if (k == 'gloom_shroud') { const c = X.gloom[0]; got = c ? disk(c.u, c.v, GLR) : []; sub = 5; }

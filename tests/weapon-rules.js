@@ -20,7 +20,7 @@ const TYPES = `window.typeRun=ks=>{const AR=['ember_plate','toxin_mail','frost_g
     S.inv[1]=S.inv[1]||{};for(const a of AR)S.inv[1][a]=0;if(g)S.inv[1][g]=2;fit(CX,CY,1,0);update(1/60);V.hp=V._ghp=1e5;/* plenty of health: the armour gives its share back on the next step */Object.assign(V,{burnT:0,bpT:0,_ghp:1e5,dis:null,psn:0,psnT:1,frz:0,mir:0,_wt:null,_el:null,_elT:0});
     if(k=='echo_bomb')/* it needs a bomb that is already out */G.bombs=[{x:CX+1,y:CY,ox:0,oy:0,t:.3,r:2,o:P,free:1,pt:0}];let sd=7;const R=Math.random;Math.random=()=>(sd=sd*16807%2147483647)/2147483647;const near={slap:1,cluster_slug:5/* thrown as far as a bomb */,echo_bomb:1,wyrm_fang:1,thunder_hammer:1,crypt_spider:1,lightning_strike:3,stalactite_rain:4,tar_pit:3,magma_geyser:4,drain_life:3,chain_lightning:3}[k]||2;let at=[CX+near,CY];
     if(k=='black_ice'){/* walk onto the ice towards a wall */G.grid[CY][CX+6]=1;shoot(k);put(P,CX-6,CY);put(V,CX,CY);run(.05);put(V,CX+1,CY);run(1);const d=1e5-V.hp;Math.random=R;run(9.5);return Math.round(d*10)/10;}
-    if(k=='lava_trap'||k=='spike_trap'){shoot(k);put(P,CX-6,CY);run(1.2);at=[CX,CY];}
+    if(k=='lava_trap'||k=='spike_trap'){shoot(k);run(.5);/* laid in .3 s */put(P,CX-6,CY);run(1.2);at=[CX,CY];}
     else if(k=='silent_creeper'){shoot(k);creep(P);put(P,CX-6,CY);at=[CX,CY];}
     else{put(V,at[0],at[1]);if(k=='slap')slapHit(P);else shoot(k);}
     const late=k=='cave_in'?G.drops[0]:k=='armageddon'?G.arm[0]:k=='meteor'?G.met[0]:null;if(late)at=[late.x,late.y];if(k=='tar_pit')run(.6);if(k=='tar_pit')G.fl.push({x:at[0],y:at[1],t:.05,d:1,wt:'fire',c:'#fff'});
