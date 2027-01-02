@@ -33,10 +33,10 @@ require('http').createServer((q,r)=>{let t='';q.on('data',d=>t+=d);q.on('end',as
         await sleep(1200); const w = await p.evaluate(() => ({ boss: /boss/.test(MUS.src), on: !MUS.paused, at: +MUS.currentTime.toFixed(1) })), e = await E(() => window.__log); ok(lv + ': the boss track starts when the fight begins', v.boss && !early && w.boss && w.on && w.at > .3 && e.f - e.last < 1000, [v, w, e]); await E(() => { clearInterval(window.__k); return 1; });
       } else await sleep(800);
       await p.evaluate(() => { srvSend({ ctl: 'leave' }); srvToLobby(); G = null; cv.style.display = 'none'; showMenu(''); }); await sleep(1500);
-      const want = lv > 1000 ? lv - 1000 : lv, m = await map(); ok(lv + ': the map opens at ' + want, /\bon\b/.test(m.on) && m.mid === want && m.off < 60, m);
+      const want = far + 1, m = await map(); /* not the level just played: the last mission that can be played (the user, 2027-01-01) */ ok(lv + ': the map opens at ' + want, /\bon\b/.test(m.on) && m.mid === want && m.off < 60, m);
     }
     await p.reload(); await sleep(2500); await p.waitForFunction(() => SRV.acct && SRV.prof, null, { timeout: 20000 }); const last = LV[LV.length - 1];
-    let m = await map(); ok('after a reload: the same place', m.mid === (last > 1000 ? last - 1000 : last), m);
+    let m = await map(); ok('after a reload: the same place', m.mid === far + 1, m);
     await p.evaluate(() => localStorage.removeItem('ia_clast')); far = 22; m = await map(); ok('a new device: the next level to beat', m.mid === 23, m);
     await p.evaluate(() => localStorage.setItem('ia_clast', 40)); m = await map(); ok('another account that has not got that far: its own next level', m.mid === 23, m);
     ok('no page errors', !errs.length, [...new Set(errs)].slice(0, 4));
