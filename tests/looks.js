@@ -17,7 +17,7 @@ let bad = 0, block = null; const ok = (n, c, v) => { if (!c) bad++; console.log(
         const one = async s => { const d = DGDEF[s.i].dir + '/' + s.k.slice(-1) + '/'; if (!(await im(d + 'face.webp'))) out.push([s.k, 'face']);
           const DG = dgOfName(s.i, s.k); dgModel(DG); for (let i = 0; i < 400 && DG.mt == 1; i++) await new Promise(r => setTimeout(r, 25)); if (DG.mt != 3) { out.push([s.k, 'model']); return; }
           const H = new Int32Array(DG.md.buf, 0, 4), n = H[1], uv = new Uint16Array(DG.md.buf, 16 + 6 * n, 2 * n), jt = new Uint8Array(DG.md.buf, 16 + 10 * n, 4 * n); let L = 0, Rr = 0, J = 0; for (let i = 0; i < n; i++) { uv[2 * i] < 32768 ? L++ : Rr++; J = Math.max(J, jt[4 * i]); }
-          if (L < 20000 || Rr < 300 || J >= H[2] || DG.md.buf.byteLength != 16 + 18 * n || DG.md.ci.width != 2048) out.push([s.k, 'mesh', L, Rr, J, H[2]]); DG.md = null; DG.mt = 0; };
+          if (L < 20000 || Rr < 300 || J >= H[2] + 8 /* a cape has eight bones of its own */ || DG.md.buf.byteLength != 16 + 18 * n || DG.md.ci.width != 2048) out.push([s.k, 'mesh', L, Rr, J, H[2]]); DG.md = null; DG.mt = 0; };
         const Q = LOOKS.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (Q.length) await one(Q.shift()); })); return { n: LOOKS.length, names: new Set(LOOKS.map(s => s.n)).size, out }; });
       ok('39 cosmetics, 39 names, every picture and model loads', v.n == 39 && v.names == 39 && !v.out.length, v); await p.close();
     }

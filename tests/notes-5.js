@@ -19,7 +19,7 @@ const PUT = `window.put=(e,x,y)=>Object.assign(e,{x,y,px:x,py:y,rx:x,ry:y,vx:0,v
  window.roll=(b,dx,dy,p)=>{const keep=[p.x,p.y];put(p,b.x-dx,b.y-dy);p.fl=0;p.cd=0;FRD=[dx,dy,b];const k=kick(p);FRD=null;put(p,...keep);return k;};window.bomb=(x,y,o,t)=>{const b={x,y,t:t||30,r:1,o,ox:0,oy:0};G.bombs.push(b);return b;};window.flame=(x,y,o)=>G.fl.push({x,y,t:.3,o:o||G.ps[0],d:0,wt:'fire'});`;
 const T = {
   async spike(p, ph) {
-    const r = await p.evaluate(() => { wipe(); const q = G.ps[0]; shoot('spike_trap', 1, 0); const s = G.spk[0]; sim(1.2); put(q, 20, 20); const e = foe(s.x, s.y); sim(.1); return [e.hp, +(e.stk || 0).toFixed(1)]; }); res(ph + 'Spike Trap: holds for 2 seconds', r[0] <= 70 && r[1] >= 1.8 && r[1] <= 2, r);
+    const r = await p.evaluate(() => { wipe(); const q = G.ps[0]; shoot('spike_trap', 1, 0); sim(.4); const s = G.spk[0]; sim(1.2); put(q, 20, 20); const e = foe(s.x, s.y); sim(.1); return [e.hp, +(e.stk || 0).toFixed(1)]; }); res(ph + 'Spike Trap: holds for 2 seconds', r[0] <= 70 && r[1] >= 1.8 && r[1] <= 2, r);
   },
   async tar(p, ph) {
     const r = await p.evaluate(() => { const go = far => { wipe(); const q = G.ps[0]; shoot('tar_pit', 1, 0); sim(1.2); const a = G.xs.tar[0]; if (!a) return 'none'; flame(...a.tiles[0]); sim(.4); const b0 = !!a.burn; put(q, q.x + far, q.y); q.cd = 0; shoot('tar_pit', 1, 0); const n = G.xs.tar.length; let t = 0; while (t < 2 && !(G.xs.tar[1] && G.xs.tar[1].burn)) { update(1 / 60); t += 1 / 60; } return [b0, n, !!(G.xs.tar[1] && G.xs.tar[1].burn), +t.toFixed(2)]; }; return { top: go(0), beside: go(3), away: go(7) }; });
@@ -38,7 +38,7 @@ const T = {
     res(ph + 'Minions: an imp turned to stone comes first', r.near <= 1 && r.t < 9, r);
   },
   async lavatrap(p, ph) {
-    const r = await p.evaluate(() => { const go = wt => { wipe(); const q = G.ps[0]; shoot('lava_trap', 1, 0); const m = G.mines[0]; sim(1.2); put(q, 28, 24); const n0 = G.mines.length; G.fl.push({ x: m.x, y: m.y, t: .3, o: q, d: 0, wt }); sim(.1); return [n0, G.mines.length]; }; return { fire: go('fire'), frost: go('frost') }; }); res(ph + 'Lava Trap: fire sets it off, frost does not', r.fire[0] == 1 && r.fire[1] == 0 && r.frost[1] == 1, r);
+    const r = await p.evaluate(() => { const go = wt => { wipe(); const q = G.ps[0]; shoot('lava_trap', 1, 0); sim(.4); /* laid in .3 s */ const m = G.mines[0]; sim(1.2); put(q, 28, 24); const n0 = G.mines.length; G.fl.push({ x: m.x, y: m.y, t: .3, o: q, d: 0, wt }); sim(.1); return [n0, G.mines.length]; }; return { fire: go('fire'), frost: go('frost') }; }); res(ph + 'Lava Trap: fire sets it off, frost does not', r.fire[0] == 1 && r.fire[1] == 0 && r.frost[1] == 1, r);
   },
   async egg(p, ph) {
     const r = await p.evaluate(() => { const hatch = () => { wipe(); const q = G.ps[0], e = foe(24, 18); shoot('rotten_egg', 1, 0); let t = 0; while (t < 5 && !G.xs.beet.length) { update(1 / 60); t += 1 / 60; } return [q, e, G.xs.beet.length]; }; const o = {}; { const [q, e, n] = hatch(); const b = G.xs.beet[0]; put(e, b.x + 1, b.y); e.fx = -1; e.fy = 0; e.human = true; slapHit(e); o.slap = [n, G.xs.beet.includes(b)]; } { const [q, e, n] = hatch(); const b = G.xs.beet[0]; put(q, b.x + 1, b.y); q.fx = -1; q.fy = 0; slapHit(q); o.own = [n, G.xs.beet.includes(b)]; } { const [q, e, n] = hatch(); for (let y = 12; y < 25; y++) for (let x = 10; x < 25; x++) flame(x, y, q); sim(.05); o.fire = [n, G.xs.beet.length]; } return o; });
